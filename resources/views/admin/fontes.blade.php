@@ -80,6 +80,7 @@
                     <div class="ln">
                         <div class="tx"><span class="dd">{{ $fonte['nome'] }}</span><span class="rt">{{ implode(', ', array_filter([
                             $fonte['provider'] ?? 'Sem Execução Registrada',
+                            $fonte['restrita'] ? 'Restrita' : null,
                             $fonte['no_catalogo_comercial'] ? ($fonte['publicada'] ? 'Publicada' : 'Fora do Catálogo') : null,
                             $fonte['no_catalogo_comercial'] && ! $fonte['pronta'] && ! $fonte['pausada'] ? 'Não Vendável (em Manutenção)' : null,
                         ])) }}</span></div>

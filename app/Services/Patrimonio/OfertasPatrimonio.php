@@ -186,7 +186,9 @@ class OfertasPatrimonio
                 ->values()
                 ->all();
 
-            $itens[] = $meta + [
+            $restrita = ($fontes[$chave]['estado'] ?? null) === 'restrita';
+            $acesso = $restrita ? array_intersect_key($fontes[$chave], array_flip(['estado', 'estado_label', 'pedir_acesso_url', 'nome'])) : [];
+            $itens[] = $acesso + $meta + [
                 'chave' => $chave,
                 // 🔴 A oferta que executa em linha PRECISA saber se a fonte está liberada, senão a
                 // tela desenha um botão que só devolve erro. As ofertas de link viviam sem isto
@@ -194,8 +196,8 @@ class OfertasPatrimonio
                 'disponivel' => (bool) ($fontes[$chave]['selecionavel'] ?? false),
                 'cota' => $fontes[$chave]['cota'] ?? $fontes[$chave]['cota_cartorio'] ?? null,
                 'sensivel' => in_array($chave, $this->catalogo->chavesSensiveis(), true),
-                'preco' => $this->catalogo->precoDe($chave, ['documento' => $documento], $userId),
-                'url' => '/app/consultas?fonte='.$chave.'&documento='.$documento,
+                'preco' => $restrita ? null : $this->catalogo->precoDe($chave, ['documento' => $documento], $userId),
+                'url' => $restrita ? null : '/app/consultas?fonte='.$chave.'&documento='.$documento,
                 'orgao_nome' => $marca['nome'],
                 'orgao_logo' => $marca['logo'],
                 'orgao_logo_fundo' => $marca['logo_fundo'],
@@ -244,6 +246,12 @@ class OfertasPatrimonio
             $exigeDetalhe = $oferta['exige_detalhe'] ?? null;
 
             if ($exigeDetalhe !== null && trim((string) ($detalhes[$exigeDetalhe] ?? '')) === '') {
+                continue;
+            }
+
+            if (($oferta['estado'] ?? null) === 'restrita') {
+                $saida[] = $oferta;
+
                 continue;
             }
 

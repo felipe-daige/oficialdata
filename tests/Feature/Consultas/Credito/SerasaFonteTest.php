@@ -133,7 +133,7 @@ it('usa os IDs, o preço, o piso e a trava de depósito do crédito avulso', fun
         ->and($fonte->motivoIndisponivel($pf + ['user_id' => $user->id]))->toBe(ExigeDeposito::MOTIVO);
 });
 
-it('reserva os catálogos e o despacho avulso ao ator admin, mesmo com liberação manual da conta', function () {
+it('oferece o pedido de acesso à Serasa e reserva o despacho avulso ao ator admin', function () {
     Bus::fake();
     $user = User::factory()->create(['is_admin' => false]);
     $conta = Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Conta sintética']);
@@ -151,7 +151,8 @@ it('reserva os catálogos e o despacho avulso ao ator admin, mesmo com liberaç�
         'finalidade_sensivel' => 'Teste sintético de autorização.'];
 
     expect(FonteSensivel::liberadaPara($user, 'serasa'))->toBeFalse()
-        ->and($chaves($catalogo->grupos(userId: $user->id)))->not->toContain('serasa')
+        ->and(collect($catalogo->grupos(userId: $user->id))->pluck('fontes')->flatten(1)->firstWhere('chave', 'serasa'))
+        ->toMatchArray(['estado' => 'restrita', 'selecionavel' => false])
         ->and($catalogo->chavesDisponiveis(userId: $user->id))->not->toContain('serasa')
         ->and(app(CatalogoPerguntas::class)->estadoDasQueEntregam(['serasa'], 'PJ', $user->id))->toBe([])
         ->and(array_keys(app(CatalogoApisProprias::class)->canonicas()))->not->toContain('serasa')

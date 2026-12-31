@@ -249,7 +249,7 @@ it('oferece as quatro bases de Crédito Completo só no Estúdio administrativo'
 
     $pessoa = User::factory()->create(['is_admin' => false]);
     $this->actingAs($pessoa)->getJson(VITRINE_ESTUDIO.'?modo=familias&tipo_pessoa=PJ')->assertForbidden();
-    expect($catalogo->quodAvulsaEstudio($pessoa->id))->toBeNull()
+    expect($catalogo->quodAvulsaEstudio($pessoa->id))->toMatchArray(['estado' => 'restrita', 'selecionavel' => false])
         ->and(\App\Support\FonteSensivel::liberada('quod_restritivo_acoes'))->toBeTrue()
         ->and(\App\Support\Kyc\ComposicaoKycEmpresa::fontes(['cobrancas']))->toContain('quod_restritivo_acoes');
 

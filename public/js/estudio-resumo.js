@@ -206,11 +206,18 @@ window.estudioResumo = function ({ api, esc, icon, toast, membros, atual, consul
         consultas.familias.opcoesDe(familia, l.raiz.tipo, ficha?.id).then((opcoes) => {
             if (!corpo.isConnected) return;
             const nomes = new Map(opcoes);
+            const ofertas = new Map(opcoes.map(([chave, , oferta]) => [chave, oferta]));
+            const fonte = (chave, titulo, resultado) => {
+                const oferta = ofertas.get(chave);
+                if (oferta?.estado !== "restrita") return chip(titulo, resultado, chave);
+                return (resultado?.prova ? chip(titulo, resultado) : "") +
+                    `<div class="odLinhaRestrita"><b>${esc(titulo)}</b>${window.acessoRestrito(oferta)}</div>`;
+            };
             const daPergunta = new Set(p.consultas.map((q) => q.fonte));
             // O nome curto da família vale também para o que já foi feito.
-            const chips = p.consultas.map((q) => chip(nomes.get(q.fonte) || q.nome, q))
+            const chips = p.consultas.map((q) => fonte(q.fonte, nomes.get(q.fonte) || q.nome, q))
                 .concat(opcoes.filter(([chave]) => !daPergunta.has(chave))
-                    .map(([chave, titulo]) => chip(titulo, feitas.get(chave), chave)));
+                    .map(([chave, titulo]) => fonte(chave, titulo, feitas.get(chave))));
             corpo.querySelector(".rsmFontes").innerHTML = chips.join("");
             corpo.querySelector("[data-fontes]").hidden = !chips.length;
         }).catch(() => {

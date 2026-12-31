@@ -62,6 +62,14 @@ class DispararConsultaMonitoramento
             return $consulta;
         }
 
+        if ($alaCarte && $fontesSelecionadas === [] && collect($assinatura->fontesSelecionadas())->contains(
+            fn (string $chave) => ! \App\Support\FonteSensivel::liberadaPara($user, $chave)
+        )) {
+            $consulta->marcarErro('fonte_restrita', 'As consultas desta assinatura exigem liberação da conta.');
+
+            return $consulta;
+        }
+
         // Assinatura que só tinha fonte sensível e perdeu a finalidade vigente: não há o que
         // consultar. Erro, e não sucesso — sucesso silencioso diria ao cliente que o alvo foi
         // vigiado neste ciclo, e o motivo aqui é acionável (reafirmar a finalidade).

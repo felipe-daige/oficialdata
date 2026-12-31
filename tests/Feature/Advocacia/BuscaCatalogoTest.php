@@ -93,8 +93,8 @@ it('tolera erro de digitação, mas SÓ quando a busca exata não achou nada', f
         ->toContain('function distancia(')
         // Cada degrau da escada é condicionado ao ZERO do anterior — se um destes `if` virar
         // incondicional, o degrau de cima deixa de mandar.
-        ->toMatch('/if \(visiveis === 0 && termos\.length\) \{\s*\n\s*varrer\(\'amplo\'\);/')
-        ->toMatch('/if \(visiveis === 0 && termos\.length\) \{\s*\n\s*varrer\(\'aproximado\'\);/')
+        ->toMatch('/if \(visiveis \+ visiveisRestritas === 0 && termos\.length\) \{\s*\n\s*varrer\(\'amplo\'\);/')
+        ->toMatch('/if \(visiveis \+ visiveisRestritas === 0 && termos\.length\) \{\s*\n\s*varrer\(\'aproximado\'\);/')
         // Palavra curta não tem tolerância: com 3 letras, tudo se parece com tudo.
         ->toContain('if (termo.length < 4) return 0;');
 });

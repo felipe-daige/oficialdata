@@ -567,19 +567,25 @@ class FerramentasAssistente
                 }
                 $fontes = [...$pedidas, ...$resto];
             }
-            $total = count($fontes);
-            $cortadas = max(0, $total - self::FONTES_POR_GRUPO);
+            $contadas = fn (array $lista) => count(array_filter($lista, fn ($fonte) => ($fonte['estado'] ?? null) !== 'restrita'));
+            $total = $contadas($fontes);
+            $cortadas = $contadas(array_slice($fontes, self::FONTES_POR_GRUPO));
             $dependemDeUf = count(array_filter($fontes, fn ($f) => ($f['uf_escopo'] ?? null) !== null
                 && ($f['estado'] ?? '') === 'disponivel'));
 
+            $pagina = array_slice($fontes, 0, self::FONTES_POR_GRUPO);
+            $acessos = array_column(array_filter($pagina, fn ($fonte) => ($fonte['estado'] ?? null) === 'restrita'),
+                'pedir_acesso_url', 'chave');
+
             return [...$comum, 'grupo' => $grupo, 'label' => (string) ($grupos[$grupo]['label'] ?? $grupo),
+                ...($acessos === [] ? [] : ['para_tela' => ['acessos_restritos' => $acessos]]),
                 'fontes_no_grupo' => $total, 'omitidas' => $cortadas,
                 ...($forenses > 0 ? ['outros_estados' => $forenses] : []),
                 ...($porObjeto !== [] ? ['por_identificador' => $porObjeto] : []),
                 ...($foraDeVenda !== [] ? ['fora_de_venda' => $foraDeVenda] : []),
                 ...($uf === '' && $dependemDeUf > 0 ? ['depende_da_uf' => $dependemDeUf] : []),
                 'fontes' => array_map(fn (array $f) => [...$this->detalharFonte($f, (string) $uf, $donoId),
-                    ...array_intersect_key($f, ['destaque' => 1, 'marcada' => 1])], array_slice($fontes, 0, self::FONTES_POR_GRUPO)),
+                    ...array_intersect_key($f, ['destaque' => 1, 'marcada' => 1])], $pagina),
                 'observacao' => 'Nada foi consultado nem cobrado.',
                 'orientacao' => 'Preço já é o desta conta. Só ofereça fonte com estado disponivel; as demais '
                     .'existem e não entregam agora. A TELA já mostra a tabela com preço, estado e botão de '
@@ -610,6 +616,9 @@ class FerramentasAssistente
                     continue;
                 }
                 $estado = (string) ($f['estado'] ?? '');
+                if ($estado === 'restrita') {
+                    continue;
+                }
                 $balde = match ($estado) {
                     'disponivel' => 'disponivel',
                     'em_breve' => 'em_breve',
@@ -1012,6 +1021,9 @@ class FerramentasAssistente
         $linha = ['chave' => (string) ($f['chave'] ?? ''), 'nome' => (string) ($f['nome'] ?? ''),
             'estado' => (string) ($f['estado'] ?? ''),
             'preco' => ($f['preco_sob_consulta'] ?? false) === true ? 'sob consulta' : (float) ($f['preco'] ?? 0)];
+        if ($linha['estado'] === 'restrita') {
+            return array_diff_key($linha, ['preco' => true]);
+        }
         // Flag só aparece quando é verdadeira: ausência já diz o contrário e cada chave custa token.
         foreach (['incluso_na_cota', 'incluso_no_plano', 'sensivel'] as $flag) {
             if (($f[$flag] ?? false) === true) {

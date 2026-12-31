@@ -287,6 +287,25 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     max-width: 100%;
     min-height: 28px;
 }
+#odstudio .inicioAtalho.odLinhaRestrita { position: relative; }
+#odstudio .inicioAtalho.odLinhaRestrita .odChip { height: 28px; box-sizing: border-box; }
+#odstudio .inicioFamilia {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    color: inherit;
+}
+#odstudio .inicioAtalho.odLinhaRestrita .odAcessoRestrito > a {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    width: 44px;
+    padding: 0;
+}
+#odstudio .inicioAtalho.odLinhaRestrita .odAcessoRestrito > a > span {
+    display: none;
+}
 /* O selo mais justo para caber no cartão de 1280 px; o preço vai sem a moeda. */
 #odstudio .inicioSelo .seloConsumo {
     gap: 5px;
@@ -553,6 +572,15 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
     #odstudio :is(.inicioLongo, .inicioSelo, .inicioDica, .inicioListas:not(:has(.inicioErro))) {
         display: none;
     }
+    #odstudio .inicioAtalho.odLinhaRestrita {
+        display: grid;
+        gap: 2px;
+        padding: 5px 62px 5px 12px;
+    }
+    #odstudio .inicioAtalho.odLinhaRestrita :is(.inicioIcone, .inicioLogos) { display: none; }
+    #odstudio .inicioAtalho.odLinhaRestrita .odAcessoRestrito > a { top: 50%; transform: translateY(-50%); }
+    #odstudio .inicioAtalho.odLinhaRestrita .inicioSelo { display: inline-flex; min-height: 22px; }
+    #odstudio .inicioAtalho.odLinhaRestrita .odChip { height: 22px; min-height: 22px; }
     #odstudio .inicioCurto {
         display: inline;
     }

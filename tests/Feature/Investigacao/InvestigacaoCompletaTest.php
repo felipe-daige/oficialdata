@@ -47,6 +47,7 @@ it('expõe as fontes opcionais (extras blast-safe) separadas da base, sem somar 
         ['chave' => 'processos_cpf', 'titulo' => 'Processos judiciais', 'preco' => 2.0, 'incluso_no_plano' => false, 'sensivel' => false],
         ['chave' => 'protestos', 'titulo' => 'Protestos', 'preco' => 4.0, 'incluso_no_plano' => false, 'sensivel' => false],
     ]);
+    $fake->shouldReceive('ofertaBuscaNacional')->andReturnNull();
     app()->instance(FontesInvestigacaoCompleta::class, $fake);
 
     $this->actingAs($user)->getJson("/app/investigacao/{$inv->id}/completa")
@@ -68,6 +69,7 @@ it('marca exige_finalidade quando há fonte sensível e nenhuma finalidade foi d
         ['chave' => 'serasa', 'titulo' => 'Serasa', 'preco' => 4.0, 'incluso_no_plano' => false, 'sensivel' => true],
     ]);
     $fake->shouldReceive('opcionais')->andReturn([]);
+    $fake->shouldReceive('ofertaBuscaNacional')->andReturnNull();
     app()->instance(FontesInvestigacaoCompleta::class, $fake);
 
     $r = $this->actingAs($user)->getJson("/app/investigacao/{$inv->id}/completa");
@@ -89,6 +91,7 @@ it('não exige finalidade quando ela já foi declarada no quadro', function () {
         ['chave' => 'serasa', 'titulo' => 'Serasa', 'preco' => 4.0, 'incluso_no_plano' => false, 'sensivel' => true],
     ]);
     $fake->shouldReceive('opcionais')->andReturn([]);
+    $fake->shouldReceive('ofertaBuscaNacional')->andReturnNull();
     app()->instance(FontesInvestigacaoCompleta::class, $fake);
 
     $this->actingAs($user)->getJson("/app/investigacao/{$inv->id}/completa")
@@ -112,12 +115,13 @@ it('injeta a Busca processual nacional no topo das opcionais para admin', functi
         ->assertJsonPath('fontes_opcionais.0.preco', $esperado['coberta'] ? 0 : $esperado['total']);
 });
 
-it('NÃO injeta a Busca processual nacional para usuário comum', function () {
+it('mostra a Busca Processual Nacional como restrita para usuário comum', function () {
     $comum = App\Models\User::factory()->create(['is_admin' => false]); // id != 1 no RefreshDatabase
     expect($comum->id)->not->toBe(1);
     $inv = Investigacao::create(['user_id' => $comum->id, 'nome' => 'Alvo PF', 'alvo_documento' => '11144477735']);
 
     $r = $this->actingAs($comum)->getJson("/app/investigacao/{$inv->id}/completa")->assertOk();
-    $chaves = collect($r->json('fontes_opcionais'))->pluck('chave')->all();
-    expect($chaves)->not->toContain('busca_processual_nacional');
+    $oferta = collect($r->json('fontes_opcionais'))->firstWhere('chave', 'busca_processual_nacional');
+    expect($oferta)->toMatchArray(['estado' => 'restrita', 'estado_label' => 'Restrita'])
+        ->not->toHaveKey('preco');
 });

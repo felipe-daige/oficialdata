@@ -15,7 +15,9 @@ const fonte = (chave, nome, tipos, requisitos = []) => ({ chave, nome, tipos, re
     valor: 2, preco: "R$ 2,00", estado: "disponivel", disponivel: true });
 const itens = [fonte("cndt", "Certidão Trabalhista", ["PF", "PJ"]), fonte("participacao_societaria", "Quadro Societário", ["PJ"]),
     fonte("situacao_fiscal_imovel", "Situação Fiscal do Imóvel", ["PF", "PJ"], ["imovel_prefeitura", "inscricao_imobiliaria"]),
-    fonte(nacional, "Busca Nacional", ["PF", "PJ"])];
+    fonte(nacional, "Busca Nacional", ["PF", "PJ"]),
+    { ...fonte("titular_telefone", "Titular do Telefone", ["PF"]), valor: null, preco: "Restrita",
+        estado: "restrita", disponivel: false, pedir_acesso_url: "https://wa.me/5500012345678?text=Teste" }];
 const titulos = { cndt: "Certidão Trabalhista", participacao_societaria: "Empresas e Sócios", situacao_fiscal_imovel: "Situação Fiscal do Imóvel", [nacional]: "Busca Nacional" };
 const pessoas = [["Marina Teles", "52998224725"], ["Horizonte Engenharia", "11222333000181"]]
     .map(([nome, documento], i) => ({ id: i + 1, nome, documento, historico: [] }));
@@ -25,12 +27,12 @@ const pasta = evidencias("estudio-catalogo-gaveta");
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 try {
-    for (const [width, tema] of temas(larguras([[1440, "light"], [390, "dark"]]))) {
+    for (const [width, tema] of larguras([[1366], [390]]).flatMap(([w]) => temas(["light", "dark"]).map(t => [w, t]))) {
         const p = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: width === 390, reducedMotion: "reduce" });
         p.setDefaultTimeout(15000);
         const erros = [], pedidos = [];
         let recusa = null, abertos = 0;
-        p.on("pageerror", e => erros.push(e.message));
+        p.on("pageerror", e => erros.push(e.stack || e.message));
         await p.addInitScript(t => localStorage.setItem("od-estudio-tema", t), tema);
         await p.route("**/*", route => {
             const { pathname } = new URL(route.request().url()), corpo = () => route.request().postDataJSON();
@@ -80,6 +82,23 @@ try {
             await gaveta.getByRole("button", { name: "Continuar" }).click();
             await gaveta.locator("[data-motivo]").first().click();
         }
+
+        await p.goto(`http://localhost${base}#consultas`);
+        const restrita = p.locator("#list .odLinhaRestrita", { hasText: "Titular do Telefone" });
+        const acesso = restrita.getByRole("link", { name: "Pedir Acesso a Titular do Telefone" });
+        await acesso.waitFor();
+        assert.equal(await restrita.locator("button, input").count(), 0);
+        assert.match(await restrita.innerText(), /Restrita/);
+        assert.doesNotMatch(await restrita.innerText(), /R\$/);
+        assert.equal(await acesso.getAttribute("href"), "https://wa.me/5500012345678?text=Teste");
+        assert.equal(await acesso.getAttribute("rel"), "noopener");
+        assert.equal(await acesso.getAttribute("target"), "_blank");
+        assert.ok((await acesso.boundingBox()).height >= (width === 390 ? 48 : 44));
+        const linha = await restrita.boundingBox();
+        const vizinha = await p.locator("#list button.service", { hasText: "Certidão Trabalhista" }).boundingBox();
+        assert.equal(linha.width, vizinha.width);
+        assert.ok(Math.abs(linha.height - vizinha.height) <= 12, "linha restrita tem altura compatível com a vizinha");
+        await p.screenshot({ path: `${pasta}/${width}-${tema}-restrita.png` });
 
         // Consulta só de CNPJ com um CPF no pedido: diz quem fica de fora e cobra só o que vale.
         await pedir("cndt", "participacao_societaria");

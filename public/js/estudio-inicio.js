@@ -115,6 +115,7 @@ window.estudioInicio = (() => {
             let acesos = 0;
             area.querySelectorAll(".inicioAtalho").forEach((el, i) => {
                 const dica = t?.acesos[i];
+                if (el.classList.contains("odLinhaRestrita")) return;
                 el.classList.toggle("inicioAceso", !!dica);
                 el.classList.toggle("inicioApagado", !!t && !dica);
                 el.querySelector(".inicioDica").textContent = dica || PADRAO[i];
@@ -151,7 +152,23 @@ window.estudioInicio = (() => {
                 const chave = selo.dataset.selo;
                 if (LIVRES.includes(chave)) continue;
                 const fonte = consumo[chave];
-                if (chave === "checagem" && !fonte) selo.closest(".inicioAtalho").hidden = true;
+                const item = selo.closest(".inicioAtalho");
+                if (fonte?.estado === "restrita") {
+                    const linha = document.createElement("div");
+                    linha.className = "inicioAtalho odLinhaRestrita";
+                    linha.dataset.atalho = chave;
+                    item.replaceWith(linha);
+                    linha.append(...item.childNodes);
+                    if (item.dataset.goal) {
+                        const nome = linha.querySelector(".inicioNome");
+                        item.replaceChildren(...nome.childNodes);
+                        item.className = "inicioNome inicioFamilia";
+                        item.removeAttribute("data-atalho");
+                        nome.replaceWith(item);
+                    }
+                    selo.innerHTML = window.acessoRestrito(fonte);
+                    continue;
+                }
                 selo.innerHTML = (fonte && window.seloFonteEstudio(fonte, { periodo: false })) || '<span class="inicioLivre">Ver Opções</span>';
             }
             conhecidos = [...lista, ...abertos];

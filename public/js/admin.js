@@ -72,6 +72,15 @@
             trocarTema();
             return;
         }
+        const chaveRestrita = alvo.closest("button[data-chave-restrita]:enabled");
+        if (chaveRestrita) {
+            const ligada = chaveRestrita.getAttribute("aria-checked") !== "true";
+            chaveRestrita.setAttribute("aria-checked", String(ligada));
+            chaveRestrita.form.elements.restrita.value = Number(ligada);
+            const aviso = chaveRestrita.closest(".af-campo").querySelector("[data-aviso-restrita]");
+            if (aviso) aviso.hidden = ligada;
+            return;
+        }
         const abre = alvo.closest("[data-abrir]");
         if (abre) {
             // Link com href continua funcionando se a gaveta não estiver na página.

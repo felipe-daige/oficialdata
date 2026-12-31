@@ -913,8 +913,9 @@ window.estudioAcervo = function ({
         d.step = 1;
         const available = d.items
             .map(
-                (c, i) =>
-                    `<label class="doption">${icon(goals[d.g].icon)}${pair(tituloEstudio(c.nome), c.preco_label || "Ver preço na revisão")}<input type="radio" name="origin" value="${i}" ${d.choice === String(i) ? "checked" : ""}></label>`,
+                (c, i) => c.estado === "restrita"
+                    ? `<div class="doption odLinhaRestrita">${icon(goals[d.g].icon)}<b>${esc(tituloEstudio(c.nome))}</b>${window.acessoRestrito(c)}</div>`
+                    : `<label class="doption">${icon(goals[d.g].icon)}${pair(tituloEstudio(c.nome), c.preco_label || "Ver preço na revisão")}<input type="radio" name="origin" value="${i}" ${d.choice === String(i) ? "checked" : ""}></label>`,
             )
             .join("");
         flowPanel(

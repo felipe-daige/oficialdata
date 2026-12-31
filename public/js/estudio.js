@@ -607,9 +607,8 @@
                     terms.every((t) => text.includes(t))
                 );
             });
-            $("#match").textContent =
-                selected.length +
-                (selected.length === 1 ? " fonte" : " fontes");
+            const contagem = selected.filter(c => c.estado !== "restrita").length;
+            $("#match").textContent = contagem + (contagem === 1 ? " fonte" : " fontes");
             $("#reset").hidden = !(
                 goal ||
                 category.value ||
@@ -624,6 +623,8 @@
             list.innerHTML =
                 selected
                     .map((c) => {
+                        if (c.estado === "restrita" && mode !== "past") return `<div class="sourceRow odLinhaRestrita">
+                            ${mark(c.marca)}<span class="grow sourceName">${esc(tituloEstudio(c.nome))}</span>${window.acessoRestrito(c)}</div>`;
                         const h = past.get(c.chave),
                             saved = favorites.has(c.chave);
                         const tag = network.has(c.chave)
