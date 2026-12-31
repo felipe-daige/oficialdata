@@ -759,7 +759,9 @@ class CatalogoFontesAvulsas
                 $nome = \App\Support\NomeFonte::de($chave);
                 // Uma restrição da conta não é um defeito da fonte.
                 $soFaltaLiberarConta = $pronta && ! $emJanela && $semLiberacao;
-                $restrita = $vitrineLogada && $soFaltaLiberarConta
+                // Sem o primeiro depósito a restrita também aparece: pedir acesso vem antes.
+                $restrita = $vitrineLogada && $semLiberacao && $integrada && ! $emJanela
+                    && ! $this->registry->indisponivel($chave) && ! self::emManutencao($chave)
                     && ($tipoPessoa === null || in_array($tipoPessoa, $tiposOperacionais, true))
                     && ! $fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria;
                 $ofertaRestrita = $restrita ? \App\Support\FonteSensivel::ofertaRestrita($nome) : [];
