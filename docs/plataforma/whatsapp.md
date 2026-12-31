@@ -972,6 +972,16 @@ Continua **não existindo**: funil automático, chatbot, sequência de follow-up
 warm-up progressivo. Não é esquecimento — com ~1,4 cadastro/dia aquilo é peso morto, e a decisão se
 reabre se a base crescer uma ordem de grandeza.
 
+## Leitura da matrícula para a Ficha
+
+Desligado (`FICHA_LEITURA_WHATSAPP=false`). A Ficha do Imóvel usa este número para receber a foto da matrícula. `RepasseLeituraFicha` roda depois de a mensagem ser gravada e nunca derruba o inbox.
+
+- **Começo:** só a frase do link da Ficha, “Quero ler minha matrícula”, abre a sessão, que dura 24 horas.
+- **O que sai:** foto, PDF e as respostas SIM, NÃO, PRONTO e PARAR. O resto da conversa não é repassado. A Ficha recebe o id da mensagem e um HMAC do número, nunca o telefone.
+- **Envio:** `RepassarLeituraFichaJob`, um por vez em cada conversa, assinado com `X-Ficha-Hora` e `X-Ficha-Assinatura` (HMAC-SHA256 de `hora.corpo`). Três erros encerram a entrega.
+- **Volta:** `GET /v1/leitura-whatsapp/{mensagem}/midia` e `POST /v1/leitura-whatsapp/{mensagem}/resposta` (`texto`, `chave`, `encerrar`). Só a conta da Ficha (`api.relatorios.marca_ficha`) e só mensagem repassada nas últimas 48 horas. A mesma `chave` não envia duas vezes. A resposta entra no inbox sem autor.
+- **Ligar:** `FICHA_LEITURA_WHATSAPP_URL`, `FICHA_LEITURA_WHATSAPP_SEGREDO` (igual ao da Ficha) e, por último, `FICHA_LEITURA_WHATSAPP`. O passo a passo está na documentação da Ficha.
+
 ## Fase 2 — outreach FRIO (não iniciada, de propósito)
 
 Funis/disparos/chatbot para lista fria — desenho antigo em
