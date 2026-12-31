@@ -570,6 +570,8 @@ return [
         // R$ 0 sem gastar a cota do plano enquanto sobrar cortesia. `App\Support\Api\CortesiaBuscaNacional`.
         'cortesia' => (string) env('API_BUSCA_NACIONAL_CORTESIA', ''),
         'janela_reaproveitamento_h' => 24,
+        // Felipe, 30/12/2026: teto por pedido na tela, para um pedido não prender a fila por dias.
+        'documentos_por_pedido' => 50,
         'fila' => env('API_BUSCA_NACIONAL_FILA', 'api-busca'),
         'intervalo_consulta_segundos' => 60,
         'janela_lote_minutos' => (int) env('API_BUSCA_NACIONAL_JANELA_LOTE_MINUTOS', 90),

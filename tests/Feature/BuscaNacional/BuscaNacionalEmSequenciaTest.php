@@ -3,6 +3,7 @@
 use App\Jobs\ProcessarConsultaJob;
 use App\Models\Account;
 use App\Models\ConsultaLote;
+use App\Models\Participante;
 use App\Models\User;
 use App\Services\Consultas\DesfechoLoteResolver;
 use App\Support\Api\PrecoBuscaNacional;
@@ -166,4 +167,20 @@ it('🔴 todas as contas somadas: duas rodam por vez e a terceira espera a fila 
     // A1 fechou: a corrente de A ficou com uma só e é a mais curta.
     $a1->update(['status' => 'concluido']);
     expect($pedir($d))->toBe($a2->id);
+});
+
+it('pedido acima de 50 documentos é recusado na cotação e no envio, sem cobrar', function () {
+    $dono = User::factory()->create();
+    Account::create(['owner_user_id' => $dono->id, 'nome' => 'Conta']);
+    $cliente = App\Models\Cliente::create(['user_id' => $dono->id, 'tipo_pessoa' => 'PJ', 'documento' => '00000000000191', 'razao_social' => 'X', 'nome' => 'X', 'ativo' => true]);
+    $ids = collect(range(1, 51))->map(fn ($o) => Participante::create(['user_id' => $dono->id, 'cliente_id' => $cliente->id, 'documento' => App\Support\Cnpj::daOrdem('33000167', $o), 'razao_social' => 'EMPRESA TESTE SA'])->id)->all();
+    $cotar = fn (int $n) => $this->actingAs($dono)->postJson(route('app.consulta.nova.fontes.calcular-custo'), ['fontes' => ['busca_processual_nacional'], 'quantidade' => $n]);
+
+    $cotar(50)->assertOk();
+    $cotar(51)->assertStatus(422)->assertJsonPath('success', false);
+    $this->postJson(route('app.consulta.nova.fontes.executar'), [
+        'fontes' => ['busca_processual_nacional'], 'participante_ids' => $ids, 'finalidade_sensivel' => 'Diligência de localização de bens.', 'tab_id' => 'x',
+    ])->assertStatus(422)->assertSee('50 documentos por pedido');
+
+    expect(ConsultaLote::count())->toBe(0);
 });
