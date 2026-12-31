@@ -1,10 +1,9 @@
 "use strict";
 
-// Partículas da gaveta de Adicionar e do topo da página inicial. Seguem o que a pessoa digita e cada passo da ficha.
+// Partículas da gaveta de Adicionar. Seguem o que a pessoa digita e cada passo da ficha.
 //
 //   const p = EstudioParticulas.montar(canvas); // canvas com largura 100% e altura pelo CSS
 //   p.sinal({ modo, tipo, texto, nome, idades });
-//   p.entregar([[x, y, raio], ...]); // leva as partículas a pontos da página, no espaço do canvas
 //   p.parar();
 //
 // modo: idle | digitando | tipo | busca | achou | cand | ja | pronto
@@ -56,8 +55,6 @@
     escuro: { c1: [156, 194, 255], c2: [156, 194, 255], cl: [59, 86, 128], ok: [134, 227, 173], ink: [242, 247, 255], sub: [195, 209, 229], pap: [18, 31, 51] },
   };
   const TAU = 6.283;
-  // Quadro alto (página inicial): letras e ícone maiores, com mais partículas. A gaveta tem até 150 px.
-  const alto = (A) => A.H > 300;
   const montados = new WeakMap();
   const caminhos = {};
   const lidas = new Map();
@@ -208,20 +205,6 @@
       this.aplicar();
     }
 
-    // Fim da cena na página inicial: cada partícula pousa num dos pontos, espalhada dentro do raio dele.
-    entregar(pontos) {
-      const A = this.A;
-      if (!A || !pontos.length) return;
-      A.modo = "entrega";
-      A.q = null;
-      A.nosIc = null;
-      A.ligT = A.rotT = 0;
-      this.ir(A.ps.map((_, i) => {
-        const [x, y, raio] = pontos[i % pontos.length], a = Math.random() * TAU, d = Math.sqrt(Math.random()) * raio;
-        return [x + Math.cos(a) * d, y + Math.sin(a) * d];
-      }), 850, 160, 36, this.relogio());
-    }
-
     parar() {
       if (this.raf) cancelAnimationFrame(this.raf);
       this.raf = 0;
@@ -253,7 +236,7 @@
 
     semear() {
       const A = this.A;
-      A.N = alto(A) ? 1500 : A.W > 420 ? 780 : 640;
+      A.N = A.W > 420 ? 780 : 640;
       A.ps = [];
       for (let i = 0; i < A.N; i++) {
         const x = Math.random() * A.W, y = Math.random() * A.H;
@@ -372,7 +355,7 @@
     texto(txt, ord) {
       const A = this.A;
       const pts = this.pts((c) => {
-        let fs = alto(A) ? Math.min(52, A.W * 0.12) : Math.min(30, A.H * 0.2);
+        let fs = Math.min(30, A.H * 0.2);
         const f = () => {
           c.font = "800 " + fs + "px " + FONTE;
         };
@@ -397,7 +380,7 @@
     }
 
     escala() {
-      return Math.min(alto(this.A) ? 7 : 4.5, (this.A.H - 30) / 24);
+      return Math.min(4.5, (this.A.H - 30) / 24);
     }
 
     icone(nome) {
@@ -917,11 +900,11 @@
   }
 
   function montar(canvas) {
-    if (!canvas?.getContext) return { sinal() {}, entregar() {}, parar() {} };
+    if (!canvas?.getContext) return { sinal() {}, parar() {} };
     montados.get(canvas)?.parar();
     const p = new Particulas(canvas);
     montados.set(canvas, p);
-    return { sinal: (estado) => p.sinal(estado), entregar: (pontos) => p.entregar(pontos), parar: () => p.parar() };
+    return { sinal: (estado) => p.sinal(estado), parar: () => p.parar() };
   }
 
   window.EstudioParticulas = { montar };
