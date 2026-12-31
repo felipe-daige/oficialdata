@@ -110,6 +110,9 @@
                  trava o submit num controle não-focável ("not focusable"). Quem obriga é o JS
                  (etapa a etapa) e o servidor (POST final). `aria-required` mantém o leitor de
                  tela informado. --}}
+            @if (\App\Services\Auth\LoginGoogle::ativo())
+                <form id="iniciar-google" method="POST" action="{{ route('login.google') }}">@csrf</form>
+            @endif
             <form id="signup-form" method="POST" action="{{ route('signup.post') }}" novalidate
                   class="mt-7"
                   data-total-fases="{{ $totalEtapas }}"
@@ -128,6 +131,8 @@
                     <p class="mt-2 text-[15px] text-gray-500">
                         Comece com {{ \App\Support\TrialOferta::comCondicao() }}.
                     </p>
+
+                    @include('landing_page.auth._google', ['cadastroGoogle' => true])
 
                     <div class="mt-7 space-y-5">
                         <div>
