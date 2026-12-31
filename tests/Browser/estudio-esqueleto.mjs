@@ -247,7 +247,7 @@ async function testarFicha({ page, segurar, capturar, medir }) {
     await page.goto(origem + base + "#perfil/3");
     await page.locator('.es-abertura[data-esqueleto] .pfMesa').waitFor({ state: "attached" });
     assert.equal(await page.locator(".pfMenu button").count(), 11);
-    assert.equal(await page.locator(".odAbas button").count(), 4);
+    assert.equal(await page.locator(".odAbas button").count(), 3);
     assert.equal(await page.locator(".pfSection[data-aberta]").count(), 0);
     const altura = async () => page.locator(".vHero").evaluate(el =>
         document.querySelector(".pfMesa").getBoundingClientRect().top - el.getBoundingClientRect().top);

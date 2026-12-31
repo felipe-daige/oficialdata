@@ -390,7 +390,7 @@ async function conferirLinhas(page) {
     await page.setViewportSize(tela);
     await abrirCategoriaFicha(page, "dividas");
     assert.ok(await page.locator('.pfSection[data-categoria="dividas"] [data-completar="dividas"]').isVisible());
-    if (tela.width > 860) assert.equal(await page.locator('.pfMenu [aria-current="page"]').innerText(), "Dívidas e Protestos");
+    if (tela.width > 860) assert.equal(await page.locator('.pfMenu [aria-current="page"]').innerText().then(t => t.split("\n")[0]), "Dívidas e Protestos");
 }
 // As linhas das consultas: nome sem o tribunal, resultado no centro, a própria cota ao lado do botão e o resto recolhido.
 async function conferirFontes(page, sim) {

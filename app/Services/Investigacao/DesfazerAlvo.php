@@ -68,7 +68,8 @@ final class DesfazerAlvo
             $usada = $casos !== ($casoId === null ? [] : [$casoId])
                 || DB::table('alvos')->where(['user_id' => $conta, 'pessoa_id' => $id])->exists()
                 || ! $this->somenteCadastro($conta, $id, $casoId)
-                || $pessoa->perfil_revisao > 0 || $pessoa->perfil !== '{}'
+                // Só olhar o Histórico não é uso.
+                || $pessoa->perfil_revisao > 0 || preg_grep('/^visita_/', array_keys(json_decode($pessoa->perfil, true) ?: []), PREG_GREP_INVERT)
                 // Ligada a um cadastro antigo, a ficha não nasceu só deste cadastro.
                 || $pessoa->cliente_id !== null || $pessoa->participante_id !== null
                 || DB::table('investigacoes')->where(['user_id' => $conta, 'alvo_documento' => $pessoa->documento])->exists()

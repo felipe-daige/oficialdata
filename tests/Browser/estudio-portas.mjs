@@ -209,7 +209,7 @@ async function cenario(width, tema) {
     // No celular o caso fica no resto do cabeçalho, que abre pelos selos.
     await p.locator("#pfV4 #pfCaso").waitFor({ state: "attached" });
     assert.deepEqual((await p.locator("#pfV4 .odAbas > *").allInnerTexts()).map(t => t.trim()),
-        ["Ficha", "Resumo", "Quadro", "Origens", "Anotações"]);
+        ["Ficha", "Resumo", "Quadro", "Histórico"]);
     assert.equal(await aba.getAttribute("href"), "#resumo/1");
     await p.selectOption("#pfCaso", "2");
     assert.equal(await aba.getAttribute("href"), "#resumo/2");

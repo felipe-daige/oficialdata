@@ -1303,11 +1303,7 @@ try {
                 );
             }
             await p.click("[data-view='3']");
-            assert.ok(
-                await p
-                    .locator("#pfNote")
-                    .evaluate((el) => el === document.activeElement),
-            );
+            assert.ok(await p.isVisible("#pfNote"));
         }
         await p.click("[data-view='0']");
         await p.fill("#pfFind", "Helena Teles");

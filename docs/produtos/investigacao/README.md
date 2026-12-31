@@ -43,6 +43,8 @@ Log 24/12/2026: o Novo Caso deixou a barra de cima do Início e virou um dos ata
 
 ## Ficha da Pessoa
 
+- **Log 31/12/2026.** A ficha inclui `dados.leitura` com os dados da conta já arquivados, os processos reunidos pelo número CNJ e as certidões com validade e PDF quando disponíveis.
+
 - [x] 31/12/2026 | A Ficha leve abre no Resumo em tela larga e em categorias recolhidas no celular. O menu reúne as consultas faltantes. A busca mantém a vista anterior ao ser limpa, e a ficha preserva grupos e rolagem ao atualizar.
 - **Log 31/12/2026.** `GET /app/investigacao/estudio/ficha/{id}` inclui `dados.cruzamentos` com confirmações e divergências dos resultados visíveis já lidos na conta. A consulta reversa contribui com o número consultado. Contatos e sócios em comum vêm da rede da ficha e abrem na gaveta.
 

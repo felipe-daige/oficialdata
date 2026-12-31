@@ -186,11 +186,17 @@ export async function abrirCategoriaFicha(page, chave, grupo) {
     const secao = page.locator(`.pfSection[data-categoria="${chave}"]`);
     const abrir = secao.locator(".odCatAbre");
     if (await abrir.getAttribute("aria-expanded") !== "true") {
+        // No celular, dentro de uma categoria só ela aparece.
+        const voltar = page.locator("#pfVoltar");
+        if (await voltar.isVisible()) await voltar.click();
         // O menu lateral aberto pelo ponteiro cobre as categorias.
         if (page.viewportSize().width > 860) await page.mouse.move(page.viewportSize().width - 8, 8);
         await page.locator(`.pfMenu [data-pf-ir="${chave}"]:visible, .pfSection[data-categoria="${chave}"] .odCatAbre:visible`).click();
     }
     await secao.locator(".pfTituloCategoria, .odCatCorpo > div > :nth-child(2)").filter({ visible: true }).first().waitFor();
+    // As linhas das consultas ficam guardadas abaixo da tela da categoria.
+    const todas = secao.locator(`details[data-pf-grupo="${chave}-todas"]:not([open]) > summary`);
+    if (await todas.count()) await todas.click();
     if (grupo) {
         const detalhes = secao.locator(`details[data-pf-grupo="${chave}-${grupo}"]`);
         if (await detalhes.getAttribute("open") === null) await detalhes.locator("summary").click();
@@ -200,6 +206,7 @@ export async function abrirCategoriaFicha(page, chave, grupo) {
 export async function abrirFaltasFicha(page) {
     await page.locator('.pfMenu [data-pf-ir="falta"]:visible, #pfFaltaCelular:visible').click();
     await page.locator(".pfFalta").waitFor();
+    await page.locator("#pfFaltas details").evaluateAll(grupos => grupos.forEach(grupo => { grupo.open = true; }));
 }
 export async function abrirOfertasFicha(page) {
     await page.locator("#pfV4 .odAcoes summary").click();
