@@ -96,7 +96,7 @@
                             @unless($f['somente_admin'])
                                 <input type="hidden" name="restrita" value="{{ (int) $f['restrita'] }}">
                             @endunless
-                            <div class="flex items-center gap-3">
+                            <div style="display:flex;align-items:center;gap:12px">
                                 <button type="button" class="odChave" role="switch" aria-label="Restrita"
                                         aria-checked="{{ $f['restrita'] ? 'true' : 'false' }}"
                                         data-chave-restrita @disabled($f['somente_admin'])></button>

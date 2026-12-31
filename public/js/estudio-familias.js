@@ -595,7 +595,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       }
       itens.push({
         ...f, chave, nome: texto(titulo || f?.nome || "Fonte indisponível"), descricao: texto(subtitulo || f?.esfera),
-        requisitos: [...requisitos], pendente, disponivel: !!disponivel && !pendente && f.estado === "disponivel",
+        requisitos: [...requisitos], pendente, disponivel: !!disponivel && !pendente && !["manutencao", "indisponivel", "restrita"].includes(f.estado),
         recomendada: chave === def.recomendada,
         marca: chave === privada ? null : f?.marca,
         icone: chave === imoveis ? "home" : chave === privada ? "users" : def.simbolo,
@@ -830,7 +830,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     const atalhos = [["Tudo que Falta", g => g.falta], [semGasto, g => g.falta && gratis(g)], ["Nenhum", () => false]];
     for (const g of grupos) Object.assign(g, { marcada: g.disponivel && !g.cartorio && g.falta, arte: icon(g.simbolo) });
     const motivoCaso = info.motivoCaso;
-    const acesso = [...restritas.values()].map(f => `<div class="op odLinhaRestrita"><b>${esc(f.nome)}</b>${window.acessoRestrito(f)}</div>`).join("");
+    const acesso = [...restritas.values()].map(f => `<div class="op odLinhaRestrita"><span class="marca" aria-hidden="true">${icon("cadeado")}</span><b>${esc(f.nome)}</b>${window.acessoRestrito(f)}</div>`).join("");
     let form, botoes, atualizar;
     function sincronizar() {
       const cartorio = grupos.find((g, i) => g.cartorio && botoes[i].ariaPressed === "true");

@@ -263,6 +263,7 @@
   border-radius: 0;
   background: transparent;
 }
+.gaveta #direct #options .op.odLinhaRestrita > :nth-child(2) { grid-column: 2; }
 .gaveta #direct #options .op:hover:enabled { background: var(--icone-fundo); }
 .gaveta #direct #options .op .marca { display: none; }
 .gaveta #direct #options .op .ck { order: -1; width: 22px; height: 22px; border-radius: 8px; font-size: 14px; font-weight: 700; }

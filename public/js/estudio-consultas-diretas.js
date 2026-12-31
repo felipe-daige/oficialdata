@@ -651,6 +651,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       // Preserve os valores individuais ao comparar opções ou explicar o Pix.
       for (const opcao of botoes) {
         const preco = opcao.querySelector(".pr");
+        // A linha restrita não tem preço nem seleção.
+        if (!preco) continue;
         preco.hidden = !completarFicha && !contexto.creditoCompleto && !precisaMotivo() && selecao.length === 1 && opcao.ariaPressed === "true" && !impedimento && !pix && !falhou
           && (custo != null || semGasto(preco));
       }
