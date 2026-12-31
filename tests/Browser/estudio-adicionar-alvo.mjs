@@ -461,6 +461,27 @@ async function cenario(width, tema) {
   assert.deepEqual(pedidos(base + "/alvos").at(-1), { valor: cpf, tipo: "cpf", nome: "MARINA TELES ANDRADE", selecao_token: "t".repeat(48) });
   await fechar();
 
+  // O tipo escolhido na grade mascara a cada tecla e mantém o teclado certo.
+  for (const [tipo, teclas, passos, modo] of [
+    ["cpf", "5299", "529.9", "numeric"], ["cnpj", "112223330", "11.222.333/0", "numeric"],
+    ["telefone", "11912345678", "(11) 91234-5678", "tel"], ["placa", "abc1234", "ABC-1234", "text"],
+  ]) {
+    await page.evaluate(() => EstudioAlvos.abrir({ origem: "alvo" }));
+    await g.locator(`[data-tipo="${tipo}"]`).click();
+    await campo.pressSequentially(teclas);
+    assert.equal(await campo.inputValue(), passos);
+    assert.equal(await campo.evaluate(el => el.inputMode), modo);
+    if (tipo === "cpf") {
+      await campo.press("Backspace");
+      await campo.press("Backspace");
+      assert.equal(await campo.inputValue(), "529");
+      assert.match(await g.locator("[data-rec]").innerText(), /Faltam 8 Números para o CPF/);
+    }
+    if (tipo === "cnpj") assert.match(await g.locator("[data-rec]").innerText(), /Faltam 5 Números para o CNPJ/);
+    await foto("mascara-" + tipo);
+    await fechar();
+  }
+
   // Ficha só com o nome: nasce sem CPF e completa a Identidade na gaveta ou na página.
   const rotaNome = base + "/alvos/guardados";
   const criarSoNome = async () => {
@@ -517,12 +538,28 @@ async function cenario(width, tema) {
   // No meio da ficha o iPhone rola sozinho até o campo: a gaveta não muda com o teclado.
   if (width === 390) {
     const normal = await caixaGaveta();
-    await areaNome.locator("#fnCpf").focus();
-    await tecladoGaveta(420);
-    assert.deepEqual(await caixaGaveta(), normal);
-    await page.evaluate(() => document.activeElement.blur());
-    await tecladoGaveta(0);
-    assert.deepEqual(await caixaGaveta(), normal);
+    // Página longa atrás da gaveta: o Safari a desloca com o teclado, e ela volta para onde estava.
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML("beforeend", '<div id="longa" style="position:absolute;top:0;width:1px;height:4000px"></div>');
+      window.scrollTo({ top: 300, behavior: "instant" });
+    });
+    for (const id of ["#fnCpf", "#fnNasc"]) {
+      const y = await page.evaluate(() => scrollY);
+      assert.ok(y > 0);
+      await areaNome.locator(id).focus();
+      await tecladoGaveta(420);
+      assert.deepEqual(await caixaGaveta(), normal);
+      await page.evaluate(() => window.scrollBy({ top: 200, behavior: "instant" }));
+      await page.evaluate(() => document.activeElement.blur());
+      await tecladoGaveta(0);
+      await page.waitForTimeout(200);
+      assert.deepEqual(await caixaGaveta(), normal);
+      assert.equal(await page.evaluate(() => scrollY), y);
+    }
+    await page.evaluate(() => {
+      document.querySelector("#longa").remove();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    });
   }
   await areaNome.locator("#fnCpf").fill("52998224726");
   assert.equal(await areaNome.locator("#fnCpf").inputValue(), "529.982.247-26");

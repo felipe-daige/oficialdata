@@ -1,4 +1,4 @@
-import { reconhecer } from "./estudio-alvo.js";
+import { mascarar, reconhecer } from "./estudio-alvo.js";
 import { instalarBusca } from "./estudio-busca-alvo.js";
 import { colarVarios } from "./estudio-adicionar-lote.js";
 import {
@@ -409,9 +409,11 @@ function abrir({
     else if (!alvo.vazio) {
       const digitos = atual.texto.replace(/\D/g, "");
       const numeros = /^[\d\s().\/-]+$/.test(atual.texto);
-      const falta = numeros && digitos.length < 11 ? [11 - digitos.length, "CPF"] :
+      const falta = estado.escolhido === "telefone" ? null : numeros && estado.escolhido === "cnpj" && digitos.length < 14 ? [14 - digitos.length, "CNPJ"] :
+        numeros && digitos.length < 11 ? [11 - digitos.length, "CPF"] :
         numeros && digitos.length > 11 && digitos.length < 14 ? [14 - digitos.length, "CNPJ"] : null;
       if (falta) texto = (falta[0] === 1 ? "Falta 1 Número" : "Faltam " + falta[0] + " Números") + " para o " + falta[1];
+      else if (estado.escolhido === "telefone" && digitos.length < 10) texto = "Digite o DDD e o número.";
       else if (/\d/.test(atual.texto) || atual.texto.includes("@")) [texto, classe] = [alvo.erro, "erro"];
       else texto = "Ainda não reconheci. Para nome, digite nome e sobrenome.";
     } else if (estado.escolhido && tipos[estado.escolhido])
@@ -436,7 +438,8 @@ function abrir({
     const textoRotulo = aoUsar || acompanhando ? rotulo.textContent :
       estado.escolhido === "imovel" && (vazio || atual.tipo === "imovel") ? "Matrícula do Imóvel" : rotuloEntrada;
     if (rotulo.textContent !== textoRotulo) rotulo.textContent = textoRotulo;
-    entrada.inputMode = ["cpf", "cnpj"].includes(pedido) ? "numeric" : pedido === "telefone" ? "tel" : pedido === "email" ? "email" : "text";
+    // O teclado do tipo escolhido continua durante a digitação.
+    entrada.inputMode = { cpf: "numeric", cnpj: "numeric", telefone: "tel", email: "email" }[estado.escolhido] || "text";
     topo(tituloTopo(), acompanhando ? "bell" : atual.tipo && tipos[atual.tipo] ? atual.tipo : "cpf", apoioTopo());
   }
   // O título é anunciado a cada troca: só muda quando muda de fato.
@@ -1041,11 +1044,17 @@ function abrir({
   // Digitar no valor reconhece de novo. Digitar num dado só conta o que falta.
   entrada.oninput = e => {
     if (e.isComposing) return;
+    const fim = entrada.selectionStart === entrada.value.length;
+    const digitou = fim && !e.inputType?.startsWith("delete");
+    // Com o tipo escolhido na grade, a máscara entra a cada tecla. Apagar não a refaz.
+    if (digitou) {
+      const comMascara = mascarar(estado.escolhido, entrada.value);
+      if (comMascara !== entrada.value) entrada.value = comMascara;
+    }
     pintar();
     // O que foi colado ganha a máscara na hora. Digitado, só o CNPJ completo: 10 ou 11 números ainda
     // podem virar telefone, CPF ou o começo de um CNPJ, e o resto ganha a máscara ao sair do campo.
     const colado = e.inputType === "insertFromPaste" && ["cpf", "cnpj", "telefone"].includes(atual.tipo);
-    const fim = entrada.selectionStart === entrada.value.length;
     if (fim && (colado || (atual.tipo === "cnpj" && e.inputType?.startsWith("insert")))) {
       const formatado = formatar(atual.alvo);
       if (formatado !== entrada.value) entrada.value = formatado;
@@ -1129,6 +1138,8 @@ function abrir({
       const n = campo.value.replace(/\D/g, "").slice(0, 8);
       campo.value = n.replace(/^(\d{2})(\d)/, "$1/$2").replace(/^(\d{2}\/\d{2})(\d)/, "$1/$2");
     }
+    if (campo.dataset.campo === "cpf" && !e.inputType?.startsWith("delete") && campo.selectionStart === campo.value.length)
+      campo.value = mascarar("cpf", campo.value);
     atual.dig[campo.dataset.campo] = campo.value;
     rodape();
   };

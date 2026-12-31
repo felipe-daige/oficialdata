@@ -544,19 +544,24 @@ if (document.body.dataset.painel && !window.navegacaoEstudio.ativa) {
     const area = window.visualViewport;
     if (!area) return;
     const raiz = document.documentElement;
-    let espera;
+    let espera, antes = 0;
     const aberto = () => area.scale < 1.05 && window.innerHeight - area.height > 120;
     function devolver() {
+        if (aberto()) return;
+        // Atrás de uma gaveta a página está travada: volta para onde estava antes do teclado.
+        const travada = getComputedStyle(raiz).overflowY === "hidden" && !!document.querySelector("dialog[open]");
         // A folga cobre a barra do Safari, que muda a altura da página. Página que rola de verdade fica onde está.
-        if (aberto() || raiz.scrollHeight > window.innerHeight + 100) return;
-        // O passo de 1 px acorda o Safari quando a rolagem já marca zero e só a área visível ficou deslocada.
-        window.scrollTo(0, 1);
-        window.scrollTo(0, 0);
+        if (!travada && raiz.scrollHeight > window.innerHeight + 100) return;
+        const y = travada ? antes : 0;
+        // O passo de 1 px acorda o Safari quando a rolagem já está certa e só a área visível ficou deslocada.
+        window.scrollTo(0, y ? y - 1 : 1);
+        window.scrollTo(0, y);
     }
+    document.addEventListener("focusin", () => { if (!aberto()) antes = window.scrollY; });
     function conferir() {
-        const antes = raiz.classList.contains("tecladoAberto");
+        const estava = raiz.classList.contains("tecladoAberto");
         raiz.classList.toggle("tecladoAberto", aberto());
-        if (!antes || aberto()) return;
+        if (!estava || aberto()) return;
         clearTimeout(espera);
         devolver();
         // O teclado ainda está descendo na primeira medida.

@@ -116,6 +116,24 @@ function email(valor) {
     return { tipo: "email", valor: valor.toLowerCase() };
 }
 
+const separar = (chave, cortes) => cortes.reduceRight((texto, [n, sinal]) =>
+    chave.length > n ? texto.slice(0, n) + sinal + texto.slice(n) : texto, chave);
+
+// A máscara do tipo escolhido, a cada tecla. O que não cabe nela, como um nome, volta como foi digitado.
+export function mascarar(tipo, texto) {
+    const digitos = texto.replace(/\D/g, "");
+    const chave = texto.replace(/[./ -]/g, "").toUpperCase();
+    if (tipo === "cpf" && /^[\d. -]+$/.test(texto) && digitos.length <= 11) return separar(digitos, [[3, "."], [6, "."], [9, "-"]]);
+    if (tipo === "cnpj" && /^[\da-z./-]+$/i.test(texto) && digitos && chave.length <= 14)
+        return separar(chave, [[2, "."], [5, "."], [8, "/"], [12, "-"]]);
+    if (tipo === "telefone" && /^[\d() -]+$/.test(texto) && digitos.length <= 11) {
+        if (digitos.length <= 2) return digitos;
+        return "(" + digitos.slice(0, 2) + ") " + separar(digitos.slice(2), [[digitos.length === 11 ? 5 : 4, "-"]]);
+    }
+    if (tipo === "placa" && /^(?:[A-Z]{1,3}|[A-Z]{3}\d[A-Z\d]?\d{0,2})$/.test(chave)) return /^[A-Z]{3}\d{2}/.test(chave) ? separar(chave, [[3, "-"]]) : chave;
+    return texto;
+}
+
 export function reconhecer(texto) {
     const entrada = texto.replace(/\u0085/g, " ").trim();
     const valor = entrada.replace(/\s+/gu, " ");

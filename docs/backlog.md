@@ -6,6 +6,7 @@ tags: [backlog]
 ---
 
 - [ ] Até 28/02/2027 | [Impostos da NFS-e: CBS no lugar de PIS e COFINS](produtos/admin/notas-fiscais.md#log). A emissão para em 01/03/2027 até atualizar.
+- [x] 31/12/2026 | [Máscara pelo tipo escolhido em Adicionar Alvo e teclado do iPhone com gaveta sobre página longa](produtos/investigacao/README.md#minha-conta).
 - [x] 31/12/2026 | [Vínculo opcional a um caso em Adicionar Alvo e contador do motivo fora dos atalhos](produtos/investigacao/README.md#log-de-progresso).
 - [x] 30/12/2026 | [Bloco grande de preencher a ficha em Adicionar Alvo e novo botão de Pedir Acesso](produtos/investigacao/README.md#log-de-progresso).
 - [x] 30/12/2026 | [Busca Processual Nacional aberta a todas as contas na tela, com fila de duas por vez](plataforma/api/busca-processual-nacional.md#log).
