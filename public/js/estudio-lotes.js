@@ -530,7 +530,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const nova = document.createElement("button");
     nova.type = "button";
     nova.className = "odBotao grande";
-    nova.textContent = "Nova Consulta";
+    nova.innerHTML = window.iconeEstudio("busca") + "Nova Consulta";
     nova.onclick = () => voltar(lote);
     const ficha = document.createElement("a");
     ficha.href = "#perfil/" + lote.pessoaId;

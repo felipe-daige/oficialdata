@@ -349,7 +349,7 @@ window.estudioCatalogo = function ({
     if (completa && fontesCredito.includes(x.k) && !last) {
       const conjunto = x.k === chaveCompleta;
       const texto = mark(i) + '<span class="grow name"><b>' + esc(s[0]) + '</b><small>' + esc(x.d) + '</small></span>' +
-        (conjunto ? '<span class="odBotao principal creditoConsultar">Consultar</span>' : '') + '<span class="add">' + I("right") + '</span>';
+        (conjunto ? '<span class="odBotao principal creditoConsultar">' + I("consultar") + 'Consultar</span>' : '') + '<span class="add">' + I("right") + '</span>';
       return '<div class="svc svcCredito' + (conjunto ? ' svcCreditoCompleto' : '') + '">' +
         btn("s:" + i, texto, "service", 'aria-label="' + esc("Consultar " + s[0]) + '"') +
         (conjunto ? '' : btn("info:" + i, I("eye") + '<span>Prévia</span>', "detailsIcon", 'aria-label="Prévia de ' + esc(s[0]) + '"')) +

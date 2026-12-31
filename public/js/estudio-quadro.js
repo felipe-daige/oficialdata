@@ -1138,7 +1138,7 @@ export function createBoard({
         if (!group) return;
         const pid = active.pessoas[focusId];
         const family = !["pessoas", "outros"].includes(key) && group.category;
-        const footer = pid && family ? `<button class="odBotao principal" data-family="${family}">${key === "familia" ? "Buscar Outros Parentes" : "Consultar"}${icon("arrow")}</button>` : "";
+        const footer = pid && family ? `<button class="odBotao principal" data-family="${family}">${icon("busca")}${key === "familia" ? "Buscar Outros Parentes" : "Consultar"}</button>` : "";
         const sheet = panel({
             title: group.title + " (" + group.items.length + ")", subtitle: valueOf(nodeBy(focusId)),
             glyph: group.glyph, card: topicId(group.category), footer, back,
@@ -1278,7 +1278,7 @@ export function createBoard({
         panel({
             title: tituloEstudio(goal.title), subtitle: valueOf(nodeBy(focusId)), glyph: goal.icon,
             body: `<div class="qRows" data-goal-kind="${goal.kind}">${existing || '<p class="quiet">Nenhum registro deste assunto no quadro.</p>'}</div>`,
-            footer: active.pessoas[focusId] ? `<button class="odBotao principal" data-objective="${goal.key}">Ver Consultas ${icon("arrow")}</button>` : personFooter(),
+            footer: active.pessoas[focusId] ? `<button class="odBotao principal" data-objective="${goal.key}">${icon("busca")}Ver Consultas</button>` : personFooter(),
         });
     }
     function sourceTrail(sheet, f, history, activeId) {

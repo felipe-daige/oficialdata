@@ -767,6 +767,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   margin: 0;
   text-align: center;
 }
+.rodapePreco .precoPrincipal > svg { flex: none; width: 20px; height: 20px; color: inherit; }
 .rodapePreco :is(a, button):focus-visible { outline: 2px solid var(--link, var(--blue)); outline-offset: 2px; }
 .rodapePreco:has(.precoAlternativa) { gap: 0; }
 .rodapePreco:has(.precoAlternativa) .precoFaixa { margin-bottom: 3px; }
