@@ -456,6 +456,10 @@ abstract class TjbaDistribuicaoFonteBase implements Fonte, FonteCoberturaAlvo, F
      */
     private function endereco(array $alvo): string
     {
+        // Kit da escritura: a cidade e a UF onde a pessoa mora, que podem não ser as da consulta.
+        if (filled($alvo['endereco_domicilio'] ?? null)) {
+            return trim((string) $alvo['endereco_domicilio']);
+        }
         $municipio = trim((string) ($alvo['municipio'] ?? ''));
         $uf = strtoupper(trim((string) ($alvo['uf'] ?? '')));
 

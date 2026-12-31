@@ -3,6 +3,7 @@
 namespace App\Services\Relatorios;
 
 use App\Jobs\Relatorios\GerarRelatorioJob;
+use App\Models\ConsultaResultado;
 use App\Models\RelatorioPedido;
 use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
 use App\Support\Documento;
@@ -10,6 +11,7 @@ use App\Support\NomeFonte;
 use App\Support\PdfReport;
 use App\Support\Reports\AnexosPdf;
 use App\Support\Reports\ParecerPdf;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -64,10 +66,31 @@ class MontarRelatorioEscritura
         $comp = (array) $pedido->fresh()->composicao;
         $comp['sem_pdf'] = array_values(array_unique(array_map(fn ($d) => Documento::normalizar((string) $d['alvo']).'|'.$d['chave'],
             array_filter($dados['documentos'], fn ($d) => ! $d['emitida'] && filled($d['alvo'] ?? null)))));
+        // Os dados a mais serviram só para pedir as certidões: pasta pronta, saem do pedido.
+        foreach ((array) data_get($comp, 'opcoes.vendedores', []) as $i => $v) {
+            $comp['opcoes']['vendedores'][$i] = array_diff_key((array) $v, ComposicaoImovel::DADOS_EXTRAS_KIT);
+        }
         $pedido->update(['composicao' => $comp]);
+        $this->apagarDadosDoVendedor($pedido);
         app(CoberturaRelatorio::class)->compensar($pedido);
 
         Log::info('relatorio: kit da escritura pronto', ['pedido' => $pedido->id]);
+    }
+
+    /** O contexto que o motor guarda para refazer a consulta: com a pasta pronta, RG e filiação saem dele também. */
+    private function apagarDadosDoVendedor(RelatorioPedido $pedido): void
+    {
+        $campos = array_flip([...array_diff(array_keys(ComposicaoImovel::DADOS_EXTRAS_KIT), ['municipio']), 'endereco_domicilio']);
+        DB::transaction(function () use ($pedido, $campos) {
+            foreach (ConsultaResultado::whereIn('consulta_lote_id', $pedido->todosLotes())->lockForUpdate()->get() as $resultado) {
+                $dados = (array) $resultado->resultado_dados;
+                $contexto = (array) ($dados['_alvo_contexto'] ?? []);
+                if (array_intersect_key($contexto, $campos) !== []) {
+                    $dados['_alvo_contexto'] = array_diff_key($contexto, $campos);
+                    $resultado->update(['resultado_dados' => $dados]);
+                }
+            }
+        });
     }
 
     /**
@@ -195,6 +218,16 @@ class MontarRelatorioEscritura
                 }
             }
             if ($achado) {
+                // O TJ desta UF pede dados que a matrícula não traz (RG, nome da mãe): a pasta diz onde pedir.
+                $exige = app(ComposicaoImovel::class)->dadosExigidosEscritura($ufImovel);
+                if (($p['tipo_pessoa'] ?? '') === 'PF' && ($exige['obrigatorios'] !== [] || $exige['alternativos'] !== [])) {
+                    $tribunal = self::tribunalDe($ufImovel);
+                    $linhas[] = ['chave' => 'tj_sem_dados', 'documento' => "Certidão cível do {$tribunal}", 'orgao' => $tribunal,
+                        'pessoa' => $nome, 'emissao' => null, 'resultado' => 'Não incluída', 'emitida' => false,
+                        'orientacao' => "Peça no {$tribunal}. Ela exige dados pessoais que não estão na matrícula.", 'path' => null,
+                        'vinculo' => (string) ($p['vinculo'] ?? '')];
+                }
+
                 continue;
             }
             $ufDom = strtoupper(trim((string) data_get($opcoes, 'vendedores.'.((int) ($p['indice'] ?? 0)).'.uf', '')));

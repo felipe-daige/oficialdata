@@ -446,8 +446,8 @@ it('capa diz que não é análise de risco e não tem travessão', function () {
 
 // ── Dados do vendedor: o estado só acende se a cível do TJ sai com o que o kit pede ──────────
 
-it('estado com cível do TJ que exige RG ou gênero fica apagado; o que sai com nome e CPF acende', function () {
-    // Exigências reais do TJSP (config/advocacia.php): gênero e RG ou CIN. O kit pede só nome, CPF e nascimento.
+it('estado com cível do TJ que exige RG ou gênero só acende com esses dados; o que sai com nome e CPF acende', function () {
+    // Exigências reais do TJSP (config/advocacia.php): gênero e RG ou CIN. Sem eles no pedido, a origem recusa e cobra.
     config()->set('advocacia.requisitos_pf.certidao_tjsp_civel', ['nome', 'genero']);
     config()->set('advocacia.requisitos_pf_alternativos.certidao_tjsp_civel', [['rg'], ['cin_expedicao']]);
     config()->set('advocacia.requisitos_pf.certidao_tjgo_civel_1g_pf', ['nome', 'nome_mae', 'birthdate']);
@@ -456,12 +456,12 @@ it('estado com cível do TJ que exige RG ou gênero fica apagado; o que sai com 
     $mapa = $composicao->mapaEscritura();
 
     expect($mapa['SP']['acesa'])->toBeFalse()
-        ->and($mapa['SP']['nao_vem_agora'])->toContain('Certidão cível do Tribunal de Justiça')
+        ->and($mapa['SP']['acesa_com_dados'])->toBeTrue()
         ->and($mapa['GO']['acesa'])->toBeFalse()
         ->and($mapa['RJ']['acesa'])->toBeTrue()
         ->and($composicao->vendedorEscritura('PF', 'RJ', 'SP'))->toBe(['RJ' => ['certidao_tjrj_civel', 'certidao_trf', 'cndt', 'protestos']])
         ->and(fn () => app(PedidoRelatorioImovel::class)->orcar(User::factory()->create(), kitDados()))
-        ->toThrow(RuntimeException::class, 'Ainda não emitimos o kit da escritura neste estado.');
+        ->toThrow(RuntimeException::class, 'Para o kit em SP, informe também');
 });
 
 // ── Revisão final ────────────────────────────────────────────────────────────────────────────
@@ -775,4 +775,151 @@ it('pasta do kit no MT e no DF nomeia cada cível e o tribunal; TJMT sem a negat
 
     expect($df['documento'])->toBe('Certidão de Distribuição Cível (TJDFT)')
         ->and($df['orgao'])->toBe('Tribunal de Justiça do Distrito Federal e dos Territórios');
+});
+
+// ── Dados a mais do vendedor (31/12/2026) ────────────────────────────────────────────────────
+
+/** SP com as exigências reais do TJSP: gênero e RG ou CIN. */
+function kitSpReal(): void
+{
+    config()->set('advocacia.requisitos_pf.certidao_tjsp_civel', ['nome', 'genero']);
+    config()->set('advocacia.requisitos_pf_alternativos.certidao_tjsp_civel', [['rg'], ['cin_expedicao']]);
+}
+
+it('publica o que cada estado pede e só acende com os dados', function (string $uf, array $fontes, array $obrigatorios, array $alternativos) {
+    if ($uf === 'SP') {
+        kitSpReal();
+    }
+    r2Catalogo([...KIT_NUCLEO_SP, ...$fontes]);
+    $composicao = app(ComposicaoImovel::class);
+    $mapa = $composicao->mapaEscritura()[$uf];
+    $dados = array_fill_keys(['nascimento', ...$obrigatorios, ...($alternativos[0] ?? [])], 'x');
+
+    expect($mapa['acesa'])->toBeFalse()
+        ->and($mapa['acesa_com_dados'])->toBeTrue()
+        ->and($mapa['pede'])->toBe(['obrigatorios' => $obrigatorios, 'alternativos' => $alternativos])
+        ->and($mapa['vem'])->toContain('Certidão cível do Tribunal de Justiça')
+        ->and($composicao->vendedorEscritura('PF', $uf)[$uf])->toBe(['certidao_trf', 'cndt', 'protestos'])
+        ->and($composicao->vendedorEscritura('PF', $uf, null, $dados)[$uf])->toBe([...$fontes, 'certidao_trf', 'cndt', 'protestos'])
+        ->and($composicao->dadosFaltandoEscritura($uf, $dados))->toBe([])
+        ->and($composicao->dadosFaltandoEscritura($uf, []))->not->toBe([]);
+})->with([
+    'SP' => ['SP', ['certidao_tjsp_civel'], ['genero'], [['rg'], ['cin_expedicao']]],
+    'AL' => ['AL', ['certidao_tjal_civel'], ['genero', 'nacionalidade', 'estado_civil'], [['rg'], ['cin_expedicao']]],
+    'BA' => ['BA', ['certidao_tjba_civel'], ['nome_mae', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'municipio'], []],
+    'ES' => ['ES', ['certidao_tjes', 'certidao_tjes_civel_2g'], ['nome_mae'], []],
+    'GO' => ['GO', ['certidao_tjgo_civel_1g_pf', 'certidao_tjgo_civel_2g_pf'], ['nome_mae'], []],
+    'RS' => ['RS', ['certidao_tjrs_civel'], ['nome_mae', 'rg', 'orgao_expedidor', 'uf_rg'], []],
+]);
+
+it('estado que já sai com nome e nascimento não pede nada a mais', function () {
+    r2Catalogo([...KIT_NUCLEO_SP, 'certidao_tjrj_civel']);
+    $mapa = app(ComposicaoImovel::class)->mapaEscritura();
+
+    expect($mapa['RJ'])->toMatchArray(['acesa' => true, 'acesa_com_dados' => true, 'pede' => ['obrigatorios' => [], 'alternativos' => []]])
+        ->and($mapa['MS'])->toMatchArray(['acesa' => false, 'acesa_com_dados' => false, 'pede' => ['obrigatorios' => [], 'alternativos' => []]]);
+});
+
+it('recusa antes de cobrar quando falta dado do vendedor, e diz qual', function () {
+    kitSpReal();
+    kitFontes(76.98);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+
+    expect(fn () => app(PedidoRelatorioImovel::class)->orcar($dono, kitDados()))
+        ->toThrow(RuntimeException::class, 'Para o kit em SP, informe também de cada vendedor pessoa física: gênero, RG ou data de expedição da CIN.')
+        // O CPF no lugar do RG não vale: o tribunal descarta o pedido.
+        ->and(fn () => app(PedidoRelatorioImovel::class)->orcar($dono, kitDados(['vendedores' => [
+            ['documento' => R2_CPF, 'nome' => 'MARIA DA SILVA', 'genero' => 'F', 'rg' => R2_CPF]]])))
+        ->toThrow(RuntimeException::class, 'RG ou data de expedição da CIN');
+});
+
+it('o dado do vendedor chega à cobertura prometida e ao alvo da consulta', function () {
+    kitSpReal();
+    kitFontes(76.98);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+    $orc = app(PedidoRelatorioImovel::class)->orcar($dono, kitDados(['vendedores' => [
+        ['documento' => R2_CPF, 'nome' => 'MARIA DA SILVA', 'genero' => 'f', 'rg' => '12.345.678-9', 'estado_civil' => 'Enrolada']]]));
+
+    expect($orc['vendedores'][0])->toMatchArray(['genero' => 'F', 'rg' => '123456789'])->not->toHaveKey('estado_civil')
+        ->and(collect($orc['cobertura_prometida']['blocos'])->pluck('fontes')->flatten()->all())->toContain('certidao_tjsp_civel');
+
+    $pedido = kitPedido($dono, RelatorioPedido::ETAPA_IDENTIFICACAO);
+    $pedidos = app(PedidoRelatorioImovel::class);
+    $alvo = $pedidos->alvoPessoa($pedido, $orc['vendedores'][0], 'SP', PedidoRelatorioImovel::alvoDadosKit($orc['vendedores'][0], 'SP'));
+
+    // O lote do inteiro teor usa o mesmo vendedor e não leva RG nem filiação.
+    expect($pedidos->alvoPessoa($pedido, $orc['vendedores'][0], 'SP'))->not->toHaveKey('rg');
+
+    expect($alvo)->toMatchArray(['genero' => 'F', 'rg' => '123456789', 'nome_mae' => ''])
+        ->and((new App\Services\Consultas\Fontes\Advocacia\TjspCivelDistribuicaoFonte)->aplicavelPara($alvo))->toBeTrue();
+});
+
+it('sem os dados do estado onde o vendedor mora, o kit segue e a cível de lá fica fora', function () {
+    kitSpReal();
+    r2Catalogo([...KIT_NUCLEO_SP, 'certidao_tjrj_civel']);
+    $composicao = app(ComposicaoImovel::class);
+
+    expect($composicao->vendedorEscritura('PF', 'RJ', 'SP'))->not->toHaveKey('SP')
+        ->and($composicao->vendedorEscritura('PF', 'RJ', 'SP', ['genero' => 'F', 'rg' => '123'])['SP'])->toBe(['certidao_tjsp_civel']);
+});
+
+it('pessoa achada na matrícula sem os dados do TJ sai na pasta com onde pedir', function () {
+    kitSpReal();
+    $dono = User::factory()->create();
+    $pedido = kitPedido($dono, RelatorioPedido::ETAPA_MONTAGEM, [], ['pessoas' => [['papel' => 'conjuge', 'documento' => R2_CPF2, 'nome' => 'JOAO DA SILVA',
+        'tipo_pessoa' => 'PF', 'vinculo' => 'cônjuge de MARIA', 'fontes' => ['SP' => ['cndt']], 'lotes' => []]]]);
+    $linha = collect(app(MontarRelatorioEscritura::class)->documentos($pedido))->firstWhere('chave', 'tj_sem_dados');
+
+    expect($linha)->toMatchArray(['pessoa' => 'JOAO DA SILVA', 'resultado' => 'Não incluída', 'emitida' => false, 'vinculo' => 'cônjuge de MARIA'])
+        ->and($linha['orientacao'])->toContain('Peça no Tribunal de Justiça de SP');
+});
+
+it('pasta pronta apaga do pedido os dados a mais do vendedor', function () {
+    kitSemRequerente();
+    $dono = User::factory()->create();
+    $pedido = kitParaMontar($dono, ['cndt' => ['status' => 'Negativa']], ['rg' => '123456789', 'nome_mae' => 'ANA DA SILVA', 'genero' => 'F']);
+    $resultado = ConsultaResultado::where('consulta_lote_id', $pedido->composicao['pessoas'][0]['lotes'][0])->sole();
+    $resultado->update(['resultado_dados' => $resultado->resultado_dados + ['_alvo_contexto' => ['documento' => R2_CPF, 'rg' => '123456789', 'nome_mae' => 'ANA DA SILVA']]]);
+    app(MontarRelatorioEscritura::class)->gerar($pedido);
+    $vendedor = data_get($pedido->fresh()->composicao, 'opcoes.vendedores.0');
+
+    expect($resultado->fresh()->resultado_dados['_alvo_contexto'])->toBe(['documento' => R2_CPF])
+        ->and($resultado->fresh()->resultado_dados)->toHaveKey('cndt');
+
+    expect($vendedor)->toHaveKeys(['documento', 'nome'])->not->toHaveKeys(['rg'])->not->toHaveKeys(['nome_mae'])->not->toHaveKeys(['genero']);
+});
+
+it('os dados que a API aceita são os que a própria fonte do tribunal aceita', function (string $uf, string $classe, array $dados) {
+    $dono = User::factory()->create();
+    $v = ['documento' => R2_CPF, 'tipo_pessoa' => 'PF', 'nome' => 'MARIA DA SILVA', 'nascimento' => '1970-01-01', 'uf' => null] + $dados;
+    $alvo = app(PedidoRelatorioImovel::class)->alvoPessoa(kitPedido($dono, RelatorioPedido::ETAPA_IDENTIFICACAO), $v, $uf, PedidoRelatorioImovel::alvoDadosKit($v, $uf));
+
+    config()->set('advocacia.fontes_pf_liberadas', array_merge((array) config('advocacia.fontes_pf_liberadas'), [app($classe)->chave()]));
+    expect(app($classe)->aplicavelPara($alvo))->toBeTrue()
+        ->and(app(ComposicaoImovel::class)->dadosFaltandoEscritura($uf, $v))->toBe([]);
+})->with([
+    'AL' => ['AL', App\Services\Consultas\Fontes\Advocacia\TjalCivelFonte::class, ['genero' => 'F', 'nacionalidade' => 'Brasileira', 'estado_civil' => 'Viúvo', 'rg' => '1234567']],
+    'BA' => ['BA', App\Services\Consultas\Fontes\Advocacia\TjbaCivelFonte::class, ['nome_mae' => 'ANA', 'rg' => '1234567', 'orgao_expedidor' => 'SSP', 'nacionalidade' => 'Brasileira', 'estado_civil' => 'Casado', 'municipio' => 'Salvador']],
+    'ES' => ['ES', App\Services\Consultas\Fontes\Advocacia\CertidaoTjesFonte::class, ['nome_mae' => 'ANA']],
+    'RS' => ['RS', App\Services\Consultas\Fontes\Advocacia\TjrsCivelFonte::class, ['nome_mae' => 'ANA', 'rg' => '1234567', 'orgao_expedidor' => 'SSP', 'uf_rg' => 'RS']],
+]);
+
+it('na Bahia o endereço é o de onde a pessoa mora, com a UF de lá', function () {
+    expect(PedidoRelatorioImovel::alvoDadosKit(['municipio' => 'Campinas', 'uf' => 'SP'], 'BA'))->toBe(['endereco_domicilio' => 'Campinas/SP'])
+        ->and(PedidoRelatorioImovel::alvoDadosKit(['municipio' => 'Salvador', 'uf' => null], 'BA'))->toBe(['endereco_domicilio' => 'Salvador/BA']);
+});
+
+it('GO sem data de nascimento é recusado antes de cobrar', function () {
+    r2Catalogo([...KIT_NUCLEO_SP, 'certidao_tjgo_civel_1g_pf', 'certidao_tjgo_civel_2g_pf']);
+
+    expect(app(ComposicaoImovel::class)->dadosFaltandoEscritura('GO', ['nome_mae' => 'ANA']))->toBe(['data de nascimento']);
+});
+
+it('nacionalidade que o tribunal não reconhece conta como não informada', function () {
+    kitFontes(76.98);
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+    $orc = fn (string $n) => app(PedidoRelatorioImovel::class)->orcar($dono, kitDados(['vendedores' => [
+        ['documento' => R2_CPF, 'nome' => 'MARIA DA SILVA', 'nacionalidade' => $n]]]))['vendedores'][0];
+
+    expect($orc('BR'))->not->toHaveKey('nacionalidade')->and($orc('Brasileira'))->toHaveKey('nacionalidade');
 });

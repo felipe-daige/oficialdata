@@ -284,11 +284,12 @@ class ExecutarRelatorioImovel
 
         $pessoas = [];
         foreach ($vendedores as $i => $v) {
-            $mapa = $this->composicao->pessoa($modo, $v['tipo_pessoa'], $uf, $v['uf'] ?? null);
+            $mapa = $this->composicao->pessoa($modo, $v['tipo_pessoa'], $uf, $v['uf'] ?? null, $v);
+            $dadosKit = $modo === 'escritura' ? PedidoRelatorioImovel::alvoDadosKit($v, $uf) : [];
             $mapa = CreditoRelatorio::acrescentarFontes($mapa, (array) data_get($pedido->composicao, "preco.credito_por_alvo.{$i}", []), $uf);
             $lotes = [];
             foreach ($mapa as $ufLote => $fontes) {
-                $lotes[] = $this->lotes->abrir($pedido, $this->pedidos->alvoPessoa($pedido, $v, (string) $ufLote), $fontes, RelatorioPedido::ETAPA_PROCESSOS)->id;
+                $lotes[] = $this->lotes->abrir($pedido, $this->pedidos->alvoPessoa($pedido, $v, (string) $ufLote, $dadosKit), $fontes, RelatorioPedido::ETAPA_PROCESSOS)->id;
                 $pedido->refresh();
             }
             $pessoas[] = ['papel' => 'vendedor', 'origem' => 'informado', 'indice' => $i, 'documento' => $v['documento'], 'nome' => $v['nome'], 'tipo_pessoa' => $v['tipo_pessoa'], 'fontes' => $mapa, 'lotes' => $lotes];

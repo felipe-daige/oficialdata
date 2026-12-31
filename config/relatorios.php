@@ -197,12 +197,14 @@ return [
             'onus' => false,
             // Cíveis do TJ que só o Kit soma à de `tj.{UF}.certidoes.civel` (UF => chaves), declaradas à mão
             // porque `tj.*` é a composição de R1, R3 e R4: entrar lá mudaria escopo e preço deles. Passam pelo
-            // catálogo e, no CPF, por `ComposicaoImovel::saiComNomeENascimento` (20/12/2026).
+            // catálogo e, no CPF, pelos dados que o vendedor informou (`ComposicaoImovel::civelEscritura`).
             // MT: as duas do SEC (1º e 2º grau) pedem só CPF e nascimento. DF: a cível do NUCER, que no CPF
             // pede o nome; acesa desde a prova real da PF (22/12/2026, `advocacia.fontes_pf_liberadas`).
             'civel' => [
                 'MT' => ['certidao_tjmt_civel', 'certidao_tjmt_civel_2g'],
                 'DF' => ['certidao_tjdft_civel'],
+                // ES (31/12/2026): 1ª e 2ª instância, com nome e nome da mãe (`ComposicaoImovel::DADOS_EXTRAS_KIT`).
+                'ES' => ['certidao_tjes', 'certidao_tjes_civel_2g'],
             ],
         ],
         'vendedores_extra_max' => 3,
