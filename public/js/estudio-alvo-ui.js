@@ -149,16 +149,33 @@ export function aviso(texto, classe = "problema") {
 
 // No celular o teclado pode redimensionar só a área visível. A página
 // continua bloqueada atrás do diálogo, e apenas o corpo da gaveta rola.
+// Sem campo em foco não há teclado: a gaveta volta ao tamanho normal mesmo que o iPhone, ao fechar o
+// teclado, avise com a medida antiga ou nem avise.
+let tecladoEspera;
 function ajustarAltura(evento) {
   const area = window.visualViewport;
   const painel = window.EstudioGaveta?.el;
   if (!area || !painel?.open || !painel.querySelector(".alvoTela")) return;
+  const campo = document.activeElement;
+  const digitando = painel.contains(campo) && campo.matches("input, textarea");
+  if (!digitando) {
+    painel.classList.remove("alvoCompacto");
+    painel.style.removeProperty("--altura-alvo");
+    painel.style.removeProperty("--teclado-alvo");
+    return;
+  }
   painel.classList.toggle("alvoCompacto", area.height <= 440);
   painel.style.setProperty("--altura-alvo", area.height + "px");
   painel.style.setProperty("--teclado-alvo", Math.max(0, innerHeight - area.height - area.offsetTop) + "px");
-  if (evento?.type === "resize" && painel.contains(document.activeElement) && document.activeElement.matches("input,textarea"))
-    document.activeElement.scrollIntoView({ block: "nearest" });
+  if (evento?.type === "resize") campo.scrollIntoView({ block: "nearest" });
 }
+// O toque que tira o foco termina antes de a gaveta mudar de tamanho.
+function conferirAltura() {
+  clearTimeout(tecladoEspera);
+  tecladoEspera = setTimeout(ajustarAltura, 150);
+}
+document.addEventListener("focusin", conferirAltura);
+document.addEventListener("focusout", conferirAltura);
 window.visualViewport?.addEventListener("resize", ajustarAltura);
 window.visualViewport?.addEventListener("scroll", ajustarAltura);
 
