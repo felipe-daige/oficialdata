@@ -45,6 +45,18 @@
       });
       buscar(".gavetaAviso").textContent = itens[atual] ? `Etapa ${atual + 1} de ${itens.length}, ${itens[atual].textContent}` : "";
     }
+    // Etapas de outro fluxo, como Quem, Justificar e Conferir, na mesma barra. Vale até a próxima tela.
+    function etapasDe(nomes, atual) {
+      const lista = buscar(".etapas");
+      lista.innerHTML = nomes.map(passo).join("");
+      lista.dataset.proprias = "";
+      lista.hidden = false;
+      [...lista.children].forEach((item, i) => {
+        item.classList.toggle("feito", i < atual);
+        if (i === atual) item.setAttribute("aria-current", "step");
+      });
+      buscar(".gavetaAviso").textContent = `Etapa ${atual + 1} de ${nomes.length}, ${nomes[atual]}`;
+    }
     function voltarPara(acao) {
       const botao = buscar('[data-a="back"]');
       botao.hidden = !acao;
@@ -108,6 +120,11 @@
         </ol>
         <span class="gavetaAviso" aria-live="polite" aria-atomic="true"></span>
         <div class="corpo dbody"></div><div class="pe dfoot"></div>`;
+      const barra = buscar(".etapas");
+      if ("proprias" in barra.dataset) {
+        delete barra.dataset.proprias;
+        barra.innerHTML = passos.map(passo).join("");
+      }
       const cabecalho = buscar("h2");
       cabecalho.id = tituloId;
       // Sem título ou selo na espera, o lugar deles fica em barras. Nada provisório aparece para trocar depois.
@@ -254,7 +271,7 @@
       arrasto = null;
       el.style.removeProperty("--arrasto");
     });
-    const painel = { el, abrir, esperar, vigente, falhar, chegar, atualizar, apoio, etapa, justificar, voltarPara, corpo, pe, fechar, fixar, dispensar };
+    const painel = { el, abrir, esperar, vigente, falhar, chegar, atualizar, apoio, etapa, etapasDe, justificar, voltarPara, corpo, pe, fechar, fixar, dispensar };
     return painel;
   }
   window.EstudioGaveta = { criar, ...criar() };

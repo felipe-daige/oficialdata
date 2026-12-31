@@ -851,3 +851,19 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 #relatorios-container .rel-preco:has(.rodapePreco) > div:first-child > :is(.rel-ajuda, .rel-preco__valor) { display: none; }
 #relatorios-container .rodapePreco { --ink: var(--ui-text); --sub: var(--ui-text-muted); }
 
+/* Motivo da Consulta: os botões de Justificar e a linha respondida, em qualquer gaveta. */
+.gaveta .motivosConsulta { display: grid; grid-auto-rows: 1fr; gap: 10px; }
+.gaveta .motivosConsulta .odOpcao { width: 100%; text-align: left; }
+.gaveta .motivosConsulta .odOpcao[aria-pressed="true"] { background: var(--acao-suave, var(--pale)); }
+.gaveta .motivosConsulta b { display: block; font-size: 16px; font-weight: 600; }
+.gaveta :is(.motivoCaso, .resumoEscolha) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+.gaveta :is(.motivoCaso, .resumoEscolha) > svg { flex: none; color: var(--blue); }
+.gaveta .motivoCaso .pessoaDados b { font-size: 16px; white-space: pre-wrap; }
+.gaveta :is(.motivoCaso, .resumoEscolha) .acaoFicha { flex: none; min-height: 40px; }
