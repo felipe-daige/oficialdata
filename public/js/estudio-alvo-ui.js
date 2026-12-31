@@ -149,16 +149,15 @@ export function aviso(texto, classe = "problema") {
 
 // No celular o teclado pode redimensionar só a área visível. A página
 // continua bloqueada atrás do diálogo, e apenas o corpo da gaveta rola.
-// Sem campo em foco não há teclado: a gaveta volta ao tamanho normal mesmo que o iPhone, ao fechar o
-// teclado, avise com a medida antiga ou nem avise.
+// Só o campo do topo encolhe a gaveta, para o botão ficar acima do teclado. Nos campos do meio o iPhone
+// já rola até eles sozinho, e os dois ajustes juntos deixavam a gaveta presa pela metade.
 let tecladoEspera;
 function ajustarAltura(evento) {
   const area = window.visualViewport;
   const painel = window.EstudioGaveta?.el;
   if (!area || !painel?.open || !painel.querySelector(".alvoTela")) return;
   const campo = document.activeElement;
-  const digitando = painel.contains(campo) && campo.matches("input, textarea");
-  if (!digitando) {
+  if (!painel.contains(campo) || !campo.matches("#alvoValor, #alvoTexto")) {
     painel.classList.remove("alvoCompacto");
     painel.style.removeProperty("--altura-alvo");
     painel.style.removeProperty("--teclado-alvo");

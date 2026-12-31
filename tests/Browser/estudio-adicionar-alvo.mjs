@@ -468,7 +468,28 @@ async function cenario(width, tema) {
     await campo.fill("Marina Teles");
     await etapa("Quem");
   };
+  // O teclado do iPhone, simulado, com a caixa da gaveta depois de ela se acomodar.
+  const caixaGaveta = () => g.evaluate(el => { const r = el.getBoundingClientRect(); return [Math.round(r.bottom), Math.round(r.height), el.classList.contains("alvoCompacto")]; });
+  const tecladoGaveta = async altura => {
+    await page.evaluate(h => {
+      delete visualViewport.height;
+      if (h) Object.defineProperty(visualViewport, "height", { configurable: true, get: () => innerHeight - h });
+      visualViewport.dispatchEvent(new Event("resize"));
+    }, altura);
+    await page.waitForTimeout(250);
+  };
   await criarSoNome();
+  // No campo do topo a gaveta sobe com o botão. Sem o foco ela volta, mesmo que o iPhone não avise.
+  if (width === 390) {
+    const normal = await caixaGaveta();
+    await campo.focus();
+    await tecladoGaveta(420);
+    assert.ok((await caixaGaveta())[0] < normal[0] - 400);
+    await page.evaluate(() => document.activeElement.blur());
+    await page.waitForTimeout(250);
+    assert.deepEqual(await caixaGaveta(), normal);
+    await tecladoGaveta(0);
+  }
   await continuar();
   await g.locator("[data-atalho]").waitFor();
   assert.equal(await principal.innerText(), "Criar Ficha sem CPF");
@@ -493,25 +514,15 @@ async function cenario(width, tema) {
   await alinhado(areaNome);
   assert.ok(await principal.isDisabled());
   await foto("fn-2-gaveta");
-  // Fechar o teclado do iPhone nem sempre avisa: sem campo em foco, a gaveta volta ao tamanho dela.
+  // No meio da ficha o iPhone rola sozinho até o campo: a gaveta não muda com o teclado.
   if (width === 390) {
-    const caixa = () => g.evaluate(el => [el.getBoundingClientRect().bottom, el.getBoundingClientRect().height, el.classList.contains("alvoCompacto")].map(v => typeof v === "number" ? Math.round(v) : v));
-    const normal = await caixa();
+    const normal = await caixaGaveta();
     await areaNome.locator("#fnCpf").focus();
-    await page.evaluate(() => {
-      Object.defineProperty(visualViewport, "height", { configurable: true, get: () => innerHeight - 420 });
-      visualViewport.dispatchEvent(new Event("resize"));
-    });
-    const teclado = await caixa();
-    assert.ok(teclado[0] < normal[0] - 400 && teclado[2], "a gaveta sobe com o teclado");
-    // Passar de um campo ao outro não a derruba.
-    await areaNome.locator("#fnNasc").focus();
-    await page.waitForTimeout(250);
-    assert.deepEqual(await caixa(), teclado);
+    await tecladoGaveta(420);
+    assert.deepEqual(await caixaGaveta(), normal);
     await page.evaluate(() => document.activeElement.blur());
-    await page.waitForTimeout(250);
-    assert.deepEqual(await caixa(), normal);
-    await page.evaluate(() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")); });
+    await tecladoGaveta(0);
+    assert.deepEqual(await caixaGaveta(), normal);
   }
   await areaNome.locator("#fnCpf").fill("52998224726");
   assert.equal(await areaNome.locator("#fnCpf").inputValue(), "529.982.247-26");
