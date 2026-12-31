@@ -241,6 +241,8 @@ it('oferece as quatro bases de Crédito Completo só no Estúdio administrativo'
         expect($itens->only([$score, 'serasa', 'quod_restritivo_acoes', 'protestos']))->toHaveCount(4)
             ->and($itens[$score]['marca']['nome'])->toBe('Boa Vista')
             ->and($itens['serasa']['valor'])->toEqual(9.90)
+            ->and($itens->only([$score, 'serasa', 'quod_restritivo_acoes'])->pluck('motivo')->unique()->all())->toBe([true])
+            ->and($itens['protestos']['motivo'])->toBeFalse()
             ->and($itens['quod_restritivo_acoes']['valor'])->toEqual(2.99)
             ->and($itens['quod_restritivo_acoes']['cota'])->toBeNull();
     }

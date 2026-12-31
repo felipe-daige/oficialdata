@@ -59,6 +59,16 @@ it('recusa quando a busca volta a ser restrita, e exige o motivo em toda porta',
     expect($cap)->toBe([]);
 });
 
+it('CNPJ dispensa o motivo e o lote não ganha base legal', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $cap = [];
+    $svc = svcBuscaNacional($cap, ConsultaLote::create(['user_id' => $admin->id, 'status' => 'processando', 'total_participantes' => 1]));
+
+    $svc->disparar($admin, Request::create('/', 'POST'), '11222333000181', 'PJ', null, '');
+
+    expect($cap['busca_nacional'])->toBeTrue()->and($cap['finalidade_sensivel'])->toBeNull();
+});
+
 it('entrega ao executor com busca_nacional, fatias, finalidade e origem', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $lote = ConsultaLote::create(['user_id' => $admin->id, 'status' => 'processando', 'total_participantes' => 1]);
