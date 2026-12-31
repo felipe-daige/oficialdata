@@ -493,23 +493,21 @@ function abrir({
     return window.seloConsumo(g.ilimitado ? { tipo: "ilimitado" } : { tipo: "gratis", usado: g.limite - g.restantes, limite: g.limite });
   }
 
-  // O bloco grande de preencher a ficha (30/12/2026). Conta sem a busca vê o mesmo bloco, com o WhatsApp no lugar.
+  // Preencher a ficha com um clique. Conta sem a busca vê o mesmo bloco, com o WhatsApp no lugar.
   const preencher = {
-    nome: ["Preencher CPF e Nascimento", "Pelo Nome Completo", "Buscamos quem tem este nome e você escolhe a pessoa certa.", "Preencher pelo Nome"],
-    cpf: ["Preencher Nome e Nascimento", "Pelo CPF", "Buscamos de quem é este CPF e preenchemos a ficha.", "Preencher pelo CPF"],
+    nome: ["Preencher CPF e Nascimento", "Preencher pelo Nome"],
+    cpf: ["Preencher Nome e Nascimento", "Preencher pelo CPF"],
   };
   function blocoBusca(oferta) {
-    const [titulo, apoio, texto, acao] = preencher[atual.tipo];
+    const [titulo, acao] = preencher[atual.tipo];
     const restrita = oferta.estado === "restrita";
     const selo = restrita ? `<span class="chipR">${window.iconeEstudio("cadeado")}Restrita</span>`
       : oferta.na_cota && Number(oferta.preco) <= 0 ? seloCota() : window.seloConsumo({ tipo: "pago", valor: Number(oferta.preco) || 0 });
-    const nota = restrita ? "Abre a conversa pronta" : oferta.automatica ? "Não usa o saldo" : "Só desconta com o seu clique";
     return `<section class="buscaFicha${restrita ? " fechada" : ""}">
-      <div class="topoB"><span class="ic">${icone(restrita ? tipos[atual.tipo][2] : "brilho")}</span><span class="tx"><b>${titulo}</b><em>${apoio}</em></span></div>
-      <p>${restrita ? "Sua conta ainda não tem esta busca. Peça a liberação para a nossa equipe." : texto}</p>
-      ${restrita ? `<a class="agir zap" href="${esc(oferta.pedir_acesso_url)}" target="_blank" rel="noopener">${window.iconeWhatsapp}<span>Pedir Acesso pelo WhatsApp</span></a>`
-        : `<button type="button" class="agir" data-atalho ${atual.busca ? "disabled" : ""}>${atual.busca ? '<span class="gira" aria-hidden="true"></span>' : icone("brilho")}<span>${atual.busca ? "Buscando Agora" : acao}</span></button>`}
-      <div class="peB">${selo}<small>${nota}</small></div></section>`;
+      <div class="topoB"><b>${titulo}</b>${selo}</div>
+      ${restrita ? `<a class="agir zap" href="${esc(oferta.pedir_acesso_url)}" target="_blank" rel="noopener" aria-label="Pedir Acesso pelo WhatsApp">${window.iconeWhatsapp}<span>Pedir Acesso<i> pelo WhatsApp</i></span></a>`
+        : `<button type="button" class="agir" data-atalho ${atual.busca ? "disabled" : ""}>${atual.busca ? '<span class="gira" aria-hidden="true"></span>' : icone("consultar")}<span>${atual.busca ? "Buscando Agora" : acao}</span></button>`}
+    </section>`;
   }
 
   // O atalho só aparece onde a busca existe para a conta e ainda falta o dado.

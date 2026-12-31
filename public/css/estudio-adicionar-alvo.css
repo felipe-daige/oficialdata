@@ -605,37 +605,26 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
   .alvoUnica .bs { padding-inline: 10px; }
 }
 
-/* O bloco grande de preencher a ficha pelo nome ou pelo CPF, e o mesmo bloco para quem precisa pedir acesso. */
-.alvoUnica .buscaFicha { margin-top: 16px; padding: 18px; border: 1.5px solid var(--blue); border-radius: 16px; background: var(--pale); }
+/* Preencher a ficha pelo nome ou pelo CPF, e o mesmo bloco para quem precisa pedir acesso. Uma linha no computador, duas no celular. */
+.alvoUnica .buscaFicha { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding: 14px 16px; border: 1.5px solid var(--blue); border-radius: 16px; background: var(--pale); }
 .alvoUnica .buscaFicha.fechada { border-color: var(--line); background: var(--paper); }
-.buscaFicha .topoB { display: flex; align-items: center; gap: 14px; }
-.alvoUnica .buscaFicha .topoB .ic { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 14px; background: var(--btn); color: #fff; }
-.alvoUnica .buscaFicha.fechada .topoB .ic { background: var(--gray); color: var(--sub); }
-.alvoTela .alvoUnica .buscaFicha .ic svg { width: 26px; height: 26px; }
-.alvoUnica .buscaFicha .tx b { display: block; color: var(--ink); font-size: 21px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; white-space: normal; }
-.alvoUnica .buscaFicha .tx em { display: block; margin-top: 3px; color: var(--blue); font-size: 17px; font-style: normal; font-weight: 600; }
-.alvoUnica .buscaFicha.fechada .tx em { color: var(--sub); }
-.alvoTela .buscaFicha p { margin: 14px 0; color: var(--sub); font-size: 16px; line-height: 1.4; }
-.buscaFicha .agir { display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; min-height: 56px; padding: 0 14px; border: 0; border-radius: 14px; background: var(--btn); color: #fff; font: 700 17px/1.2 Archivo, sans-serif; text-decoration: none; cursor: pointer; }
+.buscaFicha .topoB { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.alvoUnica .buscaFicha .topoB > b { color: var(--ink); font-size: 17px; line-height: 1.25; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; }
+.buscaFicha .agir { display: flex; align-items: center; justify-content: center; gap: 9px; flex: none; box-sizing: border-box; min-height: 48px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--btn); color: #fff; font: 700 16px/1.2 Archivo, sans-serif; white-space: nowrap; text-decoration: none; cursor: pointer; }
 .buscaFicha .agir:hover { background: var(--acao-h); }
 .buscaFicha .agir:disabled { opacity: .75; cursor: default; }
 .buscaFicha .agir.zap { background: #0b7a45; }
 .buscaFicha .agir.zap:hover { background: #096338; }
 .buscaFicha .agir:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-.alvoTela .buscaFicha .agir svg { width: 24px; height: 24px; flex: none; }
-.buscaFicha .peB { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
-.alvoTela .buscaFicha .peB small { color: var(--sub); font-size: 14px; }
-.buscaFicha .chipR { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--gray); color: var(--ink); font-size: 14px; font-weight: 600; }
+.buscaFicha .agir i { display: none; font-style: normal; }
+.alvoTela .buscaFicha .agir svg { width: 20px; height: 20px; flex: none; }
+.buscaFicha .chipR { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; background: var(--gray); color: var(--ink); font-size: 14px; font-weight: 600; }
+.alvoTela .buscaFicha .chipR svg { width: 15px; height: 15px; }
 /* Com o bloco na tela, a ação azul é a dele. */
 .gaveta:has(.buscaFicha) .alvoPrincipal:not(:disabled) { background: var(--paper); color: var(--ink); border: 1.5px solid var(--line); box-shadow: none; }
-/* No celular o botão cabe sem rolar: saem o ícone e a frase de quem já pode buscar. */
 @media (max-width: 760px) {
-  .alvoUnica .buscaFicha { padding: 14px; margin-top: 12px; }
-  .alvoUnica .buscaFicha:not(.fechada) .topoB .ic, .alvoTela .buscaFicha:not(.fechada) p { display: none; }
-  .alvoUnica .buscaFicha.fechada .topoB { gap: 12px; }
-  .alvoUnica .buscaFicha.fechada .topoB .ic { width: 44px; height: 44px; }
-  .alvoUnica .buscaFicha .tx b { font-size: 20px; }
-  .alvoUnica .buscaFicha.fechada .tx b { font-size: 18px; }
-  .buscaFicha .agir { margin-top: 12px; }
-  .buscaFicha .peB { margin-top: 10px; }
+  .alvoUnica .buscaFicha { flex-direction: column; align-items: stretch; gap: 10px; margin-top: 12px; padding: 12px; }
+  .buscaFicha .topoB { flex-flow: row wrap; align-items: center; justify-content: space-between; }
+  .alvoUnica .buscaFicha .topoB > b { font-size: 16px; }
+  .buscaFicha .agir i { display: inline; }
 }
