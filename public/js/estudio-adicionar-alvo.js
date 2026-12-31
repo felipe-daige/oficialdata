@@ -47,6 +47,8 @@ const definicoes = {
 // Quem pede motivo passa por três etapas. CNPJ e processo ficam numa tela só.
 const etapas = ["Quem", "Justificar", "Conferir"];
 const documento = tipo => tipo === "cpf" || tipo === "cnpj";
+const vinculado = { cpf: "esta pessoa", nome: "esta pessoa", cnpj: "esta empresa", placa: "este veículo", telefone: "este telefone",
+  email: "este e-mail", imovel: "este imóvel" };
 // O que ganha máscara no campo. Nome, processo e matrícula ficam como foram digitados.
 const mascarado = tipo => !!tipo && !["nome", "processo", "imovel"].includes(tipo);
 const docSocio = ({ documento: d }) => /^\*{3}\d{6}\*{2}$/.test(d || "") ? "CPF " + d.replace(/^(\*{3})(\d{3})(\d{3})(\*{2})$/, "$1.$2.$3-$4") :
@@ -93,7 +95,7 @@ function abrir({
   const dadosMotivo = motivos();
   ultimoMotivo ??= dadosMotivo.usado || dadosMotivo.ultimo || "";
   const estado = {
-    escolhido: tipo, destino: modo === "novo" ? "novo" : casoInicial ? String(casoInicial.id) : "sem", casos: null, trocarCaso: false,
+    escolhido: tipo, destino: modo === "novo" ? "novo" : casoInicial ? String(casoInicial.id) : "sem", casos: null, trocarCaso: false, vincular: !!casoInicial,
     motivo: ultimoMotivo, etapa: "quem", justificou: false, depois: null, gasto: 0,
     imovel: { uf: "", municipio: "", cartorio: "", municipios: null, cartorios: null, carregando: "", erro: "", seq: 0 },
   };
@@ -172,6 +174,8 @@ function abrir({
     const digitado = reconhecer(atual.dig.cpf || "");
     return digitado.tipo === "cpf" || digitado.ambiguo ? digitado.valor.replace(/\D/g, "") : null;
   };
+  // Marcou o vínculo e ainda não disse a qual caso.
+  const faltaCaso = () => !aoUsar && ["buscar", "alvo"].includes(modo) && estado.vincular && estado.destino === "sem";
   const abreCaso = () => !aoUsar && estado.destino === "novo" && atual.tipo !== "imovel";
   // Aviso de caso repetido: o mesmo documento, placa ou telefone já tem um caso aberto na conta.
   // Nunca bloqueia. Criar Mesmo Assim segue o caminho de sempre e avisa o servidor para não reabrir.
@@ -551,18 +555,20 @@ function abrir({
     try {
       const { casos } = await pedir("/lista?" + new URLSearchParams({ modo: "casos", q: "", page: 1 }));
       estado.casos = casos || [];
-      if (!ui.vigente() || !$("#casoDestino")) return;
+      // Justificar não mostra caso, e o pronto já substituiu o formulário.
+      if (!ui.vigente() || estado.etapa === "pronto" || estado.etapa === "justificar") return;
       // A lista chega depois de Trocar: o seletor redesenhado continua com o foco.
       const focado = document.activeElement?.id === "casoDestino";
       pintar();
       if (focado) $("#casoDestino")?.focus({ preventScroll: true });
     } catch {
-      // Sem a lista, ainda dá para abrir um caso novo ou seguir sem caso.
+      // Sem a lista, o alvo segue sem caso. No Caso, o caso da tela continua escolhido.
     }
   }
 
-  // O mesmo seletor nas três origens. No Caso, ele começa fechado numa linha com o caso da tela
-  // e não oferece "Sem Caso": quem abriu de dentro de um caso quer o alvo em algum caso.
+  // No Caso, começa fechado numa linha com o caso da tela: quem abriu de dentro de um caso quer o alvo em
+  // algum caso. Em Buscar e Adicionar Alvo o vínculo é opcional (Felipe, 31/12/2026): sem nenhum caso na
+  // conta nada aparece, e com casos uma caixa de marcar abre o seletor. Caso novo nasce em Novo Caso.
   function seletorCaso() {
     if (!["buscar", "alvo", "caso"].includes(modo) || aoUsar) return "";
     // O caso nasce de documento ou de alvo do caso; o imóvel entra num caso que já existe.
@@ -578,11 +584,16 @@ function abrir({
     }
     const lista = [...(estado.casos || [])];
     if (casoInicial && !lista.some(c => String(c.id) === String(casoInicial.id))) lista.unshift(casoInicial);
-    const opcoes = [...(modo === "caso" ? [] : [["sem", "Sem Caso por Agora"]]), ...(podeAbrir ? [["novo", "Abrir um Caso Novo"]] : []),
-      ...lista.map(c => [String(c.id), nome(c.nome) || "Caso " + c.id])];
-    return `<label class="rot topo" for="casoDestino">Caso</label>
-      <select id="casoDestino" class="sel">${opcoes.map(([v, r]) =>
-        `<option value="${esc(v)}"${v === estado.destino ? " selected" : ""}>${esc(r)}</option>`).join("")}</select>`;
+    const nomes = lista.map(c => [String(c.id), nome(c.nome) || "Caso " + c.id]);
+    const seletor = opcoes => `<select id="casoDestino" class="sel">${opcoes.map(([v, r]) =>
+      `<option value="${esc(v)}"${v === estado.destino ? " selected" : ""}>${esc(r)}</option>`).join("")}</select>`;
+    if (modo === "caso") return `<label class="rot topo" for="casoDestino">Caso</label>
+      ${seletor([...(podeAbrir ? [["novo", "Abrir um Caso Novo"]] : []), ...nomes])}`;
+    if (!lista.length) return "";
+    return `<label class="vincularCaso"><input type="checkbox" id="vincularCaso"${estado.vincular ? " checked" : ""}>
+        <span>Vincular ${vinculado[atual.tipo]} a um caso existente</span></label>
+      ${estado.vincular ? `<label class="rot topo" for="casoDestino">Caso</label>
+        ${seletor([...(estado.destino === "sem" ? [["sem", "Escolha o Caso"]] : []), ...nomes])}` : ""}`;
   }
 
   // Estado, cidade e cartório vêm da mesma lista que a consulta da matrícula usa. Nada é cotado aqui.
@@ -819,6 +830,7 @@ function abrir({
     }
     if (comEtapas() && estado.etapa === "quem") return "Continuar";
     if (!def()) return "Digite ou Cole o Dado";
+    if (faltaCaso()) return "Escolha o Caso";
     if (aoUsar) return tipo === "nome" && !cpfDoNome() ? "Descubra ou Digite o CPF" : "Usar no Relatório";
     const semCpf = tipo === "nome" && !cpfDoNome();
     const sufixo = abreCaso() ? " e Abrir Caso" : casoEscolhido() ? " no Caso" : "";
@@ -830,7 +842,8 @@ function abrir({
     const existente = atual.previa?.existente;
     const quem = comEtapas() && estado.etapa === "quem";
     const parado = quem ? !!atual.avancar : !(existente || def()) || !!atual.busca || !!atual.cand || (documento(atual.tipo) && !atual.previa) ||
-      (aoUsar && atual.tipo === "nome" && !cpfDoNome()) || (atual.tipo === "imovel" && faltam() > 0);
+      (aoUsar && atual.tipo === "nome" && !cpfDoNome()) || (atual.tipo === "imovel" && faltam() > 0) ||
+      (!existente && faltaCaso());
     const seguir = existente ? () => usarExistente(existente) : quem ? async () => continuar() : criar;
     const repetido = casoRepetido();
     let principal;
@@ -1121,6 +1134,16 @@ function abrir({
     rodape();
   };
   resto.onchange = e => {
+    if (e.target.id === "vincularCaso") {
+      estado.vincular = e.target.checked;
+      const casos = estado.casos || [];
+      // Com um caso só não há o que escolher.
+      estado.destino = !estado.vincular ? "sem" : casoInicial ? String(casoInicial.id) : casos.length === 1 ? String(casos[0].id) : "sem";
+      pintar();
+      if (estado.vincular) $("#casoDestino")?.focus({ preventScroll: true });
+      $("#casoDestino")?.scrollIntoView({ block: "nearest" });
+      return;
+    }
     if (e.target.id === "casoDestino") {
       estado.destino = e.target.value;
       // O topo, o botão e o motivo acompanham o caso escolhido.

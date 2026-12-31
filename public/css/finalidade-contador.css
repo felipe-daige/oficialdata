@@ -10,6 +10,10 @@
     color: var(--ui-text-muted, var(--fi-tinta-suave, #6b7280));
 }
 
+.finalidade-contador[hidden] {
+    display: none;
+}
+
 .finalidade-contador[data-ok="1"] {
     color: var(--ui-tint-green-text, var(--fi-carimbo, #15803d));
 }

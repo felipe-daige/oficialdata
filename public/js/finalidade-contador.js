@@ -2,6 +2,7 @@
  * Campo "Motivo da consulta" (finalidade LGPD): a MESMA peça em todo campo de motivo, em qualquer tela.
  *
  * - Contador do mínimo (Felipe, 26/11/2026): aparece no foco, logo abaixo do campo, e acompanha a digitação.
+ *   Com o texto de um atalho no campo ele some (Felipe, 31/12/2026): o texto pronto já cumpre o mínimo.
  * - Atalhos (Felipe, 15/12/2026): embaixo do campo (e do contador), os mesmos botões de motivo pronto em toda tela.
  *   O clique escreve o texto no campo, que segue editável. A lista vem do servidor, no `<script
  *   type="application/json" id="motivo-atalhos-dados">` dos layouts (`App\Support\MotivoAtalhos`): `atalhos` e
@@ -84,8 +85,11 @@
         const min = minimo(el);
         const n = String(el.value || '').trim().length;
         const falta = min - n;
+        const deAtalho = falta <= 0 && botoes().some(b => String(b.texto).trim() === String(el.value).trim());
+        c.hidden = deAtalho;
         c.dataset.ok = falta <= 0 ? '1' : '0';
-        c.textContent = `${n}/${min} caracteres · ` + (falta <= 0 ? 'mínimo atingido' : (falta === 1 ? 'falta 1' : `faltam ${falta}`));
+        // Vazio também para o leitor de tela: o aria-describedby lê até o que está escondido.
+        c.textContent = deAtalho ? '' : `${n}/${min} caracteres · ` + (falta <= 0 ? 'mínimo atingido' : (falta === 1 ? 'falta 1' : `faltam ${falta}`));
     }
 
     // ---- Atalhos -------------------------------------------------------------------------------------------------

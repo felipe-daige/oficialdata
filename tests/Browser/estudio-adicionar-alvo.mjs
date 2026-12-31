@@ -48,6 +48,7 @@ async function cenario(width, tema) {
   const restrita = { estado: "restrita", estado_label: "Restrita", disponivel: false, pedir_acesso_url: "https://wa.me/5500012345678?text=Pedir%20acesso" };
   let buscaNome = { disponivel: true, preco: 2.5, na_cota: false };
   const guardados = [];
+  let casosDaConta = [caso, outro, { id: 53, nome: "Busca Patrimonial Souza" }];
   let ultimo = 0;
   const itens = [
     ["registradores_matricula", "Visualizar Matrícula"], ["registradores_certidao", "Inteiro Teor"],
@@ -65,7 +66,7 @@ async function cenario(width, tema) {
     const body = req.postDataJSON();
     chamadas.push({ path, body, method: req.method() });
     if (path === base + "/lista") {
-      if (params.get("modo") === "casos") return json({ casos: [caso, outro, { id: 53, nome: "Busca Patrimonial Souza" }], paginas: 1 });
+      if (params.get("modo") === "casos") return json({ casos: casosDaConta, paginas: 1 });
       const q = (params.get("q") || "").replace(/[.\s/-]/g, "").toLowerCase();
       const pessoas = dados.lista.pessoas.filter(p => (p.id !== marina.id || existe) &&
         (p.documento.includes(q) || p.nome.replace(/\s/g, "").toLowerCase().includes(q)));
@@ -618,6 +619,53 @@ async function cenario(width, tema) {
   assert.equal(await principal.innerText(), "Abrir o Caso");
   assert.equal(await g.locator(".kick").innerText(), "Contrato Lima");
   await foto("18-outro-caso-pronto");
+  await fechar();
+
+  // Fora de um caso o vínculo é opcional: sem casos na conta nada aparece; com casos, a caixa abre o seletor.
+  const vinculo = g.locator("#vincularCaso");
+  const semCaso = valor => page.evaluate(v => EstudioAlvos.abrir({ valor: v, origem: "alvo" }), valor);
+  const todosOsCasos = casosDaConta;
+  casosDaConta = [];
+  let listou = page.waitForResponse(r => r.url().includes("modo=casos"));
+  await semCaso("(11) 95555-1111");
+  await listou;
+  await g.locator(".alvoCels").waitFor();
+  assert.equal(await g.locator("#vincularCaso, #casoDestino, [data-trocar-caso]").count(), 0);
+  assert.equal(await principal.innerText(), "Guardar Telefone");
+  assert.ok(await principal.isEnabled());
+  await foto("19-primeiro-sem-caso");
+  await fechar();
+
+  casosDaConta = [outro];
+  await semCaso("(11) 95555-1111");
+  await vinculo.check();
+  assert.equal(await g.locator("#casoDestino").inputValue(), "52");
+  assert.equal(await principal.innerText(), "Guardar Telefone no Caso");
+  await fechar();
+
+  casosDaConta = todosOsCasos;
+  await semCaso("(11) 95555-1111");
+  await vinculo.waitFor();
+  assert.equal(await g.locator(".vincularCaso").innerText(), "Vincular este telefone a um caso existente");
+  assert.ok(!await vinculo.isChecked());
+  assert.equal(await g.locator("#casoDestino").count(), 0);
+  assert.equal(await principal.innerText(), "Guardar Telefone");
+  await foto("20-vincular-fechado");
+  await vinculo.check();
+  assert.deepEqual(await g.locator("#casoDestino option").allInnerTexts(),
+    ["Escolha o Caso", "Cobrança Atlas", "Contrato Lima", "Busca Patrimonial Souza"]);
+  assert.equal(await principal.innerText(), "Escolha o Caso");
+  assert.ok(await principal.isDisabled());
+  await foto("21-vincular-aberto");
+  await vinculo.uncheck();
+  assert.equal(await g.locator("#casoDestino").count(), 0);
+  assert.ok(await principal.isEnabled());
+  await vinculo.check();
+  await g.locator("#casoDestino").selectOption("52");
+  assert.equal(await principal.innerText(), "Guardar Telefone no Caso");
+  await principal.click();
+  await g.locator(".ondeAparece").waitFor();
+  assert.equal(pedidos(base + "/alvos/guardados").at(-1).caso_id, 52);
   await fechar();
 
   const lote = base + "/alvos/lote", previa = lote + "/conferir";
