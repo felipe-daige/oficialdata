@@ -195,11 +195,11 @@ async function cenario(width, tema) {
     const esqueleto = p.locator(".es-abertura");
     segurarPerfil();
     await ir("perfil/" + empresa.id);
-    await esqueleto.locator(".es-identidade[data-pronta]").waitFor();
+    await esqueleto.locator(".es-identidade[data-pronta]").waitFor({ state: "attached" });
     assert.equal(await esqueleto.locator(".pfCaso").count(), 0);
     liberarPerfil();
     await esqueleto.waitFor({ state: "detached" });
-    await p.locator("#pfV4 h1").filter({ hasText: empresa.nome }).waitFor();
+    await p.locator("#pfV4 h1").filter({ hasText: empresa.nome }).waitFor({ state: "attached" });
     await print("empresa");
     segurarPerfil();
     await ir("perfil/" + marina.id);
@@ -220,7 +220,12 @@ async function cenario(width, tema) {
     await p.locator("#pfCaso").waitFor({ state: "attached" });
     assert.equal(await p.inputValue("#pfCaso"), "2");
     assert.equal(await aba.getAttribute("href"), "#resumo/2");
-    await aba.click();
+    // No celular o Resumo do Caso fica nas ações da ficha.
+    if (await aba.isVisible()) await aba.click();
+    else {
+        await p.locator(".odAcoes:has(#pfMenuCaso) summary").click();
+        await p.locator("#pfMenuCaso").click();
+    }
     await noResumo(2);
 
     // 3. Pessoas: um caso abre direto, dois ou mais mostram a lista, nenhum diz "Sem caso".
