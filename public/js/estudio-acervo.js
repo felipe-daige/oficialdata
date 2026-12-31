@@ -281,7 +281,7 @@ window.estudioAcervo = function ({
         const cartoes = repetir(quantidadePessoas, j => `<article class="pessoaCartao">${linha(
             `<div class="pessoaCartaoTopo">${caixa(40, 40, 20)}
                 <div class="pessoaIdentidade"><b>${barra([211, 167, 187, 145][j % 4])}</b><span class="sub">${barra(138)}</span></div></div>
-            <div class="pessoaAchados"><span class="sub">${barra(120)}</span></div>`, "es-pessoa",
+            <div class="pessoaAchados">${caixa([132, 92, 116][j % 3], 30, 8)}</div>`, "es-pessoa",
         )}<div class="pessoaRodape">${barra(90)}${barra(75)}</div></article>`);
         // Grade própria: as linhas de altura igual não esticam a reserva da paginação.
         return paginasPessoas === 1 ? cartoes

@@ -203,12 +203,23 @@ window.imovelEstudio = (() => {
         };
     }
 
-    function esqueleto() {
-        const { barra, caixa } = esqueletoEstudio;
-        return `<div class="imEsqueleto" data-im-esqueleto aria-hidden="true">
-            <div class="imHero"><div class="imHeroTopo"><div>${barra("80%", 28)}<div class="imFatos">${barra("68%", 35).repeat(4)}</div></div>${caixa("100%", 170, 16)}</div>
-            <div class="imFaixa">${caixa("100%", 70, 0).repeat(4)}</div></div>
-            <div class="imCorpo">${cartao(" ", "", `<div class="imSemDados">${barra("68%", 44).repeat(3)}</div>`)}</div></div>`;
+    // Os rótulos fixos aparecem na hora. Só o que vem do cartório ou da conta espera.
+    function esqueleto(leitura) {
+        const { barra, caixa, repetir } = esqueletoEstudio;
+        const campos = (rotulos, larguras) => rotulos.map((rotulo, i) => `<div><dt>${rotulo}</dt><dd>${barra(larguras[i % larguras.length])}</dd></div>`).join("");
+        const bloco = (titulo, conteudo) => `<section class="imCartao"><header class="imCab"><h2>${titulo}</h2><small>${barra(96)}</small></header>${conteudo}</section>`;
+        const item = (figura, i = 0, selo = caixa(92, 28, 8)) => `<div class="imLinha">${figura}<div class="imTexto"><strong>${barra([150, 118, 136][i])}</strong><small>${barra([112, 140, 96][i])}</small></div>
+            <div class="imAcoes">${selo}<span class="odBotao">${barra(76)}</span></div></div>`;
+        const dono = `<article class="imTitular"><div class="imNome">${caixa(56, 56, 14)}<div class="imTexto"><strong>${barra(140)}</strong><small>${barra(72)}</small></div>${barra(64, 26)}</div>
+            <dl class="imDadosDono">${campos([barra(32), "Como Adquiriu"], [124, 80])}</dl><div class="imBotoes"><span class="odBotao">${barra(84)}</span></div></article>`;
+        return `<div data-im-esqueleto aria-hidden="true">
+            <section class="imHero"><div class="imHeroTopo"><div><h2>${barra("72%", ".8em")}</h2><dl class="imFatos">${leitura
+                ? campos(["Imóvel", "Endereço", "Matrícula", "Cartório"], [150, 168, 72, 140]) : campos([barra(56), "Área", "Matrícula", "Cartório"], [108, 72, 80, 140])}</dl></div>
+                <div class="imCena">${caixa("100%", "auto", 16)}</div></div>
+                <dl class="imFaixa">${leitura ? campos(["Pode Ser Vendida?", "Quem Assina", "Dívida Registrada", "Data do Documento"], [120, 104, 96, 88])
+                    : campos(["Situação", barra(104), barra(40), "Última Conferência"], [104, 96, 112, 88])}</dl></section>
+            <div class="imCorpo">${leitura ? bloco("Quem É Dono Hoje", `<div class="imPartes">${caixa("100%", 16, 0)}</div><div class="imTitulares" data-quantidade="1">${dono}</div>`)
+                : bloco("Consultas deste Imóvel", repetir(3, i => item(caixa(40, 38, 11), i))) + bloco("Dono", item(caixa(44, 44, 12), 0, ""))}</div></div>`;
     }
 
     async function abrir(area, tipo, identificador, { atual, api, setHeader, consultar, recarregar, toast, start }) {
@@ -344,7 +355,7 @@ window.imovelEstudio = (() => {
         };
 
         try {
-            await esqueletoEstudio.aguardar(area, api(caminho), { nome, atual, desenhar: esqueleto, pronto: desenhar });
+            await esqueletoEstudio.aguardar(area, api(caminho), { nome, atual, desenhar: () => esqueleto(leitura), pronto: desenhar });
         } catch {
             if (!atual()) return;
             area.innerHTML = vazioEstudio({ icone: "falha", titulo: "Não Foi Possível Carregar", frase: "Tente abrir esta página novamente.",
