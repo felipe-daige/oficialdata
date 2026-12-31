@@ -147,7 +147,7 @@ export function createProfile({
     const menuFicha = (resumo = () => "", faltam = "", leitura = () => "") => `<nav class="pfMenu" aria-label="Categorias da ficha">
         ${[["resumo", "Resumo", "list"], ...ordem.map(c => [c, tituloCategoria(c), c]), ["falta", "Falta Consultar"]]
             .map(([chave, nome, glyph]) => `<button type="button" class="odAba" data-pf-ir="${chave}"${chave === "resumo" ? ' aria-current="page"' : ""}>
-                ${glyph ? iconeCategoria(glyph) : contaFalta(faltam, "pfFaltaConta")}<span>${nome.replace(/ .+/, '<i class="pfResto">$&</i>')}${leitura(chave)}</span>${glyph ? resumo(chave) : ""}</button>`).join("")}
+                ${glyph ? iconeCategoria(glyph) : contaFalta(faltam, "pfFaltaConta")}<span><span>${nome.replace(/ .+/, '<i class="pfResto">$&</i>')}</span>${leitura(chave)}</span>${glyph ? resumo(chave) : ""}</button>`).join("")}
         <button type="button" class="odAba pfSoCelular" data-pf-ir="historico">${iconeCategoria("clock")}<span>Histórico</span></button></nav>`;
     const blocoResumo = (titulo, linhas, classe = "", apoio = "") => `<section class="pfCartao ${classe}">
         <header><h2>${titulo}</h2>${apoio ? `<small>${apoio}</small>` : ""}</header>${linhas}</section>`;

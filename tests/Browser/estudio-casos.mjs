@@ -412,7 +412,7 @@ async function cenario(width, tema) {
             const nome = sim.casos.find(c => c.id === quadroDe).nome;
             await p.waitForFunction(n => document.querySelector("#studioHeading")?.textContent.includes(n), nome);
         } else {
-            await p.locator(".pfIdentity").waitFor();
+            await p.locator(".pfIdentity").waitFor({ state: "attached" });
             // A Ficha aberta pela linha guarda o caso de origem. Todas saem do caso 1, o de Marina.
             assert.equal(await p.evaluate(() => history.state?.caso), 1);
         }
