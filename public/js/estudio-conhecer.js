@@ -460,10 +460,12 @@ shadow.addEventListener("click", evento => {
 function comRelacao(origem) {
   const { relacao } = origem.dataset, fichas = compativeis();
   if (fichas.length) return abrirPedido(origem, { relacao, fichas });
-  window.EstudioAlvos.abrir({ foco: origem, async aoUsar(p) {
-    await lista.incluir(p);
-    abrirPedido(origem, { relacao, fichas: lista.escolhidas().filter(f => f.documento === p.documento) });
-  } });
+  const seguir = pessoas => abrirPedido(origem, { relacao, fichas: lista.escolhidas().filter(f => pessoas.some(p => p.documento === f.documento)) });
+  window.EstudioAlvos.abrir({
+    foco: origem,
+    aoUsar: p => lista.incluir(p).then(() => seguir([p])),
+    usarVarios: { limite: 50, aoUsar: pessoas => lista.incluirVarios(pessoas).then(() => seguir(pessoas)) },
+  });
 }
 document.addEventListener("click", evento => {
   const alvo = seletor => evento.target.closest(seletor);

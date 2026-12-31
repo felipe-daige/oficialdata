@@ -655,14 +655,17 @@ async function testarVarias(browser, width, tema) {
     await page.waitForFunction(() => !document.querySelector("dialog[open]"));
     assert.match(await lista.locator(celular ? "#cart" : "#bottom").innerText(), /Nenhuma Ficha/);
 
-    // Colar Lista, com repetido e um CNPJ que ainda não tem ficha.
+    // Colar Vários, com repetido e um CNPJ que ainda não tem ficha.
     if (celular) await lista.locator("#target .target").click();
     await lista.locator(celular ? '#drawer [data-a="batch"]' : '#pickLinks [data-a="batch"]').click();
-    await lista.locator("#docs").fill("390.533.447-05\n39053344705\n33.000.167/0001-01");
-    await lista.locator('[data-a="parse"]').click();
-    await lista.locator("#apply").getByText("Usar 2 Fichas").waitFor();
+    const colados = { novos: [{ id: 902, tipo: "cnpj", valor: "33000167000101" }], existentes: [{ id: 901, tipo: "cpf", valor: "39053344705" }], invalidos: [], sem_cadastro: [] };
+    await page.route(/\/estudio\/alvos\/lote(\/conferir)?$/, rota => rota.fulfill({ json: colados }));
+    await page.locator("#alvoTexto").fill("390.533.447-05\n39053344705\n33.000.167/0001-01");
+    await page.getByRole("button", { name: "Conferir 3 Linhas" }).click();
+    await page.getByRole("button", { name: "Usar 2 Fichas" }).waitFor();
     await conferir("varias-colar");
-    await lista.locator("#apply").click();
+    await page.getByRole("button", { name: "Usar 2 Fichas" }).click();
+    await lista.locator(celular ? "#cart" : "#bottom").getByText("2 Relatórios").waitFor();
     assert.match(await lista.locator(celular ? "#cart" : "#bottom").innerText(), /2 Relatórios\s+R\$\s78/);
     assert.deepEqual(erros, []);
     await page.close();

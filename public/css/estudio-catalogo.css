@@ -543,10 +543,6 @@ textarea {
 .dbody .field {
   margin: 14px 0;
 }
-.err {
-  color: var(--pingo-texto, var(--warm));
-  margin-top: 9px;
-}
 @media (min-width: 961px) and (max-height: 810px) {
   main {
     padding-block: 17px;

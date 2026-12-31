@@ -102,11 +102,14 @@ async function pessoaNovaVoltaEscolhida() {
         const shadow = document.querySelector("#workspace").attachShadow({ mode: "open" });
         shadow.append(document.querySelector("#catalogTemplate").content.cloneNode(true));
         location.hash = "consultas";
-        window.EstudioAlvos = { abrir: opcoes => { window.pedido = opcoes; } };
+        const guardar = opcoes => { window.pedido = opcoes; };
+        window.EstudioAlvos = { abrir: guardar, colarVarios: (estado, voltar, valor) => guardar({ ...estado, voltar, valor }),
+            abrirFichaNome: (ficha, opcoes) => guardar({ ficha, ...opcoes }) };
         const vazia = { pessoas: [], paginas: 1 };
+        window.semCpf = { ...vazia, sem_cpf: [{ id: 41, valor: "joana prado", antes: null }] };
         window.estudioCatalogo({ shadow, data: { itens: [{ chave: "a", nome: "a", grupo: "Teste", estado: "disponivel", marca: { nome: "Teste" },
             valor: 2, tipos: ["PF", "PJ"], pf: [], requisitos: [] }] }, firstPage: Promise.resolve({ value: vazia }),
-            api: async url => String(url).includes("11222333000181") ? { paginas: 1, pessoas: [{ id: 8, nome: "Atlas Ltda",
+            api: async url => String(url).includes("joana") ? window.semCpf : String(url).includes("11222333000181") ? { paginas: 1, pessoas: [{ id: 8, nome: "Atlas Ltda",
                 documento: "11222333000181", historico: [{ chave: "a", quando: "30/12/2026", resumo: "Nada consta" }] }] } : vazia,
             familiaDoCatalogo: () => undefined, resolverPessoas: async () => ({ encontrados: [], nao_encontrados: [] }),
             contextoPedido: itens => ({ itens }), open: () => {} });
@@ -126,16 +129,35 @@ async function pessoaNovaVoltaEscolhida() {
     assert.equal((await page.evaluate(() => window.pedido.valor)).replace(/\D/g, ""), "11222333000181");
     await usar({ id: 8, documento: "11222333000181", nome: "Atlas Ltda" });
     assert.equal((await nomes()).length, 2);
-    // Da gaveta de escolher, Voltar devolve à lista. Colar Lista tem uma seta só, a do topo.
+    // Da gaveta de escolher, Voltar devolve à lista.
     await page.locator('#pickLinks [data-a="people"]').click();
     assert.equal(await page.locator("#matches .person").count(), 2);
     // A prévia de um resultado recente volta à lista de escolher.
     await page.locator('#matches [data-a^="peek:"]').first().click();
     await page.getByRole("button", { name: "Voltar à Seleção" }).click();
     await page.locator("#matches").waitFor();
+    // Colar Vários é a mesma tela de Adicionar Alvo: as fichas voltam somadas às que já estavam marcadas.
     await page.locator('#drawer [data-a="batch"]').click();
-    await page.locator("#docs").waitFor();
-    assert.equal(await page.locator("#drawer").getByRole("button", { name: /Voltar/ }).count(), 1);
+    assert.equal(await page.evaluate(() => window.pedido.usar.limite), 50);
+    await page.evaluate(() => window.pedido.usar.aoUsar([{ id: 9, documento: "11144477735" }, { id: 7, documento: "52998224725" }]));
+    assert.equal((await nomes()).length, 3);
+    // Quem está sem CPF aparece com o atalho, não entra no pedido e volta marcado depois de confirmar.
+    await page.locator("#q").fill("joana");
+    const joana = page.locator("#people .record", { hasText: "Joana Prado" });
+    await joana.getByText("Sem CPF", { exact: true }).waitFor();
+    await joana.getByRole("button", { name: "Informar CPF" }).click();
+    assert.deepEqual(await page.evaluate(() => [window.pedido.ficha.id, !!window.pedido.voltar]), [41, false]);
+    await page.evaluate(() => window.pedido.aoConfirmar({ id: 12, documento: "39053344705", nome: "Joana Prado" }));
+    assert.equal((await nomes()).length, 4);
+    assert.equal(await joana.getByText("Sem CPF", { exact: true }).count(), 0);
+    // Pela gaveta de escolher, a volta é para ela, com a pessoa já marcada.
+    await page.locator('#pickLinks [data-a="people"]').click();
+    await page.locator("#look").fill("joana");
+    await page.locator("#matches").getByRole("button", { name: "Informar CPF" }).click();
+    assert.equal(await page.locator("#drawer[open]").count(), 0);
+    await page.evaluate(() => window.pedido.aoConfirmar({ id: 13, documento: "86288366757", nome: "Joana Prado" }));
+    await page.locator('#drawer[open] #matches .person[aria-pressed=true]', { hasText: "862.883.667-57" }).waitFor();
+    assert.equal(await page.locator("#apply").innerText(), "Usar 5 Fichas");
     assert.deepEqual(erros, []);
     await page.close();
     console.log("Pessoa nova volta escolhida OK");

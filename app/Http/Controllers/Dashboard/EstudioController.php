@@ -235,6 +235,9 @@ class EstudioController
                 }
             }
         }
+        if ($modo === 'seletor' && $request->input('tipo') !== 'PJ' && Paginator::resolveCurrentPage() === 1) {
+            $dados['sem_cpf'] = array_slice(AlvosSemDocumento::fichasSemCpf($u, $request->string('q')->toString()), 0, 5);
+        }
         if ($modo === 'lista' && $request->boolean('outros_alvos') && ! $request->filled('tipo')) {
             $dados['outros_alvos'] = AlvosSemDocumento::listar($u, busca: $request->string('q')->toString(), semDono: true);
         }
@@ -578,6 +581,7 @@ class EstudioController
             ->when($dados['tipo'] ?? null, fn ($q, $tipo) => $q->whereRaw('length(p.documento) = ?', [$tipo === 'PF' ? 11 : 14]))
             ->leftJoinLateral($consultas, 'u')
             ->select('p.id', 'p.documento', 'p.nome')
+            ->selectRaw("(greatest(p.created_at, u.ultima) at time zone current_setting('TimeZone')) at time zone 'UTC' as movida")
             ->orderByRaw('greatest(p.created_at, u.ultima) desc')->orderBy('p.documento')->paginate(30);
         $porId = collect($lista->items())->pluck('documento', 'id');
         // Sem cadastro antigo nem pessoa na linha, o resultado entra pelo documento consultado.
@@ -605,7 +609,13 @@ class EstudioController
                 ]]);
         });
 
-        return response()->json(['pessoas' => $pessoas, 'paginas' => $lista->lastPage(), 'mais' => $lista->hasMorePages()])->header('Cache-Control', 'private, no-store');
+        // Só com o nome: aparece no lugar da data dela, com o atalho para informar o CPF.
+        $semCpf = $lista->currentPage() > 1 || ($dados['tipo'] ?? null) === 'PJ' ? [] : AlvosSemDocumento::fichasSemCpf($conta, $busca);
+        foreach ($semCpf as $ficha) {
+            $ficha->antes = collect($lista->items())->first(fn ($p) => $p->movida <= $ficha->ultima)?->documento;
+        }
+
+        return response()->json(['pessoas' => $pessoas, 'sem_cpf' => $semCpf, 'paginas' => $lista->lastPage(), 'mais' => $lista->hasMorePages()])->header('Cache-Control', 'private, no-store');
     }
 
     /** Uma entrada por fonte e execução, sem depender da página atual de fichas. */

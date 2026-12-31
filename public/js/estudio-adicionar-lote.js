@@ -68,7 +68,7 @@ export function colarVarios(estado, voltar, inicial = "", corrigir = "") {
   ui.corpo.innerHTML = `<div><h3><label for="alvoTexto">Cole a lista</label></h3>
       <p>Um por linha. Pode misturar CPF e CNPJ.</p></div>
     <textarea id="alvoTexto" class="alvoInput" rows="6" autocomplete="off" spellcheck="false"
-      placeholder="CPF ou CNPJ, até 500 por vez" aria-describedby="alvoContagem"></textarea>
+      placeholder="CPF ou CNPJ, até ${estado.usar?.limite || 500} por vez" aria-describedby="alvoContagem"></textarea>
     <small id="alvoContagem" role="status"></small>
     <input type="file" id="alvoArquivo" accept=".csv,.txt,text/csv,text/plain" hidden>
     <button class="alvoVarios" type="button" data-arquivo><span class="alvoIcone">${categoriasEstudio.icone("doc")}</span>
@@ -155,6 +155,8 @@ function resumo(estado, voltar, texto, dados, salvo = false) {
   const novos = dados.novos.length;
   const existentes = dados.existentes.length;
   const duplos = [...dados.novos, ...dados.existentes].filter(item => item.aviso);
+  // Quem abriu a lista para escolher recebe as fichas, novas e já existentes, até o limite do pedido.
+  const { usar } = estado, prontas = novos + existentes, demais = usar && prontas > usar.limite;
   const resultado = (novos === 1 ? "Uma ficha criada." : novos + " fichas criadas.") +
     (estado.caso ? " Fichas novas e existentes ligadas ao caso." : "");
   ui.corpo.innerHTML = `${salvo ? aviso(resultado, "sucesso")
@@ -163,6 +165,7 @@ function resumo(estado, voltar, texto, dados, salvo = false) {
     ${duplos.length ? aviso("Também Vale Como Celular. " + (duplos.length === 1 ? formatar(duplos[0]) + " entra como CPF." :
       duplos.length + " números entram como CPF."), "atencao") : ""}
     ${dados.sem_cadastro.length ? "<small>Somente CPF e CNPJ entram nas suas Pessoas.</small>" : ""}
+    ${demais ? aviso(`São ${prontas} fichas, e cada pedido leva até ${usar.limite}. Corrija a lista.`, "atencao") : ""}
     ${salvo ? "" : `<button type="button" class="alvoLink" data-corrigir>Corrigir Lista</button>
       <div data-caso-alvo></div><p class="alvoGratis">${icone("escudo")}Grátis. O motivo só é pedido na hora de consultar.</p>`}`;
   if (salvo) {
@@ -170,7 +173,7 @@ function resumo(estado, voltar, texto, dados, salvo = false) {
       const id = e.target.closest("[data-ficha]")?.dataset.ficha;
       if (id) abrirFicha(id);
     };
-    ui.pe("Concluir", ui.g.fechar);
+    ui.pe("Concluir", estado.concluir || ui.g.fechar);
     return;
   }
   ui.$("[data-corrigir]").onclick = corrigir;
@@ -182,6 +185,16 @@ function resumo(estado, voltar, texto, dados, salvo = false) {
       avisarLote(resultado, estado.caso);
       if (ui.vigente()) resumo(estado, voltar, texto, resultado, true);
     } : null);
+  }
+  if (usar) {
+    ui.pe(prontas === 1 ? "Usar 1 Ficha" : `Usar ${prontas} Fichas`, prontas && !demais ? async () => {
+      const resultado = await pedir("/alvos/lote", { texto });
+      avisarLote(resultado);
+      if (!ui.vigente()) return;
+      ui.g.dispensar();
+      usar.aoUsar([...resultado.novos, ...resultado.existentes].map(({ id, valor }) => ({ id, documento: valor })));
+    } : null);
+    return;
   }
   seletorCaso(ui, estado, ui.$("[data-caso-alvo]"), atualizar);
   atualizar();

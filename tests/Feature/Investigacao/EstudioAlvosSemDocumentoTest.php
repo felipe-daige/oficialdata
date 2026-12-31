@@ -266,3 +266,30 @@ it('passa o caso que nasceu do nome para o CPF confirmado', function () {
     $this->assertDatabaseHas('investigacoes', ['id' => $caso, 'alvo_tipo' => 'documento', 'alvo_documento' => '52998224725', 'alvo_nome_canonico' => null]);
     $this->assertDatabaseHas('investigacao_pessoa', ['investigacao_id' => $caso, 'pessoa_id' => $ficha, 'raiz' => true]);
 });
+
+it('mostra a ficha sem CPF nas listas de escolher, no lugar da data dela', function () {
+    $dados = ['tipo' => 'nome', 'finalidade' => 'Cobrança de Dívida'];
+    $pessoa = fn (string $documento, string $quando) => DB::table('pessoas')->insert(['user_id' => $this->admin->id,
+        'documento' => $documento, 'nome' => 'Pessoa '.$documento, 'created_at' => DB::raw("now() + interval '$quando'")]);
+    $pessoa('52998224725', '-1 day');
+    $pessoa('11144477735', '1 day');
+    $id = $this->postJson(GUARDADOS, $dados + ['valor' => 'Marina Teles'])->assertCreated()->json('id');
+
+    $lista = '/app/investigacao/estudio/consultas/fichas';
+    $this->getJson($lista)->assertOk()->assertJsonCount(2, 'pessoas')->assertJsonCount(1, 'sem_cpf')
+        ->assertJsonPath('sem_cpf.0.id', $id)->assertJsonPath('sem_cpf.0.valor', 'Marina Teles')
+        ->assertJsonPath('sem_cpf.0.antes', '52998224725');
+    $this->getJson("$lista?q=marina")->assertJsonCount(1, 'sem_cpf')->assertJsonPath('sem_cpf.0.antes', null);
+    $this->getJson("$lista?q=joana")->assertJsonCount(0, 'sem_cpf');
+    $this->getJson("$lista?tipo=PJ")->assertJsonCount(0, 'sem_cpf');
+    $this->getJson("$lista?page=2")->assertJsonCount(0, 'sem_cpf');
+    $this->getJson('/app/investigacao/estudio/lista?modo=seletor&q=marina')->assertOk()->assertJsonPath('sem_cpf.0.id', $id);
+
+    // Com o CPF confirmado, ela é uma ficha como as outras.
+    $this->postJson(GUARDADOS."/$id/cpf", ['cpf' => '39053344705'])->assertOk();
+    $this->getJson("$lista?q=marina")->assertJsonCount(0, 'sem_cpf')->assertJsonPath('pessoas.0.documento', '39053344705');
+
+    // A de outra conta não aparece.
+    $this->postJson(GUARDADOS, $dados + ['valor' => 'Paula Reis'])->assertCreated();
+    $this->actingAs(User::factory()->create(['is_admin' => true]))->getJson($lista)->assertJsonCount(0, 'sem_cpf');
+});
