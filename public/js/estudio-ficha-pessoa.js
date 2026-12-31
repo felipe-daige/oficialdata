@@ -382,6 +382,7 @@ const vinculos = {
         const buscaEl = lista.querySelector("[data-fp-busca]");
         const painel = el.querySelector("[data-fp-motivo]");
         const svg = rede.querySelector("svg");
+        const lados = Number(rede.dataset.fpLados);
         const nosRede = new Map([...rede.querySelectorAll("[data-fp-no]")].map(n => [n.dataset.fpNo, n]));
         const botoes = el.querySelectorAll("[data-fp-no]");
         let selecionado;
@@ -398,9 +399,25 @@ const vinculos = {
                 `<line x1="${esc(x1)}" y1="${esc(y1)}" x2="${esc(x2)}" y2="${esc(y2)}" class="${classe}"/>`;
             const ligacao = ligados.map(({ de, para }) => {
                 const a = nosRede.get(String(de)), b = nosRede.get(String(para));
-                return a && b ? linha(ponto(a), ponto(b), "fpLinhaLigada") : "";
+                if (!a || !b) return "";
+                const lado = a.closest(".fpLado");
+                if (lado !== b.closest(".fpLado")) return linha(ponto(a), ponto(b), "fpLinhaLigada");
+                // Do mesmo lado, a ligação contorna os cartões por fora em vez de passar atrás deles.
+                const fora = lados > 1 && lado.dataset.fpLado === "0" ? -1 : 1;
+                const { left, right } = lado.getBoundingClientRect();
+                const x = (fora < 0 ? left : right) - caixa.left, [, y1] = ponto(a), [, y2] = ponto(b);
+                return `<path d="M${esc(x)} ${esc(y1)}h${7 * fora}V${esc(y2)}h${-7 * fora}" class="fpLinhaLigada"/>`;
             }).join("");
-            svg.innerHTML = [...nosRede].map(([id, no]) => linha(raiz, ponto(no), porId.get(id).hipotese ? "fpLinhaIndicio" : "")).join("") + ligacao;
+            // Com a pessoa em cima, um tronco desce entre as colunas e entra em cada cartão. Numa coluna só, chega ao primeiro.
+            const empilhada = rede.querySelector(".fpLado").getBoundingClientRect().top - caixa.top > raiz[1];
+            const tracos = [...nosRede].map(([id, no], i) => {
+                const classe = porId.get(id).hipotese ? "fpLinhaIndicio" : "", [x, y] = ponto(no), { width, height } = no.getBoundingClientRect();
+                const borda = x + (x < raiz[0] ? width : -width) / 2;
+                if (!empilhada) return linha(raiz, [borda, y], classe);
+                if (lados === 1) return i ? "" : linha(raiz, [raiz[0], y - height / 2], classe);
+                return `<path d="M${esc(raiz[0])} ${esc(raiz[1])}V${esc(y)}H${esc(borda)}" class="${classe}"/>`;
+            }).join("");
+            svg.innerHTML = tracos + ligacao;
         }
 
         function selecionar(no) {

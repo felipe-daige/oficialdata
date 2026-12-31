@@ -1039,8 +1039,8 @@ export function createProfile({
             $("#pfNav").hidden = index !== 0;
             el.scrollTop = 0;
             if (origens) $("#pfSources").scrollIntoView();
-            // Nas outras vistas o principal é o do topo. Mais Ações continua à mão.
-            $("#pfCompletar").hidden = index !== 0;
+            // No computador, nas outras vistas o principal é o do topo. No celular ele fica sempre na barra de baixo.
+            $("#pfCompletar").hidden = index !== 0 && !matchMedia("(max-width: 860px)").matches;
             if (index === 3) abrirHistorico();
             if (index === 0) ajustar();
         }

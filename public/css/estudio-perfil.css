@@ -1315,8 +1315,8 @@ body.dark #pfV4 {
     #pfV4 .pfTituloCategoria[data-leitura] { display: flex; padding: 10px 12px; }
     #pfV4 .pfTituloCategoria[data-leitura] h2 { display: block; }
     #pfV4 .pfTituloCategoria[data-leitura] > .pfCategoria { border: 1px solid var(--edge); }
-    /* No celular o topo só comporta o ícone. */
-    #studioActions > #pfConsult { flex: none; gap: 0; width: 44px; min-width: 44px; padding: 0; font-size: 0; }
+    /* No celular, Completar Ficha fica na barra de baixo em todas as abas. */
+    #studioActions > #pfConsult { display: none; }
     #pfV4 .pfResposta { font-size: 17px; }
     #pfV4 .pfTela:has(> .fpTela) { padding-inline: 10px; }
     #pfV4 .pfRodape { padding-inline: 12px; }

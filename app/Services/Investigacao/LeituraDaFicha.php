@@ -10,6 +10,7 @@ use App\Services\Investigacao\Cruzamento\Normalizador;
 use App\Services\Relatorios\Conhecer\ComposicaoConhecer;
 use App\Services\Relatorios\LeitorResultados;
 use App\Support\CertidaoBadge;
+use App\Support\DataBr;
 use App\Support\Dinheiro;
 use App\Support\Documento;
 use App\Support\Estudio\FamiliaEstudio;
@@ -22,6 +23,7 @@ use App\Support\Pdf\ResultadoFonte;
 use App\Support\Pdf\TextoComprovante;
 use App\Support\Reports\LaudoPessoa;
 use App\Support\Uf;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
@@ -79,7 +81,7 @@ final class LeituraDaFicha
         $dividas = $this->dividas($recentes, $donas);
         $credito = $this->credito($ficha, $respondidas, $dividas['uniao'] ?? null);
         [$processos, $falhasProcessos] = $this->processos($porCategoria['processos'] ?? [], $ficha['resumo']['nome'] ?? $pessoa->nome ?? '');
-        $certidoes = $this->certidoes($conta, $documento, $porCategoria['certidoes'] ?? []);
+        $certidoes = $this->certidoes($conta, $documento, $porCategoria['certidoes'] ?? [], $ficha['historico']);
         $integridade = $this->integridade($recentes, $empresas);
         foreach ($certidoes ?? [] as $certidao) {
             $chave = $certidao['chave'];
@@ -677,35 +679,28 @@ final class LeituraDaFicha
         };
     }
 
-    private function certidoes(int $conta, string $documento, array $linhas): ?array
+    private function certidoes(int $conta, string $documento, array $linhas, array $historico): ?array
     {
+        $regionais = $this->certidoesPorLugar($historico);
         $certidoes = [];
-        $hoje = today();
         $arquivo = Certidao::where('user_id', $conta)
             ->whereRaw(Documento::sqlChave('alvo_documento').' = ?', [$documento])
             ->with('lote:id,user_id')->orderByDesc('emitida_em')->orderByDesc('id')->get();
         foreach ($arquivo as $certidao) {
             $chave = $certidao->tipo;
-            if (! FonteSensivel::visivelNoEstudio($chave) || isset($certidoes[$chave])) {
+            if (! FonteSensivel::visivelNoEstudio($chave) || isset($certidoes[$chave]) || isset($regionais[$chave])) {
                 continue;
             }
-            $dias = $certidao->valida_ate ? (int) $hoje->diffInDays($certidao->valida_ate, false) : null;
-            $prazo = $certidao->emitida_em && $certidao->valida_ate
-                ? (int) $certidao->emitida_em->diffInDays($certidao->valida_ate, false) : null;
-            $rotulo = $certidao->status ?: 'Emitida';
-            $estado = $this->estadoCertidao($rotulo);
-            $rotulo = $estado === 'nao' ? Str::title(CertidaoBadge::classificar($rotulo)['label']) : $rotulo;
-            $estado = $estado === 'ok' && $dias !== null && $dias <= 15 ? 'at' : $estado;
             $path = (string) $certidao->arquivo_path;
             $pdf = filled($path) && str_starts_with($path, 'comprovantes/'.$conta.'/') && ! str_contains($path, '..')
                 ? route('app.arquivos.download', $this->arquivos->identificador($path)) : null;
             $url = (int) $certidao->lote?->user_id === $conta
                 ? route('app.consulta.lote.show', ['id' => $certidao->consulta_lote_id]).'?fonte='.rawurlencode($chave) : null;
             $certidoes[$chave] = ['id' => $certidao->id, 'titulo' => NomeFonte::de($chave) ?? $chave,
-                'orgao' => $certidao->orgao ?: $chave, 'emitida_em' => $certidao->emitida_em?->format('d/m/Y'),
-                'valida_ate' => $certidao->valida_ate?->format('d/m/Y')] + compact('estado', 'rotulo', 'dias', 'prazo', 'pdf', 'url', 'chave');
+                'orgao' => $certidao->orgao ?: $chave] + compact('pdf', 'url', 'chave')
+                + $this->validadeDaCertidao($certidao->status ?: 'Emitida', $certidao->emitida_em, $certidao->valida_ate);
         }
-        foreach (array_diff_key($linhas, $certidoes) as $chave => $l) {
+        foreach (array_diff_key($linhas, $certidoes, $regionais) as $chave => $l) {
             if (FamiliaEstudio::daFonte($chave) !== 'certidoes') {
                 continue;
             }
@@ -720,10 +715,61 @@ final class LeituraDaFicha
             $certidoes[$chave] = ['id' => $chave, 'titulo' => $l['titulo'], 'orgao' => $l['origem'], 'emitida_em' => null,
                 'valida_ate' => null, 'dias' => null, 'prazo' => null, 'pdf' => null, 'url' => $l['detalhes_url']] + compact('estado', 'rotulo', 'chave');
         }
+        $certidoes = array_merge(array_values($certidoes), ...array_map('array_values', array_values($regionais)));
         $ordem = ['at' => 0, 'nao' => 1, 'vai' => 2, 'ok' => 3];
         usort($certidoes, fn ($a, $b) => [$ordem[$a['estado']], $a['dias'] ?? PHP_INT_MAX] <=> [$ordem[$b['estado']], $b['dias'] ?? PHP_INT_MAX]);
 
         return $certidoes ?: null;
+    }
+
+    /** A tabela de certidões guarda só a última de cada tipo. As por estado e município vêm das próprias consultas. */
+    private function certidoesPorLugar(array $historico): array
+    {
+        $lugares = [];
+        foreach ($historico as $l) {
+            $chave = $l['chave'];
+            $uf = $l['bloco']['uf'] ?? null;
+            if (! in_array($chave, ['cnd_estadual', 'cnd_municipal'], true) || ! is_string($uf) || $uf === '') {
+                continue;
+            }
+            $municipio = $chave === 'cnd_municipal' ? ($l['bloco']['municipio'] ?? null) : null;
+            $lugar = ($municipio ? Str::title(mb_strtolower($municipio)).'/' : '').strtoupper($uf);
+            $emitida = $this->respondeu($l) && filled($l['bloco']['status'] ?? null);
+            // A resposta mais recente vale. A tentativa que falhou só aparece quando não há nenhuma.
+            if (isset($lugares[$chave][$lugar]) && ($lugares[$chave][$lugar]['emitida'] || ! $emitida)) {
+                continue;
+            }
+            $lugares[$chave][$lugar] = compact('emitida', 'uf', 'municipio') + ['linha' => $l];
+        }
+        foreach ($lugares as $chave => $porLugar) {
+            foreach ($porLugar as $lugar => ['emitida' => $emitida, 'uf' => $uf, 'municipio' => $municipio, 'linha' => $l]) {
+                $emissao = DataBr::parse((string) ($l['bloco']['emissao_data'] ?? '')) ?? DataBr::parse((string) TextoComprovante::data($l['consultado_em']));
+                $validade = DataBr::parse((string) ($l['bloco']['data_validade'] ?? ''));
+                $dias = config("certidoes.validade_default_dias.{$chave}");
+                $validade ??= $emissao && is_numeric($dias) ? $emissao->copy()->addDays((int) $dias) : null;
+                $lugares[$chave][$lugar] = ['id' => $chave.'-'.$lugar, 'titulo' => $l['titulo'].', '.$lugar, 'orgao' => $l['origem'],
+                    'pdf' => $emitida && empty($l['comprovante_estado']) && ! empty($l['bloco']['comprovante_arquivo']) ? $l['comprovante_url'] : null,
+                    'url' => $l['detalhes_url']] + compact('chave', 'uf', 'municipio')
+                    + ($emitida ? $this->validadeDaCertidao((string) $l['bloco']['status'], $emissao, $validade)
+                        : ['estado' => 'nao', 'rotulo' => 'Sem Resposta', 'emitida_em' => null, 'valida_ate' => null, 'dias' => null, 'prazo' => null]);
+            }
+        }
+
+        return $lugares;
+    }
+
+    private function validadeDaCertidao(string $rotulo, ?CarbonInterface $emitida, ?CarbonInterface $validade): array
+    {
+        $estado = $this->estadoCertidao($rotulo);
+        if ($estado === 'nao') {
+            $rotulo = Str::title(CertidaoBadge::classificar($rotulo)['label']);
+            $validade = null;
+        }
+        $dias = $validade ? (int) today()->diffInDays($validade->copy()->startOfDay(), false) : null;
+
+        return ['estado' => $estado === 'ok' && $dias !== null && $dias <= 15 ? 'at' : $estado, 'rotulo' => $rotulo, 'dias' => $dias,
+            'prazo' => $emitida && $validade ? (int) $emitida->copy()->startOfDay()->diffInDays($validade->copy()->startOfDay(), false) : null,
+            'emitida_em' => $emitida?->format('d/m/Y'), 'valida_ate' => $validade?->format('d/m/Y')];
     }
 
     /** A certidão que a origem não conseguiu emitir não acusa nem libera ninguém. */

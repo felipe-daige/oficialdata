@@ -91,6 +91,21 @@ it('não pinta de regular a certidão que a origem não conseguiu emitir', funct
         ->assertJsonPath('dados.leitura.certidoes.0.rotulo', $rotulo ?? $status);
 })->with([['INDETERMINADO', 'nao', 'Indeterminada'], ['Positiva', 'at'], ['Negativa', 'ok'], ['Positiva com Efeitos de Negativa', 'ok'], ['Nada Consta', 'ok']]);
 
+it('mostra uma certidão por estado e guarda a emitida quando a nova tentativa falha', function () {
+    $id = pessoaParaLeitura($this->titular);
+    $validade = today()->addDays(60)->format('d/m/Y');
+    guardarParaLeitura($this->titular, 'cnd_estadual', ['cnd_estadual' => ['status' => 'Negativa', 'uf' => 'SP', 'data_validade' => $validade]]);
+    guardarParaLeitura($this->titular, 'cnd_estadual', ['cnd_estadual' => ['status' => 'Positiva', 'uf' => 'MG']]);
+    guardarParaLeitura($this->titular, 'cnd_estadual', ['cnd_estadual' => ['uf' => 'SP']]);
+    Certidao::create(['user_id' => $this->titular->id, 'alvo_tipo' => 'participante', 'alvo_documento' => '52998224725',
+        'tipo' => 'cnd_estadual', 'status' => 'Positiva', 'emitida_em' => today()]);
+
+    $certidoes = collect($this->getJson('/app/investigacao/estudio/ficha/'.$id)->assertOk()->json('dados.leitura.certidoes'));
+    expect($certidoes->map(fn ($c) => [$c['uf'], $c['estado'], $c['rotulo'], $c['dias']])->all())
+        ->toBe([['MG', 'at', 'Positiva', $certidoes[0]['dias']], ['SP', 'ok', 'Negativa', 60]])
+        ->and($certidoes[1]['titulo'])->toEndWith(', SP')->and($certidoes[1]['valida_ate'])->toBe($validade);
+});
+
 it('deduplica números CNJ, mantém o polo publicado e agrupa pela UF do tribunal', function () {
     $id = pessoaParaLeitura($this->titular);
     foreach (['tjsp_esaj_primeiro_grau' => '1001000-11.2026.8.26.0001', 'tjsp_eproc_primeiro_grau' => '10010001120268260001'] as $fonte => $cnj) {

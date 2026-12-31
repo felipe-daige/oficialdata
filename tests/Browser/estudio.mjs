@@ -1406,9 +1406,13 @@ try {
         assert.equal(baixado.suggestedFilename(), "ficha-pessoa-52998224725.pdf");
         assert.equal(await p.evaluate(() => document.querySelector(".odAcoes").open), false);
         assert.equal(await p.isDisabled(".odAcoes #pfPrint"), false);
-        await p.click("#pfConsult");
-        await p.waitForSelector(".gaveta .objetivos");
-        await fecharGaveta();
+        if (width > 860) {
+            await p.click("#pfConsult");
+            await p.waitForSelector(".gaveta .objetivos");
+            await fecharGaveta();
+        } else {
+            assert.ok(await p.isVisible("#pfCompletar"), "No celular, Completar Ficha fica na barra de baixo em todas as abas");
+        }
         await p.click('[data-view="0"]');
         await abrirOfertasFicha(p);
         await p.click("#allSources");

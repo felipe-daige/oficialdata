@@ -261,7 +261,7 @@ const certidoes = {
             } else if (c.estado === "at" && /^cnd_federal/.test(c.chave || "") && ctx.leitura.dividas?.uniao > 0) {
                 validade = `<button type="button" class="odLink" data-fr-ir="dividas">Ver a Dívida</button>`;
             } else if (["ok", "at"].includes(c.estado)) validade = "<small>Validade Não Informada</small>";
-            const acao = sem ? `<button type="button" class="odBotao" data-fr-tentar="${esc(c.chave)}" aria-label="Tentar de Novo, ${esc(c.titulo)}">${icon("renovar")}Tentar de Novo</button>`
+            const acao = sem ? `<button type="button" class="odBotao" data-fr-tentar="${esc(c.chave)}" data-uf="${esc(c.uf || "")}" data-municipio="${esc(c.municipio || "")}" aria-label="Tentar de Novo, ${esc(c.titulo)}">${icon("renovar")}Tentar de Novo</button>`
                 : c.pdf ? `<a class="odBotao" href="${esc(c.pdf)}" target="_blank" rel="noopener" aria-label="PDF, ${esc(c.titulo)}">${icon("download")}PDF</a>` : "";
             return `<li><span class="frSimbolo">${icon("doc")}</span><span class="frTexto"><b>${titulo}</b><small>${esc([c.orgao, quando].filter(Boolean).join(", "))}</small></span>
                 ${selo(c.estado, c.rotulo)}<span class="frValidade">${validade}</span><span class="frAcao">${acao}</span></li>`;
@@ -269,7 +269,9 @@ const certidoes = {
     },
     ligar: (el, ctx) => ouvir(el, ctx, { click(evento) {
         const botao = evento.target.closest("[data-fr-tentar]");
-        if (botao) ctx.consultar({ familia: "certidoes", fonte: botao.dataset.frTentar }, botao);
+        if (!botao) return;
+        const { frTentar: fonte, uf, municipio } = botao.dataset;
+        ctx.consultar({ familia: "certidoes", fonte, ...(uf && { uf }), ...(municipio && { municipio }) }, botao);
     } }),
 };
 
@@ -321,7 +323,7 @@ function contaFaltas(ctx) {
     const { cota } = ctx, sobra = cota && cota.total - cota.usadas - usa;
     const barra = cota?.total > 0 ? `<span class="frBarra" aria-hidden="true"><i style="width:${Math.min(100, cota.usadas / cota.total * 100)}%"></i><i style="width:${Math.min(100, usa / cota.total * 100)}%"></i></span>
         <span>${!usa ? `Não usa a cota, sobram ${Math.max(0, sobra)} hoje` : sobra < 0 ? `Usa ${usa} da cota, passa em ${-sobra}. O preço aparece antes de consultar` : `Usa ${usa} da cota, sobram ${sobra} hoje`}</span>` : "";
-    return `<div class="frCota">${barra}</div><button type="button" class="odBotao principal" data-fr-consultar ${marca.size ? "" : "disabled"}>${icon("busca")}Consultar ${marca.size}${preco ? `<span class="odBotaoPreco">${esc(preco)}</span>` : ""}</button>`;
+    return `<div class="frCota">${barra}</div><button type="button" class="odBotao principal" data-fr-consultar ${marca.size ? "" : "disabled"}>${icon("busca")}${marca.size ? "Consultar " + marca.size : "Escolha as Consultas"}${preco ? `<span class="odBotaoPreco">${esc(preco)}</span>` : ""}</button>`;
 }
 
 function seloCusto(ctx, { tipo, valor }) {
