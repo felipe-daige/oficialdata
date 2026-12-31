@@ -2,7 +2,7 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { abrirCategorias, componentes, justificar } from "./estudio-componentes.mjs";
+import { abrirCategoriaFicha, componentes, justificar } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const dados = amostras();
@@ -223,7 +223,6 @@ async function cenario(width, falhaNacional = false) {
             await page.evaluate(caso => history.replaceState({ caso }, ""), id);
             await page.reload();
             await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
-            await abrirCategorias(page);
         };
         const divida = page.locator('.pfRow[data-preset="protestos"] .offerPrice');
         await selecionarCaso(7);
@@ -233,8 +232,8 @@ async function cenario(width, falhaNacional = false) {
         await conferir(0, pacote);
         assert.equal(await g.getByText("Para que é esta investigação?").count(), 0);
         await fechar();
-        await page.fill("#pfExplore", "Busca processual nacional");
-        const linha = page.locator('.pfOffer[data-consultar="' + nacional + '"]');
+        await abrirCategoriaFicha(page, "processos", "falta");
+        const linha = page.locator('.pfSection[data-categoria="processos"] [data-consultar="' + nacional + '"]');
         const bloco = g.locator("#motivoCaso");
         for (const tema of temas(["claro", "escuro"])) {
             if (await page.locator("body").evaluate(b => b.classList.contains("dark")) !== (tema === "escuro"))
@@ -255,6 +254,7 @@ async function cenario(width, falhaNacional = false) {
             await fechar();
         }
         // A troca só vale no formulário aberto. Outra linha recebe de novo o motivo do caso.
+        await abrirCategoriaFicha(page, "dividas", "falta");
         await divida.click();
         await g.locator("#sendOrder:enabled").waitFor();
         assert.equal(await bloco.locator("b").innerText(), motivos[0]);
@@ -280,6 +280,7 @@ async function cenario(width, falhaNacional = false) {
         assert.deepEqual(cotacoes.at(-1).fontes, [...bens, "investigativa_cpf"]);
         assert.equal(cotacoes.at(-1).finalidade_sensivel, livre);
         await fechar();
+        await abrirCategoriaFicha(page, "dividas", "falta");
         await divida.click();
         await g.locator("#sendOrder:enabled").waitFor();
         assert.equal(await bloco.locator("b").innerText(), livre);
@@ -290,6 +291,7 @@ async function cenario(width, falhaNacional = false) {
         await selecionarCaso(9);
         await abrir();
         await fechar();
+        await abrirCategoriaFicha(page, "dividas", "falta");
         await divida.click();
         await g.locator("#sendOrder:enabled", { hasText: "Continuar" }).waitFor();
         assert.equal(await bloco.count(), 0);

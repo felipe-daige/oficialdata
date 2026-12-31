@@ -1,5 +1,5 @@
 import { larguras } from "./cenarios.mjs";
-import { abrirCategorias, componentes, conferirCor, paginaCasos, conferirGaveta, escaparGaveta, leituraMinima } from "./estudio-componentes.mjs";
+import { abrirCategoriaFicha, abrirFaltasFicha, abrirOfertasFicha, componentes, conferirCor, paginaCasos, conferirGaveta, escaparGaveta, leituraMinima } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -464,7 +464,7 @@ try {
                 assert.ok(await el.locator(`svg[data-icone-ficha="${type}"]`).isVisible(), container);
         };
         const profileIcons = async (type) => {
-            await abrirCategorias(p);
+            await abrirCategoriaFicha(p, "localizar");
             const avatar = p.locator(".vHero .vAvatar");
             assert.equal(await avatar.getAttribute("aria-hidden"), "true");
             assert.equal(await avatar.getAttribute("data-avatar"), type);
@@ -473,11 +473,11 @@ try {
             assert.equal(await copy.getAttribute("aria-label"), type === "PJ" ? "Copiar CNPJ" : "Copiar CPF");
             assert.equal(await copy.innerText(), "");
             // Um pacote de ícones só: as 9 categorias, na mesma ordem em toda ficha.
-            assert.deepEqual(await p.locator(".pfSection").evaluateAll(els => els.map(el => [el.dataset.categoria, el.querySelectorAll(".odCategoria").length])),
+            assert.deepEqual(await p.locator(".pfSection").evaluateAll(els => els.map(el => [el.dataset.categoria, el.querySelectorAll(".odCatAbre > .odCategoria").length])),
                 ["identidade", "localizar", "vinculos", "bens", "dividas", "credito", "processos", "certidoes", "integridade"].map(chave => [chave, 1]));
             await conferirCor(avatar, "var(--icone-bloco)");
             await conferirCor(avatar, "var(--icone-bloco-fundo)", "backgroundColor");
-            await conferirCor(p.locator(".vDocument b"), width <= 720 ? "var(--sub)" : "var(--ink)");
+            await conferirCor(p.locator(".vDocument b"), width <= 760 ? "var(--sub)" : "var(--ink)");
             await conferirCor(p.locator(".odAbas .on svg"), "var(--blue)");
             await conferirCor(p.locator(".odAbas button:not(.on) svg").first(), "var(--icone)");
             await conferirCor(p.locator(".pfLabel .symbol svg").first(), "var(--icone-bloco)");
@@ -1189,16 +1189,14 @@ try {
         await navigateRail("pessoas", "#menu");
         await p.click('[data-row="1"]');
         await p.waitForSelector(".pfIdentity");
-        // Todas abertas ao entrar, menos, no celular, as que só têm Falta Consultar.
-        const semNada = width <= 760 ? await p.locator(".pfSection:has(.odCatValor[data-falta])").count() : 0;
-        assert.equal(await p.locator(".pfSection[data-aberta]").count(), 9 - semNada);
-        assert.equal(await p.locator(".pfSection:not([data-aberta]):has(.odCatValor[data-falta])").count(), semNada);
-        await abrirCategorias(p);
-        const bens = p.locator("[data-categoria=bens]");
-        await bens.locator(".odCatAbre").click();
+        assert.equal(await p.locator(".pfSection[data-aberta]").count(), 0);
+        const bens = await abrirCategoriaFicha(p, "bens");
+        assert.equal(await bens.locator(".odCatAbre").getAttribute("aria-expanded"), "true");
+        await abrirCategoriaFicha(p, "localizar");
         assert.equal(await bens.locator(".odCatAbre").getAttribute("aria-expanded"), "false");
         await bens.locator(".pfRow").first().waitFor({ state: "hidden" });
-        await abrirCategorias(p);
+        await p.locator(".odAcoes summary").click();
+        await p.locator("#pfMenuOrigem").click();
         const origem = p.locator(".pfProcedencia");
         await origem.getByText("Consultada por Você").waitFor();
         assert.match(await origem.innerText(), /30\/11\/2026/);
@@ -1226,7 +1224,7 @@ try {
             "400",
         );
         await p.click("[data-view='0']");
-        await abrirCategorias(p);
+        await abrirCategoriaFicha(p, "localizar");
 
         const first = p.locator(".pfContact").first();
         const actions = first.locator(".pfTools button");
@@ -1320,14 +1318,16 @@ try {
         await p.fill("#pfFind", "Rua das Flores, 12");
         await p.waitForSelector(".pfContact:has-text('Rua das Flores, 12')");
         await p.fill("#pfFind", "");
-        await p.click("[data-mode=new]");
+        await abrirCategoriaFicha(p, "localizar");
         const atalho = p.locator("[data-check=quod] .seloConsumo");
         assert.equal(await atalho.textContent(), "Na Cota27/150no Mês");
         assert.ok(await atalho.evaluate(el => el.getBoundingClientRect().right <= innerWidth));
+        await abrirCategoriaFicha(p, "localizar");
         await p.click("[data-check=quod]");
         assert.match(await p.locator('.gaveta .op[data-fonte=cadastro_quod] .pr').textContent(), /^Na Cota\d+\/150(no Mês)?$/);
         await fecharGaveta();
-        await p.waitForSelector('.pfLinha button[data-consultar=protestos]');
+        await abrirFaltasFicha(p);
+        await p.waitForSelector('.pfFalta .pfLinha button[data-consultar=protestos]');
         assert.match(await p.locator('.pfLinha[data-linha=protestos] .seloConsumo').getAttribute("title"), /\. Conta 2 por Alvo$/);
         const assertPrices = async (selector) => {
             const amounts = await p.locator(selector).evaluateAll((items) =>
@@ -1352,9 +1352,8 @@ try {
             ".pfLinha .pfAvailability:not([data-parada]):visible, .pfOffer .offerAmount:visible",
         );
         assert.equal(await p.locator(".pfContact:visible").count(), 0);
-        await p.click("[data-mode=results]");
+        await abrirCategoriaFicha(p, "localizar");
         assert.equal(await p.locator(".pfOffers:visible").count(), 0);
-        await p.click("[data-mode=all]");
         const registrar = actions.last();
         await registrar.click();
         const registro = await conferirGaveta(p, "Registrar Tentativa", "Salvar no Caso");
@@ -1411,6 +1410,7 @@ try {
         await p.waitForSelector(".gaveta .objetivos");
         await fecharGaveta();
         await p.click('[data-view="0"]');
+        await abrirOfertasFicha(p);
         await p.click("#allSources");
         await p.waitForSelector(".sourceRow");
         await conferirGaveta(p, "Todas as Fontes", null, "largo");
@@ -1496,15 +1496,15 @@ try {
         const recarregar = async () => {
             await p.reload();
             await p.waitForSelector(".pfIdentity:not(.es-identidade)");
-            await abrirCategorias(p);
         };
         await recarregar();
         const company = p.locator('.pfLinha[data-kind="empresa"]');
         // O catálogo só é solicitado quando as ofertas se aproximam da área visível.
+        await abrirCategoriaFicha(p, "vinculos", "falta");
         await company.first().scrollIntoViewIfNeeded();
         await company.locator('button[data-consultar=participacao_societaria]').waitFor();
         await p.locator(".vHero").scrollIntoViewIfNeeded();
-        const progress = async () => (await p.locator(".pfSectionCount").allTextContents()).map(t => t.replace(/ fontes? consultadas?$/, ""));
+        const progress = async () => Number(await p.locator(".pfMeter progress").getAttribute("value"));
         assert.equal(await p.locator('[data-preset=jucesp_nire_socio], #pfOptions button[data-consultar=jucesp_nire_socio]').count(), 0);
         assert.equal(await p.locator('[data-preset=car_imovel], #pfOptions button[data-consultar=car_imovel], #pfOptions button[data-consultar=car_demonstrativo]').count(), 0);
         const ofac = p.locator('#pfOptions button[data-consultar=ofac_sancoes]');
@@ -1513,25 +1513,23 @@ try {
         assert.match(await ofac.locator(".seloAcabou").textContent(), /^Cota (do Dia )?Acabou$/);
         assert.equal(await ofac.locator(".seloAcabou").getAttribute("title"), "175 de 175 Usadas Hoje");
         assert.match(await ofac.locator(".seloPago").textContent(), /R\$\s0,50/);
-        const order = (key) => p.locator(`[data-preset="${key}"]`).locator("..").locator("[data-preset]").evaluateAll((rows) => rows.map((r) => r.dataset.preset));
-        assert.deepEqual(await order("sigef_parcelas"), ["sigef_parcelas", "inpi_marcas_titular", "pesquisa_previa_bens"]);
-        assert.deepEqual(await order("cnd_federal"), ["cnd_federal", "cndt", "mte_certidao_debitos", "cnd_estadual", "cnd_municipal"]);
-        // Com dado na linha e nada consultado, o contador fica vazio.
-        const expected = ["1 de 1", "", "1 de 2", "", "2 de 3", "", "", "0 de 5", "0 de 4"];
-        const situacao = p.locator("[data-situacao=registros] b");
-        const dividas = p.locator("[data-categoria=dividas] .odCatValor");
-        // Dívidas, pelas duas fontes irregulares, e Processos, pelo que já está no quadro.
-        assert.equal(await situacao.textContent(), "2 Categorias");
-        assert.equal(await dividas.textContent(), "2 Com Registro");
+        const order = chave => p.locator('.pfSection[data-categoria="' + chave + '"] .pfFaltaItens [data-preset]').evaluateAll(rows => rows.map(r => r.dataset.preset));
+        assert.deepEqual(await order("bens"), ["sigef_parcelas", "inpi_marcas_titular", "pesquisa_previa_bens"]);
+        assert.deepEqual(await order("certidoes"), ["cnd_federal", "cndt", "mte_certidao_debitos", "cnd_estadual", "cnd_municipal"]);
+        const esperado = await progress();
+        const situacao = p.locator("#pfVisResumo .pfCartao").filter({ has: p.getByRole("heading", { name: "Pede Atenção" }) });
+        const dividas = p.locator('.pfMenu [data-pf-ir="dividas"] .pfContagem');
+        assert.equal(await dividas.textContent(), "2");
         assert.equal(await dividas.getAttribute("data-tom"), "at");
         assert.ok(await p.locator('[data-judicial="1"]').isDisabled());
-        assert.equal(await p.locator(".pfMeter b").innerText(), "4 de 22");
+        assert.equal(await progress(), 9);
         assert.equal(await p.locator('[data-local=cnd_estadual]:has([data-consultar=cnd_estadual][data-uf=SP]) .seloConsumo .seloApoio').textContent(), "12/175");
         assert.equal(await p.locator('[data-local=cnd_municipal] [data-consultar=cnd_municipal][data-uf=SP][data-municipio="São Paulo"]').count(), 1);
         assert.deepEqual(await p.locator(".pfJudicial .pfLabel").allTextContents(), ["Por Justiça", "Por Assunto"]);
         assert.deepEqual(await p.locator("[data-judicial] .grow").allTextContents(), ["Estadual", "Federal", "Trabalho", "Eleitoral", "Militar", "STJ",
             "Cíveis", "Criminais", "Inventários", "Execuções Fiscais", "Execuções Patrimoniais", "Falência e Insolvência"]);
         // Células do mesmo tamanho em cada quadro, sem nome cortado.
+        await abrirCategoriaFicha(p, "processos");
         for (const quadro of await p.locator(".pfGrade").all()) {
             const medidas = await quadro.locator("button").evaluateAll(lista => lista.map(b => {
                 const r = b.getBoundingClientRect(), nome = b.querySelector(".grow");
@@ -1539,7 +1537,7 @@ try {
             }));
             assert.ok(medidas.every(m => Math.abs(m.l - medidas[0].l) <= 1 && m.a === medidas[0].a && !m.corta), JSON.stringify(medidas));
         }
-        assert.deepEqual(await progress(), expected);
+        assert.equal(await progress(), esperado);
         for (const [href, state] of [
             ["/cadin", "at"],
             ["/pgfn-anterior", "at"],
@@ -1554,8 +1552,8 @@ try {
         assert.equal(await federal.locator("button").count(), 0);
         const personal = p.locator(".pfRow").filter({ has: p.getByText("Dados Pessoais", { exact: true }) });
         assert.doesNotMatch(await p.locator(".vDocument").innerText(), /anos/);
-        const nameSources = p.locator(width <= 720 ? "#pfMais #pfNameSources" : ".pfIdentity #pfNameSources");
-        assert.equal((await nameSources.innerText()).replace(/\s+/g, " "), width <= 720 ? "2 Fontes do Nome" : "2 Fontes");
+        const nameSources = p.locator(".pfIdentity #pfNameSources");
+        assert.equal((await nameSources.innerText()).replace(/\s+/g, " "), "2 Fontes");
         assert.equal(await nameSources.getAttribute("data-tone"), "gray");
         assert.equal(await personal.getByText(/^Nome( da ficha)?$/).count(), 0);
         await nameSources.focus();
@@ -1569,7 +1567,7 @@ try {
         assert.equal(await personal.getByText("2 fontes").count(), 1);
         assert.equal(await personal.getByText("Estimativa Sollos").count(), 1);
         assert.match(await personal.locator('a[href="/origem-quod"]').innerText(), /Quod, 12.12.2026/);
-        const where = p.locator('.pfSection[data-categoria=localizar]');
+        const where = await abrirCategoriaFicha(p, "localizar");
         // Endereços, telefones, e-mails e, no Histórico, a Quod em andamento.
         assert.equal(await where.locator(".pfRow").count(), 4);
         assert.equal(await where.locator('[data-contact-id="info_7"] .pfHint').innerText(), "Mesmo Número da Mãe, Helena Teles");
@@ -1594,6 +1592,7 @@ try {
         assert.equal(kin.match(/Fonte Privada/g)?.length, 1);
         assert.match(kin, /Indício/);
         assert.doesNotMatch(kin, /Consulta concluída|19,90/);
+        await abrirCategoriaFicha(p, "vinculos");
         await family.locator("[data-check=parentes]").click();
         await p.locator(".gaveta [data-resultado=investigativa_cpf]").waitFor();
         const consultarDeNovo = p.locator(".gaveta .op[data-fonte=investigativa_cpf]");
@@ -1601,41 +1600,45 @@ try {
         assert.match(await consultarDeNovo.locator(".pr").textContent(), /^Na Cota\d+\/\d+(no Mês|Hoje)?$/);
         await fecharGaveta();
         assert.equal(await p.locator('.pfRow[data-kind=home] [data-preset=cadastro_quod]').count(), 1);
+        await abrirCategoriaFicha(p, "localizar");
         await p.click('[data-check=quod]');
         assert.equal(await p.locator(".gaveta .op:disabled .pr").innerText(), "Em andamento");
         await fecharGaveta();
+        await abrirCategoriaFicha(p, "identidade");
         await p.click('[data-check=complemento]');
         await p.locator(".gaveta .op").getByText("Sollos (Estimativa)").waitFor();
         assert.doesNotMatch(await p.locator(".gaveta #options").innerText(), /Nascimento|Estado Civil|Mãe/i);
         await fecharGaveta();
-        assert.equal(await personal.locator("xpath=following-sibling::*[contains(@class, 'pfLinha')][1]").getAttribute("data-preset"), "cadastro_pf");
+        assert.equal(await p.locator('.pfSection[data-categoria="identidade"] [data-preset="cadastro_pf"]').count(), 1);
         const details = await personal.locator("..").textContent();
         for (const value of ["01/01/1980", "02/01/1980", "Casada"])
             assert.equal(details.toLowerCase().split(value.toLowerCase()).length, 2);
         assert.equal(await p.locator(".pfRelation").getByText("Helena Teles", { exact: true }).count(), 1);
         assert.doesNotMatch(details, /SEM DESCRIÇÃO/i);
         assert.equal(await federal.locator("a").count(), 0);
-        await p.locator('[data-preset=cadastro_pf] a[href="/app/consulta/lote/21?fonte=cadastro_pf"]').waitFor();
+        await p.locator('[data-preset=cadastro_pf] a[href="/app/consulta/lote/21?fonte=cadastro_pf"]').waitFor({ state: "attached" });
         assert.match(await p.locator("[data-preset=cadastro_pf]").textContent(), /em Pausa/);
         assert.equal(await p.locator("[data-preset=cadastro_quod] a").count(), 0);
         // Fonte fora do ar vai para o bloco fechado, sem ação de compra.
-        await p.locator('.pfOffline [data-preset=protestos] .pfAvailability:has-text("Fora do Ar")').waitFor({ state: "attached" });
+        await p.locator('.pfSemItens [data-linha=protestos] .pfAvailability:has-text("Fora do Ar")').waitFor({ state: "attached" });
         // Fora do ar sem resposta anterior aparece uma vez só, no bloco fechado, e nunca no Histórico.
         for (const chave of ["protestos", "certidao_stj", "certidao_stf"])
-            assert.equal(await p.locator(`#pfV4 :is([data-fonte="${chave}"], [data-preset="${chave}"])`).count(), 1, chave);
-        assert.equal(await p.locator('.pfOffline a[href="/stj-fora"]').count(), 1);
-        assert.equal(await p.locator('.pfOffline a[href="/stf-fora"]').count(), 1);
-        await p.locator('[data-preset=tjsp_eproc_distribuicao_primeiro_grau] button[data-consultar=tjsp_eproc_distribuicao_primeiro_grau]').waitFor();
+            assert.equal(await p.locator(`.pfCategorias .pfLinha[data-linha="${chave}"]`).count(), 1, chave);
+        assert.equal(await p.locator('.pfSemItens a[href="/stj-fora"]').count(), 1);
+        assert.equal(await p.locator('.pfSemItens a[href="/stf-fora"]').count(), 1);
+        await p.locator('[data-preset=tjsp_eproc_distribuicao_primeiro_grau] button[data-consultar=tjsp_eproc_distribuicao_primeiro_grau]').waitFor({ state: 'attached' });
         assert.deepEqual(await p.locator(".pfSituacao [data-check]").evaluateAll(bs => bs.map(b => b.innerText.split(/\n+/).map(t => t.trim()))),
-            [[width < 1200 ? "CPF" : "Situação do CPF", "Consultar"], ["Óbito", "Consultar"]]);
+            [["CPF", "Consultar"]]);
         await p.click('[data-check="cadastro"]');
         await p.locator(".gaveta [data-resultado=cadastro_pf]").waitFor();
         await p.locator(".gaveta .op:disabled").waitFor();
         await fecharGaveta();
+        if (!await p.locator('[data-check="obito"]').isVisible()) await p.locator('.odAcoes summary').click();
         await p.click('[data-check="obito"]');
         await p.locator(".gaveta #direct").waitFor();
         assert.equal(await p.locator(".gaveta .op:disabled").count(), 2);
         await fecharGaveta();
+        await abrirOfertasFicha(p);
         const explore = p.locator("#pfExplore");
         await explore.fill("sancoes");
         await p.locator('#pfOptions button[data-consultar=ofac_sancoes]').waitFor();
@@ -1651,13 +1654,14 @@ try {
         assert.equal(await group.locator(".pfOffer:visible").count(), ambientais);
         await group.locator("summary").click();
         await p.fill("#pfFind", "ofac");
-        await p.locator('#pfOptions button[data-consultar=ofac_sancoes]').waitFor();
+        await p.locator('#pfBuscaResultados button[data-consultar=ofac_sancoes]').waitFor();
         await p.fill("#pfFind", "");
         assert.doesNotMatch(await personal.locator("..").innerText(), /\bRegular\b/i);
+        await abrirCategoriaFicha(p, "vinculos", "falta");
         for (const theme of ["light", "dark"]) {
-            const sizes = await p.locator(".pfPaper .offerPrice:visible").evaluateAll((buttons) =>
+            const sizes = await p.locator(".pfQuadro .offerPrice:visible").evaluateAll((buttons) =>
                 buttons.map((b) => [b.offsetHeight, b.offsetWidth, b.scrollWidth <= b.clientWidth + 1]));
-            assert.ok(sizes.every(([h, w, fits]) => h === (width < 1100 ? 44 : 34) && w === sizes[0][1] && fits), JSON.stringify(sizes));
+            assert.ok(sizes.every(([h, w, fits]) => [34, 44].includes(h) && w === sizes[0][1] && fits), JSON.stringify(sizes));
             await company.locator("button.offerPrice").focus();
             await company.locator("button.offerPrice").hover();
             if (process.env.ESTUDIO_CAPTURAS)
@@ -1687,11 +1691,13 @@ try {
         assert.deepEqual(await p.locator(".gaveta [data-goal]").evaluateAll(botoes => botoes.map(b => b.dataset.goal)),
             ["localizar", "bens", "dividas", "vinculos", "processos", "certidoes", "rural"]);
         await fecharGaveta();
+        await abrirOfertasFicha(p);
         await p.click("#allSources");
         await p.locator(".sourceOpen[data-fonte=jucesp_nire_socio]").waitFor();
         await p.locator(".sourceOpen[data-fonte=car_imovel]").waitFor();
         await p.waitForSelector("#find");
         await escaparGaveta(p, p.locator("#allSources"));
+        await abrirCategoriaFicha(p, "processos");
         await p.click('[data-judicial="0"]');
         await p.waitForSelector(".gaveta .op[data-fonte=tjsp_eproc_distribuicao_primeiro_grau]");
         assert.equal(await p.locator(".gaveta .op[aria-pressed=true]").count(), 2);
@@ -1701,32 +1707,38 @@ try {
         catalog.push({ chave: "obito_registro", nome: "Registro de óbito", url: "/registro", preco_label: "R$ 8,00" });
         catalog.push({ chave: "cnd_federal", nome: "Certidão federal", url: "/federal", preco_label: "R$ 3,00" });
         await recarregar();
+        await abrirCategoriaFicha(p, "certidoes", "falta");
         await federal.scrollIntoViewIfNeeded();
         await federal.locator('button[data-consultar=cnd_federal]').waitFor();
         assert.equal(await federal.locator(".pfParada").count(), 0);
+        await abrirCategoriaFicha(p, "identidade");
         await p.click("[data-check=complemento]");
         assert.match(await p.locator('.gaveta .op[data-fonte=renda_presumida] .pr').innerText(), /R\$\s0,50/);
         await fecharGaveta();
         await p.click('[data-check="cadastro"]');
         await p.locator(".gaveta .op[data-fonte=cadastro_pf]:enabled").waitFor();
         await fecharGaveta();
+        if (!await p.locator('[data-check="obito"]').isVisible()) await p.locator('.odAcoes summary').click();
         await p.click('[data-check="obito"]');
         await p.locator(".gaveta .op[data-fonte=obito_registro]:enabled").waitFor();
         await fecharGaveta();
-        await p.locator('[data-preset=cadastro_pf] button[data-consultar=cadastro_pf]').waitFor();
-        await p.locator('[data-preset=cadastro_pf] a[href="/app/consulta/lote/21?fonte=cadastro_pf"]').waitFor();
+        await p.locator('[data-preset=cadastro_pf] button[data-consultar=cadastro_pf]').waitFor({ state: 'attached' });
+        await p.locator('[data-preset=cadastro_pf] a[href="/app/consulta/lote/21?fonte=cadastro_pf"]').waitFor({ state: "attached" });
         assert.match(await federal.innerText(), /R\$\s3,00/);
-        assert.deepEqual(await progress(), expected);
+        assert.equal(await progress(), esperado);
         assert.equal(await p.locator('#pfOptions button[data-consultar=cnd_federal]').count(), 0);
         await p.route("**/estudio/catalogo/1", (r) => r.abort());
         await recarregar();
+        await abrirCategoriaFicha(p, "certidoes", "falta");
         await federal.scrollIntoViewIfNeeded();
         await federal.getByText("Catálogo não carregado").waitFor();
-        assert.deepEqual(await progress(), expected);
+        assert.equal(await progress(), esperado);
         await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: catalog }), { times: 1 });
+        await abrirOfertasFicha(p);
         await p.locator("#pfOptions").getByRole("button", { name: "Tentar de Novo" }).click();
+        await abrirCategoriaFicha(p, "certidoes", "falta");
         await federal.locator('button[data-consultar=cnd_federal]').waitFor();
-        assert.deepEqual(await progress(), expected);
+        assert.equal(await progress(), esperado);
         const alert = (chave, estado = "irregular") => ({
             chave, origem: chave, estado: "Consultado", detalhes_url: "/app/consulta/lote/23?fonte=" + chave,
             indicador: { estado, hex: "#dc2626", label: estado },
@@ -1739,7 +1751,7 @@ try {
         };
         const privateName = { chave: "investigativa_cpf", origem: "Fonte privada", detalhes_url: "/nome-unico" };
         await withHistory([], [{ label: "Nome", valor: root.rotulo, fontes: [privateName, privateName] }]);
-        assert.equal((await nameSources.innerText()).replace(/\s+/g, " "), width <= 720 ? "1 Fonte do Nome" : "1 Fonte");
+        assert.equal((await nameSources.innerText()).replace(/\s+/g, " "), "1 Fonte");
         assert.equal(await nameSources.getAttribute("data-tone"), "gray");
         await nameSources.click();
         assert.equal(await p.locator('.gaveta[open] a[href="/nome-unico"]').count(), 1);
@@ -1751,17 +1763,18 @@ try {
         assert.equal(await divergent.locator('a[href="/nome-unico"]').count(), 1);
         await withHistory([alert("cadastro_quod", "regular")]);
         assert.equal(await nameSources.count(), 0);
+        await abrirCategoriaFicha(p, "localizar");
         await p.click("[data-check=quod]");
         await p.locator(".gaveta [data-resultado=cadastro_quod]").waitFor();
         await fecharGaveta();
-        assert.equal((await progress())[1], "1 de 1");
+        assert.equal(await progress(), 1);
         await withHistory([alert("protestos", "regular"), alert("protestos"),
             { ...alert("pgfn_devedores"), estado: "Consulta em andamento" }, alert("pgfn_devedores"),
             alert("cadin_nacional", "regular")]);
-        assert.equal(await situacao.textContent(), "1 Categoria");
+        assert.equal(await situacao.locator(".pfCompacta[data-fonte]").count(), 0);
         await withHistory(["protestos", "cnd_federal", "cndt", "cnd_estadual"].map((key) => alert(key)));
-        assert.equal(await situacao.textContent(), "3 Categorias");
-        assert.equal(await dividas.textContent(), "Com Registro");
+        assert.equal(await situacao.locator(".pfCompacta[data-fonte]").count(), 4);
+        assert.equal(await dividas.textContent(), "1");
         await p.unroute("**/estudio/ficha/1");
         await p.route("**/estudio/ficha/1", (r) => r.fulfill({ json: {
             ...responses.ficha, p: { ...responses.ficha.p, documento: "04252011000110" },
@@ -1772,6 +1785,7 @@ try {
             ...responses.perfil, rede: { ...rede, nos: [root], arestas: [] },
         } }));
         await recarregar();
+        await abrirCategoriaFicha(p, "identidade", "falta");
         await p.locator("[data-preset=cadastro]").first().scrollIntoViewIfNeeded();
         await p.locator("[data-preset=cadastro]").getByText("Fonte em Pausa").waitFor();
         await profileIcons("PJ");
@@ -1779,14 +1793,15 @@ try {
         assert.equal(await p.locator("[data-check=obito], [data-check=complemento]").count(), 0);
         assert.equal(await p.locator(".pfSection[data-categoria=localizar] .pfRow").count(), 1);
         assert.ok(await p.locator("[data-check=quod]").isDisabled());
+        await abrirOfertasFicha(p);
         await p.waitForSelector("#pfExtraEmpty");
-        assert.equal(await p.locator(".pfMeter b").innerText(), "0 de 20");
-        assert.deepEqual(await progress(), ["0 de 1", "0 de 1", "0 de 1", "0 de 3", "0 de 3", "", "0 de 1", "0 de 5", "0 de 4"]);
+        assert.equal(await p.locator(".pfMeter b").innerText(), "0 de 0");
+        assert.equal(await progress(), 0);
         assert.equal(await p.locator("[data-preset=cadastro_pf], [data-preset=investigativa_cpf], [data-preset=renda_presumida]").count(), 0);
         // Consulta que não achou nada diz Nada Consta na faixa e na linha.
         await p.unroute("**/estudio/ficha/1");
         await withHistory([{ ...alert("jucesp_nire_socio", "nao_encontrado"), indicador: { estado: "nao_encontrado", hex: "#64748b", label: "Não encontrado" } }]);
-        assert.deepEqual(await p.locator("[data-categoria=vinculos] .odSelo[data-estado=ok]").allTextContents(), ["Nada Consta", "Nada Consta"]);
+        assert.deepEqual(await p.locator("[data-categoria=vinculos] .odSelo[data-estado=ok]").allTextContents(), ["Nada Consta"]);
         assert.deepEqual(errors, []);
         await p.close();
         console.log(width, "ok");

@@ -1301,10 +1301,10 @@ class EstudioController
             ->get(['p.id as partida_id', 'l.id as lote', 'o.fonte', 'o.tipo', 'o.papel', 'o.created_at', 'i.nome', 'o.investigacao_id', 'p.nome as partida', 'p.documento as partida_doc']);
         $origens = $origens->reject(fn ($o) => is_string($o->fonte) && ! FonteSensivel::visivelNoEstudio($o->fonte))->values();
         $procedencia = app(LigadosDaPessoa::class)->procedencia($p, $origens);
-        $f = $fichas->paraDocumento($u, $p->documento, comIndicadores: true);
+        $f = $fichas->paraDocumento($u, $p->documento, comIndicadores: true, comCruzamentos: true);
         // Os registros das sanções só vão na resposta mais recente de cada fonte, a única que a tela abre.
         $vistas = [];
-        $dados = $this->resumoFicha($f, $p->documento) + array_intersect_key($f, ['credito_reunido' => true]) + [
+        $dados = $this->resumoFicha($f, $p->documento) + array_intersect_key($f, ['credito_reunido' => true, 'cruzamentos' => true]) + [
             'historico' => collect($f['historico'])->map(function ($h) use (&$vistas) {
                 $campos = ['chave', 'origem', 'estado', 'resultado_rotulo', 'resumo', 'apoio', 'credito', 'divida', 'indicador', 'consultado_em', 'detalhes_url', 'comprovante_url', 'comprovante_estado'];
                 if (! isset($vistas[$h['chave']])) {

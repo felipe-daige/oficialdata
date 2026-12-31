@@ -2,7 +2,7 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { abrirCategorias, componentes } from "./estudio-componentes.mjs";
+import { abrirCategoriaFicha, componentes } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 import { path as processos, resource, summary } from "./estudio-processos-fixture.mjs";
 
@@ -182,7 +182,7 @@ async function cenario(width, tema) {
   assert.equal(await campo.inputValue(), "111.444.777-35");
   await fechar();
   await abrir("#perfil/" + marina.id);
-  await abrirCategorias(p);
+  await abrirCategoriaFicha(p, "vinculos");
   await p.waitForSelector("#pfV4 [data-achado]");
   assert.equal(await p.locator("#pfV4 [data-achado]").count(), 2);
   await p.locator('#pfV4 [data-valor="111.444.777-35"]').click();

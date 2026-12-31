@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { saidaPhp } from "../Frontend/support/saida-php.mjs";
-import { abrirCategorias, componentes, conferirCor } from "./estudio-componentes.mjs";
+import { abrirFaltasFicha, componentes, conferirCor } from "./estudio-componentes.mjs";
 import { path as processos, summary, resource, data as dadosProcessos } from "./estudio-processos-fixture.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 import { caminhoPublico, evidencias } from "../Frontend/support/caminhos.mjs";
@@ -233,23 +233,21 @@ async function testarFicha({ page, segurar, capturar, medir }) {
     const liberar = segurar("/ficha/3", "/perfil/3");
     const catalogo = segurar("/catalogo/3");
     await page.goto(origem + base + "#perfil/3");
-    await page.locator('.es-abertura[data-esqueleto] .pfSection').first().waitFor({ state: "attached" });
-    assert.equal(await page.locator(".pfSection").count(), 9);
+    await page.locator('.es-abertura[data-esqueleto] .pfMesa').waitFor({ state: "attached" });
+    assert.equal(await page.locator(".pfMenu button").count(), 11);
     assert.equal(await page.locator(".odAbas button").count(), 4);
-    // As nove nascem abertas, então a altura abaixo do primeiro título depende da pessoa.
-    assert.equal(await page.locator(".pfSection[data-aberta]").count(), 9);
+    assert.equal(await page.locator(".pfSection[data-aberta]").count(), 0);
     const altura = async () => page.locator(".vHero").evaluate(el =>
-        document.querySelector(".pfSection[data-categoria=identidade] .odCatCab").getBoundingClientRect().bottom - el.getBoundingClientRect().top);
+        document.querySelector(".pfMesa").getBoundingClientRect().top - el.getBoundingClientRect().top);
     await capturar("ficha", "#pfV4");
     const inicio = await altura();
     liberar();
     await page.locator(".pfIdentity:not(.es-identidade)").waitFor();
     await capturar("ficha", "#pfV4", true);
     medir("ficha", inicio, await altura());
-    await abrirCategorias(page);
-    const secoes = { oferta: ".pfRow[data-preset=cadastro_pf]", regioes: "[data-local=cnd_estadual]", catalogo: "#pfOptions" };
-    await page.locator("#pfOptions").scrollIntoViewIfNeeded();
-    await page.locator("#pfOptions[data-esqueleto]").waitFor();
+    await abrirFaltasFicha(page);
+    const secoes = { oferta: ".pfFalta .pfRow[data-preset=cadastro_pf]", regioes: ".pfFalta [data-local=cnd_estadual]" };
+    await page.locator("#pfOptions[data-esqueleto]").waitFor({ state: "attached" });
     const antesCatalogo = {};
     for (const [nome, seletor] of Object.entries(secoes)) {
         await page.locator(seletor).evaluate(el => el.scrollIntoView({ block: "center" }));
@@ -259,7 +257,7 @@ async function testarFicha({ page, segurar, capturar, medir }) {
         lista.map(el => el.getBoundingClientRect().height));
     const alturas = await ofertas();
     catalogo();
-    await page.locator('#pfOptions .pfTopic').first().waitFor();
+    await page.locator('#pfOptions .pfTopic').first().waitFor({ state: "attached" });
     assert.deepEqual(await ofertas(), alturas);
     for (const [nome, seletor] of Object.entries(secoes)) {
         await page.locator(seletor).evaluate(el => el.scrollIntoView({ block: "center" }));

@@ -177,12 +177,27 @@ export async function escaparGaveta(page, origem) {
 // Consultas monta a lista em uma shadow root. O innerText do body não cobre essa árvore
 // nem os separadores que o CSS insere antes ou depois de uma informação.
 // As categorias da ficha nascem fechadas. Quem confere o conteúdo abre todas antes.
-export async function abrirCategorias(page) {
+export async function abrirCategoriaFicha(page, chave, grupo) {
     await page.locator(".pfIdentity:not(.es-identidade)").waitFor();
-    // No celular a situação e a origem também abrem no toque.
-    if (await page.locator('.pfSelos[aria-expanded="false"]').isVisible()) await page.click(".pfSelos");
-    await page.locator('.odCatAbre[aria-expanded="false"]').evaluateAll(botoes => botoes.forEach(b => b.click()));
-    await page.waitForFunction(() => [...document.querySelectorAll(".odCatCorpo")].every(corpo => !corpo.getAnimations().length));
+    const secao = page.locator(`.pfSection[data-categoria="${chave}"]`);
+    const abrir = secao.locator(".odCatAbre");
+    if (await abrir.getAttribute("aria-expanded") !== "true") {
+        await page.locator(`.pfMenu [data-pf-ir="${chave}"]:visible, .pfSection[data-categoria="${chave}"] .odCatAbre:visible`).click();
+    }
+    if (grupo) {
+        const detalhes = secao.locator(`details[data-pf-grupo="${chave}-${grupo}"]`);
+        if (await detalhes.getAttribute("open") === null) await detalhes.locator("summary").click();
+    }
+    return secao;
+}
+export async function abrirFaltasFicha(page) {
+    await page.locator('.pfMenu [data-pf-ir="falta"]:visible, #pfFaltaCelular:visible').click();
+    await page.locator(".pfFalta").waitFor();
+}
+export async function abrirOfertasFicha(page) {
+    await page.locator("#pfV4 .odAcoes summary").click();
+    await page.locator("#pfExtras").click();
+    await page.locator(".pfOffers").waitFor();
 }
 export async function separadoresVisiveis(page, tela) {
     const trechos = await page.locator("body, body *").evaluateAll(elementos => {

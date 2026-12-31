@@ -1,3 +1,4 @@
+import { abrirCategoriaFicha } from "./estudio-componentes.mjs";
 import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -492,11 +493,11 @@ async function testar(width, tema, familia, variante) {
         await conferir(variante === "Vazio" ? "vazio" : "resultado");
         if (noveDividas) {
             await g.getByRole("link", { name: "Abrir na Ficha" }).click();
-            const categoria = p.locator('#pfV4 [data-categoria="dividas"]');
+            const categoria = await abrirCategoriaFicha(p, "dividas");
             const media = categoria.locator(".creditoMedia");
             await media.first().waitFor();
             assert.equal(await media.count(), 2);
-            assert.match(await categoria.locator(".odCatValor").innerText(), /13 Registros/);
+            assert.equal(await p.locator('.pfMenu [data-pf-ir="dividas"] .pfContagem').textContent(), "2");
             assert.match(await media.nth(0).locator(".creditoTotal").innerText(), /^Protestos em Cartório\s+R\$\s*30,03/);
             assert.equal(await categoria.getByText("Consta", { exact: true }).count(), 2);
             assert.equal(await media.nth(0).locator(".creditoCredor").count(), 1);
