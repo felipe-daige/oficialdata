@@ -537,3 +537,30 @@ if (document.body.dataset.painel && !window.navegacaoEstudio.ativa) {
     };
     window.prepararPainelEstudio(document);
 }
+
+// Onde só o miolo da página rola, o iPhone empurra a página inteira para mostrar o campo e, ao fechar o
+// teclado, não a devolve: o topo some e sobra um vão embaixo. O teclado é o que falta na área visível.
+(() => {
+    const area = window.visualViewport;
+    if (!area) return;
+    const raiz = document.documentElement;
+    let espera;
+    const aberto = () => area.scale < 1.05 && window.innerHeight - area.height > 120;
+    function devolver() {
+        // A folga cobre a barra do Safari, que muda a altura da página. Página que rola de verdade fica onde está.
+        if (aberto() || raiz.scrollHeight > window.innerHeight + 100) return;
+        // O passo de 1 px acorda o Safari quando a rolagem já marca zero e só a área visível ficou deslocada.
+        window.scrollTo(0, 1);
+        window.scrollTo(0, 0);
+    }
+    function conferir() {
+        const antes = raiz.classList.contains("tecladoAberto");
+        raiz.classList.toggle("tecladoAberto", aberto());
+        if (!antes || aberto()) return;
+        clearTimeout(espera);
+        devolver();
+        // O teclado ainda está descendo na primeira medida.
+        espera = setTimeout(devolver, 300);
+    }
+    area.addEventListener("resize", conferir);
+})();

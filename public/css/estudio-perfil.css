@@ -1201,6 +1201,8 @@ body.dark #pfV4 {
     #pfV4 .pfBusca .odBotao { width: 44px; padding: 0; }
     #pfV4 .pfBusca .odBotao span { display: none; }
     #pfV4 .pfActions { position: fixed; z-index: 6; bottom: 0; left: 0; right: 0; justify-content: center; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--edge); background: var(--paper); }
+    /* Com o teclado aberto a barra subiria para cima do campo. */
+    .tecladoAberto #pfV4 .pfActions { display: none; }
     #pfV4 .pfActions > :is(.principal, .pfCompletar) { flex: 1; white-space: nowrap; }
     #pfV4 .pfActions .odAcoesLista { top: auto; bottom: 0; }
     #pfV4 .pfMenu, #pfV4 .pfApoio { display: none; }

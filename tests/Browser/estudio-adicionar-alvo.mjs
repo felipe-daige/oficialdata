@@ -525,6 +525,27 @@ async function cenario(width, tema) {
   assert.equal(await page.locator("dialog[open]").count(), 0);
   assert.deepEqual(await problemasDeTexto(paginaNome), []);
   if (process.env.EVIDENCIAS_DIR) await page.screenshot({ path: `${process.env.EVIDENCIAS_DIR}/fn-4-pagina-${width}-${tema}.png`, fullPage: true });
+  // O teclado do iPhone, simulado: a barra sai da frente e, ao fechar, a página volta para o lugar.
+  if (width === 390) {
+    const teclado = altura => page.evaluate(h => {
+      window.voltas ??= (() => {
+        const v = [], rolar = window.scrollTo.bind(window);
+        window.scrollTo = (...a) => (v.push(a.join()), rolar(...a));
+        return v;
+      })();
+      Object.defineProperty(visualViewport, "height", { configurable: true, get: () => innerHeight - h });
+      visualViewport.dispatchEvent(new Event("resize"));
+      return window.voltas.length;
+    }, altura);
+    const barra = paginaNome.locator(".pfActions");
+    assert.ok(await barra.isVisible());
+    assert.equal(await teclado(340), 0);
+    assert.ok(await barra.isHidden());
+    assert.ok(await teclado(0) > 0);
+    assert.ok(await barra.isVisible());
+    await page.waitForTimeout(350);
+    assert.equal(await page.evaluate(() => { delete visualViewport.height; return window.voltas.at(-1); }), "0,0");
+  }
   buscaNome = { disponivel: true, preco: 2.5, na_cota: false };
 
   // Nome repetido: avisa antes, e o homônimo segue com um clique.
