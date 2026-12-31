@@ -40,7 +40,7 @@ async function testar(browser, width, tema) {
     const erros = [];
     const liberarFalha = Promise.withResolvers();
     let falharVisto = true;
-    let envios = 0, recusarFonte = false, esperarCotacao, esperarEnvio;
+    let envios = 0, recusarFonte = false, exigirMotivo = false, esperarCotacao, esperarEnvio;
     const contexto = "/app/investigacao/estudio";
     page.on("pageerror", erro => erros.push(erro.message));
     await page.route("**/*", async route => {
@@ -78,7 +78,11 @@ async function testar(browser, width, tema) {
             recusarFonte = false;
             dados.fontes = ["cenprot_sp_protestos"];
         }
-        const { status, body } = await enviar(req.method(), pathname + search, dados);
+        let { status, body } = await enviar(req.method(), pathname + search, dados);
+        // Quem já é acompanhado tem cadastro e não deve motivo. O Mudar com motivo só aparece forçando a resposta.
+        if (exigirMotivo && pathname === contexto + "/monitoramento/cotar") {
+            body = JSON.stringify({ ...JSON.parse(body), alvo: { ...JSON.parse(body).alvo, exige_finalidade: true } });
+        }
         if (recusa) assert.equal(status, 422);
         else if (status !== 200) erros.push([pathname, status, body.slice(0, 350)]);
         return route.fulfill({
@@ -310,6 +314,23 @@ async function testar(browser, width, tema) {
     const etapa = wizard.locator("[aria-current=step]");
     const principal = wizard.locator(".pe button").first();
     const cadin = wizard.locator('[data-fonte="tcu_contas_irregulares"] input');
+    const nomesEtapas = () => wizard.locator(".etapas li").allInnerTexts();
+    const linhaMotivo = wizard.locator(".motivoCaso");
+    const continuar = wizard.getByRole("button", { name: "Continuar" });
+    const perguntaMotivo = wizard.getByRole("heading", { name: "Para que é este acompanhamento?" });
+    const seta = wizard.getByRole("button", { name: "Voltar", exact: true });
+    // Mudar sem motivo lembrado: Justificar vem antes, sem barra e sem volta para Adicionar.
+    exigirMotivo = true;
+    const horizonte = page.locator("#list .entry").filter({ hasText: "Horizonte" }).locator(".open");
+    await horizonte.click();
+    await wizard.getByRole("button", { name: "Mudar o Que Acompanhar" }).click();
+    await perguntaMotivo.waitFor();
+    assert.ok(await wizard.locator(".etapas").isHidden());
+    assert.ok(await seta.isHidden());
+    assert.ok(await continuar.isDisabled());
+    await wizard.getByRole("button", { name: "Fechar Painel" }).click();
+    await wizard.waitFor({ state: "hidden" });
+    exigirMotivo = false;
     const dadosAntes = await enviar("contar");
     let navegacoes = 0;
     page.on("framenavigated", frame => { if (frame === page.mainFrame()) navegacoes++; });
@@ -318,18 +339,43 @@ async function testar(browser, width, tema) {
     assert.equal(await etapa.innerText(), "Adicionar");
     await print("acompanhar-adicionar");
 
-    async function escolherDocumento(valor, tipo) {
+    async function adicionarDocumento(valor, tipo) {
         await wizard.locator("#alvoValor").fill(valor);
         await wizard.locator("[data-rec]").getByText(new RegExp("Reconhecido: " + tipo)).waitFor();
-        await wizard.getByRole("button", { name: "Continuar" }).click();
+        await continuar.click();
         await wizard.getByRole("heading", { name: "O Que Acompanhar", exact: true, level: 2 }).waitFor();
+    }
+    async function escolherDocumento(valor, tipo) {
+        await adicionarDocumento(valor, tipo);
         assert.equal(await etapa.innerText(), "Escolher");
     }
     async function selecionarFonte() {
         await cadin.check();
         await wizard.locator(".precoPrincipal:enabled").waitFor();
     }
-    await escolherDocumento("123.456.789-09", "CPF");
+    // CPF novo sem motivo lembrado: Justificar vem antes de Escolher.
+    await adicionarDocumento("123.456.789-09", "CPF");
+    await perguntaMotivo.waitFor();
+    assert.deepEqual(await nomesEtapas(), ["Adicionar", "Justificar", "Escolher", "Pronto"]);
+    assert.equal(await etapa.innerText(), "Justificar");
+    assert.equal(await wizard.locator(".monRitmos").count(), 0);
+    assert.ok(await continuar.isDisabled());
+    await print("acompanhar-justificar");
+    // A seta volta a Adicionar com o documento preenchido.
+    await seta.click();
+    assert.equal((await wizard.locator("#alvoValor").inputValue()).replace(/\D/g, ""), "12345678909");
+    assert.equal(await etapa.innerText(), "Adicionar");
+    await continuar.click();
+    await perguntaMotivo.waitFor();
+    // Outro só avança com o texto no tamanho mínimo.
+    await wizard.getByRole("button", { name: "Outro" }).click();
+    await wizard.locator("#motivoOutro").fill("Curto");
+    assert.ok(await continuar.isDisabled());
+    await wizard.locator("#motivoOutro").fill("Acompanhar a regularidade trabalhista.");
+    await continuar.click();
+    await linhaMotivo.waitFor();
+    assert.equal(await etapa.innerText(), "Escolher");
+    assert.match(await linhaMotivo.innerText(), /Motivo do Acompanhamento\s+Acompanhar a regularidade trabalhista\./);
     assert.ok(await wizard.getByRole("button", { name: "Marque o Que Acompanhar" }).isDisabled());
     assert.equal(await wizard.getByRole("button", { name: "Mensal" }).getAttribute("aria-pressed"), "true");
     const pausaPreco = Promise.withResolvers();
@@ -342,19 +388,42 @@ async function testar(browser, width, tema) {
         pausaPreco.resolve();
     }
     await wizard.locator(".precoPrincipal:enabled").waitFor();
-    // CPF novo pede o motivo antes de cobrar: o clique sem motivo abre o campo e não envia nada.
-    const motivo = wizard.locator(".monMotivo");
-    assert.match(await motivo.innerText(), /Escolha o Motivo/);
-    assert.ok(await wizard.locator("#monFinalidade").isHidden());
-    const enviosSemMotivo = envios;
-    await principal.click();
-    await wizard.getByRole("alert").getByText(/Escreva o motivo/).waitFor();
-    assert.equal(envios, enviosSemMotivo);
-    await wizard.locator("#monFinalidade").fill("Acompanhar a regularidade trabalhista.");
-    assert.equal(await wizard.locator("[data-recusa]").innerText(), "");
-    assert.match(await motivo.innerText(), /Acompanhar a regularidade trabalhista\./);
-    await motivo.getByRole("button", { name: "Trocar" }).click();
-    assert.ok(await wizard.locator("#monFinalidade").isHidden());
+    // Trocar leva a Justificar. Desistir ou trocar mantém ritmo, fontes e preço.
+    await wizard.getByRole("button", { name: "Semanal" }).click();
+    await wizard.locator(".precoPrincipal:enabled").waitFor();
+    const precoAntes = await principal.innerText();
+    const conferirEscolha = async motivo => {
+        await linhaMotivo.getByText(motivo).waitFor();
+        assert.ok(await cadin.isChecked());
+        assert.equal(await wizard.getByRole("button", { name: "Semanal" }).getAttribute("aria-pressed"), "true");
+        assert.equal(await principal.innerText(), precoAntes);
+        assert.ok(await principal.isEnabled());
+    };
+    const trocarMotivo = linhaMotivo.getByRole("button", { name: "Trocar" });
+    await trocarMotivo.click();
+    await perguntaMotivo.waitFor();
+    assert.equal(await etapa.innerText(), "Justificar");
+    assert.equal(await wizard.locator("#motivoOutro").inputValue(), "Acompanhar a regularidade trabalhista.");
+    await wizard.getByRole("button", { name: "Análise de Risco" }).click();
+    await seta.click();
+    await conferirEscolha("Acompanhar a regularidade trabalhista.");
+    await trocarMotivo.click();
+    await wizard.getByRole("button", { name: "Análise de Risco" }).click();
+    await continuar.click();
+    await conferirEscolha("Análise de Risco");
+    // Sair no meio do cálculo: a volta recalcula em vez de ficar parada.
+    const pausaTroca = Promise.withResolvers();
+    esperarCotacao = pausaTroca.promise;
+    try {
+        await wizard.getByRole("button", { name: "Mensal" }).click();
+        await wizard.getByRole("button", { name: "Calculando Preço…" }).waitFor();
+        await trocarMotivo.click();
+        await continuar.click();
+        await wizard.getByRole("button", { name: "Calculando Preço…" }).waitFor();
+    } finally {
+        pausaTroca.resolve();
+    }
+    await wizard.locator(".precoPrincipal:enabled").waitFor();
     await wizard.locator(".corpo").evaluate(el => el.scrollTop = 0);
     assert.ok(await cadin.evaluate(el => {
         const item = el.closest("[data-fonte]");
@@ -400,6 +469,9 @@ async function testar(browser, width, tema) {
     await enviar("POST", caminhoLimite, { limite: 0.01 });
     await add.click();
     await escolherDocumento("11.444.777/0001-61", "CNPJ");
+    // Empresa não pede motivo: três etapas e nenhuma linha de motivo.
+    assert.deepEqual(await nomesEtapas(), ["Adicionar", "Escolher", "Pronto"]);
+    assert.equal(await linhaMotivo.count(), 0);
     await cadin.check();
     await wizard.getByText(/Passa R\$.* do limite do mês/).waitFor();
     assert.ok(await principal.isDisabled());
@@ -419,8 +491,10 @@ async function testar(browser, width, tema) {
     await wizard.getByRole("button", { name: /Pessoa do Acervo/ }).click();
     await wizard.getByText("Pessoa do Acervo", { exact: true }).waitFor();
     await selecionarFonte();
-    // O último motivo usado já vem escolhido.
-    assert.match(await wizard.locator(".monMotivo").innerText(), /Acompanhar a regularidade trabalhista\./);
+    // Com motivo lembrado, Justificar não abre: ele aparece na linha.
+    assert.equal(await etapa.innerText(), "Escolher");
+    assert.deepEqual(await nomesEtapas(), ["Adicionar", "Justificar", "Escolher", "Pronto"]);
+    assert.match(await linhaMotivo.innerText(), /Análise de Risco/);
     await principal.click();
     await wizard.getByRole("heading", { name: "Acompanhamento Ativo" }).waitFor();
     await wizard.getByRole("button", { name: "Ver na Lista" }).click();
@@ -444,10 +518,25 @@ async function testar(browser, width, tema) {
     await wizard.getByRole("button", { name: "Salvar Mudanças" }).waitFor();
     // Pelo Mudar da gaveta de detalhes a pessoa já está escolhida: sem as etapas.
     await wizard.getByRole("heading", { name: "Mudar o Que Acompanhar", level: 2 }).waitFor();
-    assert.equal(await wizard.locator(".monPassos").count(), 0);
+    assert.ok(await wizard.locator(".etapas").isHidden());
+    assert.equal(await linhaMotivo.count(), 0);
     assert.equal(await wizard.getByRole("button", { name: "Quinzenal" }).getAttribute("aria-pressed"), "true");
     await print("acompanhar-mudar");
     assert.ok(await cadin.isChecked());
+    await wizard.getByRole("button", { name: "Fechar Painel" }).click();
+    await wizard.waitFor({ state: "hidden" });
+    // Mudar com motivo lembrado: a linha com Trocar, também sem barra.
+    exigirMotivo = true;
+    await acervo.locator(".open").click();
+    await wizard.getByRole("button", { name: "Mudar o Que Acompanhar" }).click();
+    await linhaMotivo.getByText("Análise de Risco").waitFor();
+    assert.ok(await wizard.locator(".etapas").isHidden());
+    await trocarMotivo.click();
+    await perguntaMotivo.waitFor();
+    assert.ok(await wizard.locator(".etapas").isHidden());
+    await continuar.click();
+    await linhaMotivo.waitFor();
+    assert.equal(await wizard.getByRole("button", { name: "Quinzenal" }).getAttribute("aria-pressed"), "true");
     await wizard.getByRole("button", { name: "Fechar Painel" }).click();
     assert.equal(navegacoes, 0);
     assert.deepEqual(await enviar("contar"), { ...dadosAntes, assinaturas: dadosAntes.assinaturas + 3, empresa_propria: false });

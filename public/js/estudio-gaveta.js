@@ -52,7 +52,7 @@
       lista.dataset.proprias = "";
       lista.hidden = false;
       [...lista.children].forEach((item, i) => {
-        item.classList.toggle("feito", i < atual);
+        item.classList.toggle("feito", i < atual || nomes[atual] === "Pronto");
         if (i === atual) item.setAttribute("aria-current", "step");
       });
       buscar(".gavetaAviso").textContent = `Etapa ${atual + 1} de ${nomes.length}, ${nomes[atual]}`;

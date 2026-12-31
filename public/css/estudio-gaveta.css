@@ -866,4 +866,5 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 }
 .gaveta :is(.motivoCaso, .resumoEscolha) > svg { flex: none; color: var(--blue); }
 .gaveta .motivoCaso .pessoaDados b { font-size: 16px; white-space: pre-wrap; }
+.gaveta .motivoCaso .motivoCurto { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .gaveta :is(.motivoCaso, .resumoEscolha) .acaoFicha { flex: none; min-height: 40px; }

@@ -92,7 +92,7 @@ export function escolherMotivo(caixa, { motivo = "", pergunta = "Para que é est
 // O motivo já respondido, numa linha com Trocar.
 export function linhaMotivo(motivo, rotulo = "Motivo da Consulta") {
   return `<div class="motivoCaso">${categoriasEstudio.icone("balanca")}<span class="pessoaDados"><span class="apoio">${esc(rotulo)}</span>
-    <b>${esc(motivo)}</b></span><button type="button" class="odLink acaoFicha" data-trocar-motivo>Trocar</button></div>`;
+    <b class="motivoCurto" title="${esc(motivo)}">${esc(motivo)}</b></span><button type="button" class="odLink acaoFicha" data-trocar-motivo>Trocar</button></div>`;
 }
 
 export function abrirFicha(id) {

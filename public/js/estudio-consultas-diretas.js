@@ -43,7 +43,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
   async function open(k, entrada) {
     const catalogo = typeof k === "object" ? k : null;
     const i = k === 4 ? 0 : k;
-    const contexto = catalogo || { simbolo: other[i][0], titulo: other[i][1], pessoaId: entrada?.pessoaId };
+    const contexto = catalogo || { simbolo: other[i][0], titulo: other[i][1], pessoaId: entrada?.pessoaId, fichaNaGaveta: entrada?.fichaNaGaveta };
     // Um envio sem confirmação abre o Pedido Pendente no lugar do formulário.
     const token = sessionStorage.getItem(pending);
     const pendente = token && k !== 3;
@@ -680,7 +680,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         contexto: {
           titulo: estado ? "Descobrir o Estado" : contexto.titulo, simbolo: estado ? "pin" : contexto.simbolo,
           apoio: contexto.apoio, fontes: itens.map(x => texto(tituloEstudio(x.nome))),
-          pessoaId: contexto.pessoaId, familia: contexto.familia, catalogo: contexto.catalogo, nacional: itens.some(x => x.chave === "busca_processual_nacional"),
+          pessoaId: contexto.pessoaId, fichaNaGaveta: contexto.fichaNaGaveta, familia: contexto.familia, catalogo: contexto.catalogo, nacional: itens.some(x => x.chave === "busca_processual_nacional"),
           descobrir: estado, motivo: motivo(),
           origemBens: cartorio && !!contexto.pessoaId,
           pacote: pacote ? familiasDoEnvio(selecionadas()) : undefined, completar: completarFicha || undefined,

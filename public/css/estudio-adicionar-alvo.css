@@ -85,6 +85,18 @@ body:has(#relatorios-container [data-estudio-alvos]) .gaveta:has(.alvoTela) :foc
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
+/* Sem a base, os motivos de Justificar ganham aqui a forma de botão. */
+body:has(#relatorios-container [data-estudio-alvos]) .alvoUnica .odOpcao {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--edge);
+  border-radius: 16px;
+}
+body:has(#relatorios-container [data-estudio-alvos]) .alvoUnica .odOpcao[aria-pressed="true"] { border-color: var(--blue); }
+body:has(#relatorios-container [data-estudio-alvos]) .alvoUnica :is(.odOpcaoIcone, .odLink) { color: var(--blue); font-weight: 600; }
 .gaveta:has(.alvoTela, .motivoPrimeiro) .gt .round:hover { color: var(--blue); }
 .gaveta:has(.alvoTela) .kick { color: var(--sub); font-size: 14px; }
 .gaveta:has(.alvoTela, .motivoPrimeiro) .selo {
@@ -486,15 +498,12 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoUnica .linha > svg:last-child { flex: none; color: var(--sub); }
 .alvoUnica .para { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--gray); }
 .alvoUnica .para b { font-size: 18px; font-weight: 700; }
-.alvoUnica .motivo { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 16px; }
-.alvoUnica .motivo.vazio { border-color: var(--dot); border-style: dashed; }
-.alvoUnica .motivo b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .alvoUnica .lnk { flex: none; min-height: 40px; padding: 8px 4px; border: 0; border-radius: 8px; background: none; color: var(--blue); font-size: 16px; font-weight: 600; }
 .alvoUnica .lnk:hover { text-decoration: underline; }
-.alvoUnica .motivoCampo { margin-top: 10px; }
-.alvoUnica .motivoCampo[hidden] { display: none; }
-.alvoUnica .motivoCampo textarea { min-height: 72px; padding: 10px 12px; resize: vertical; line-height: 1.45; }
 .alvoTela .alvoUnica h3 { margin: 20px 0 2px; font-size: 18px; font-weight: 700; }
+.alvoTela .alvoUnica #perguntaMotivo { margin: 0 0 12px; }
+.alvoUnica .motivoOutro { margin-top: 14px; }
+.alvoTela .motivoCaso > .odCategoria > svg.odCategoriaTraco { width: 24px; height: 24px; }
 .alvoTela .alvoUnica .apoio { margin: 0; font-size: 14px; color: var(--sub); }
 .alvoUnica .apoio.dica { margin-top: 8px; }
 .alvoUnica .apoio.nota { margin-top: 12px; }

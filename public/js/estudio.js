@@ -344,7 +344,7 @@
         const link = e.target.closest('a[href^="#perfil/"]');
         if (!link || link.target || link.hasAttribute("download")) return;
         const linha = link.closest("tr[data-caso], tr[data-previa]")?.dataset;
-        const caso = linha?.caso || linha?.previa || location.hash.match(/^#(?:caso|resumo)\/(\d+)/)?.[1];
+        const caso = link.dataset.caso || linha?.caso || linha?.previa || location.hash.match(/^#(?:caso|resumo)\/(\d+)/)?.[1];
         if (!caso) return;
         e.preventDefault();
         abrirFicha(link.hash.split("/")[1], caso);
@@ -736,7 +736,7 @@
         kind, label, nodeDocument, nodeDocumentLine, nodeAvatar, nodeIcon, contactActions, copyContact, contactText, seenDate, catalogSheet,
         mark, dateKey, familyEdge, identityFields, identityValue, identityBadges, badge, resultBadge, entries, shortDate, shortSource,
     };
-    let board, profile, alertas;
+    let board, solta, profile, alertas;
     window.EstudioGaveta.el.addEventListener("estudio:resultado-fechado", ({ detail }) => {
         // Com o resultado no endereço (#consulta/...), a ficha é a tela que ficou por baixo.
         const tela = location.hash.startsWith("#consulta/") ? fundo : location.hash;
@@ -744,20 +744,22 @@
         invalidate();
         profile?.refresh();
     });
-    async function features(name) {
+    async function features(name, fichaSolta = false) {
         const [module] = await Promise.all([window.carregarModuloEstudio(assets[name]), stylesheet(assets[name + "Css"])]);
         if (name === "perfil")
             return profile ??= module.createProfile({ ...helpers, contextoPerfil, profileTrail, wide, fieldKey, sourceKeys, agreement, parentRoles, badgeStyle, offerAmount });
-        return board ??= module.createBoard({
+        const criar = () => module.createBoard({
             ...helpers, render, goalFor, heading, tabsFor, setMode,
             ofertasQuadro: workspace.ofertasQuadro, observarLotes: workspace.observarLotes,
         });
+        // A ficha na gaveta tem o próprio estado. Abrir por cima de um quadro não troca o caso dele.
+        return fichaSolta ? solta ??= criar() : board ??= criar();
     }
     document.addEventListener("estudio:ver-ficha", async ({ detail }) => {
         const { nome, origem } = detail;
         const espera = window.EstudioGaveta.esperar({ nome: "Ficha", titulo: nome, apoio: "Ficha", origem });
         try {
-            const quadro = await features("quadro");
+            const quadro = await features("quadro", true);
             if (window.EstudioGaveta.vigente(espera)) quadro.abrirFicha(detail);
         } catch (erro) {
             window.EstudioGaveta.falhar(espera, erro.message,

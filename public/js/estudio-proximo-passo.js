@@ -238,7 +238,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     if (item.titular && !item.titular.pessoa_id) return { acao: "Escolher Pessoa" };
     if (item.pedidos) {
       const valor = await cotarMatriculas(item.pedidos).catch(() => null);
-      return { acao: valor == null ? "Conferir Cartório" : "Pedir", total: valor, pessoaId: ficha.p.id };
+      return { acao: valor == null ? "Conferir Cartório" : "Pedir", total: valor, pessoaId: ficha.p.id, fichaNaGaveta: ficha.p.fichaNaGaveta };
     }
     const previa = await familias.prepararSugestao(ficha, { ...item, motivo }).catch(erro => {
       if (!item.fonte) throw erro;
@@ -246,7 +246,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     if (item.base && (!previa || previa.total == null && !previa.cota)) return;
     if (!previa) {
       if (item.fonte === "protestos") return { acao: "Consultar", selecionar: {
-        pessoaId: ficha.p.id, casoId: ficha.p.casoId, familia: item.familia, fontes: [item.fonte], titulo: "Protestos", motivo,
+        pessoaId: ficha.p.id, casoId: ficha.p.casoId, fichaNaGaveta: ficha.p.fichaNaGaveta, familia: item.familia, fontes: [item.fonte], titulo: "Protestos", motivo,
       } };
       return;
     }
@@ -304,7 +304,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     botao.onclick = async () => {
       botao.disabled = true;
       if (item.pedidos) {
-        await pedirMatriculas(botao, item.pedidos, previa.pessoaId);
+        await pedirMatriculas(botao, item.pedidos, previa.pessoaId, 0, previa.fichaNaGaveta);
         if (botao.isConnected) botao.disabled = false;
         else sair();
         return;
