@@ -70,8 +70,17 @@ const respostas = {
     "/consultas": { itens: fontes, minimo: 10 },
     "/consultas/fichas": { pessoas: [{ ...pessoa, historico: [] }], paginas: 1 },
     "/consultas/historico": { itens: historico, indice: fontes, paginas: 1 },
-    "/matricula/4": { resultado_id: 4, status: null, preco: 14.9, imovel: { tipo: "casa", matricula: "12.345" } },
-    "/imovel/4": { id: 4, tipo: "casa", titulo: "Casa em Campinas", fatos: [], situacao: [], consultas: [], feitas: 0, donos: [] },
+    "/matricula/4": { resultado_id: 4, status: "concluida", pessoa_id: 3, desde: "14/06/2019", data: "20/12/2026",
+        imovel: { bem_id: 4, tipo: "casa", titulo: "Casa", area: "180 m²", endereco: "Rua Ipê, 10", matricula: "12.345", cartorio: "2º Registro" },
+        frase: "Marina é a dona do imóvel.", vendida: { texto: "Sim" }, assinam: "Marina", divida: "Nenhuma",
+        donos: [{ chave: "m", nome: pessoa.nome, apoio: "Compra", documento: "529.982.247-25", aquisicao: "Compra", pessoa_id: 3, parte: { texto: "100%", valor: 100 } }] },
+    "/imovel/4": { id: 4, tipo: "casa", titulo: "Casa em Campinas", feitas: 1, pessoa,
+        fatos: [["Cidade", "Campinas/SP"], ["Área", "180 m²"], ["Matrícula", "12.345"], ["Cartório", "2º Registro"]].map(([rotulo, valor]) => ({ rotulo, valor })),
+        situacao: [["Situação", "Sem Ônus"], ["Dívida Registrada", "Nenhuma"], ["IPTU", "Não Consultado"], ["Última Conferência", "20/12/2026"]]
+            .map(([rotulo, valor]) => ({ rotulo, valor })),
+        consultas: [["matricula", "Matrícula Explicada"], ["iptu", "IPTU"], ["ccir", "CCIR"]].map(([chave, titulo]) => ({
+            chave, icone: chave, titulo, apoio: "Campinas", estado: "pronta", selo: "Pronta", abrir: "#matricula/1" })),
+        donos: [{ nome: pessoa.nome, parte: "100%", pessoa_id: 3 }] },
     "/ficha/3": ficha, "/perfil/3": perfil, "/catalogo/3": [
         ...dados.catalogoFicha.filter(f => f.chave !== "cadastro_pf"),
         fontes.find(f => f.chave === "cadastro_pf"),
@@ -80,6 +89,8 @@ const respostas = {
     "/lista": { casos: [], pessoas: Array.from({ length: 40 }, (_, i) => ({
         ...pessoa, id: i + 1, nome: ["Marina Prado", "Daniel Ferraz", "Isabela Pereira", "Lucas Castro"][i % 4],
         papel: "Alvo", fonte: "Busca direta", casos: i % 4,
+        // Todo cartão da conta traz um achado ou o convite de Completar Ficha.
+        achados: i % 3 ? [{ texto: "Regular", tom: "ok" }] : [], completar: i % 3 === 0,
     })), paginas: 3 },
     "/sincronizar": { mais: false },
     "/emolumentos": {
@@ -417,17 +428,19 @@ async function testarMovimentacoes({ page, segurar, capturar, medir }) {
     if (!celular) medir("movimentacoes", espera, await capturar("movimentacoes", ".mailbox", true));
 }
 
-async function testarCalculos({ page, segurar, capturar }) {
+async function testarCalculos({ page, segurar, capturar, medir }) {
     const liberar = segurar("/calculos");
     await page.goto(origem + processos + "#calculos");
-    await capturar("calculos", "[data-calc-lista] .calcLista");
+    const lista = await capturar("calculos", "[data-calc-lista] .calcLinha");
     liberar();
     await page.locator("[data-calc-lista] .calcNome").first().waitFor();
+    medir("calculos", lista, await capturar("calculos", "[data-calc-lista] .calcLinha", true));
     const abrir = segurar("/calculos/1");
     await page.locator("[data-calc-lista] .calcNome").first().click();
-    await capturar("calculo", "[data-calc-editor] .calcGrade");
+    await capturar("calculo", "[data-calc-editor] .calcResumo");
     abrir();
-    await page.locator(".calcResultado .calcTotal").waitFor();
+    await page.locator(".calcResultado:not([data-espera] *) .calcTotal").waitFor();
+    await capturar("calculo", "[data-calc-editor] .calcResumo", true);
 }
 
 async function testarPessoas({ page, segurar, capturar, medir }) {
@@ -895,16 +908,17 @@ async function testarPainel({ page, segurar, capturar, medir, tema }, nome, cami
     await page.locator("#results [data-row]").first().waitFor();
     assert.equal(await page.locator("#esDestino:visible").count(), 0);
 }
-async function testarAlertas({ page, segurar, capturar }) {
+async function testarAlertas({ page, segurar, capturar, medir }) {
     const lista = segurar("/alertas");
     await page.goto(origem + base + "#alertas");
     const corpo = page.locator(".alertasLista");
     await corpo.locator(".es-linha").first().waitFor();
     assert.equal(await corpo.getAttribute("aria-busy"), "true");
-    await capturar("alertas", ".alertasLista");
+    const espera = await capturar("alertas", ".alertasLinha");
     lista();
     await corpo.getByText("Nova Intimação").waitFor();
     assert.equal(await corpo.getAttribute("aria-busy"), null);
+    medir("alertas", espera, await capturar("alertas", ".alertasLinha", true));
 
     const avisos = segurar("/alertas/avisos");
     await page.getByRole("button", { name: "Configurar Avisos" }).click();
@@ -915,7 +929,7 @@ async function testarAlertas({ page, segurar, capturar }) {
     await gaveta.getByRole("switch", { name: "E-mail" }).waitFor();
     assert.equal(await gaveta.locator("[data-espera]").count(), 0);
 }
-async function testarImovel({ page, segurar, capturar }) {
+async function testarImovel({ page, segurar, capturar, medir }) {
     for (const tipo of ["matricula", "imovel"]) {
         const caminho = "/" + tipo + "/4";
         const liberar = segurar(caminho);
@@ -924,10 +938,11 @@ async function testarImovel({ page, segurar, capturar }) {
         } else {
             await page.evaluate(rota => { location.hash = rota; }, caminho.slice(1));
         }
-        await capturar(tipo, "[data-im-esqueleto]");
+        const espera = await capturar(tipo, ".imHero");
         liberar();
-        await page.locator(".imHeroTopo h2").waitFor();
+        await page.locator(".imPagina:not([aria-busy]) .imHeroTopo h2").waitFor();
         assert.equal(await page.locator("[data-im-esqueleto]").count(), 0);
+        medir(tipo, espera, await capturar(tipo, ".imHero", true));
     }
 }
 const testes = {

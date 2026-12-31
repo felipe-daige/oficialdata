@@ -23,17 +23,29 @@ function escolherCalculo(ci = null) {
     origemNovoCalculo = ci ? document.activeElement : null;
     pop("Novo Cálculo", tiposCalculo(ci), "comecar");
 }
-function esqueletoCalculos() {
+// As colunas da linha pronta. Dentro do processo não há o menu de três pontos.
+function esqueletoCalculos(ci = false) {
     const { caixa, barra, linha, repetir } = esProcessos;
-    return '<div class="surface calcLista" data-espera>' + repetir(4, () =>
-        linha(caixa(40) + '<span class="es-texto">' + barra("65%") + barra("38%") + '</span>' + barra(100), "calcLinha")) + '</div>';
+    return '<div class="surface calcLista" data-espera>' + repetir(4, i => '<article class="calcLinha" aria-hidden="true">' +
+        linha(caixa(40) + '<span class="es-texto">' + barra([156, 188, 132, 172][i]) + barra([176, 104, 176, 120][i]) + '</span>') +
+        '<div class="calcValor"><strong>' + barra(96) + '</strong><small>' + barra(64) + '</small></div>' +
+        '<div class="calcAcoes"><span class="odBotao calcAbrir">' + barra(38) + '</span>' + (ci ? "" : '<span class="ib odBotao icone">' + caixa(20, 20, 6) + '</span>') + '</div></article>') + '</div>';
 }
-function esqueletoPreenchimento() {
-    const { barra, repetir } = esProcessos;
-    return '<div class="calcEditor" data-espera><div class="calcCabecalho">' + barra("38%", 26) + '</div>' +
-        '<div class="calcGrade"><section class="surface calcCard">' + barra("45%", 20) +
-        repetir(4, () => '<div class="calcCampo">' + barra("30%") + barra("100%", 44) + '</div>') +
-        '</section><aside class="surface calcCard calcResumo">' + barra("40%") + barra("70%", 30) + '</aside></div></div>';
+// O salvo abre no resultado; o novo, na primeira etapa.
+function esqueletoPreenchimento(salvo) {
+    const { barra, caixa, repetir } = esProcessos;
+    const pergunta = largura => '<div class="calcCampo"><span>' + barra(largura) + '</span>' + caixa("100%", 44, 12) + '</div>';
+    return '<div class="calcEditor" data-espera aria-hidden="true"><div class="calcCabecalho"><div><h1>' + barra(230) + '</h1>' +
+        (salvo ? '<small>' + barra(176) + '</small>' : "") + '</div></div>' +
+        (salvo ? "" : '<nav class="calcPassos">' + repetir(3, () => '<span class="odBotao calcPasso">' + barra(84) + '</span>') + '</nav>') +
+        '<div class="calcGrade' + (salvo ? " calcResultado" : "") + '"><div class="calcConteudo">' +
+        (salvo ? '<section class="surface calcCard"><h2>Parcelas e Vencimentos</h2><p class="calcAjuda">' + barra("74%") + '</p>' + repetir(3, i =>
+            '<div class="calcParcela"><div><strong>' + barra(72) + '</strong><small>' + barra(132) + '</small><small>' + barra([236, 212, 224][i]) + '</small></div><strong>' + barra(88) + '</strong></div>') + '</section>'
+            : '<section class="surface calcCard calcVinculo"><div><h2>Sem Processo</h2></div><div class="calcAcoes"><span class="odBotao">Ligar Processo</span></div></section>' +
+                '<section class="surface calcCard">' + repetir(3, i => pergunta([148, 118, 166][i])) + '</section>') +
+        '</div><aside class="surface calcCard calcResumo"><small>' + barra(112) + '</small><strong class="calcTotal">' + barra(168) + '</strong>' +
+        (salvo ? '<div class="calcBarra"></div><dl class="calcComposicao">' + repetir(4, i => '<div><dt>' + barra([72, 96, 56, 84][i]) + '</dt><dd>' + barra(72) + '</dd></div>') + '</dl>' : "") + '</aside>' +
+        (salvo ? '<footer class="calcRodape"><div class="calcAcoes calcExportacoes">' + repetir(2, i => '<span class="odBotao">' + barra([92, 104][i]) + '</span>') + '</div></footer>' : "") + '</div></div>';
 }
 function opcoesCalculo(row) {
     pop("Opções do Cálculo", '<div class="modoLista">' +
@@ -83,7 +95,7 @@ function listaCalculos(dados, ci = null) {
         pager("pageCalculos", dados.pages));
 }
 function telaCalculos(espera) {
-    if (view.id || view.fluxo) return '<div data-calc-editor>' + (espera ? esqueletoPreenchimento() : "") + '</div>';
+    if (view.id || view.fluxo) return '<div data-calc-editor>' + (espera ? esqueletoPreenchimento(!!view.id) : "") + '</div>';
     const filtro = view.situacao || "todos";
     return '<div class="calcArea"><div class="calcListaTopo"><h1>Cálculos</h1>' + tiposCalculo() + '</div>' +
         '<div class="calcFiltros">' + abas(Object.entries({ todos: "Todos", processo: "Com Processo", rascunho: "Rascunhos" })

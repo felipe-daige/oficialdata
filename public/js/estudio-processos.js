@@ -659,9 +659,9 @@ function updateBar() {
     const calculoAberto = view.key === "calculos" && (view.id || view.fluxo);
     const detail = view.key === "case" || view.key === "search";
     const previous = breadcrumbs.get(view.prev);
-    const tituloCalculo = calculoAberto && main.querySelector(".calcEditor")
+    const tituloCalculo = calculoAberto && main.querySelector(".calcEditor:not([data-espera])")
         ? textoCalculo(sectionData.salvo?.titulo || nomesCalculo[sectionData.fluxo]) : "";
-    const title = tituloCalculo || { home: "Processos", portfolio: "Carteira", case: "Trilha" }[view.key] || pages[view.key];
+    const title = tituloCalculo || (calculoAberto ? "Cálculo" : { home: "Processos", portfolio: "Carteira", case: "Trilha" }[view.key]) || pages[view.key];
     const parent = view.key === "home" ? null : { label: "Processos", run: () => visit("home") };
     setHeader(title, {
         back: calculoAberto ? { label: "Cálculos", run: () => visit("calculos") } : detail ? { label: previous && previous.key !== "home" ? viewLabel(previous) : "Processos", run: back } : parent,
@@ -960,6 +960,8 @@ function prepararSecao() {
     main.innerHTML = html;
     main.firstElementChild.inert = true;
     if (aviso) main.append(aviso);
+    // Abrir um cálculo a partir da lista já troca o topo, como na tela pronta.
+    if (view.key === "calculos") updateBar();
     if (view.key === "home") ajustarNoticias();
     if (view.key === "portfolio" && !smallScreen.matches) {
         const area = $(".casePages");
