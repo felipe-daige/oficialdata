@@ -113,6 +113,9 @@
         <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.mask/1.14.16/jquery.mask.min.js" defer></script>
     @endif
     <script src="{{ asset('js/layout.js') }}?v={{ filemtime(public_path('js/layout.js')) }}" defer></script>
+    @if(($initialView ?? '') === 'paginas.inicio')
+        <script src="{{ asset('js/estudio-particulas.js') }}?v={{ filemtime(public_path('js/estudio-particulas.js')) }}" defer></script>
+    @endif
     @if($pageScript)
         <script src="{{ asset('js/'.$pageScript.'.js') }}?v={{ file_exists(public_path('js/'.$pageScript.'.js')) ? filemtime(public_path('js/'.$pageScript.'.js')) : '1' }}" defer></script>
     @endif
