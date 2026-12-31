@@ -51,7 +51,9 @@ completo.logos = {
 };
 const SEM_ORGAO = ["localizar", "acompanhar", "novo"];
 const FORNECEDOR = /quod|sollos|serasa|boa ?vista|infosimples|bigdata|assertiva|directdata/i;
-const vazio = { casos: [], voltar: [], mudancas: [], atalhos: { ...completo.atalhos, checagem: null }, logos: completo.logos };
+const whatsapp = "https://wa.me/5500012345678?text=Pedir%20acesso";
+const vazio = { casos: [], voltar: [], mudancas: [], atalhos: { ...completo.atalhos,
+    checagem: { estado: "restrita", nome: "Checagem de Empresa", pedir_acesso_url: whatsapp } }, logos: completo.logos };
 const familias = [["localizar", "Contatos"], ["bens", "Bens"], ["dividas", "Dívidas e Protestos"],
     ["vinculos", "Vínculos"], ["processos", "Processos"], ["certidoes", "Certidões"], ["rural", "Imóvel Rural"]];
 
@@ -322,7 +324,7 @@ try {
 
             // Cada atalho abre o que já existe.
             for (const [chave, titulo] of familias) {
-                await atalho(chave).click();
+                await atalho(chave).press("Enter");
                 await conferirGaveta(p, titulo, null, "largo");
                 await escaparGaveta(p, atalho(chave));
             }
@@ -370,12 +372,18 @@ try {
             cenario = vazio;
             await abrir();
             assert.equal(await p.locator(".inicioVoltar").isVisible(), false);
-            assert.equal(await atalho("checagem").isVisible(), false, "Sem a Checagem liberada, o atalho some");
+            assert.equal(await atalho("checagem").isVisible(), true);
+            assert.equal(await atalho("checagem").evaluate(el => el.tagName), "DIV");
+            const acesso = atalho("checagem").getByRole("link", { name: "Pedir Acesso a Checagem de Empresa" });
+            assert.equal(await acesso.getAttribute("href"), whatsapp);
+            assert.equal(await acesso.getAttribute("target"), "_blank");
+            assert.equal(await acesso.getAttribute("rel"), "noopener");
+            assert.ok((await acesso.boundingBox()).height >= (celular ? 48 : 44));
             const convite = p.locator(".inicioMudou .inicioLinha");
             assert.equal(await convite.count(), 1);
             assert.match(await convite.textContent(), /Nada Novo por Enquanto/);
             assert.equal(await convite.getAttribute("href"), "/app/monitoramento?estudio=1#acompanhar");
-            if (celular) assert.equal(await visiveis(".inicioAtalho"), 11);
+            if (celular) assert.equal(await visiveis(".inicioAtalho"), 12);
             else assert.match(await p.innerText("#recent"), /Nenhum Caso Ainda/);
             await conferirTela("vazio");
             await foto("3-vazio");

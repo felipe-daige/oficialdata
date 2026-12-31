@@ -30,6 +30,8 @@ const catalogo = Object.entries(precos).map(([chave, valor]) => ({
     marca: { nome: marcas[chave].nome, logo: "/" + marcas[chave].logo },
     estado: "disponivel", valor, tipos: ["PJ"], requisitos: [], preco: "R$ " + valor.toFixed(2).replace(".", ","),
 }));
+const vitrine = [{ chave: "credito_completo", nome: "Crédito Completo", grupo: "Crédito e Restrições",
+    estado: "disponivel", tipos: ["PJ"], marca: {}, requisitos: [] }, ...catalogo];
 const detalhes = chave => "/app/consulta/lote/9901?fonte=" + chave;
 const ficha = { p: pessoa, dados: { historico: [boaVista, "protestos"].map(chave => ({
     chave, estado: "Consultado", consultado_em: "17/12/2026", detalhes_url: detalhes(chave),
@@ -140,11 +142,11 @@ async function testar(width, tema) {
         if (pathname === base + "/sincronizar") return json({});
         if (pathname === base + "/consultas/fichas") return json({ pessoas: [{ ...pessoa, historico: [] }], paginas: 1 });
         if (pathname === base + "/consultas/historico") return json({ itens: [historico], paginas: 1, indice: catalogo });
-        if (pathname === base + "/consultas") return json({ itens: catalogo });
+        if (pathname === base + "/consultas") return json({ itens: vitrine });
         if (pathname === base + "/ficha/501") return json(verFichaCompleta ? fichaCompleta : ficha);
         if (pathname === base + "/perfil/501") return json(perfil);
         if (pathname === base + "/caso/1") return json({ ...perfil, id: 1, nome: pessoa.nome, pistas: [], historico: [], layout: {} });
-        if (pathname === base + "/catalogo/501") return json(catalogo);
+        if (pathname === base + "/catalogo/501") return json(vitrine);
         if (pathname === base + "/consultas/alvos") return json({ encontrados: [{
             ...pessoa, tipo: "cliente", pessoa_id: pessoa.id, dados_pf: {},
         }], nao_encontrados: [] });

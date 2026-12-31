@@ -478,16 +478,12 @@ class InvestigacaoController extends Controller
             // Estado da descoberta paga de identidade, para o formulário de abertura desenhar o
             // botão com o preço real e desabilitado quando a origem está fora. Mesmo gate do
             // endpoint — a tela nunca decide sozinha se a porta está aberta.
-            'descobertaCpf' => [
-                'disponivel' => $this->descobertaPorCpfLigada(),
-            ] + $this->precoFonteParaTela('investigativa_cpf'),
+            'descobertaCpf' => $this->ofertaDescoberta('investigativa_cpf', $this->descobertaPorCpfLigada()),
             // ⚠️ Irmã da de cima, e NÃO a mesma: aquela parte do CPF (`/cpf3`), esta parte do nome
             // (`/nome`). Os dois preços vivem em chaves separadas em `config/telegram.php` e o
             // modal de abrir-pelo-nome cobra ESTE — anunciar o outro seria mostrar um número que
             // não é o que sai do saldo no clique seguinte.
-            'buscaCpfPorNome' => [
-                'disponivel' => $this->buscaCpfPorNomeLigada(),
-            ] + $this->precoFonteParaTela('busca_cpf_por_nome'),
+            'buscaCpfPorNome' => $this->ofertaDescoberta('busca_cpf_por_nome', $this->buscaCpfPorNomeLigada()),
             // As três SEMENTES do campo de abertura, cada uma com o seu próprio gate e o seu
             // próprio preço — nenhum dos dois é dedutível dos outros dois, e o modal precisa dos
             // seis números para escrever o rótulo do botão sem mentir.
@@ -925,8 +921,7 @@ class InvestigacaoController extends Controller
                     'chave' => 'busca_cpf_por_nome',
                     'titulo' => 'Descobrir o CPF e a data de nascimento',
                     'preco_a_partir_de' => false,
-                    'disponivel' => $this->buscaCpfPorNomeLigada(),
-                ] + $this->precoFonteParaTela('busca_cpf_por_nome', $userId),
+                ] + $this->ofertaDescoberta('busca_cpf_por_nome', $this->buscaCpfPorNomeLigada(), $userId),
             ];
         }
 
@@ -979,6 +974,10 @@ class InvestigacaoController extends Controller
     /** Para uma ação individual, destacar o consumo em vez do preço avulso da fonte coberta. */
     private function ofertaDoCatalogo(array $fonte, bool $disponivel): array
     {
+        if (($fonte['estado'] ?? null) === 'restrita') {
+            return array_intersect_key($fonte, array_flip(['estado', 'pedir_acesso_url'])) + ['preco' => null];
+        }
+
         $cota = $disponivel ? ($fonte['cota'] ?? $fonte['cota_cartorio'] ?? null) : null;
         $coberta = $cota !== null && ! $cota['cheia'] && ! $cota['cartorio'];
 
@@ -990,6 +989,18 @@ class InvestigacaoController extends Controller
             'preco_a_partir_de' => (bool) $fonte['preco_a_partir_de'],
             'incluso_no_plano' => (bool) ($fonte['incluso_no_plano'] ?? false),
         ];
+    }
+
+    private function ofertaDescoberta(string $chave, bool $disponivel, ?int $userId = null): array
+    {
+        if ($disponivel && \App\Support\FonteSensivel::restrita($chave)) {
+            $grupos = $this->catalogo->gruposPorChave($userId ?? (int) Auth::id(), [$chave]);
+            $fonte = collect($grupos)->pluck('fontes')->flatten(1)->first();
+
+            return ['disponivel' => false] + array_intersect_key($fonte ?? [], array_flip(['estado', 'pedir_acesso_url', 'nome']));
+        }
+
+        return ['disponivel' => $disponivel] + $this->precoFonteParaTela($chave, $userId);
     }
 
     private function precoFonteParaTela(string $chave, ?int $userId = null): array
@@ -1914,10 +1925,8 @@ class InvestigacaoController extends Controller
 
         foreach (Investigacao::ALVOS_SEMENTE as $tipo) {
             $chave = $this->resolverSemente->chaveFonteDe($tipo);
-            $sementes[$tipo] = [
-                'disponivel' => $this->resolverSemente->ligada($tipo),
-                'rotulo' => $this->resolverSemente->comandoDe($tipo)->rotulo(),
-            ] + $this->precoFonteParaTela($chave, $userId);
+            $sementes[$tipo] = $this->ofertaDescoberta($chave, $this->resolverSemente->ligada($tipo), $userId)
+                + ['rotulo' => $this->resolverSemente->comandoDe($tipo)->rotulo()];
         }
 
         return $sementes;
@@ -2364,16 +2373,12 @@ class InvestigacaoController extends Controller
             'nome' => $investigacao->nome,
             'resumo_caso' => $resumo,
             'finalidade_declarada' => $investigacao->finalidadeDeclarada(),
-            'busca_cpf' => [
-                'disponivel' => $this->buscaCpfPorNomeLigada(),
-            ] + $this->precoFonteParaTela('busca_cpf_por_nome'),
+            'busca_cpf' => $this->ofertaDescoberta('busca_cpf_por_nome', $this->buscaCpfPorNomeLigada()),
             // A irmã INVERSA da de cima, e o painel precisa das duas: o nó mascarado compra nome
             // -> CPF (`/nome`), o nó aberto só com o documento compra CPF -> nome (`/cpf3`). Gates
             // e preços são independentes — deduzir um do outro escreveria no botão um número que
             // não é o que sai do saldo.
-            'descoberta_cpf' => [
-                'disponivel' => $this->descobertaPorCpfLigada(),
-            ] + $this->precoFonteParaTela('investigativa_cpf'),
+            'descoberta_cpf' => $this->ofertaDescoberta('investigativa_cpf', $this->descobertaPorCpfLigada()),
             // Gate e preço da semente que abriu ESTE quadro (`null` quando não foi semente). Vai
             // no payload do grafo pelo mesmo motivo do `busca_cpf`: o painel da raiz provisória
             // escreve o rótulo do botão com o número que vai sair do saldo, e o número muda por
@@ -2382,10 +2387,10 @@ class InvestigacaoController extends Controller
                 'tipo' => $investigacao->alvo_tipo,
                 'rotulo' => $investigacao->rotuloDaSemente(),
                 'valor' => $investigacao->sementeDoAlvo(),
-                'disponivel' => $this->resolverSemente->ligada((string) $investigacao->alvo_tipo),
                 'promove_sozinha' => $this->resolverSemente->promoveSozinha((string) $investigacao->alvo_tipo),
-            ] + $this->precoFonteParaTela(
+            ] + $this->ofertaDescoberta(
                 $this->resolverSemente->chaveFonteDe((string) $investigacao->alvo_tipo),
+                $this->resolverSemente->ligada((string) $investigacao->alvo_tipo),
             )) : null,
         ] + $grafo);
     }
@@ -2764,13 +2769,12 @@ class InvestigacaoController extends Controller
         $documento = (string) $investigacao->alvo_documento;
 
         $resolvedor = app(FontesInvestigacaoCompleta::class);
-        $fontes = $resolvedor->para($user->accountOwner(), $tipoPessoa);
-        $opcionais = $resolvedor->opcionais($user->accountOwner(), $tipoPessoa);
-
-        // Gate no ATOR (admin é por-usuário), preço na CONTA. O item sintético entra no topo dos
-        // extras só para quem pode — a tela que esconde nunca é a única defesa (o endpoint recusa).
-        if ($user->podeBuscaNacional()) {
-            array_unshift($opcionais, $resolvedor->itemBuscaNacional($user->accountOwner()));
+        $dono = $user->accountOwner();
+        $ofertas = $resolvedor->para($dono, $tipoPessoa, comRestritas: true);
+        $fontes = array_filter($ofertas, fn ($f) => ($f['estado'] ?? null) !== 'restrita');
+        $opcionais = $resolvedor->opcionais($dono, $tipoPessoa, comRestritas: true);
+        if ($busca = $resolvedor->ofertaBuscaNacional($dono)) {
+            array_unshift($opcionais, $busca);
         }
         // A mesma última unidade não pode zerar duas fontes do Raio-X.
         $celulas = collect($fontes)->filter(fn ($f) => $f['preco'] > 0 && isset($f['cota']) && ! $f['cota']['cartorio'])
@@ -2787,7 +2791,7 @@ class InvestigacaoController extends Controller
                 'tipo_pessoa' => $tipoPessoa,
                 'nome' => $investigacao->alvo_nome,
             ],
-            'fontes' => $fontes,
+            'fontes' => $ofertas,
             'fontes_opcionais' => $opcionais,
             'total_estimado' => $total,
             'exige_finalidade' => $temSensivel && $finalidade === null,
@@ -3321,7 +3325,8 @@ class InvestigacaoController extends Controller
                     continue;
                 }
 
-                $fixa = in_array($chave, $fixas, true);
+                $restrita = $fonte['estado'] === 'restrita';
+                $fixa = ! $restrita && in_array($chave, $fixas, true);
 
                 $fontes[] = [
                     'chave' => $chave,
@@ -3338,7 +3343,7 @@ class InvestigacaoController extends Controller
                     'sensivel' => (bool) $fonte['sensivel'],
                     // Fixa vem sempre marcada e sem checkbox editável: é o piso do painel.
                     'fixa' => $fixa,
-                    'selecionada' => $fixa || in_array($chave, $escolhidas, true),
+                    'selecionada' => ! $restrita && ($fixa || in_array($chave, $escolhidas, true)),
                 ];
             }
 
@@ -3397,6 +3402,7 @@ class InvestigacaoController extends Controller
         // num nó PF não pode apagar a fonte de PJ que o caso já usava em outro nó.
         $doCatalogo = collect($this->catalogo->grupos(null, $user->id))
             ->flatMap(fn (array $grupo) => $grupo['fontes'])
+            ->where('estado', '!=', 'restrita')
             ->pluck('chave')
             ->all();
 

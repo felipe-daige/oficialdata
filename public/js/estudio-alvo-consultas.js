@@ -205,6 +205,12 @@ export function consultar(ui, alvo, destino, vigente) {
     }
     if (!vigente()) return;
     const encontrar = k => dados?.itens.find(item => item.chave === k && item.disponivel && item.estado !== "manutencao");
+    const restrita = dados?.itens.find(item => item.chave === chave && item.estado === "restrita");
+    if (restrita) {
+      oferta.innerHTML = window.acessoRestrito(restrita);
+      ui.pe("Fechar", ui.g.fechar);
+      return;
+    }
     const fonte = encontrar(chave) || (tipo === "imovel" && encontrar("registradores_certidao"));
     if (!fonte) {
       if (dados) {

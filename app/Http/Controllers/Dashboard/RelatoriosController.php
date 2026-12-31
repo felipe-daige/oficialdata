@@ -29,6 +29,7 @@ use App\Support\Consultas\AcordoComercial;
 use App\Support\Consultas\ExigeDeposito;
 use App\Support\Cpf;
 use App\Support\Documento;
+use App\Support\FonteSensivel;
 use App\Support\Kyc\ChecagemDoLote;
 use App\Support\Kyc\PrecoKyc;
 use App\Support\MunicipiosIbge;
@@ -228,7 +229,7 @@ class RelatoriosController extends Controller
 
         return response()->view('autenticado.investigacao.relatorios', [
             'cartoes' => $this->cartoesEstudio($checagem, $desconto),
-            'conhecer' => RelatorioPedidoService::conhecerLiberado($this->ator()) ? $this->conhecerEstudio($desconto) : null,
+            'conhecer' => FonteSensivel::restrita(FonteSensivel::CONHECER) ? null : $this->conhecerEstudio($desconto),
             'pedidos' => $pagina->map(fn ($item) => $item->origem === 'relatorio'
                 ? $this->linhaRelatorio($doRelatorio[$item->id])
                 : $this->linhaChecagem($doLote[$item->id], $contagens[$item->id], (float) ($devolvidos[$item->id] ?? 0)))->all(),
@@ -255,8 +256,12 @@ class RelatoriosController extends Controller
     {
         $ator = $this->ator();
         $ofertas = [
-            'checagem' => $checagem ? ['Uma Empresa ou Uma Lista', 'Checagem de Empresa', 'Dívidas, cobranças, trabalhista e processos',
-                app(PrecoKyc::class)->cotar($this->owner()->ownedAccount)] : null,
+            'checagem' => ['Uma Empresa ou Uma Lista', 'Checagem de Empresa', 'Dívidas, cobranças, trabalhista e processos',
+                $checagem ? app(PrecoKyc::class)->cotar($this->owner()->ownedAccount) : null],
+            'conhecer_empresa' => FonteSensivel::restrita(FonteSensivel::CONHECER)
+                ? ['Empresa', 'Conhecer Empresa', 'Cadastro, certidões, processos e restrições', null] : null,
+            'conhecer_pessoa' => FonteSensivel::restrita(FonteSensivel::CONHECER)
+                ? ['Pessoa', 'Conhecer Pessoa', 'Cadastro, certidões, processos e restrições', null] : null,
             'essencial' => ['Pessoa ou Empresa', 'Essencial', 'Cadastro, certidões, processos e restrições',
                 (float) config('relatorios.precos.essencial')],
             'completo' => RelatorioPedidoService::completoLiberado($ator) ? ['Pessoa ou Empresa', 'Completo',
@@ -272,6 +277,14 @@ class RelatoriosController extends Controller
         $cartoes = [];
         foreach (array_filter($ofertas) as $tipo => [$para, $nome, $descricao, $preco]) {
             $kyc = $tipo === 'checagem';
+            if ($preco === null) {
+                $cartoes[] = FonteSensivel::ofertaRestrita($nome) + [
+                    'tipo' => $tipo, 'para' => $para, 'nome' => $nome, 'descricao' => $descricao,
+                    'curto' => null,
+                ];
+
+                continue;
+            }
             $desconto = $kyc ? 0.0 : max(0.0, min(100.0, $desconto));
             $cartoes[] = [
                 'tipo' => $tipo, 'para' => $para, 'nome' => $nome, 'descricao' => $descricao,
@@ -297,7 +310,7 @@ class RelatoriosController extends Controller
     {
         $precos = app(PrecoConhecer::class);
         $cartoes = [];
-        $creditoCompleto = \App\Support\FonteSensivel::liberadaPara($this->ator(), 'serasa');
+        $creditoCompleto = ! FonteSensivel::restrita(FonteSensivel::CREDITO_COMPLETO);
         foreach (['PJ', 'PF'] as $pessoa) {
             // Preço que não fecha recusa o pedido, não a página: o cartão mostra o da tabela.
             $tabela = (float) config('relatorios.conhecer.precos.base', 39.00);
@@ -317,6 +330,7 @@ class RelatoriosController extends Controller
             'cartoes' => $cartoes + array_intersect_key($prontos, ['bens' => 0, 'imovel' => 0]),
             'inquilino' => $prontos['inquilino'] ?? null,
             'checagem' => $prontos['checagem'] ?? null,
+            'credito_restrito' => $creditoCompleto ? null : FonteSensivel::ofertaRestrita('Crédito Completo'),
         ];
     }
 

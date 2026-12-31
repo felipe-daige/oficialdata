@@ -182,6 +182,10 @@ class ResolverAlvoPorSemente
                 return $anterior;
             }
 
+            if (! \App\Support\FonteSensivel::liberadaPara(\App\Support\FonteSensivel::ator() ?? $user, $this->chaveFonteDe($tipo))) {
+                throw new RuntimeException('Esta consulta está indisponível para a conta.');
+            }
+
             // Grátis passa direto: `deduct()` já devolveria `true` para zero, mas o caminho
             // explícito é o que impede uma mensagem de "saldo insuficiente" numa busca que não
             // custa nada — e é ele que sobrevive à fonte virar inclusa no plano.

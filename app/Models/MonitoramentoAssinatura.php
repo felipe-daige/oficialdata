@@ -148,7 +148,10 @@ class MonitoramentoAssinatura extends Model
      */
     public function fontesDoCiclo(): array
     {
-        $fontes = $this->fontesSelecionadas();
+        $fontes = \App\Support\Monitoramento\LeituraProcessos::durante(fn () => array_values(array_filter(
+            $this->fontesSelecionadas(), fn (string $chave) => ! \App\Support\FonteSensivel::exigeLiberacao($chave)
+                || \App\Support\FonteSensivel::liberadaPara($this->user, $chave),
+        )));
 
         if ($fontes === [] || $this->finalidadeSensivelVigente() !== null) {
             return $fontes;

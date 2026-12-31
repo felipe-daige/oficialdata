@@ -701,11 +701,13 @@
                                 Aprofundar cada registro:
                                 @foreach($cOfertas as $i => $oferta)
                                     {{ $i > 0 ? ', ' : '' }}<span class="text-gray-700">{{ $oferta['rotulo'] ?? $oferta['titulo'] }}</span>
-                                    @isset($oferta['cota'])
+                                    @if(($oferta['estado'] ?? null) === 'restrita')
+                                        <x-acesso-restrito :nome="$oferta['nome']" :oferta="$oferta" />
+                                    @elseif(isset($oferta['cota']))
                                         <x-selo-consumo :cota="$oferta['cota']" />
                                     @else
                                         {{ ($oferta['preco_variavel'] ? 'a partir de ' : '').\App\Support\Dinheiro::brl($oferta['preco']) }}
-                                    @endisset
+                                    @endif
                                 @endforeach
                             </p>
                         @endif

@@ -8,6 +8,7 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
     $this->seed(SubscriptionPlanSeeder::class);
+    ligarSkynetTeste();
     config([
         'consulta_alvo.publico' => true,
         'advocacia.fontes_liberacao_por_conta' => ['titular_telefone', 'confirmacao_veicular'],
@@ -34,10 +35,8 @@ it('conta sem liberacao ve telefone e placa com cadeado, imovel aberto', functio
 
     $html = $this->actingAs($dono)->get('/app/consultas')->assertOk()->getContent();
 
-    expect($html)->toMatch('/data-entrada="telefone"[^>]*data-bloqueada="1"/')
-        ->toMatch('/data-entrada="placa"[^>]*data-bloqueada="1"/')
-        ->not->toMatch('/data-entrada="imovel"[^>]*data-bloqueada/')
-        ->toContain('id="ca-entrada-bloqueio"');
+    expect($html)->not->toContain('data-entrada="telefone"', 'data-entrada="placa"')
+        ->toContain('data-entrada="imovel"', 'Pedir Acesso', 'Restrita');
 });
 
 it('conta liberada so na placa mantem telefone trancado', function () {
@@ -46,8 +45,8 @@ it('conta liberada so na placa mantem telefone trancado', function () {
 
     $html = $this->actingAs($dono->fresh())->get('/app/consultas')->assertOk()->getContent();
 
-    expect($html)->toMatch('/data-entrada="telefone"[^>]*data-bloqueada="1"/')
-        ->not->toMatch('/data-entrada="placa"[^>]*data-bloqueada/');
+    expect($html)->not->toContain('data-entrada="telefone"')
+        ->toContain('data-entrada="placa"', 'Pedir Acesso');
 });
 
 it('admin ve todos os chips abertos', function () {
@@ -55,7 +54,7 @@ it('admin ve todos os chips abertos', function () {
 
     $html = $this->actingAs($admin)->get('/app/consultas')->assertOk()->getContent();
 
-    expect($html)->not->toContain('data-bloqueada="1"');
+    expect($html)->toContain('data-entrada="nome"', 'data-entrada="telefone"', 'data-entrada="placa"');
 });
 
 // ───────────────────────────────────────────── tour guiado

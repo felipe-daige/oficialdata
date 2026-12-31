@@ -1624,6 +1624,9 @@ return [
     // junto a exigência de finalidade dela, que é controle de LGPD e não tem relação com origem.
     //
     // Entrar aqui é decisão de produto. Fonte de agregador sem contrato nasce nesta lista.
+    'fontes_somente_admin' => ['serasa'],
+    'fontes_credito_estudio' => ['serasa', 'quod_restritivo_acoes'],
+
     'fontes_liberacao_por_conta' => array_values(array_filter(array_map(
         'trim',
         explode(',', (string) env('ADVOCACIA_FONTES_LIBERACAO_POR_CONTA',

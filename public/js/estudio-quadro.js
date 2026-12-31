@@ -224,7 +224,7 @@ export function createBoard({
             }
             const antes = !$("#world .qOffer") && $("#world").style.transform;
             offers = ofertasQuadro(isCompany(nodeBy(id)) ? "PJ" : "PF", cat, f.dados?.historico || [], f.dados?.credito_reunido);
-            if (offers.some(o => o.menor || o.reunido || o.resultados.length) || jobs.size || $("#world .qOffer")) draw();
+            if (offers.some(o => o.menor || o.reunido || o.resultados.length || o.restritas?.length) || jobs.size || $("#world .qOffer")) draw();
             if (antes !== false) chegar(antes);
             updatePersonOffers();
         } catch (error) {
@@ -240,7 +240,7 @@ export function createBoard({
             const busy = job && !job.final;
             const done = !busy && (job?.final || o.reunido || o.resultados.length > 0);
             return { ...o, busy, done, job };
-        }).filter(o => !topicsOf(o.chave).length && (o.menor || o.job || o.done));
+        }).filter(o => !topicsOf(o.chave).length && (o.menor || o.job || o.done || o.restritas?.length));
     }
     function jobChanged(job) {
         if (!active || !Object.values(active.pessoas).includes(job.pessoaId)) return;
@@ -296,20 +296,29 @@ export function createBoard({
         return creditoEstudio.html(h.credito, { tamanho: "curta", valor, apoio: h.apoio || h.credito?.apoio,
             selo: seloValor(estado, estado === "ok" ? "Nada Consta" : estado === "nao" ? "Sem Resposta" : "Consta") });
     }
-    function offerCard(o) {
+    function acessos(o) {
+        return o.restritas?.map(f => `<div class="odLinhaRestrita"><b>${esc(f.nome)}</b>${window.acessoRestrito(f)}</div>`).join("") || "";
+    }
+    function offerCard(o, mostrarAcesso = true) {
+        if (!o.menor && !o.busy && !o.done) return `<div class="qOffer">${acessos(o)}</div>`;
         const state = o.busy ? "busy" : o.done ? "done" : "missing";
         const text = o.done ? resultLabel(o) : o.busy ? "Consultando" : o.resumo;
         const price = o.done ? "Ver Resultado" : o.busy ? "Acompanhar" : "Consultar, " + o.menor.rotulo;
-        return `<button class="qOffer ${state}" data-offer="${o.chave}" ${o.done ? `data-topic="${o.chave}"` : ""}>
-            ${categoriasEstudio.icone(o.chave)}<strong>${o.titulo}</strong>
+        const conteudo = `${categoriasEstudio.icone(o.chave)}<strong>${o.titulo}</strong>
             ${(o.done && leituraCurta(o, text, price)) || `<small title="${esc(text)}">${esc(text)}</small>`}
-            ${o.busy ? '<span class="qProgress"><i></i></span>' : ""}
+            ${o.busy ? '<span class="qProgress"><i></i></span>' : ""}`;
+        const atributos = `data-offer="${o.chave}" ${o.done ? `data-topic="${o.chave}"` : ""}`;
+        const acesso = mostrarAcesso ? acessos(o) : "";
+        if (acesso) return `<div class="qOffer ${state}">${conteudo}
+            <button type="button" class="odBotao" ${atributos}>${esc(price)}</button>${acesso}</div>`;
+        return `<button class="qOffer ${state}" ${atributos}>${conteudo}
             ${o.done && o.reunido ? "" : `<span class="qPrice">${esc(price)}</span>`}</button>`;
     }
     function offerRow(o) {
+        if (!o.menor && !o.busy && !o.done) return `<div class="qRow">${acessos(o)}</div>`;
         return `<button class="qRow" data-offer="${o.chave}">${categoriasEstudio.icone(o.chave)}
             <span class="grow"><strong>${o.titulo}</strong>${(o.done && leituraCurta(o, resultLabel(o))) || `<small>${esc(o.done ? resultLabel(o) : o.resumo)}</small>`}</span>
-            ${o.done ? icon("arrow") : `<span class="qPrice">${o.busy ? "Consultando" : esc(o.menor.rotulo)}</span>`}</button>`;
+            ${o.done ? icon("arrow") : `<span class="qPrice">${o.busy ? "Consultando" : esc(o.menor.rotulo)}</span>`}</button>${acessos(o)}`;
     }
     function updatePersonOffers() {
         const area = $("#sheet .qOffers");
@@ -801,12 +810,12 @@ export function createBoard({
             }
         }
         const families = familyCards();
-        const missing = families.filter(o => !o.done);
+        const missing = families.filter(o => !o.done && (o.menor || o.busy));
         $("#qMissingCount").textContent = missing.length;
         const visible = filter === "pistas" ? [] : filter === "faltam" ? missing : families;
         for (const o of visible) {
             const id = topicId(o.chave);
-            addCard(id, offerCard(o));
+            addCard(id, offerCard(o, filter !== "faltam"));
             link(focusId, id, o.busy ? "offer busy" : o.done ? "offer done" : "offer");
         }
         if (focused) selectCard(focused);

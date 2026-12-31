@@ -319,6 +319,7 @@
             var ativos = filtrosAtivos();
             var total = 0;
             var visiveis = 0;
+            var visiveisRestritas = 0;
 
             // Contagem por categoria para os chips: conta o que passa nos OUTROS filtros, ignorando
             // a categoria escolhida — senão o chip não-selecionado sempre mostraria 0 e o usuário
@@ -348,6 +349,7 @@
             function varrer(modo) {
                 total = 0;
                 visiveis = 0;
+                visiveisRestritas = 0;
                 porCategoria = {};
                 totalSemGrupo = 0;
                 porEsfera = {};
@@ -358,7 +360,8 @@
                     // avulsa marca assim quando a fonte não atende o tipo de pessoa do alvo). Onde não
                     // há alvo na etapa 1 — o monitoramento — isso nunca acontece.
                     var compativel = !label.classList.contains('hidden');
-                    if (compativel) total++;
+                    var restrita = label.dataset.estado === 'restrita';
+                    if (compativel && !restrita) total++;
 
                     var texto = normalizar(label.dataset.busca || label.textContent);
                     // O índice de menção só entra a partir do modo 'amplo' — no 'forte' ele nem é
@@ -389,6 +392,10 @@
                     var bate = (!categoria || categoriaDoCard === categoria) && bateSemGrupo;
 
                     label.dataset.filtrado = bate ? '1' : '0';
+                    if (restrita) {
+                        if (bate && compativel) visiveisRestritas++;
+                        return;
+                    }
                     if (bateSemGrupo && compativel) {
                         porCategoria[categoriaDoCard] = (porCategoria[categoriaDoCard] || 0) + 1;
                         totalSemGrupo++;
@@ -406,7 +413,7 @@
             // Zero pelo nome é a única licença para alargar. Cada degrau só existe porque o
             // anterior devolveu NADA — alargar sempre é o que fazia "cadastro" responder com 21
             // fontes, 12 delas por uma palavra solta na descrição ou no rótulo da categoria.
-            if (visiveis === 0 && termos.length) {
+            if (visiveis + visiveisRestritas === 0 && termos.length) {
                 varrer('amplo');
                 ampliou = visiveis > 0;
             }
@@ -414,7 +421,7 @@
             // Último degrau: ou a pessoa errou uma letra, ou realmente não temos. O rótulo abaixo
             // diz em qual degrau a tela parou, para ninguém achar que a busca ignorou o que foi
             // digitado.
-            if (visiveis === 0 && termos.length) {
+            if (visiveis + visiveisRestritas === 0 && termos.length) {
                 varrer('aproximado');
                 aproximou = visiveis > 0;
             }
@@ -446,10 +453,10 @@
                 });
                 contagem.textContent = ' · ' + visiveis + (visiveis === 1 ? ' fonte' : ' fontes');
                 var totalRecorte = labels().filter(function (label) {
-                    return !categoria || label.dataset.grupo === categoria;
+                    return label.dataset.estado !== 'restrita' && (!categoria || label.dataset.grupo === categoria);
                 }).length;
                 var compativeisRecorte = labels().filter(function (label) {
-                    return (!categoria || label.dataset.grupo === categoria) && !label.classList.contains('hidden');
+                    return label.dataset.estado !== 'restrita' && (!categoria || label.dataset.grupo === categoria) && !label.classList.contains('hidden');
                 }).length;
                 var ajuda = document.getElementById('catalogo-contagem-ajuda');
                 if (ajuda) ajuda.textContent = totalRecorte + ' no catálogo' + (categoria ? ' nesta categoria' : '')
@@ -464,7 +471,7 @@
 
             // 🔴 `display` inline COM valor, nunca string vazia: `#consultas-filtro-vazio` nasce com
             // a classe `hidden` do Tailwind e inline vazio não sobrescreve classe nenhuma.
-            if (vazio) vazio.style.display = visiveis > 0 ? 'none' : 'block';
+            if (vazio) vazio.style.display = visiveis + visiveisRestritas > 0 ? 'none' : 'block';
 
             paginar();
             aoAplicarFiltro();

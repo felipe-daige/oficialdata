@@ -28,15 +28,18 @@
         <h2 id="relPedirTitulo">Pedir um Relatório</h2>
         <div class="relCards">
             @foreach($cartoes as $cartao)
-                <article class="relCard" data-tipo="{{ $cartao['tipo'] }}">
+                <article class="relCard" data-tipo="{{ $cartao['tipo'] }}" @if(($cartao['estado'] ?? null) === 'restrita') data-estado="restrita" @endif>
                     <span class="relIco" data-icon="{{ $icones[$cartao['tipo']] ?? 'doc' }}"></span>
                     <div class="relNome">
                         <p class="rot" @if($cartao['curto']) data-curto="{{ $cartao['curto'] }}" @endif><span>{{ $cartao['para'] }}</span></p>
                         <h3>{{ $cartao['nome'] }}</h3>
                     </div>
-                    @if($cartao['tipo'] === 'checagem')<span class="selo and relNovo">Novo</span>@endif
+                    @if($cartao['tipo'] === 'checagem' && empty($cartao['pedir_acesso_url']))<span class="selo and relNovo">Novo</span>@endif
                     <p class="relDesc" title="{{ $cartao['descricao'] }}">{{ $cartao['descricao'] }}</p>
                     <div class="relPe">
+                        @if(($cartao['estado'] ?? null) === 'restrita')
+                            <x-acesso-restrito :nome="$cartao['nome']" :oferta="$cartao" />
+                        @else
                         <div class="relPreco">
                             <p class="rot">{{ $cartao['rotulo'] }}</p>
                             <p class="dado">{{ $reais($cartao['preco']) }}@if($cartao['original']) <s>{{ $reais($cartao['original']) }}</s>@endif</p>
@@ -47,6 +50,7 @@
                         <a class="odBotao relBotao" href="{{ $cartao['href'] }}" aria-label="Pedir {{ $cartao['nome'] }}"
                             @if($cartao['tipo'] === 'checagem') data-checagem data-tribunais="{{ count(\App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte::chaves()) }}" aria-haspopup="dialog" @endif>Pedir</a>
                         <span class="relSeta" data-icon="arrow"></span>
+                        @endif
                     </div>
                 </article>
             @endforeach
