@@ -6,6 +6,7 @@ use App\Models\ConsultaResultado;
 use App\Models\Pessoa;
 use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\ResultadoDetalhePresenter;
+use App\Services\Investigacao\Cruzamento\CruzamentoFontesService;
 use App\Support\DataBr;
 use App\Support\Dinheiro;
 use App\Support\Documento;
@@ -47,13 +48,13 @@ class FichaPessoa
         'renda_presumida' => ['profissao' => 'Profissão', 'fonte_renda' => 'Fonte de renda'],
     ];
 
-    /** Com $comBlocos, cada item do histórico leva a resposta guardada: só o PDF da ficha lê isso. */
-    public function paraDocumento(int $userId, string $documento, bool $comIndicadores = false, bool $comBlocos = false): array
+    /** O PDF recebe os blocos guardados. A ficha do Estúdio recebe só os cruzamentos aproveitáveis. */
+    public function paraDocumento(int $userId, string $documento, bool $comIndicadores = false, bool $comBlocos = false, bool $comCruzamentos = false): array
     {
         $documento = Documento::normalizar($documento) ?? '';
         $resultados = $this->resultadosDoDocumento($userId, $documento)->get();
 
-        return $this->lerResultados($userId, $documento, $resultados, $comIndicadores, $comBlocos);
+        return $this->lerResultados($userId, $documento, $resultados, $comIndicadores, $comBlocos, $comCruzamentos);
     }
 
     private function resultadosDoDocumento(int $userId, string $documento): \Illuminate\Database\Eloquent\Builder
@@ -111,7 +112,7 @@ class FichaPessoa
         })());
     }
 
-    private function lerResultados(int $userId, string $documento, iterable $resultados, bool $comIndicadores, bool $comBlocos): array
+    private function lerResultados(int $userId, string $documento, iterable $resultados, bool $comIndicadores, bool $comBlocos, bool $comCruzamentos): array
     {
 
         $presenter = $comIndicadores ? app(ResultadoDetalhePresenter::class) : null;
@@ -119,6 +120,7 @@ class FichaPessoa
         $historico = [];
         $evidencias = [];
         $empresa = null;
+        $paraCruzar = [];
         foreach ($resultados as $resultado) {
             $dados = (array) ($resultado->resultado_dados ?? []);
             // A prévia do Estúdio precisa do cadastro local mais recente sem abrir o grafo.
@@ -141,6 +143,23 @@ class FichaPessoa
                 $chave = $linha['chave'];
                 $estado = $linha['estado'];
                 $bloco = is_array($dados[$chave] ?? null) ? $dados[$chave] : [];
+                if ($comCruzamentos && $estado === 'Consultado'
+                    && FonteSensivel::visivelNoEstudio($chave)
+                    && in_array($chave, ['investigativa_cpf', 'cadastro_quod', 'titular_telefone'], true)
+                    && ! in_array(mb_strtoupper((string) ($dados['_fontes_meta'][$chave]['status'] ?? '')), ['INDETERMINADO', 'INDETERMINADA'], true)) {
+                    if ($chave === 'titular_telefone') {
+                        // A pessoa consultada é o número. O nome e o endereço retornados podem ser de terceiros.
+                        $telefone = preg_replace('/\D/', '', (string) ($bloco['telefone'] ?? ''));
+                        if ($telefone !== '') {
+                            $paraCruzar[$chave.$telefone] ??= ['chave' => $chave, 'resultado' => ['telefone' => $telefone]];
+                        }
+                    } else {
+                        $cpf = Documento::normalizar($this->texto($bloco['cpf'] ?? null));
+                        if ($bloco && (! $cpf || $cpf === $documento)) {
+                            $paraCruzar[$chave] ??= ['chave' => $chave, 'resultado' => $bloco];
+                        }
+                    }
+                }
                 $resposta = Arr::except($linha, ['bloco', 'resultado_id']);
                 if ($presenter) {
                     $direta = CaminhoDiretoResolver::CAMINHOS_DIRETOS[$chave] ?? null;
@@ -239,6 +258,13 @@ class FichaPessoa
             }
         }
 
+        $cruzamentos = $comCruzamentos ? app(CruzamentoFontesService::class)->cruzar($paraCruzar) : null;
+        if ($cruzamentos !== null) {
+            $cruzamentos['multi'] = array_values(array_filter($cruzamentos['multi'], fn ($item) => $item['ocorrencias'] > 1));
+            $cruzamentos['identidade'] = array_values(array_filter($cruzamentos['identidade'],
+                fn ($item) => $item['divergencia'] || count($item['valores'][0]['fontes']) > 1));
+        }
+
         return [
             'documento' => Documento::formatar($documento),
             'situacao' => strlen($documento) === 14 ? ($empresa['situacao'] ?? null) : $cpf['situacao'],
@@ -255,7 +281,7 @@ class FichaPessoa
             'obitos' => array_values(array_filter($fontes, fn ($fonte) => $fonte['estado'] === 'Consultado'
                 && (($fonte['dados']['consta_obito'] ?? null) === true || ($fonte['dados']['falecido'] ?? null) === true))),
             'historico' => $historico,
-        ] + (FonteSensivel::liberada('serasa') ? $this->creditoReunido($resultados) : []);
+        ] + ($cruzamentos === null ? [] : ['cruzamentos' => $cruzamentos]) + (FonteSensivel::liberada('serasa') ? $this->creditoReunido($resultados) : []);
     }
 
     /** @param iterable<ConsultaResultado> $resultados do mesmo alvo */

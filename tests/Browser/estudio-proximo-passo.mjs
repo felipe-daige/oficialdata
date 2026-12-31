@@ -2,7 +2,7 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { abrirCategorias, componentes, separadoresVisiveis, justificar } from "./estudio-componentes.mjs";
+import { abrirCategoriaFicha, abrirOfertasFicha, componentes, separadoresVisiveis, justificar } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const d = amostras(), pf = d.busca.pessoas[0], base = "/app/investigacao/estudio";
@@ -188,7 +188,6 @@ async function testar(width, sim, roteiro) {
         const perfil = sim.pacote || sim.perfil;
         await p.goto("http://localhost" + base + (perfil ? "#perfil/" + pf.id : "#inicio"));
         await p.waitForSelector(perfil ? "#pfSummaryConsult" : ".goals", { state: perfil ? "attached" : "visible" });
-        if (perfil) await abrirCategorias(p);
         if (lote) {
             await p.locator(".pilulas .pil").click();
             await g.locator(".resultadoFamilia").waitFor();
@@ -480,6 +479,7 @@ async function pacote(width) {
         sim.ficha.dados.historico = [{ ...sim.ficha.dados.historico[0], chave: "protestos", origem: "Protestos",
             estado: "Consultado", detalhes_url: lote.pagina + "?fonte=protestos" }];
         await p.reload();
+        await abrirOfertasFicha(p);
         await p.click("#allSources");
         await g.locator('[data-mode="past"]').click();
         await g.locator('.sourceOpen[data-fonte="protestos"]').click();
@@ -655,6 +655,7 @@ async function naFicha(width) {
     const valor = d.onr.SP.preco.preco.total + d.onr.PR.preco.preco.total;
     const sim = { perfil: perfil(true), ficha: structuredClone(ficha), cartorio: [] };
     await testar(width, sim, async ({ p, g, pedidos, capturar }) => {
+        await abrirCategoriaFicha(p, "bens");
         const lugar = p.locator("[data-proximo-bens]");
         const linha = p.locator(".pfRow", { has: lugar });
         const passo = lugar.locator(".proximoPasso");
@@ -697,6 +698,7 @@ async function naFicha(width) {
     });
     // Sem bens no quadro, o passo fica abaixo do resultado do cartório. Pedida, a matrícula não volta a ser sugerida.
     if (width === 1440) await testar(width, { perfil: perfil(false), ficha: structuredClone(ficha), cartorio: [] }, async ({ p }) => {
+        await abrirCategoriaFicha(p, "bens");
         const linha = p.locator('.pfRow[data-preset="' + pesquisa + '"]');
         await linha.locator("+ [data-proximo-bens] .proximoPasso").waitFor();
         assert.equal(await linha.locator(".pfLinhaTexto b").innerText(), "Imóveis por Estado");
@@ -705,6 +707,7 @@ async function naFicha(width) {
     pedida.dados.historico.push({ ...pedida.dados.historico[0], chave: "registradores_matricula_direta", estado: "Consultado" });
     const semPasso = { perfil: perfil(true), ficha: pedida, cartorio: [] };
     await testar(width, semPasso, async ({ p }) => {
+        await abrirCategoriaFicha(p, "bens");
         await p.locator(".pfRow", { hasText: "Matrícula 13851" }).waitFor();
         await p.waitForLoadState("networkidle");
         assert.equal(await p.locator("[data-proximo-bens] .proximoPasso").count(), 0);

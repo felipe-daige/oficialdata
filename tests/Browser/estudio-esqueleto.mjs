@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { saidaPhp } from "../Frontend/support/saida-php.mjs";
-import { abrirCategorias, componentes, conferirCor } from "./estudio-componentes.mjs";
+import { abrirFaltasFicha, componentes, conferirCor } from "./estudio-componentes.mjs";
 import { path as processos, summary, resource, data as dadosProcessos } from "./estudio-processos-fixture.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 import { caminhoPublico, evidencias } from "../Frontend/support/caminhos.mjs";
@@ -73,7 +73,8 @@ const respostas = {
     "/matricula/4": { resultado_id: 4, status: null, preco: 14.9, imovel: { tipo: "casa", matricula: "12.345" } },
     "/imovel/4": { id: 4, tipo: "casa", titulo: "Casa em Campinas", fatos: [], situacao: [], consultas: [], feitas: 0, donos: [] },
     "/ficha/3": ficha, "/perfil/3": perfil, "/catalogo/3": [
-        ...dados.catalogoFicha,
+        ...dados.catalogoFicha.filter(f => f.chave !== "cadastro_pf"),
+        fontes.find(f => f.chave === "cadastro_pf"),
         { chave: "cnd_estadual", nome: "CND Estadual" }, { chave: "cnd_municipal", nome: "CND Municipal" },
     ],
     "/lista": { casos: [], pessoas: Array.from({ length: 40 }, (_, i) => ({
@@ -233,34 +234,38 @@ async function testarFicha({ page, segurar, capturar, medir }) {
     const liberar = segurar("/ficha/3", "/perfil/3");
     const catalogo = segurar("/catalogo/3");
     await page.goto(origem + base + "#perfil/3");
-    await page.locator('.es-abertura[data-esqueleto] .pfSection').first().waitFor({ state: "attached" });
-    assert.equal(await page.locator(".pfSection").count(), 9);
+    await page.locator('.es-abertura[data-esqueleto] .pfMesa').waitFor({ state: "attached" });
+    assert.equal(await page.locator(".pfMenu button").count(), 11);
     assert.equal(await page.locator(".odAbas button").count(), 4);
-    // As nove nascem abertas, então a altura abaixo do primeiro título depende da pessoa.
-    assert.equal(await page.locator(".pfSection[data-aberta]").count(), 9);
+    assert.equal(await page.locator(".pfSection[data-aberta]").count(), 0);
     const altura = async () => page.locator(".vHero").evaluate(el =>
-        document.querySelector(".pfSection[data-categoria=identidade] .odCatCab").getBoundingClientRect().bottom - el.getBoundingClientRect().top);
+        document.querySelector(".pfMesa").getBoundingClientRect().top - el.getBoundingClientRect().top);
     await capturar("ficha", "#pfV4");
     const inicio = await altura();
     liberar();
     await page.locator(".pfIdentity:not(.es-identidade)").waitFor();
     await capturar("ficha", "#pfV4", true);
     medir("ficha", inicio, await altura());
-    await abrirCategorias(page);
-    const secoes = { oferta: ".pfRow[data-preset=cadastro_pf]", regioes: "[data-local=cnd_estadual]", catalogo: "#pfOptions" };
-    await page.locator("#pfOptions").scrollIntoViewIfNeeded();
-    await page.locator("#pfOptions[data-esqueleto]").waitFor();
+    await abrirFaltasFicha(page);
+    const secoes = { oferta: ".pfFalta .pfRow[data-preset=cadastro_pf]", regioes: ".pfFalta [data-local=cnd_estadual]" };
+    await page.locator("#pfOptions[data-esqueleto]").waitFor({ state: "attached" });
     const antesCatalogo = {};
     for (const [nome, seletor] of Object.entries(secoes)) {
         await page.locator(seletor).evaluate(el => el.scrollIntoView({ block: "center" }));
         antesCatalogo[nome] = await capturar(nome, seletor);
     }
-    const ofertas = () => page.locator(".pfLinha").evaluateAll(lista =>
-        lista.map(el => el.getBoundingClientRect().height));
+    const ofertas = () => page.locator("#pfFaltas .pfLinha:visible").evaluateAll(lista => lista.map(el => ({
+        grupo: el.closest("details").dataset.pfGrupo,
+        chave: el.dataset.linha,
+        local: el.dataset.lugar,
+        altura: el.getBoundingClientRect().height,
+    })));
     const alturas = await ofertas();
+    const chavesOfertadas = new Set(respostas["/catalogo/3"].map(f => f.chave));
+    assert.ok(alturas.some(f => !chavesOfertadas.has(f.chave)), "A espera inclui fontes que ainda precisam ser confirmadas");
     catalogo();
-    await page.locator('#pfOptions .pfTopic').first().waitFor();
-    assert.deepEqual(await ofertas(), alturas);
+    await page.locator('#pfOptions .pfTopic').first().waitFor({ state: "attached" });
+    assert.deepEqual(await ofertas(), alturas.filter(f => chavesOfertadas.has(f.chave)));
     for (const [nome, seletor] of Object.entries(secoes)) {
         await page.locator(seletor).evaluate(el => el.scrollIntoView({ block: "center" }));
         medir(nome, antesCatalogo[nome], await capturar(nome, seletor, true));

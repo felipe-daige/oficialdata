@@ -1,3 +1,4 @@
+import { abrirCategoriaFicha } from "./estudio-componentes.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
@@ -203,6 +204,8 @@ async function testar(width, tema) {
             return nome.left - marca.right >= 8 && (!previa || previa.left >= marca.right);
         })), "Prévia ou nome em cima do logo no catálogo");
         await foto("catalogo");
+        // O menu lateral aberto pelo ponteiro cobre o botão.
+        await p.mouse.move(p.viewportSize().width - 8, 8);
         await p.getByRole("button", { name: "Combinações" }).click();
         const combinacao = g.getByRole("button", { name: /Crédito Completo.*Boa Vista, Serasa, Quod, Protestos/ });
         await combinacao.waitFor();
@@ -318,7 +321,7 @@ async function testar(width, tema) {
         // A abertura da ficha guarda a leitura anterior por pessoa. Esta navegação testa a ficha atualizada.
         await p.goto("http://localhost" + base + "?ficha=1#perfil/501");
         if (tema === "escuro" && !await p.locator("body.dark").count()) await p.click("#theme");
-        const categoria = p.locator("#pfV4 [data-categoria='credito']");
+        const categoria = await abrirCategoriaFicha(p, "credito");
         const leitura = categoria.locator(".creditoMedia.creditoReunida");
         await leitura.waitFor().catch(async erro => {
             throw new Error([erro.message, ...erros, await p.locator("#workspace").innerText()].join("\n"));
@@ -334,8 +337,7 @@ async function testar(width, tema) {
         await conferir(leitura, "Ficha da Pessoa");
         await leitura.scrollIntoViewIfNeeded();
         await foto("ficha");
-        await categoria.locator(".odCatAbre").click();
-        assert.match(await categoria.locator(".odCatValor").innerText(), /63.031,94/);
+        assert.match(await categoria.locator(".creditoMedia").first().innerText(), /63.031,94/);
         await categoria.locator("[data-completar=credito]").click();
         const faltar = g.locator(".escolhaCreditoCompleto");
         await faltar.waitFor();

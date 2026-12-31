@@ -229,12 +229,14 @@ try {
             await page.route("**/estudio/catalogo/*", r => r.fulfill({ json: [] }));
             await page.locator('[data-row="10"]').click();
             const bloco = page.locator(".pfProcedencia");
-            await bloco.waitFor({ state: "attached" });
-            // No celular a origem abre pelos selos e "Achada em" faz o papel do título.
-            const abrirSelos = async () => {
-                if (await page.locator('.pfSelos[aria-expanded="false"]').isVisible()) await page.click(".pfSelos");
+            const abrirOrigem = async () => {
+                // A gaveta da ficha anterior ainda pode estar saindo.
+                await page.locator(".gaveta[open]").waitFor({ state: "hidden" });
+                await page.locator("#pfV4 .odAcoes summary").click();
+                await page.locator("#pfMenuOrigem").click();
+                await bloco.waitFor();
             };
-            await abrirSelos();
+            await abrirOrigem();
             await bloco.getByText("De Onde Veio").waitFor({ state: "attached" });
             assert.doesNotMatch(await bloco.innerText(), /investigativa_cpf|Fonte privada/);
             assert.equal(await bloco.locator("a").getAttribute("href"), "#perfil/1");
@@ -243,19 +245,21 @@ try {
             await bloco.getByText("Mais 3 Pessoas").click();
             await page.locator("#pfOrigens").waitFor();
             await page.click('[data-view="0"]');
+            await abrirOrigem();
             await bloco.getByRole("link", { name: "João Silva" }).click();
-            await bloco.getByText("Consultada por Você").waitFor({ state: "attached" });
-            await abrirSelos();
+            await abrirOrigem();
+            await bloco.getByText("Consultada por Você").waitFor();
             assert.match(await bloco.innerText(), /30\/11\/2026/);
             await temas("ficha-consultada");
             await page.evaluate(() => history.back());
             await page.waitForURL("**#perfil/10");
-            await bloco.getByText("De Onde Veio").waitFor({ state: "attached" });
-            await abrirSelos();
+            await abrirOrigem();
+            await bloco.getByText("De Onde Veio").waitFor();
             await page.evaluate(() => history.back());
             await page.locator('[data-row="10"]').waitFor();
             assert.equal(await page.locator('[data-act="peopleType:ligadas"]').getAttribute("aria-pressed"), "true");
             // A pílula escolhida continua à vista quando a busca não acha nenhuma ligada.
+            await page.locator(".gaveta[open]").waitFor({ state: "hidden" });
             await page.locator("#search").fill("Ninguém");
             await page.locator("#filters", { hasText: "Todas 0" }).waitFor();
             assert.equal(await page.locator('[data-act="peopleType:ligadas"]').getAttribute("aria-pressed"), "true");
@@ -269,7 +273,7 @@ try {
             await botao.click();
             await g.locator(".odLinha").first().click();
             await page.waitForURL("**#perfil/100");
-            await bloco.waitFor({ state: "attached" });
+            await page.locator("#pfMenuOrigem").waitFor({ state: "attached" });
             await page.evaluate(() => history.back());
             await botao.waitFor();
             assert.equal(await page.inputValue("#search"), "Silva");

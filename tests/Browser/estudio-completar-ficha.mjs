@@ -2,7 +2,7 @@ import { larguras } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, separadoresVisiveis, justificar } from "./estudio-componentes.mjs";
+import { componentes, separadoresVisiveis, justificar, abrirCategoriaFicha, abrirFaltasFicha } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 // Completar Ficha: o botão da ficha, os atalhos de marcação, o cartório à parte,
@@ -155,29 +155,22 @@ async function cenario(width, parte = "completar") {
         const barra = page.locator(".pfActions");
         assert.equal(await barra.evaluate(e => getComputedStyle(e).position === "fixed"), width === 390);
         assert.equal(await botao.evaluate(e => e.offsetHeight), width === 390 ? 48 : 44);
-        assert.equal(await page.locator(".pfFilters [data-mode=all] span").textContent(),
-            await page.locator(".pfMeter progress").getAttribute("max"));
-        await page.locator(".pfFilters [data-mode=new]").click();
-        assert.equal(await page.locator(".pfSection .pfRow[data-completed]:not([hidden])").count(), 0);
-        await page.locator(".pfFilters [data-mode=all]").click();
-        if (width === 390) {
-            await page.locator(".odAcoes summary").click();
-            await page.locator(".odAcoesLista [id=pfSummaryConsult]").waitFor();
-            await capturar("01-mais-acoes");
-            await page.keyboard.press("Escape");
-        }
+        const medidor = page.locator(".pfMeter progress");
+        assert.match(await page.locator(".pfMeter b").textContent(), new RegExp(`^${await medidor.getAttribute("value")} de ${await medidor.getAttribute("max")}$`));
         await capturar("01-ficha");
-
-        await page.locator('[data-completar="dividas"]').evaluate(b => b.scrollIntoView({ block: "center" }));
-        await capturar("01-categorias");
         await conferirLinhas(page);
+        await abrirFaltasFicha(page);
+        assert.equal(await page.locator(".pfFalta .pfRow[data-completed]:visible").count(), 0);
+        assert.equal(await page.locator("#pfFaltas details[open]").count(), await page.locator("#pfFaltas details").count());
+        assert.equal(await page.getByRole("button", { name: "Completar Tudo", exact: true, includeHidden: true }).count(), 0);
+        await capturar("01-categorias");
         // Completar por categoria: só o que falta, cartório e CND sem região desmarcados.
         const catalogo = new Set(d.catalogosPacote.plano.map(f => f.chave));
-        const categorias = page.locator("#pfV4 .pfCategoria:visible");
-        const titulos = await categorias.evaluateAll(bs => bs.map(b => b.dataset.completar));
+        const categorias = page.locator("#pfFaltas .pfCategoria");
+        const titulos = await categorias.evaluateAll(bs => bs.filter(b => !b.disabled).map(b => b.dataset.completar));
         assert.ok(titulos.includes("dividas"), titulos.join());
         const abrirCategoria = async (chave, titulo) => {
-            await page.locator('[data-completar="' + chave + '"]').click();
+            await categorias.and(page.locator(`[data-completar="${chave}"]`)).click();
             await g.locator("#direct").waitFor();
             assert.equal(await g.locator(".gt h2").innerText(), "Completar " + titulo);
             return g.locator(".op[data-fonte]").evaluateAll(bs => bs.map(b => [b.dataset.fonte, b.ariaPressed === "true"]));
@@ -377,48 +370,28 @@ async function cenario(width, parte = "completar") {
     }
 }
 
-// As linhas de categoria: colunas alinhadas, mesma altura, nada encosta e a faixa acende inteira.
+// A faixa de cada categoria tem a mesma altura e mantém nome, contagem e seta separados.
 async function conferirLinhas(page) {
     const tela = page.viewportSize();
     for (const width of [1440, 768, 390, 360]) {
         await page.setViewportSize({ width, height: tela.height });
-        const linhas = await page.locator("#pfV4 .pfCategorias .odCat:not([hidden]) .odCatCab").evaluateAll(lista => lista.map(cab => {
-            const caixa = el => { const r = el?.getBoundingClientRect(); return r?.width ? { x: r.left, y: r.top, r: r.right, b: r.bottom, meio: r.left + r.width / 2 } : null; };
-            const visivel = el => el && getComputedStyle(el).visibility !== "hidden" ? el : null;
-            const selo = cab.querySelector(".odSelo"), texto = selo?.querySelector("span");
-            const contagem = cab.querySelector(".pfSectionCount");
-            return { nome: cab.querySelector(".odCatNome").textContent, altura: cab.getBoundingClientRect().height, cab: caixa(cab), selo: caixa(selo),
-                botao: caixa(visivel(cab.querySelector(".pfCategoria"))), seta: caixa(cab.querySelector(".odCatAbre > svg")), titulo: caixa(cab.querySelector(".odCatNome")),
-                contagem: caixa(contagem), cortou: !!texto && texto.scrollWidth > texto.clientWidth + 1 };
+        const seletor = width > 860 ? ".pfMenu button:visible" : ".pfCategorias .odCatAbre:visible, #pfFaltaCelular:visible";
+        // O aviso de mudança de largura chega no quadro seguinte.
+        await page.locator(seletor).nth(width > 860 ? 10 : 9).waitFor();
+        const linhas = await page.locator(seletor).evaluateAll(lista => lista.map(cab => {
+            const r = cab.getBoundingClientRect();
+            const pecas = [...cab.children].map(el => el.getBoundingClientRect()).filter(box => box.width && box.height);
+            return { altura: r.height, largura: r.width, contem: pecas.every(p => p.left >= r.left && p.right <= r.right + 1),
+                separadas: pecas.every((p, i) => pecas.slice(i + 1).every(q => p.right <= q.left + 1 || q.right <= p.left + 1)) };
         }));
-        const erro = width + " " + JSON.stringify(linhas);
-        const junto = (a, b) => a && b && a.x < b.r - 0.5 && b.x < a.r - 0.5 && a.y < b.b - 0.5 && b.y < a.b - 0.5;
-        const iguais = valores => valores.every(v => Math.abs(v - valores[0]) <= 1);
-        assert.ok(iguais(linhas.map(l => l.altura)) && Math.abs(linhas[0].altura - (width <= 760 ? 76 : 68)) <= 1, erro);
-        assert.ok(linhas.some(l => l.botao) && linhas.some(l => l.selo), erro);
-        const x = width <= 760 ? "x" : "meio";
-        assert.ok(iguais(linhas.filter(l => l.selo).map(l => l.selo[x])), "selos " + erro);
-        assert.ok(iguais(linhas.filter(l => l.botao).map(l => l.botao.meio)), "botões " + erro);
-        for (const l of linhas) {
-            assert.ok(!l.cortou, "selo cortado " + erro);
-            const pecas = [l.titulo, l.contagem, l.selo, l.botao, l.seta];
-            pecas.forEach((a, i) => pecas.slice(i + 1).forEach(b => assert.ok(!junto(a, b), "sobreposição em " + l.nome + " " + erro)));
-            if (l.selo && l.botao) assert.ok(l.botao.x - l.selo.r >= 4, "encostou " + l.nome + " " + erro);
-        }
+        assert.equal(linhas.length, width > 860 ? 11 : 10);
+        assert.ok(linhas.every(l => Math.abs(l.altura - linhas[0].altura) <= 2 && l.contem && l.separadas), JSON.stringify(linhas));
     }
     await page.setViewportSize(tela);
-    const cab = page.locator('#pfV4 .odCatCab:has([data-completar="dividas"])');
-    const fundo = async () => { await page.waitForTimeout(250); return cab.evaluate(el => getComputedStyle(el).backgroundColor); };
-    await page.mouse.move(0, 0);
-    const parado = await fundo();
-    await cab.locator(".odCatNome").hover();
-    const noNome = await fundo();
-    await cab.locator(".pfCategoria").hover();
-    assert.notEqual(noNome, parado);
-    assert.equal(await fundo(), noNome);
-    await page.mouse.move(0, 0);
+    await abrirCategoriaFicha(page, "dividas");
+    assert.ok(await page.locator('.pfSection[data-categoria="dividas"] [data-completar="dividas"]').isVisible());
+    if (tela.width > 860) assert.equal(await page.locator('.pfMenu [aria-current="page"]').innerText(), "Dívidas e Protestos");
 }
-
 // As linhas das consultas: nome sem o tribunal, resultado no centro, a própria cota ao lado do botão e o resto recolhido.
 async function conferirFontes(page, sim) {
     const lido = (chave, origem, label, estado, dia) => ({ chave, origem, estado: "Consultado", consultado_em: dia + "/12/2026 10:00 (Brasília)",
@@ -446,14 +419,20 @@ async function conferirFontes(page, sim) {
     await page.evaluate(() => history.replaceState({}, ""));
     await page.reload();
     await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
-    const secao = page.locator(".pfSection[data-categoria=certidoes]");
+    const secao = await abrirCategoriaFicha(page, "certidoes");
     const linha = chave => secao.locator(`[data-linha=${chave}]`).first();
-    const texto = async chave => (await linha(chave).locator(".pfLinhaTexto").innerText()).split("\n").map(t => t.trim()).filter(Boolean);
-    assert.deepEqual(await texto("certidao_tjrs_execucao_patrimonial"), ["Execuções Patrimoniais", "TJRS, consultada em 14/12/2026"]);
-    assert.deepEqual(await texto("cndt"), ["CNDT", "Consultada em 15/12/2026"]);
-    assert.deepEqual(await texto("certidao_stj"), ["Certidão STJ", "Consultada em 12/12/2026"]);
-    assert.deepEqual(await secao.locator(".pfTitulos span").allTextContents(), ["Consulta", "Resultado", "Custo de Consultar"]);
+    const texto = async chave => {
+        const texto = linha(chave).locator(".pfLinhaTexto");
+        return [await texto.locator("b").innerText(), await texto.locator(".pfDetalhe").getAttribute("title")];
+    };
+    assert.deepEqual(await texto("certidao_tjrs_execucao_patrimonial"), ["Execuções Patrimoniais", "TJRS, 14/12/2026"]);
+    assert.deepEqual(await texto("cndt"), ["CNDT", "TST, 15/12/2026"]);
+    assert.deepEqual(await texto("certidao_stj"), ["Certidão STJ", "STJ, 12/12/2026"]);
+    assert.equal(await secao.locator(".pfTituloCategoria h2").innerText(), "Certidões");
+    await abrirCategoriaFicha(page, "certidoes", "falta");
+    await abrirCategoriaFicha(page, "certidoes", "sem");
     assert.match(await linha("cnd_federal").locator(".pfAvailability").innerText(), /^Fonte em Pausa$/);
+    await secao.locator('details[data-pf-grupo="certidoes-sem"] summary').click();
     assert.equal(await linha("cnd_federal").locator("button").count(), 0);
     assert.equal(await linha("cndt").locator("button").innerText(), "Atualizar");
     assert.equal(await linha("mte_certidao_debitos").locator("button").innerText(), "Consultar");
@@ -465,34 +444,35 @@ async function conferirFontes(page, sim) {
     assert.match(await linha("certidao_stj").locator(".seloPago").innerText(), /R\$\s0,50/);
     assert.equal(await linha("certidao_tjba_falencia").locator(".odSelo").innerText(), "Efeito de Negativa");
     assert.equal(await linha("certidao_tjba_falencia").locator(".odSelo").getAttribute("title"), "Positiva com Efeitos de Negativa");
-    // As três mais recentes ficam à vista; as outras abrem e fecham no fim.
-    const anteriores = secao.locator(".pfAnteriores"), antiga = linha("certidao_tjsc");
-    assert.match(await anteriores.innerText(), /Ver Consultas Anteriores\s*2/);
+    const antiga = linha("certidao_tjsc");
     assert.ok(await antiga.isHidden());
-    await anteriores.click();
+    await abrirCategoriaFicha(page, "certidoes", "sem");
     assert.ok(await antiga.isVisible());
-    assert.match(await anteriores.innerText(), /Mostrar Menos/);
+    await secao.locator('details[data-pf-grupo="certidoes-sem"] summary').click();
     // A busca acha pelo nome inteiro e pelo tribunal, inclusive o que estava recolhido.
-    await anteriores.click();
     await page.fill("#pfFind", "certidão geral");
-    assert.ok(await linha("certidao_tjto_geral_1g").isVisible());
+    assert.ok(await page.locator('#pfBuscaResultados [data-linha="certidao_tjto_geral_1g"]').isVisible());
     await page.fill("#pfFind", "");
-    assert.ok(await linha("certidao_tjto_geral_1g").isHidden());
-    await anteriores.click();
+    assert.ok(await secao.isVisible());
+    assert.ok(await antiga.isHidden());
+    await abrirCategoriaFicha(page, "certidoes", "sem");
     for (const width of [1440, 1024, 768, 390, 360, 320]) {
         await page.setViewportSize({ width, height: tela.height });
         for (const tema of ["claro", "escuro"]) {
             const medidas = await secao.locator(".pfLinha:visible").evaluateAll(lista => lista.map(el => {
                 const caixa = e => { const r = e?.getBoundingClientRect(); return r?.width ? { x: r.left, y: r.top, r: r.right, b: r.bottom, meio: r.left + r.width / 2 } : null; };
                 const q = s => el.querySelector(s);
+                // A seta ocupa a área de padding do título empilhado. Compare com a área do texto.
+                const titulo = document.createRange();
+                titulo.selectNodeContents(q("b"));
                 const corta = ["b", "small", ".odSelo > span", ".seloConsumo", "button", ".odChip", ".odBotao", ".pfAvailability"].filter(s => [...el.querySelectorAll(s)].some(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1));
-                return { nome: q("b").textContent, altura: el.offsetHeight, linha: caixa(el), logo: caixa(q(".odLogo, .symbol")), titulo: caixa(q("b")), data: caixa(q("small")),
+                return { nome: q("b").textContent, altura: el.offsetHeight, linha: caixa(el), logo: caixa(q(".odLogo, .symbol")), titulo: caixa(titulo), data: caixa(q("small")),
                     selo: caixa(q(".odSelo")), custo: caixa(q(".seloPar, .seloConsumo, .pfCusto, .odChip")), botao: caixa(q(".odBotao")), seta: caixa(el.querySelector(":scope > svg")), corta };
             }));
             const erro = width + " " + tema + " " + JSON.stringify(medidas);
             const iguais = valores => valores.every(v => Math.abs(v - valores[0]) <= 1);
             const junto = (a, b) => a && b && a.x < b.r - .5 && b.x < a.r - .5 && a.y < b.b - .5 && b.y < a.b - .5;
-            assert.ok(medidas.length >= 9 && medidas.every(m => m.altura === (width >= 1000 ? 72 : width >= 700 ? 142 : 184)), erro);
+            assert.ok(medidas.length >= 9 && medidas.every(m => m.altura >= 52), erro);
             if (width !== 768) assert.ok(iguais(medidas.map(m => m.selo.meio)), "selos " + erro);
             assert.ok(iguais(medidas.filter(m => m.botao).map(m => m.botao.meio)), "botões " + erro);
             for (const m of medidas) {

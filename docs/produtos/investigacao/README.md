@@ -33,6 +33,9 @@ Log 24/12/2026: o Novo Caso deixou a barra de cima do Início e virou um dos ata
 
 ## Ficha da Pessoa
 
+- [x] 31/12/2026 | A Ficha leve abre no Resumo em tela larga e em categorias recolhidas no celular. O menu reúne as consultas faltantes. A busca mantém a vista anterior ao ser limpa, e a ficha preserva grupos e rolagem ao atualizar.
+- **Log 31/12/2026.** `GET /app/investigacao/estudio/ficha/{id}` inclui `dados.cruzamentos` com confirmações e divergências dos resultados visíveis já lidos na conta. A consulta reversa contribui com o número consultado. Contatos e sócios em comum vêm da rede da ficha e abrem na gaveta.
+
 - [x] 30/12/2026 | Crédito Completo na Ficha, no Quadro e nos PDFs. O resumo usa a última resposta de cada base da conta, soma cada dívida uma vez e exibe protestos à parte. Serasa e Quod de crédito aparecem apenas para admins. Completar abre a gaveta com as bases faltantes e o Próximo Passo usa o preço cotado.
 - **Log 30/12/2026.** Comprovante e PDF da Ficha mostram as bases em texto, seguindo a regra comercial de marcas. O comprovante de consulta usa os dados daquele pedido e reaproveita respostas anteriores das bases que ficaram de fora.
 
