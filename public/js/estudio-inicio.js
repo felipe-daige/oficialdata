@@ -153,23 +153,18 @@ window.estudioInicio = (() => {
                 if (LIVRES.includes(chave)) continue;
                 const fonte = consumo[chave];
                 const item = selo.closest(".inicioAtalho");
-                if (fonte?.estado === "restrita") {
+                // Categoria nunca fica restrita: ela abre outras consultas além da fonte do selo.
+                const restrita = fonte?.estado === "restrita";
+                if (restrita && !item.dataset.goal) {
                     const linha = document.createElement("div");
                     linha.className = "inicioAtalho odLinhaRestrita";
                     linha.dataset.atalho = chave;
                     item.replaceWith(linha);
                     linha.append(...item.childNodes);
-                    if (item.dataset.goal) {
-                        const nome = linha.querySelector(".inicioNome");
-                        item.replaceChildren(...nome.childNodes);
-                        item.className = "inicioNome inicioFamilia";
-                        item.removeAttribute("data-atalho");
-                        nome.replaceWith(item);
-                    }
                     selo.innerHTML = window.acessoRestrito(fonte);
                     continue;
                 }
-                selo.innerHTML = (fonte && window.seloFonteEstudio(fonte, { periodo: false })) || '<span class="inicioLivre">Ver Opções</span>';
+                selo.innerHTML = (fonte && !restrita && window.seloFonteEstudio(fonte, { periodo: false })) || '<span class="inicioLivre">Ver Opções</span>';
             }
             conhecidos = [...lista, ...abertos];
             voltar.innerHTML = abertos.length ? '<span class="inicioRotulo">Voltar a</span>' + abertos.map(c => {

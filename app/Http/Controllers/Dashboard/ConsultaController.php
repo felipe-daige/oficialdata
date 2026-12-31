@@ -1513,7 +1513,7 @@ class ConsultaController extends Controller
     }
 
     /**
-     * Busca Processual Nacional avulsa a partir do catálogo de Consultas — gated admin/user 1 no
+     * Busca Processual Nacional avulsa a partir do catálogo de Consultas — gate no
      * ATOR. Desacoplada do `fontes[]`: reusa o motor único via {@see DispararBuscaNacionalWeb} com
      * origem avulsa ('consulta'); o lote cai no histórico de sempre.
      */
@@ -1776,9 +1776,6 @@ class ConsultaController extends Controller
             return response()->json(['success' => false, 'error' => 'Busca processual nacional indisponível para esta conta.'], Response::HTTP_FORBIDDEN);
         }
         $quantidade = (int) $request->validate(['quantidade' => 'required|integer|min:1|max:1000'])['quantidade'];
-        if (($recusa = $this->recusaPorTetoDeBuscas($user, $quantidade)) !== null) {
-            return $recusa;
-        }
         $precoBusca = \App\Support\Api\PrecoBuscaNacional::totalPara($user->accountOwner(), 1);
         $restantes = array_values(array_diff($fontes, [$chaveBusca]));
 
@@ -1832,24 +1829,6 @@ class ConsultaController extends Controller
         $dados['saldo_suficiente'] = $this->saldoService->hasEnough($user, (float) $dados['custo_total_reais']);
 
         return response()->json($dados, $resposta->status());
-    }
-
-    /**
-     * Conta em cortesia tem teto de buscas: pedir 5 CNPJs com 2 sobrando cobraria ou perderia 3 no meio do
-     * laço. Recusa antes, com o número.
-     */
-    private function recusaPorTetoDeBuscas(\App\Models\User $user, int $quantidade): ?JsonResponse
-    {
-        $permitidas = $user->buscasNacionaisPermitidas();
-        if ($permitidas === null || $quantidade <= $permitidas) {
-            return null;
-        }
-
-        return response()->json([
-            'success' => false,
-            'error' => 'Sua conta tem '.$permitidas.' '.($permitidas === 1 ? 'busca processual nacional liberada' : 'buscas processuais nacionais liberadas')
-                .' e o pedido tem '.$quantidade.' documentos. Deixe no máximo '.$permitidas.' ou fale com a gente para liberar mais.',
-        ], Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
     private function calcularCustoFontesComum(Request $request): JsonResponse
@@ -3461,10 +3440,6 @@ class ConsultaController extends Controller
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        if (($recusa = $this->recusaPorTetoDeBuscas($user, $alvos->count())) !== null) {
-            return $recusa;
-        }
-
         $restantes = array_values(array_diff((array) $request->input('fontes', []), [$chaveBusca]));
         $dados = null;
         $status = Response::HTTP_OK;
@@ -3497,8 +3472,6 @@ class ConsultaController extends Controller
                 )->id;
             } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
                 $falhas[] = $e->getMessage();
-            } catch (\App\Services\Consultas\Exceptions\SaldoInsuficiente) {
-                $falhas[] = 'saldo insuficiente.';
             } catch (\Illuminate\Validation\ValidationException $e) {
                 $falhas[] = collect($e->errors())->flatten()->first() ?? 'dados inválidos.';
             } catch (\Throwable $e) {

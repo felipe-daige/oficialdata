@@ -115,7 +115,6 @@ final class FonteSensivel
             self::CHECAGEM_EMPRESA => ! ConsultaKycEmpresaController::liberada($ator),
             self::CONHECER => ! RelatorioPedidoService::conhecerLiberado($ator),
             self::CREDITO_COMPLETO => ! self::liberada('serasa'),
-            self::BUSCA_NACIONAL => ! $ator?->podeBuscaNacional(),
             default => ! self::liberadaPara($ator, $chave) || ! self::visivelNoEstudio($chave),
         };
     }
