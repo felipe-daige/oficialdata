@@ -123,6 +123,9 @@ class WhatsappWebhookController extends Controller
             $conversa->update($dadosConversa);
 
             WhatsappController::bumpVersao($conversa->id);
+
+            // Leitura da matrícula para a Ficha: desligada por padrão, e nunca derruba o inbox.
+            rescue(fn () => app(\App\Services\Whatsapp\RepasseLeituraFicha::class)->avaliar($conversa, $mensagem, $mensagemBruta));
         }
     }
 

@@ -263,6 +263,11 @@ Route::prefix('v1')
             // O relatório da Ficha de novo, com a marca da imobiliária (16/12/2026). Não cobra.
             Route::post('/relatorios/{protocolo}/marca', 'comMarca')->where('protocolo', '[0-9]+')->name('marca');
         });
+        // Foto da matrícula pelo WhatsApp (31/12/2026): a Ficha baixa o arquivo e responde. Só a conta dela.
+        Route::controller(\App\Http\Controllers\Api\V1\LeituraWhatsappApiController::class)->name('leitura-whatsapp.')->group(function () {
+            Route::get('/leitura-whatsapp/{mensagem}/midia', 'midia')->where('mensagem', '[0-9]+')->name('midia');
+            Route::post('/leitura-whatsapp/{mensagem}/resposta', 'responder')->where('mensagem', '[0-9]+')->name('responder');
+        });
         // Documentos do ONR avulsos, só para parceiro isento (mesmo doc, seção "Documentos").
         Route::controller(\App\Http\Controllers\Api\V1\DocumentosApiController::class)->name('documentos.')->group(function () {
             // Certidão de IPTU (07/12/2026): prefeitura, não cartório; preço fechado em `api.relatorios.preco_certidao_iptu`.

@@ -45,6 +45,14 @@ return [
         'url' => env('VIACEP_API_URL', 'https://viacep.com.br/ws'),
     ],
 
+    // Foto da matrícula pelo WhatsApp, repassada à Ficha do Imóvel (docs/plataforma/whatsapp.md). `segredo` é o mesmo dos
+    // dois lados; `url` é a rota `/whatsapp/leitura` da API da Ficha.
+    'ficha_leitura_whatsapp' => [
+        'ligado' => (bool) env('FICHA_LEITURA_WHATSAPP', false),
+        'url' => env('FICHA_LEITURA_WHATSAPP_URL', ''),
+        'segredo' => env('FICHA_LEITURA_WHATSAPP_SEGREDO', ''),
+    ],
+
     'evolution' => [
         // Rede interna do compose (`traefik-public`, compartilhada com o app) — mais rápido que
         // o domínio público e não depende do Traefik pra chamada servidor-servidor.
