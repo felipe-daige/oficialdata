@@ -109,6 +109,20 @@ it('aplica a chave do admin a uma fonte comum, libera a conta e volta ao padrão
     Http::assertNothingSent();
 });
 
+it('mostra a restrita como restrita mesmo antes do primeiro depósito', function () {
+    config(['advocacia.fontes_exigem_deposito' => ['cndt', 'serasa']]);
+    app(ComercialParametroService::class)->definirFonteRestrita('cndt', true, $this->admin->id);
+    // Saldo dado pelo admin, sem depósito: é quem o ExigeDeposito trava.
+    $this->titular->forceFill(['credits' => 150])->save();
+    $this->actingAs($this->titular);
+    expect(App\Support\Consultas\ExigeDeposito::bloqueada('cndt', $this->titular->id))->toBeTrue();
+    $itens = collect($this->getJson('/app/investigacao/estudio/consultas')->assertOk()->json('itens'))->keyBy('chave');
+    foreach (['cndt', 'serasa', 'credito_completo'] as $chave) {
+        expect($itens[$chave]['estado'])->toBe('restrita', $chave)->and($itens[$chave]['valor'] ?? null)->toBeNull();
+    }
+    expect(app(CatalogoFontesAvulsas::class)->chavesDisponiveis())->not->toContain('cndt');
+});
+
 it('respeita pausa e preserva o estado do catálogo público após um override', function () {
     $catalogo = app(CatalogoFontesAvulsas::class);
     $antes = $catalogo->gruposParaStatus(['cndt']);
