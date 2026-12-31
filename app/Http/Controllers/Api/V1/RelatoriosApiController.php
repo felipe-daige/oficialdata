@@ -393,6 +393,17 @@ class RelatoriosApiController extends Controller
             'escritura_em' => ['required_if:modo,vigia', 'nullable', 'date_format:Y-m-d'],
             'aviso' => ['nullable', 'array'],
             'aviso.telefone' => ['nullable', 'string', 'max:20'],
-        ]));
+        ] + ($request->input('modo') !== 'escritura' ? [] : [
+            // Kit da escritura: o que o TJ de algumas UFs exige do CPF (`escritura_ufs[UF].pede`); a falta é conferida no domínio.
+            'vendedores.*.nome_mae' => ['nullable', 'string', 'min:3', 'max:200'],
+            'vendedores.*.genero' => ['nullable', Rule::in(['M', 'F'])],
+            'vendedores.*.rg' => ['nullable', 'string', 'max:20'],
+            'vendedores.*.cin_expedicao' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'vendedores.*.orgao_expedidor' => ['nullable', 'string', 'max:20'],
+            'vendedores.*.uf_rg' => ['nullable', Rule::in(ComposicaoEssencial::UFS)],
+            'vendedores.*.nacionalidade' => ['nullable', 'string', 'max:60'],
+            'vendedores.*.estado_civil' => ['nullable', Rule::in(ComposicaoImovel::ESTADOS_CIVIS_KIT)],
+            'vendedores.*.municipio' => ['nullable', 'string', 'max:100'],
+        ])));
     }
 }

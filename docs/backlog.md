@@ -2120,6 +2120,7 @@ tags: [backlog]
 
 ## Concluído (referência rápida)
 
+- [x] 31/12/2026. Kit da escritura pede os dados que o TJ exige e passa a atender SP, AL, BA, ES, GO e RS. [Relatórios na API](plataforma/api/relatorios.md#kit-da-escritura-07122026)
 - [x] 31/12/2026. Esperas de Imóvel, Matrícula, Cálculos, Alertas e Relatórios iguais à tela pronta. [Investigação](produtos/investigacao/README.md)
 - [x] 31/12/2026. Ficha leve do Estúdio com navegação por categoria, busca, cruzamentos e vista preservada. [Ficha da Pessoa](produtos/investigacao/README.md#ficha-da-pessoa)
 

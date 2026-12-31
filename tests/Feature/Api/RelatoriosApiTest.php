@@ -452,6 +452,36 @@ it('opções trazem o mapa do kit', function () {
         ->and($r->json('data.0.escritura_ufs.SP.vem'))->toContain('Certidão de inteiro teor da matrícula');
 });
 
+it('o log de requisições não guarda RG nem filiação', function () {
+    $m = new App\Http\Middleware\LogHttpRequests;
+    $limpo = (new ReflectionMethod($m, 'sanitizeData'))->invoke($m, ['vendedores' => [['rg' => '1234567', 'nome_mae' => 'ANA', 'genero' => 'F']], 'cargo' => 'corretor']);
+
+    expect($limpo)->toBe(['vendedores' => [['rg' => '[REDACTED]', 'nome_mae' => '[REDACTED]', 'genero' => '[REDACTED]']], 'cargo' => 'corretor']);
+});
+
+it('kit em estado que pede mais dados recusa sem eles e abre com eles', function () {
+    kitApi();
+    config()->set('advocacia.requisitos_pf.certidao_tjsp_civel', ['nome', 'genero']);
+    config()->set('advocacia.requisitos_pf_alternativos.certidao_tjsp_civel', [['rg'], ['cin_expedicao']]);
+    [, , $t] = contaRelatorios();
+    $corpo = corpoKit();
+
+    $this->postJson('/v1/relatorios/relatorio-imovel', $corpo, hRelatorios($t))
+        ->assertStatus(422)->assertJsonPath('errors.0', 'Para o kit em SP, informe também de cada vendedor pessoa física: gênero, RG ou data de expedição da CIN.');
+    expect(RelatorioPedido::count())->toBe(0)
+        ->and($this->getJson('/v1/relatorios/opcoes', hRelatorios($t))->json('data.0.escritura_ufs.SP'))->toMatchArray([
+            'acesa' => false, 'acesa_com_dados' => true, 'pede' => ['obrigatorios' => ['genero'], 'alternativos' => [['rg'], ['cin_expedicao']]]]);
+
+    foreach ($corpo['vendedores'] as $i => $v) {
+        $corpo['vendedores'][$i] += ['genero' => 'F', 'rg' => '12.345.678-9'];
+    }
+    $id = (int) $this->postJson('/v1/relatorios/relatorio-imovel', $corpo, hRelatorios($t))->assertStatus(202)->json('data.0.protocolo');
+    expect(data_get(RelatorioPedido::find($id)->composicao, 'opcoes.vendedores.0'))->toMatchArray(['genero' => 'F', 'rg' => '123456789']);
+
+    $corpo['vendedores'][0]['genero'] = 'X';
+    $this->postJson('/v1/orcamento/relatorio-imovel', $corpo, hRelatorios($t))->assertStatus(422);
+});
+
 it('kit pronto traz a lista de documentos sem caminho de arquivo', function () {
     kitApi();
     [, , $t] = contaRelatorios();
