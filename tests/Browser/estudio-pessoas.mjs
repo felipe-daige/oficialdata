@@ -550,6 +550,21 @@ try {
             await secao.waitFor({ state: "hidden" });
         });
 
+        // Conta nova só com uma ficha sem CPF: aparece sem esperar o histórico, e todo módulo vem com a versão.
+        await scenario(width, "pessoas", async (s, start) => {
+            const { page, updates } = s;
+            const modulos = [];
+            page.on("request", r => /\/js\/estudio[^/]*\.js/.test(r.url()) && modulos.push(r.url()));
+            s.list = () => ({ json: { pessoas: [], paginas: 1, total_pessoas: 1, contagens: { todas: 1, PF: 1 },
+                sem_cpf: [{ id: 2, tipo: "nome", valor: "MARINA TELES", ultima: new Date().toISOString(), caso_id: null }], outros_alvos: { itens: [], mais: false } } });
+            await start();
+            await page.locator('#results [data-row="n2"]').waitFor();
+            assert.equal(await page.locator(".syncNotice").count(), 0);
+            assert.ok(modulos.some(u => u.includes("estudio-ficha-nome.js")));
+            assert.deepEqual(modulos.filter(u => !/\?v=./.test(u)), []);
+            updates[0].resolve(done(false));
+        });
+
         // O resumo local continua útil mesmo sem ficha e com as ligações indisponíveis.
         await scenario(width, "resumo/48", async ({ page }, start) => {
             const placa = { id: 5, tipo: "placa", valor: "ABC1234", caso_id: 48, caso_nome: "Cobrança Atlas" };

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import { saidaPhp } from "../Frontend/support/saida-php.mjs";
@@ -49,6 +49,8 @@ export const assetsConsultas = () => `<div id="consultasAssets" data-campos="" d
 
 // Fixtures sem sessão. O Pest valida permissões, cotas reais, rotas e CSRF.
 export function componentes(html, consumo) {
+    html = html.replace(/@include\('partials\.modulos-estudio'\)/, () => `<script type="importmap">${JSON.stringify({ imports: Object.fromEntries(
+        readdirSync("public/js").filter(f => /^estudio.*\.js$/.test(f)).map(f => ["/js/" + f, "/js/" + f + "?v=1"])) })}</script>`);
     const view = (name) => readFileSync("resources/views/components/estudio/" + name + ".blade.php", "utf8");
     const sidebar = view("sidebar")
         .replace(/@if .*|@endif|@csrf/g, "")

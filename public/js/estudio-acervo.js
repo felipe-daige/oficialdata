@@ -294,7 +294,7 @@ window.estudioAcervo = function ({
         const local = api(url);
         const task = sincronizar ? sync() : null;
         let revision = task?.changes;
-        const temItens = r => r.pessoas.length || r.outros_alvos?.itens.length;
+        const temItens = r => r.pessoas.length || r.sem_cpf?.length || r.outros_alvos?.itens.length;
         let visible = !!box.querySelector("[data-row]") || (!picker && !!$("#outrosAlvos [data-alvo]"));
         function warn(message) {
             if (!current()) return;

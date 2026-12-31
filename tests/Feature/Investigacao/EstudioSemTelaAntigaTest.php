@@ -110,3 +110,13 @@ it('nenhuma tela do Estúdio aponta para as telas antigas já trazidas', functio
         expect(preg_match($antigas, file_get_contents($arquivo), $achado))->toBe(0, basename($arquivo).': '.($achado[0] ?? ''));
     }
 });
+
+it('declara a versão de todo módulo interno antes do primeiro módulo, no Estúdio e nas telas do sistema', function (string $rota) {
+    $html = $this->get($rota)->assertOk()->getContent();
+    preg_match('#<script type="importmap">(.*?)</script>#s', $html, $mapa);
+    $versoes = json_decode($mapa[1], true, flags: JSON_THROW_ON_ERROR)['imports'];
+    foreach (['estudio-alvo-ui', 'estudio-alvo-guardar', 'estudio-ficha-nome'] as $modulo) {
+        expect($versoes["/js/$modulo.js"])->toBe("/js/$modulo.js?v=".filemtime(public_path("js/$modulo.js")));
+    }
+    expect(strpos($html, 'type="importmap"'))->toBeLessThan(strpos($html, 'type="module"') ?: PHP_INT_MAX);
+})->with(['/app/investigacao/estudio', '/app/processos/studio', '/app/tarefas?estudio=1', '/app/relatorios']);
