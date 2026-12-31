@@ -41,7 +41,19 @@ class LogHttpRequests
         'cpf',
         'cnpj',
         'documento',
+        // Identidade do vendedor do kit da escritura e das certidões de pessoa física.
+        'nome_mae',
+        'nome_pai',
+        'cin_expedicao',
+        'orgao_expedidor',
+        'uf_rg',
+        'nacionalidade',
+        'estado_civil',
+        'genero',
     ];
+
+    /** Mascarados só pelo nome exato: por trecho, `rg` alcançaria `cargo` e `margem`. */
+    private array $sensitiveExact = ['rg', 'rg_digito', 'rg_expedicao'];
 
     /**
      * Handle an incoming request.
@@ -287,7 +299,7 @@ class LogHttpRequests
             $lowerKey = strtolower($key);
 
             // Verifica se o campo é sensível
-            $isSensitive = false;
+            $isSensitive = in_array($lowerKey, $this->sensitiveExact, true);
             foreach ($this->sensitiveFields as $sensitiveField) {
                 if (str_contains($lowerKey, $sensitiveField)) {
                     $isSensitive = true;

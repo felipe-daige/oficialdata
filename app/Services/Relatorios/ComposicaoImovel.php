@@ -66,6 +66,28 @@ class ComposicaoImovel
     /** O que o kit pede de cada vendedor, além do CPF: é o que a cível do TJ pode exigir para acender a UF. */
     public const DADOS_VENDEDOR_KIT = ['nome', 'birthdate'];
 
+    /**
+     * O que o kit aceita a mais do vendedor CPF, porque a cível de alguns TJs exige (31/12/2026). Chave =
+     * nome do campo no pedido, no alvo da consulta e em `advocacia.requisitos_pf`. Só é pedido na UF que exige.
+     */
+    public const DADOS_EXTRAS_KIT = [
+        'nome_mae' => 'nome da mãe',
+        'genero' => 'gênero',
+        'rg' => 'RG',
+        'cin_expedicao' => 'data de expedição da CIN',
+        'orgao_expedidor' => 'órgão expedidor do RG',
+        'uf_rg' => 'UF do RG',
+        'nacionalidade' => 'nacionalidade (por exemplo, brasileira)',
+        'estado_civil' => 'estado civil',
+        'municipio' => 'cidade onde mora',
+    ];
+
+    /** Exigência que a fonte faz pelo alvo e não declara em `advocacia.requisitos_pf`: o TJBA imprime o endereço. */
+    private const EXIGIDOS_NO_KIT = ['certidao_tjba_civel' => ['municipio']];
+
+    /** Estados civis que os três TJs que pedem o campo (AL, BA e RS) reconhecem. */
+    public const ESTADOS_CIVIS_KIT = ['Solteiro', 'Casado', 'Separado judicialmente', 'Divorciado', 'Viúvo', 'União estável'];
+
     /** O que o mapa do kit mostra por estado, na ordem da pasta. Texto lido pelo cliente. */
     public const ROTULOS_ESCRITURA = [
         'inteiro_teor' => 'Certidão de inteiro teor da matrícula',
@@ -84,12 +106,13 @@ class ComposicaoImovel
      * Fontes de uma pessoa do pedido conforme o modo. Fonte única para execução, orçamento e
      * cobertura prometida: se divergirem, a cobertura cobra bloco que não foi consultado.
      *
+     * @param  array<string, mixed>  $dados  só no kit: a pessoa como veio no pedido (`DADOS_EXTRAS_KIT`)
      * @return array<string, list<string>> UF => fontes
      */
-    public function pessoa(string $modo, string $tipoPessoa, string $ufImovel, ?string $ufDomicilio = null): array
+    public function pessoa(string $modo, string $tipoPessoa, string $ufImovel, ?string $ufDomicilio = null, array $dados = []): array
     {
         if ($modo === 'escritura') {
-            return $this->vendedorEscritura($tipoPessoa, $ufImovel, $ufDomicilio);
+            return $this->vendedorEscritura($tipoPessoa, $ufImovel, $ufDomicilio, $dados);
         }
         // Meu imóvel está regular?: o dono só é conferido com a matrícula, sem certidão.
         if ($modo === 'regular') {
@@ -151,20 +174,22 @@ class ComposicaoImovel
     /**
      * Kit da escritura, vendedor: certidões (não busca de processos) que o tabelião pede. UF do imóvel:
      * cível do TJ, Justiça Federal, CNDT e protestos (+ CND Federal se PJ). UF do domicílio, quando
-     * diferente e acesa no mapa: a cível do TJ de lá, sem custo extra.
+     * diferente e acesa no mapa: a cível do TJ de lá, sem custo extra. A cível que exige mais do que nome
+     * e nascimento só entra quando `$dados` traz o que ela pede.
      *
+     * @param  array<string, mixed>  $dados
      * @return array<string, list<string>> UF => fontes
      */
-    public function vendedorEscritura(string $tipoPessoa, string $ufImovel, ?string $ufDomicilio = null): array
+    public function vendedorEscritura(string $tipoPessoa, string $ufImovel, ?string $ufDomicilio = null, array $dados = []): array
     {
         $ufImovel = strtoupper($ufImovel);
         $mapa = [$ufImovel => array_values(array_unique(array_merge(
-            $this->civelEscritura($ufImovel, $tipoPessoa),
+            $this->civelEscritura($ufImovel, $tipoPessoa, $dados),
             $this->filtrar($this->nucleoVendedor($tipoPessoa), $tipoPessoa),
         )))];
         $ufDom = $ufDomicilio !== null ? strtoupper(trim($ufDomicilio)) : '';
-        if ($ufDom !== '' && $ufDom !== $ufImovel && in_array($ufDom, ComposicaoEssencial::UFS, true) && $this->escrituraAcesa($ufDom, $tipoPessoa)) {
-            $mapa[$ufDom] = $this->civelEscritura($ufDom, $tipoPessoa);
+        if ($ufDom !== '' && $ufDom !== $ufImovel && in_array($ufDom, ComposicaoEssencial::UFS, true) && $this->escrituraAcesa($ufDom, $tipoPessoa, $dados)) {
+            $mapa[$ufDom] = $this->civelEscritura($ufDom, $tipoPessoa, $dados);
         }
 
         return array_filter($mapa);
@@ -291,13 +316,16 @@ class ComposicaoImovel
 
     /**
      * O kit sai completo nesta UF? Inteiro teor, ao menos uma cível do TJ, Justiça Federal, CNDT e
-     * protestos (+ CND Federal para vendedor PJ). É o que acende o estado no mapa.
+     * protestos (+ CND Federal para vendedor PJ). É o que acende o estado no mapa. Sem `$dados`, a
+     * pergunta é "sai só com nome, CPF e nascimento?".
+     *
+     * @param  array<string, mixed>  $dados
      */
-    public function escrituraAcesa(string $uf, string $tipoPessoa = 'PF'): bool
+    public function escrituraAcesa(string $uf, string $tipoPessoa = 'PF', array $dados = []): bool
     {
         $uf = strtoupper($uf);
         if (! in_array('registradores_certidao', $this->imovelEscritura(), true)
-            || $this->civelEscritura($uf, $tipoPessoa) === []) {
+            || $this->civelEscritura($uf, $tipoPessoa, $dados) === []) {
             return false;
         }
         $exigidas = $this->nucleoVendedor($tipoPessoa);
@@ -306,13 +334,74 @@ class ComposicaoImovel
     }
 
     /**
+     * O que a UF pede do vendedor CPF além de nome e nascimento. Vazio na UF que já acende sem isso e na
+     * que não acende de jeito nenhum. `obrigatorios` é E; `alternativos` são grupos em que basta um (RG ou CIN).
+     *
+     * @return array{obrigatorios: list<string>, alternativos: list<list<string>>}
+     */
+    public function dadosExigidosEscritura(string $uf): array
+    {
+        $vazio = ['obrigatorios' => [], 'alternativos' => []];
+        $todos = self::dadosCompletosKit();
+        if ($this->escrituraAcesa($uf) || ! $this->escrituraAcesa($uf, 'PF', $todos)) {
+            return $vazio;
+        }
+        $obrigatorios = $alternativos = [];
+        foreach ($this->civelEscritura($uf, 'PF', $todos) as $chave) {
+            [$exigidos, $grupos] = self::requisitosPf($chave);
+            array_push($obrigatorios, ...$exigidos);
+            array_push($alternativos, ...$grupos);
+        }
+
+        return [
+            // Na ordem de `DADOS_EXTRAS_KIT`, que é a da tela.
+            'obrigatorios' => array_values(array_intersect(array_keys(self::DADOS_EXTRAS_KIT), $obrigatorios)),
+            'alternativos' => array_values(array_unique($alternativos, SORT_REGULAR)),
+        ];
+    }
+
+    /**
+     * O que falta desta pessoa para o kit na UF, em português. Vazio = pode pedir.
+     *
+     * @param  array<string, mixed>  $dados
+     * @return list<string>
+     */
+    public function dadosFaltandoEscritura(string $uf, array $dados): array
+    {
+        $exige = $this->dadosExigidosEscritura($uf);
+        $falta = [];
+        // O nascimento é opcional na API; nestas UFs, a cível que o usa não sai sem ele.
+        if (($exige['obrigatorios'] !== [] || $exige['alternativos'] !== []) && blank($dados['nascimento'] ?? null)
+            && collect($this->civelEscritura($uf, 'PF', self::dadosCompletosKit()))->contains(fn (string $c) => in_array('birthdate', self::requisitosPf($c)[0], true))) {
+            $falta[] = 'data de nascimento';
+        }
+        foreach ($exige['obrigatorios'] as $campo) {
+            if (blank($dados[$campo] ?? null)) {
+                $falta[] = self::DADOS_EXTRAS_KIT[$campo];
+            }
+        }
+        if ($exige['alternativos'] !== [] && ! collect($exige['alternativos'])->contains(
+            fn (array $grupo) => collect($grupo)->every(fn (string $campo) => filled($dados[$campo] ?? null)))) {
+            $falta[] = implode(' ou ', array_map(
+                fn (array $grupo) => implode(' e ', array_map(fn (string $campo) => self::DADOS_EXTRAS_KIT[$campo] ?? $campo, $grupo)),
+                $exige['alternativos']));
+        }
+
+        return $falta;
+    }
+
+    /**
      * O mapa do kit: por UF, se acende e o que vem ou não vem agora. Lido da mesma composição que
      * orça e executa, então o mapa nunca promete documento que o pedido não roda.
      *
-     * @return array<string, array{acesa: bool, vem: list<string>, nao_vem_agora: list<string>}>
+     * `acesa` continua dizendo "sai com nome, CPF e nascimento": quem integra e não conhece os campos novos
+     * não vende a UF que os exige. `acesa_com_dados` acende também com o que `pede` lista.
+     *
+     * @return array<string, array{acesa: bool, acesa_com_dados: bool, pede: array{obrigatorios: list<string>, alternativos: list<list<string>>}, vem: list<string>, nao_vem_agora: list<string>}>
      */
     public function mapaEscritura(): array
     {
+        $todos = self::dadosCompletosKit();
         $imovel = $this->imovelEscritura();
         $federais = $this->filtrar(self::ESCRITURA_VENDEDOR, 'PF');
         $ufsIptu = [];
@@ -326,7 +415,7 @@ class ComposicaoImovel
             $tem = [
                 'inteiro_teor' => in_array('registradores_certidao', $imovel, true),
                 'onus' => in_array('registradores_certidao_onus', $imovel, true),
-                'tj' => $this->civelEscritura($uf, 'PF') !== [],
+                'tj' => $this->civelEscritura($uf, 'PF', $todos) !== [],
                 'trf' => in_array('certidao_trf', $federais, true),
                 'cndt' => in_array('cndt', $federais, true),
                 'protestos' => in_array('protestos', $federais, true),
@@ -335,6 +424,8 @@ class ComposicaoImovel
             ];
             $saida[$uf] = [
                 'acesa' => $this->escrituraAcesa($uf, 'PF'),
+                'acesa_com_dados' => $this->escrituraAcesa($uf, 'PF', $todos),
+                'pede' => $this->dadosExigidosEscritura($uf),
                 'vem' => array_values(array_intersect_key(self::ROTULOS_ESCRITURA, array_filter($tem))),
                 'nao_vem_agora' => array_values(array_intersect_key(self::ROTULOS_ESCRITURA, array_filter($tem, fn (bool $v) => ! $v))),
             ];
@@ -344,14 +435,14 @@ class ComposicaoImovel
     }
 
     /**
-     * Certidões cíveis do TJ da UF que saem com o que o kit pede do vendedor (nome, CPF e nascimento).
-     * A do TJSP, por exemplo, exige gênero e RG ou CIN: sem esses campos no pedido a origem recusa, e
-     * a recusa é cobrada. Fica fora, e o estado só acende quando o formulário pedir esses dados.
-     * Soma as cíveis só do Kit (`relatorios.imovel.escritura.civel`), que não mexem em R1, R3 e R4.
+     * Certidões cíveis do TJ da UF que saem com o que se sabe do vendedor: nome, CPF, nascimento e o que
+     * `$dados` trouxer. A do TJSP, por exemplo, exige gênero e RG ou CIN: sem esses campos no pedido a
+     * origem recusa, e a recusa é cobrada. Por isso fica fora até virem. Soma as cíveis só do Kit (`relatorios.imovel.escritura.civel`), que não mexem em R1, R3 e R4.
      *
+     * @param  array<string, mixed>  $dados
      * @return list<string>
      */
-    private function civelEscritura(string $uf, string $tipoPessoa): array
+    private function civelEscritura(string $uf, string $tipoPessoa, array $dados = []): array
     {
         $uf = strtoupper($uf);
         $civel = array_values(array_unique(array_merge(
@@ -362,20 +453,43 @@ class ComposicaoImovel
             return $civel;
         }
 
-        return array_values(array_filter($civel, fn (string $chave) => self::saiComNomeENascimento($chave)));
+        $campos = ['nome', ...(filled($dados['nascimento'] ?? null) ? ['birthdate'] : []),
+            ...array_keys(array_filter(array_intersect_key($dados, self::DADOS_EXTRAS_KIT), 'filled'))];
+
+        return array_values(array_filter($civel, fn (string $chave) => self::saiComNomeENascimento($chave) || self::saiCom($chave, $campos)));
     }
 
     /**
      * A fonte emite para CPF só com o nome e a data de nascimento (`DADOS_VENDEDOR_KIT`)? É o que a Ficha
-     * pergunta da pessoa: o kit e as consultas avulsas de pessoa (`DocumentosPessoaApi`) só pedem a fonte assim.
+     * pergunta em toda consulta de pessoa: as avulsas (`DocumentosPessoaApi`) só pedem a fonte assim.
      */
     public static function saiComNomeENascimento(string $chave): bool
     {
-        $exigidos = array_merge((array) config("advocacia.requisitos_alvo.{$chave}", []), (array) config("advocacia.requisitos_pf.{$chave}", []));
-        $grupos = (array) config("advocacia.requisitos_pf_alternativos.{$chave}", []);
+        return self::saiCom($chave, self::DADOS_VENDEDOR_KIT);
+    }
 
-        return array_diff($exigidos, self::DADOS_VENDEDOR_KIT) === []
-            && ($grupos === [] || collect($grupos)->contains(fn ($g) => array_diff((array) $g, self::DADOS_VENDEDOR_KIT) === []));
+    /** @return array<string, string> uma pessoa com tudo o que o kit sabe pedir, para perguntar o que a UF alcança */
+    public static function dadosCompletosKit(): array
+    {
+        return array_fill_keys(['nascimento', ...array_keys(self::DADOS_EXTRAS_KIT)], '1');
+    }
+
+    /** @param  list<string>  $campos  o que se tem da pessoa */
+    private static function saiCom(string $chave, array $campos): bool
+    {
+        [$exigidos, $grupos] = self::requisitosPf($chave);
+
+        return array_diff($exigidos, $campos) === []
+            && ($grupos === [] || collect($grupos)->contains(fn (array $g) => array_diff($g, $campos) === []));
+    }
+
+    /** @return array{0: list<string>, 1: list<list<string>>} campos exigidos (E) e grupos em que basta um (OU) */
+    private static function requisitosPf(string $chave): array
+    {
+        return [
+            array_merge((array) config("advocacia.requisitos_alvo.{$chave}", []), (array) config("advocacia.requisitos_pf.{$chave}", []), self::EXIGIDOS_NO_KIT[$chave] ?? []),
+            array_map(fn ($g) => (array) $g, array_values((array) config("advocacia.requisitos_pf_alternativos.{$chave}", []))),
+        ];
     }
 
     private function nucleoVendedor(string $tipoPessoa): array
@@ -536,7 +650,7 @@ class ComposicaoImovel
     {
         $todas = [];
         foreach ($vendedores as $v) {
-            $todas = array_merge($todas, ...array_values($this->pessoa($modo, $v['tipo_pessoa'], $ufImovel, $v['uf'] ?? null) ?: [[]]));
+            $todas = array_merge($todas, ...array_values($this->pessoa($modo, $v['tipo_pessoa'], $ufImovel, $v['uf'] ?? null, $v) ?: [[]]));
         }
         // Posso comprar?: co-dono e cônjuge que a matrícula mostrar, no pior caso, até o teto somado aos
         // vendedores digitados (`relatorios.imovel.pessoas_matricula_max`).

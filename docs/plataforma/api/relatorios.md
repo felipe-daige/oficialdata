@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-30
+atualizado: 2026-12-31
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -216,11 +216,18 @@ Composição única em `ComposicaoImovel` (`vendedorEscritura`, `imovelEscritura
 - **`escritura_ufs`** em `opcoes`: por UF, `acesa`, `vem[]` e `nao_vem_agora[]` (rótulos prontos para a
   tela). UF acesa é a que tem inteiro teor, a certidão cível do TJ, Justiça Federal, CNDT e protestos
   disponíveis hoje; acende sozinha quando a cobertura chega. É de onde a Ficha desenha o mapa.
-  A cível do TJ só conta se sair com nome, CPF e nascimento do vendedor (`DADOS_VENDEDOR_KIT`): a do
-  TJSP exige gênero e RG ou CIN, e AL, RS, BA e GO pedem outros dados, então esses estados ficam
-  apagados até o pedido levar esses campos. Além da cível de `relatorios.tj`, o Kit soma as de
+  `acesa` só é verdadeira se a cível do TJ sair com nome, CPF e nascimento do vendedor (`DADOS_VENDEDOR_KIT`).
+- **UF que pede mais dados (31/12/2026):** `acesa_com_dados` acende também SP, AL, BA, ES, GO e RS, e `pede` diz
+  o que falta: `obrigatorios[]` (todos) e `alternativos[]` (grupos em que basta um, RG ou CIN). Campos em
+  `vendedores[]`: `nome_mae`, `genero` (`M` ou `F`), `rg`, `cin_expedicao` (AAAA-MM-DD), `orgao_expedidor`, `uf_rg`,
+  `nacionalidade` (por extenso, como "Brasileira"), `estado_civil` (`ComposicaoImovel::ESTADOS_CIVIS_KIT`) e
+  `municipio` (cidade onde mora, na UF de `uf`; só a BA). GO e RS exigem também `nascimento`. Falta de dado de vendedor CPF: `422` antes de
+  cobrar, com o nome do campo. Dado da UF do domicílio é opcional: sem ele, a cível de lá sai "Não incluída". Quem a
+  matrícula mostrou não tem esses dados: a cível dele nessas UFs também sai "Não incluída", com onde pedir. Pasta
+  pronta, esses campos são apagados do pedido e do contexto dos lotes. Quem integra e só lê `acesa` continua sem vender essas UFs.
+  Além da cível de `relatorios.tj`, o Kit soma as de
   `relatorios.imovel.escritura.civel` (MT com as duas do SEC, 20/12/2026; DF com a do NUCER, acesa
-  desde a prova da PF em 22/12/2026).
+  desde a prova da PF em 22/12/2026; ES com as de 1ª e 2ª instância).
 - UF apagada: `422` "Ainda não emitimos o kit da escritura neste estado.". Vendedor CNPJ, enquanto a CND
   federal não estiver disponível: `422` "Vendedor empresa ainda não entra no kit da escritura.".
 - Duplicata e caixa do ONR são as da certidão de inteiro teor (`motivoVendaBloqueada` da
@@ -740,6 +747,9 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
   Relatório gravado antes traz `detalhe: null`.
 
 ## Log
+
+- 2026-12-31: Kit da escritura com os dados a mais do vendedor (SP, AL, BA, ES, GO e RS): `acesa_com_dados` e `pede` em `escritura_ufs`.
+- 2026-12-31: `opcoes` lê as fontes no ar uma vez para montar `consultas_pessoa`, e não a cada documento, estado e tipo (972 vezes). Medido em produção, só leitura: o mapa foi de 197 s para 1,3 s, com a mesma saída.
 
 - 2026-12-29: `fontes[].detalhe` e `resultado.detalhe` do IPTU: código, validade, valor da dívida, sanções, embargos e parcelas. No mesmo conserto, `ambiental` passa a ter veredito: saía sempre `indeterminada`, com embargo ou sem, porque a fonte não mandava a contagem.
 - [x] 25/12/2026 — Rural por pessoa nas consultas avulsas: `ambiental`, `trabalho-escravo` e `terras-sigef`, nacionais e só caminho nosso. No "Posso comprar esta terra?", a certidão do ITR passa a sair pelo produto `nirf_imovel` (o `CaminhoDiretoResolver` escolhe o robô próprio quando liberado), e não mais pela chave do robô, fechado.
