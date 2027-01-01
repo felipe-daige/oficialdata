@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 01/01/2027 | [Cena animada logo após confirmar e fonte em nova tentativa sem aparecer como Sem Resposta](produtos/investigacao/README.md#log-de-progresso).
 - [ ] 31/12/2026 | [Cível própria do TJSC](provedores/tjsc/certidoes.md) implementada com as duas travas fechadas. Protocolo de PJ provado nos dois graus em 01/01/2027. Leitura da negativa de 2º grau ajustada pela imagem da certidão. Falta conferir com o PDF, ver o de 1º grau, o protocolo de PF, o download com captcha de imagem e a entrega no Kit.
 - [ ] Até 28/02/2027 | [Impostos da NFS-e: CBS no lugar de PIS e COFINS](produtos/admin/notas-fiscais.md#log). A emissão para em 01/03/2027 até atualizar.
 - [ ] 31/12/2026 | [Certidão cível do TJPA](provedores/tjpa/certidoes.md) para PF e PJ no Kit da escritura do PA, com travas fechadas. Formulário e leitura do PDF de CPF conferidos no site real. Falta medir se o robô passa pelo captcha com regularidade e ver o PDF cível de CNPJ.

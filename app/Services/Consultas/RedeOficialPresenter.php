@@ -181,6 +181,7 @@ class RedeOficialPresenter
             $semResposta = collect($blocos)->contains(fn ($b) => is_array($b) && in_array($b['status_consulta'] ?? $b['status'] ?? '', ['NAO_CONSULTADA', 'INDISPONIVEL', 'AUTORIZACAO_PENDENTE'], true));
             $recebida = ! $semResposta && ($meta ? (new \App\Services\Consultas\Dto\ResultadoFonte($real, $blocos, $meta['status'] ?? 'fatal'))->entregouResposta() : $blocos !== [] && ! $erros);
             $ativa = $aberto && in_array($chave, array_merge($execucao['ativas'] ?? [], [$execucao['ativa'] ?? '']), true) && (! $meta || ($meta['em'] ?? '') < ($execucao['ativa_em'] ?? ''));
+            $retentar = $aberto && in_array($chave, $execucao['retentar'] ?? [], true);
             $excluida = isset($dados['_fontes_excluidas'][$chave]);
             $estado = match (true) {
                 $ativa => 'processando',
@@ -188,6 +189,8 @@ class RedeOficialPresenter
                 ! $recebida && $row && $penduradas->contains(fn ($p) => in_array($p->fonte, [$chave, $real], true) && (($p->alvo_documento && $p->alvo_documento === $row->alvo_documento) || ($p->alvo_tipo === $row->alvo_tipo && (int) $p->alvo_id === (int) ($row->participante_id ?? $row->cliente_id)))) => 'aguardando_retorno',
                 $emEmissao => 'em_emissao',
                 $recebida => 'recebida',
+                // A tentativa falhou, mas o job ainda vai repetir a fonte neste mesmo alvo.
+                $retentar => 'espera',
                 $meta !== null || $erros !== null || ! $aberto => 'falha',
                 default => 'espera',
             };
@@ -230,7 +233,7 @@ class RedeOficialPresenter
                     'processando' => in_array($chave, $execucao['ativas'] ?? [], true) ? 'Em consulta paralela' : 'Em consulta', 'recebida' => $desfecho === 'indeterminado' ? 'Resposta indeterminada' : ($desfecho === 'erro' ? 'Resposta com erro' : 'Resposta recebida'),
                     'aguardando_retorno' => 'Nova tentativa automática',
                     'em_emissao' => 'Aguardando emissão', 'falha' => 'Não concluída',
-                    'nao_aplicada' => 'Não se aplica', default => 'Aguardando execução',
+                    'nao_aplicada' => 'Não se aplica', default => $retentar ? 'Aguardando nova tentativa' : 'Aguardando execução',
                 },
                 'em' => $meta['em'] ?? null,
                 'disponivel' => $blocos !== [],

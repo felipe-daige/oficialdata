@@ -529,6 +529,36 @@ it('auto-retry re-falha (609→609): 1 marca com tentativas=1 e estorno contado 
         ->toBe((int) config('consultas.fontes.cnd_federal', 2)); // não conta 2×
 });
 
+it('auto-retry: a rede mostra a fonte em consulta durante a repetição e só encerra no fim', function () {
+    // Lote 1711 (SIGEF): a tela dizia "Sem Resposta" com mais duas tentativas em curso.
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+    config()->set('consultas.infosimples_ativo', true);
+    config()->set('consultas.providers.infosimples.token', 'tok');
+    // A hora da rede tem precisão de segundos: a espera real separa a falha da nova tentativa.
+    config()->set('consultas.retry.auto.cooldown_segundos', 1);
+    config()->set('consultas.retry.auto.max_tentativas', 2);
+    \App\Models\ConsultaLote::whereKey($loteId)->update(['status' => 'processando']);
+
+    $estados = [];
+    $rede = fn () => collect(app(\App\Services\Consultas\RedeOficialPresenter::class)
+        ->snapshot(\App\Models\ConsultaLote::find($loteId))['alvos'][0]['fontes'])->firstWhere('chave', 'cnd_federal')['estado'];
+    Http::fake(['api.infosimples.com/*' => function () use (&$estados, $rede) {
+        $estados[] = $rede();
+
+        return Http::response(['code' => 609, 'code_message' => 'temporário'], 200);
+    }]);
+
+    ProcessarConsultaJob::dispatchSync(
+        loteId: $loteId, alvoTipo: 'participante', alvoId: $participanteId, userId: $userId, tabId: 'tab-test',
+        consultasIncluidas: ['cnd_federal'], alvo: ['cnpj' => '19131243000197'],
+        etapas: ['Preparando', 'Federais'],
+    );
+
+    expect($estados)->toBe(['processando', 'processando', 'processando']);
+    $execucao = ConsultaResultado::where('consulta_lote_id', $loteId)->first()->resultado_dados['_rede_execucao'];
+    expect($execucao['retentar'])->toBe([])->and($execucao['ativa'])->toBeNull();
+});
+
 it('auto-retry NÃO retenta erro_participante (620, cobrado e determinístico)', function () {
     [$loteId, $participanteId, $userId] = montarLoteParticipante();
     config()->set('consultas.infosimples_ativo', true);

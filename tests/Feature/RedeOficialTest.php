@@ -182,6 +182,19 @@ it('separa emissao falha e exclusao sem inventar regularidade', function () {
     expect(app(RedeOficialPresenter::class)->snapshot($lote)['encerrado_em'])->not->toBeNull();
 });
 
+it('fonte que ainda vai ser repetida fica na fila, e so vira falha quando o lote encerra', function () {
+    $dados = [
+        '_rede_execucao' => ['ativa' => null, 'retentar' => ['cndt']],
+        '_fontes_meta' => ['cndt' => ['status' => 'retry', 'em' => now()->toIso8601String()]],
+    ];
+    [$aberto] = loteRedeTeste(User::factory()->create(), $dados);
+    expect(app(RedeOficialPresenter::class)->snapshot($aberto)['alvos'][0]['fontes'][1])
+        ->toMatchArray(['estado' => 'espera', 'desfecho' => null, 'label' => 'Aguardando nova tentativa']);
+    [$encerrado] = loteRedeTeste(User::factory()->create(), $dados, 'finalizado');
+    expect(app(RedeOficialPresenter::class)->snapshot($encerrado)['alvos'][0]['fontes'][1])
+        ->toMatchArray(['estado' => 'falha', 'desfecho' => 'erro']);
+});
+
 it('reconsulta descarta atividade antiga sem apagar respostas persistidas', function () {
     [$lote] = loteRedeTeste(User::factory()->create());
     $lote->update(['tab_id' => 'nova-execucao']);
