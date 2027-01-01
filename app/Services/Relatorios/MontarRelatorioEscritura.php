@@ -68,7 +68,7 @@ class MontarRelatorioEscritura
             array_filter($dados['documentos'], fn ($d) => ! $d['emitida'] && filled($d['alvo'] ?? null)))));
         // Os dados a mais serviram só para pedir as certidões: pasta pronta, saem do pedido.
         foreach ((array) data_get($comp, 'opcoes.vendedores', []) as $i => $v) {
-            $comp['opcoes']['vendedores'][$i] = array_diff_key((array) $v, ComposicaoImovel::DADOS_EXTRAS_KIT);
+            $comp['opcoes']['vendedores'][$i] = array_diff_key((array) $v, ComposicaoImovel::DADOS_EXTRAS_KIT, ['outros_dados_endereco' => true]);
         }
         $pedido->update(['composicao' => $comp]);
         $this->apagarDadosDoVendedor($pedido);
@@ -80,7 +80,7 @@ class MontarRelatorioEscritura
     /** O contexto que o motor guarda para refazer a consulta: com a pasta pronta, RG e filiação saem dele também. */
     private function apagarDadosDoVendedor(RelatorioPedido $pedido): void
     {
-        $campos = array_flip([...array_diff(array_keys(ComposicaoImovel::DADOS_EXTRAS_KIT), ['municipio']), 'endereco_domicilio']);
+        $campos = array_flip([...array_diff(array_keys(ComposicaoImovel::DADOS_EXTRAS_KIT), ['municipio']), 'endereco_domicilio', 'outros_dados_endereco', 'municipio_sede', 'uf_endereco']);
         DB::transaction(function () use ($pedido, $campos) {
             foreach (ConsultaResultado::whereIn('consulta_lote_id', $pedido->todosLotes())->lockForUpdate()->get() as $resultado) {
                 $dados = (array) $resultado->resultado_dados;

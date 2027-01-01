@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Services\Consultas\Fontes\Advocacia\TjscCivelEprocFonte;
 use App\View\Composers\TopbarComposer;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -360,6 +361,10 @@ class AppServiceProvider extends ServiceProvider
             // DEPRO, sem custas (`RequerimentoEmailProvider`). Nasce em janela de admin.
             new \App\Services\Consultas\Fontes\Advocacia\TjspCriminalSegundoGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjscPedidoCertidaoFonte,
+            ...(TjscCivelEprocFonte::liberada() ? [
+                new TjscCivelEprocFonte(1),
+                new TjscCivelEprocFonte(2),
+            ] : []),
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTrf3Fonte,
             // Caminho DIRETO da acima (robô no formulário do TRF3, R$ 0). Fora da vitrine: o
             // `CaminhoDiretoResolver` troca a instância no job quando `pronta()`.

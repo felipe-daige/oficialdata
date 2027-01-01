@@ -396,6 +396,8 @@ class RelatoriosApiController extends Controller
         ] + ($request->input('modo') !== 'escritura' ? [] : [
             // Kit da escritura: o que o TJ de algumas UFs exige do CPF (`escritura_ufs[UF].pede`); a falta é conferida no domínio.
             'vendedores.*.nome_mae' => ['nullable', 'string', 'min:3', 'max:200'],
+            'vendedores.*.nome_pai' => ['nullable', 'string', 'min:3', 'max:200'],
+            'vendedores.*.outros_dados_endereco' => ['nullable', 'string', 'max:290'],
             'vendedores.*.genero' => ['nullable', Rule::in(['M', 'F'])],
             'vendedores.*.rg' => ['nullable', 'string', 'max:20'],
             'vendedores.*.cin_expedicao' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],

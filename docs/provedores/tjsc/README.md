@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-12-31
 owner: OficialData
 tags: [judicial, tribunal, tjsc]
 ---
@@ -16,6 +16,11 @@ judicial, cada um com positivo próprio medido no mesmo dia (7 autos no 1º grau
 acervo; 1 auto no 2º). Nenhum grau entrou por herança.
 [Provas e custo](eproc-smokes.md#2026-11-02--positivo-por-cpf-nos-dois-graus). Teto de 1.000
 registros por grau continua valendo.
+
+## Certidão cível própria · 31/12/2026
+
+- [x] Implementar os dois graus para PF e PJ com as duas travas fechadas. [Contrato e Kit](certidoes.md).
+- [ ] Conferir o protocolo, a entrega e o PDF do TJSC antes da liberação.
 
 ## Certidões PF no dossiê — revisão local de 02/11/2026
 
@@ -50,6 +55,7 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 
 ## Documentos neste diretório
 
+- [Certidão cível para o Kit da escritura](certidoes.md) · caminho próprio, evidências e lacunas de homologação.
 - [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
 - Contratos e provas por sistema nos links abaixo; pendência não significa integração entregue.
 
@@ -78,3 +84,5 @@ O comando existente */20 agora relata por tribunal ao mesmo vigia (silêncio em 
 Ver [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
 
 Log 15/10/2026: sessão de certidões eproc no vigia compartilhado revisado com implementação e produção; evidências e limites no ledger do órgão.
+
+Log 31/12/2026. Implementação local da cível em dois graus. [Medição do formulário e pendências](smokes.md#2026-12-31).

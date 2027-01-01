@@ -8,12 +8,14 @@ use App\Models\RelatorioPedido;
 use App\Models\User;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjscCivelEprocFonte;
 use App\Services\Relatorios\CoberturaRelatorio;
 use App\Services\Relatorios\ComposicaoImovel;
 use App\Services\Relatorios\ExecutarRelatorioImovel;
 use App\Services\Relatorios\MontarRelatorioEscritura;
 use App\Services\Relatorios\PagamentoCartorioRelatorio;
 use App\Services\Relatorios\PedidoRelatorioImovel;
+use App\Services\Rpa\SessaoEprocGovbr;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Storage;
@@ -922,4 +924,43 @@ it('nacionalidade que o tribunal não reconhece conta como não informada', func
         ['documento' => R2_CPF, 'nome' => 'MARIA DA SILVA', 'nacionalidade' => $n]]]))['vendedores'][0];
 
     expect($orc('BR'))->not->toHaveKey('nacionalidade')->and($orc('Brasileira'))->toHaveKey('nacionalidade');
+});
+
+it('Kit só inclui SC com as duas travas abertas e exige ambos os genitores apenas em SC', function () {
+    $fontes = array_values(TjscCivelEprocFonte::CHAVES);
+    config()->set('advocacia.fontes_pf_liberadas', $fontes);
+    config()->set('advocacia.tjsc_eproc', ['fonte' => false, 'protocolo' => false]);
+    $registro = app(FonteRegistry::class);
+    app()->instance(FonteRegistry::class, new FonteRegistry([
+        ...$registro->todas(), new TjscCivelEprocFonte(1), new TjscCivelEprocFonte(2),
+    ]));
+    kitCatalogoTiposReais([...KIT_NUCLEO_SP, ...$fontes]);
+    $kit = app(ComposicaoImovel::class);
+    expect($kit->mapaEscritura()['SC']['acesa_com_dados'])->toBeFalse();
+    config()->set('advocacia.tjsc_eproc.fonte', true);
+    expect($kit->escrituraAcesa('SC', 'PJ'))->toBeFalse();
+    config()->set('advocacia.tjsc_eproc.protocolo', true);
+    $pf = ['nome_mae' => 'Ana Exemplo', 'nome_pai' => 'João Exemplo', 'municipio' => 'Joinville', 'uf' => 'SC'];
+    expect($kit->mapaEscritura()['SC']['acesa_com_dados'])->toBeTrue()
+        ->and($kit->mapaEscritura()['SC']['prazo_certidao_dias_uteis'])->toBe(5)
+        ->and($kit->dadosFaltandoEscritura('SC', ['nome_mae' => 'Ana Exemplo', 'municipio' => 'Joinville']))->toContain('nome do pai')
+        ->and($kit->dadosFaltandoEscritura('SP', []))->not->toContain('nome do pai')
+        ->and($kit->vendedorEscritura('PF', 'SC', null, $pf)['SC'])->toContain(...$fontes)
+        ->and($kit->vendedorEscritura('PJ', 'SC')['SC'])->toContain(...$fontes)
+        ->and(PedidoRelatorioImovel::alvoDadosKit($pf, 'SC'))->toMatchArray([
+            'nome_pai' => 'João Exemplo', 'municipio_sede' => 'Joinville', 'uf_endereco' => 'SC',
+            'finalidade' => config('relatorios.imovel.finalidade_escritura'),
+        ]);
+
+    $dono = User::factory()->create(['is_admin' => true, 'credits' => 500]);
+    $dados = kitDados();
+    $dados['imovel']['uf'] = 'SC';
+    $dados['vendedores'] = [['documento' => R2_CPF, 'nome' => 'Maria Exemplo'] + $pf];
+    unset($dados['vendedores'][0]['nome_pai']);
+    $pedido = app(PedidoRelatorioImovel::class);
+    expect(fn () => $pedido->orcar($dono, $dados))->toThrow(RuntimeException::class, 'nome do pai');
+
+    $dados['vendedores'][0]['nome_pai'] = $pf['nome_pai'];
+    SessaoEprocGovbr::registrarCaida('tjsc');
+    expect(fn () => $pedido->orcar($dono, $dados))->toThrow(RuntimeException::class, 'TJSC');
 });

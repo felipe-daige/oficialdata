@@ -544,7 +544,7 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteAvisaProximaConferen
     }
 
     /** O que desautoriza ler este PDF como veredito deste produto, ou `null` quando confere. */
-    private function divergencia(array $data): ?string
+    protected function divergencia(array $data): ?string
     {
         $instancia = $this->texto($data['instancia'] ?? null);
 
@@ -588,7 +588,7 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteAvisaProximaConferen
             .'O resultado é indeterminado, leia o documento anexo.';
     }
 
-    private function documentoDe(array $alvo): string
+    protected function documentoDe(array $alvo): string
     {
         return Documento::normalizar((string) ($alvo['documento'] ?? $alvo['cpf'] ?? $alvo['cnpj'] ?? ''));
     }
@@ -600,14 +600,14 @@ abstract class EprocCertidaoDiretaFonteBase implements FonteAvisaProximaConferen
     }
 
     /** O alvo PF traz o nome em `nome`, e `razao_social` vazia ali não pode esconder o nome. */
-    private function nomeDe(array $alvo): string
+    protected function nomeDe(array $alvo): string
     {
         $razao = $this->texto($alvo['razao_social'] ?? null);
 
         return $razao !== '' ? $razao : $this->texto($alvo['nome'] ?? null);
     }
 
-    private function texto(mixed $valor): string
+    protected function texto(mixed $valor): string
     {
         return is_scalar($valor) ? trim((string) $valor) : '';
     }

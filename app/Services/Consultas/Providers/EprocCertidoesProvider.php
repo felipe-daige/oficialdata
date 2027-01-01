@@ -5,6 +5,7 @@ namespace App\Services\Consultas\Providers;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\EprocCertidoes\CertidaoEprocDocumento;
+use App\Services\Consultas\Fontes\Advocacia\TjscCivelEprocFonte;
 use App\Services\Rpa\RpaClient;
 use App\Services\Rpa\SessaoEprocGovbr;
 use App\Support\Documento;
@@ -93,19 +94,27 @@ class EprocCertidoesProvider implements ConsultaProvider
     {
         // Segunda trava, do lado de quem executa: fonte vendida pela própria chave (TJMS falência e
         // inventários) não passa pelo `protocoloPronto()` do resolver.
-        if (! config('consultas.providers.eproc_certidoes.protocolo_direto', false)) {
+        if ($tribunal === 'tjsc') {
+            if (! TjscCivelEprocFonte::liberada() || ! SessaoEprocGovbr::viva('tjsc')) {
+                return $this->resposta('fatal', 'O TJSC está indisponível para novos pedidos.');
+            }
+        } elseif (! config('consultas.providers.eproc_certidoes.protocolo_direto', false)) {
             return $this->resposta('fatal', 'O pedido direto ao portal eproc está desligado; nada foi solicitado.');
         }
 
         try {
             $r = app(RpaClient::class)->protocolarEproc($tribunal, $params);
         } catch (\Throwable $e) {
+            if ($tribunal === 'tjsc') {
+                return $this->resposta('fatal', 'Resposta perdida. Confira o protocolo no TJSC antes de repetir.');
+            }
+
             return $this->resposta('retry', 'RPA indisponível ao protocolar no eproc: '.$e->getMessage());
         }
 
         if (($r['estado'] ?? null) !== 'SUCESSO') {
             $codigo = (string) ($r['codigo'] ?? 'DESCONHECIDO');
-            $recuperavel = (bool) ($r['recuperavel'] ?? false);
+            $recuperavel = $tribunal !== 'tjsc' && (bool) ($r['recuperavel'] ?? false);
             // A sessão caiu entre duas manutenções: marcar já, para o retry (que re-resolve o
             // caminho em `CaminhoDiretoResolver::efetiva()`) sair pela revenda.
             if ($codigo === 'SESSAO_EXPIRADA') {
@@ -124,7 +133,11 @@ class EprocCertidoesProvider implements ConsultaProvider
         // REAIS do tribunal. O status verdadeiro vem em `respostaOrigem` (achado 2026-09-22, envio
         // real #5 — 5 protocolos reais analisados sem NUNCA ver o status verdadeiro do TJSP).
         return $this->classificarProtocolo(
-            $tribunal, (array) ($r['respostaOrigem'] ?? []), (string) ($r['amostraResposta'] ?? ''), (string) ($params['email'] ?? '')
+            $tribunal,
+            (array) ($r['respostaOrigem'] ?? []),
+            (string) ($r['amostraResposta'] ?? ''),
+            (string) ($params['email'] ?? ''),
+            $tribunal === 'tjsc' ? (string) ($params['nome'] ?? '') : null,
         );
     }
 
@@ -139,10 +152,15 @@ class EprocCertidoesProvider implements ConsultaProvider
      * - **Todo o resto** — o `500` dos envios #5/#6, `200` sem a frase, redirect: o pedido PODE ter
      *   nascido. `fatal` com a amostra no log, para um humano conferir antes de repetir.
      */
-    private function classificarProtocolo(string $tribunal, array $origem, string $html, string $email): RespostaProvider
+    private function classificarProtocolo(string $tribunal, array $origem, string $html, string $email, ?string $nomePedido = null): RespostaProvider
     {
         $texto = trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
         $status = (int) ($origem['status'] ?? 0);
+
+        if ($tribunal === 'tjsc' && (str_contains($html, 'alert-danger')
+            || preg_match_all('/N[úu]mero do Pedido\s*:\s*\d+(?=\s|$)/u', $texto) !== 1)) {
+            return $this->resposta('fatal', 'Resposta ambígua do TJSC. Confira o protocolo antes de repetir.');
+        }
 
         if ($status === 200
             && str_contains($texto, 'pedido foi cadastrado com sucesso')
@@ -152,10 +170,16 @@ class EprocCertidoesProvider implements ConsultaProvider
 
             return $this->resposta('sucesso', null, array_filter([
                 'numero_pedido' => $numero[1],
+                'nome_pedido' => $nomePedido,
                 'tipo_certidao' => $tipo,
                 // O endereço do pedido vai para a correlação — ver `extrairCorrelacao()` da fonte.
                 'email_envio' => $email !== '' ? $email : null,
             ]));
+        }
+
+        if ($tribunal === 'tjsc') {
+            // A página de erro pode repetir todos os dados pessoais do formulário.
+            return $this->resposta('fatal', 'O TJSC não confirmou o protocolo. Confira antes de repetir.');
         }
 
         if (preg_match_all('/<div[^>]*class="[^"]*alert-danger[^"]*"[^>]*>(.*?)<\/div>/isu', $html, $alertas) > 0) {
@@ -188,14 +212,20 @@ class EprocCertidoesProvider implements ConsultaProvider
             return $this->resposta('fatal', 'Conferência no eproc sem o número do pedido ou o documento do titular.');
         }
 
+        $rotas = $tribunal === 'tjsc' ? config('consultas.providers.eproc_certidoes.download_tjsc') : [
+            'formulario' => '/download', 'pdf' => '/certidao/download',
+        ];
+        if (empty($rotas['formulario']) || empty($rotas['pdf'])) {
+            return $this->resposta('erro_participante', 'Aguardando a conferência do PDF do TJSC.');
+        }
         $jar = new CookieJar;
-        $formulario = $base.'/download';
+        $formulario = $base.$rotas['formulario'];
 
         // A tela é visitada primeiro pelo cookie de sessão que ela emite — e porque é o caminho que
         // um humano percorre. Ela não é obrigatória para o download, mas custa uma requisição.
         $this->pegar($tribunal, $formulario, $jar);
 
-        $resposta = $this->pegar($tribunal, $base.'/certidao/download?'.http_build_query([
+        $resposta = $this->pegar($tribunal, $base.$rotas['pdf'].'?'.http_build_query([
             'numero' => $numero,
             // 🔴 A RAIZ também é aceita, e a tela diz isso ("Raiz ou completo, conforme o pedido da
             // certidão"). Vai o que o pedido usou, que é o que temos do alvo.
@@ -218,6 +248,9 @@ class EprocCertidoesProvider implements ConsultaProvider
         }
 
         $doc = CertidaoEprocDocumento::de($corpo);
+        if ($tribunal === 'tjsc' && ! preg_match('/\b(?:TJSC|Santa Catarina)\b/iu', $doc->texto())) {
+            return $this->resposta('erro_participante', 'Aguardando um PDF identificável do TJSC.');
+        }
 
         return $this->resposta('sucesso', null, [
             'numero_pedido' => $numero,
@@ -227,6 +260,7 @@ class EprocCertidoesProvider implements ConsultaProvider
             'registros' => $doc->registros(),
             'instancia' => $doc->instancia(),
             'segundo_grau' => $doc->ehSegundoGrau(),
+            ...($tribunal === 'tjsc' ? ['nome_pedido' => $params['nome_pedido'] ?? ''] : []),
             'nome_certidao' => $doc->nome(),
             'solicitante' => $doc->solicitante(),
             // 🔴 O PDF traz a RAIZ do CNPJ, então quem decide se a certidão fala do alvo é o

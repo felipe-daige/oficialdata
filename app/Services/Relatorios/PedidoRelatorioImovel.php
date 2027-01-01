@@ -10,6 +10,7 @@ use App\Services\Cartorio\LeituraMatriculaService;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\CibImovelFonte;
 use App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjscCivelEprocFonte;
 use App\Services\Consultas\Providers\SicarWfsProvider;
 use App\Services\Consultas\SajCertidoes\NacionalidadesTjal;
 use App\Services\SaldoService;
@@ -110,6 +111,20 @@ class PedidoRelatorioImovel
                 'nascimento' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($v['nascimento'] ?? '')) ? (string) $v['nascimento'] : null,
                 'uf' => in_array(strtoupper((string) ($v['uf'] ?? '')), ComposicaoEssencial::UFS, true) ? strtoupper((string) $v['uf']) : null,
             ] + ($modo === 'escritura' && strlen($doc) === 11 ? self::dadosExtrasKit((array) $v) : []);
+
+            if ($modo === 'escritura' && in_array('SC', [$vendedores[$doc]['uf'], strtoupper((string) ($dados['imovel']['uf'] ?? ''))], true)
+                && TjscCivelEprocFonte::liberada()) {
+                // Não descartar um dado fornecido e depois declarar ao TJSC que ele é desconhecido.
+                $campos = ['municipio', 'outros_dados_endereco'];
+                if (strlen($doc) === 11) {
+                    array_push($campos, 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil');
+                }
+                foreach ($campos as $campo) {
+                    if (filled($v[$campo] ?? null)) {
+                        $vendedores[$doc][$campo] = trim((string) $v[$campo]);
+                    }
+                }
+            }
         }
         $vendedores = array_values($vendedores);
         if ($vendedores === []) {
@@ -165,6 +180,22 @@ class PedidoRelatorioImovel
                 }
                 if ($v['tipo_pessoa'] === 'PJ' && ! $this->composicao->escrituraAcesa($imovel['uf'], 'PJ')) {
                     throw new \RuntimeException(self::PJ_FORA_ESCRITURA);
+                }
+                if (in_array('SC', [$imovel['uf'], $v['uf']], true) && TjscCivelEprocFonte::liberada()) {
+                    $mapa = $this->composicao->vendedorEscritura($v['tipo_pessoa'], $imovel['uf'], $v['uf'], $v);
+                    if ($imovel['uf'] === 'SC' && empty($mapa['SC'])) {
+                        throw new \RuntimeException(self::ESTADO_FORA_ESCRITURA);
+                    }
+                    $alvo = $v + self::alvoDadosKit($v, $imovel['uf']);
+                    foreach ($mapa['SC'] ?? [] as $chave) {
+                        $fonte = $this->registry->get($chave);
+                        if (! $fonte instanceof TjscCivelEprocFonte) {
+                            throw new \RuntimeException(self::ESTADO_FORA_ESCRITURA);
+                        }
+                        if (($motivo = $fonte->motivoVendaBloqueada($alvo)) !== null) {
+                            throw new \RuntimeException($motivo);
+                        }
+                    }
                 }
             }
         }
@@ -612,6 +643,13 @@ class PedidoRelatorioImovel
     public static function alvoDadosKit(array $vendedor, string $ufImovel): array
     {
         $dados = array_filter(array_intersect_key($vendedor, ComposicaoImovel::DADOS_EXTRAS_KIT), 'filled');
+        if (in_array('SC', [$ufImovel, $vendedor['uf'] ?? null], true)
+            && TjscCivelEprocFonte::liberada()) {
+            $dados['finalidade'] = (string) config('relatorios.imovel.finalidade_escritura');
+            $dados['uf_endereco'] = (string) ($vendedor['uf'] ?? '');
+            $dados['municipio_sede'] = (string) ($vendedor['municipio'] ?? '');
+            $dados['outros_dados_endereco'] = (string) ($vendedor['outros_dados_endereco'] ?? '');
+        }
         // A cidade é a de onde a pessoa mora, não um recorte da consulta: vai como endereço, com a UF de lá.
         if (isset($dados['municipio'])) {
             $dados['endereco_domicilio'] = $dados['municipio'].'/'.strtoupper((string) (($vendedor['uf'] ?? null) ?: $ufImovel));
@@ -637,6 +675,7 @@ class PedidoRelatorioImovel
 
         return array_filter([
             'nome_mae' => mb_substr($texto('nome_mae'), 0, 200),
+            'nome_pai' => mb_substr($texto('nome_pai'), 0, 200),
             'genero' => in_array($genero, ['M', 'F'], true) ? $genero : '',
             // Zeros ou o próprio CPF não são RG: o TJSP descarta o pedido que traz o CPF nesse campo.
             'rg' => ltrim($rg, '0') !== '' && $rg !== Documento::normalizar((string) ($v['documento'] ?? '')) ? mb_substr($rg, 0, 20) : '',
