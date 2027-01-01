@@ -341,7 +341,6 @@
           </div></sc-if>
           <sc-if value="{{c.verTodos}}"><button type="button" class="rpTodos" data-lista="{{c.chave}}">{{c.verTodos}}<span data-icone="arrow" aria-hidden="true"></span></button></sc-if>
           <sc-if value="{{c.leitura}}"><div data-leitura-categoria="{{c.chave}}" data-manter></div></sc-if>
-          <div class="rpProximo" data-manter></div>
           <sc-if value="{{c.filtros.length}}"><div class="rpListaTopo"><input type="search" class="rpBusca" data-busca-de="{{c.chave}}" placeholder="Buscar Fonte" aria-label="Buscar Fonte">
             <div class="odPilulas" role="group" aria-label="Filtrar Fontes"><sc-for list="{{c.filtros}}" as="x"><button type="button" class="odPilula"
               data-chave="{{x.nome}}" data-filtro="{{x.nome}}" aria-pressed="{{x.atual}}">{{x.nome}} <span class="num">{{x.n}}</span></button></sc-for></div></div></sc-if>
@@ -354,6 +353,7 @@
               aria-label="PDF de {{f.nome}}">PDF</a></sc-if></li></sc-for></ul>
           <sc-if value="{{c.semFontes}}"><p class="apoio rpNenhuma">Nenhuma fonte com essa busca.</p></sc-if>
           <sc-if value="{{c.verFontes}}"><button type="button" class="rpTodos" data-fontes-de="{{c.chave}}">{{c.verFontes}}<span data-icone="baixo" aria-hidden="true"></span></button></sc-if>
+          <div class="rpProximo" data-manter></div>
         </div>` })}</sc-for></div>
       <p class="rpPe" data-situacao="{{pe.situacao}}" role="status"><span data-icone="{{pe.icone}}" aria-hidden="true"></span>{{pe.texto}}</p>`;
     }
@@ -1103,9 +1103,6 @@
       let caixa = estado.sugestoes.get(pessoa.chave);
       if (!caixa) {
         caixa = elemento("div", "rpProximoConteudo");
-        const ancora = elemento("span");
-        ancora.hidden = true;
-        caixa.append(ancora);
         estado.sugestoes.set(pessoa.chave, caixa);
       }
       const familia = caixa.querySelector(".proximoPasso")?.dataset.origem;
@@ -1125,7 +1122,7 @@
       caixa.dataset.pedida = "";
       try {
         await proximoPasso({
-          resultados: resultadosDe(pessoa, detalhe, familias), motivo: detalhe.motivo, atual: vivo, acoes: caixa.lastElementChild, limite: 1,
+          resultados: resultadosDe(pessoa, detalhe, familias), motivo: detalhe.motivo, atual: vivo, colocar: card => caixa.append(card),
           async ficha(id = pessoa.pessoa_id) {
             if (id !== pessoa.pessoa_id) return;
             const ficha = await api("/ficha/" + id);

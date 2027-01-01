@@ -408,3 +408,10 @@ export async function usarAlvo(page, valor, botao) {
     await gaveta.getByRole("heading", { name: "Adicionar Alvo", exact: true }).waitFor();
     await gaveta.getByRole("button", { name: botao, exact: true }).click();
 }
+
+// A consulta termina na tela por pessoa. A tela da família abre pelo toque na fonte, aqui pelo endereço dela.
+export async function abrirFamilia(p, g, id, fonte) {
+    await g.locator(".rpPessoa").waitFor();
+    await p.evaluate(hash => location.replace(hash), `#consulta/${id}/${fonte}`);
+    await g.locator(".resultadoFamilia").waitFor();
+}

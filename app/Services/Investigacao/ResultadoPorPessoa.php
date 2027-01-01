@@ -402,6 +402,8 @@ final class ResultadoPorPessoa
         $origens = [];
         $buscou = $respondeu = false;
         $semResposta = 0;
+        $temDividaAtiva = (bool) array_filter($lidas, fn ($l) => in_array($l['chave'], ['pgfn_devedores', 'pge_sp_divida_ativa'], true)
+            && in_array($l['r']['estado'], ['Consta', 'Encontrado'], true));
         foreach ($lidas as ['chave' => $chave, 'r' => $r]) {
             if ($chave === 'falencias' || FamiliaEstudio::daFonte($chave) !== 'dividas') {
                 continue;
@@ -423,6 +425,10 @@ final class ResultadoPorPessoa
             $total = max(1, (int) ($bloco['total_registros'] ?? 0), count($itens));
             $quantidade += $total;
             $origens[] = $r['orgao'] ?: $r['nome'];
+            // O CADIN pode repetir a inscrição da dívida ativa: conta como registro, mas não soma de novo.
+            if ($temDividaAtiva && in_array($chave, DividaEstudio::CADIN, true)) {
+                continue;
+            }
             $valor = TextoComprovante::centavos($bloco['valor_total'] ?? $bloco['total_divida'] ?? $bloco['total_protestado'] ?? null);
             // Total zerado com registro é a origem sem o valor (o CADIN omite o total), não dívida de R$ 0.
             if ($valor === 0) {

@@ -2,8 +2,8 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, conferirCaixa, conferirCor, justificar, usarAlvo } from "./estudio-componentes.mjs";
-import { amostras } from "./estudio-amostras.mjs";
+import { abrirFamilia, componentes, conferirCaixa, conferirCor, justificar, usarAlvo } from "./estudio-componentes.mjs";
+import { amostras, porPessoa } from "./estudio-amostras.mjs";
 
 const dados = amostras();
 const base = "/app/investigacao/estudio";
@@ -292,6 +292,8 @@ async function cenario(width) {
                 ...(body.fontes.includes(nacional) && { busca_nacional_lote_ids: [id], aviso: null }) });
         }
         if (path === lote.pagina + "/status") return json(sim.pendente ? lote.emCurso : lote.final);
+        const daPessoa = porPessoa(path, lote);
+        if (daPessoa) return json(daPessoa);
         if (path === base + "/consultas/lote/" + lote.final.consulta_lote_id) {
             if (sim.erroDetalhe) return route.abort();
             return json(sim.pendente ? lote.andamento : lote.resultado);
@@ -456,7 +458,7 @@ async function cenario(width) {
     sim.falhar = true;
     await gaveta.locator("#sendOrder").click();
     await gaveta.getByText("Recuperar Pedido").click();
-    await gaveta.locator('[aria-current="step"]', { hasText: "Resultado" }).waitFor();
+    await gaveta.locator(".rpPessoa").waitFor();
     assert.equal(pedidos.length, 2);
     assert.deepEqual(pedidos[0], pedidos[1]);
     assert.deepEqual(pedidos[1].participante_ids, [dados.resolver.id]);
@@ -506,11 +508,11 @@ async function cenario(width) {
     const enviar = async () => {
         await motivo();
         await gaveta.locator("#sendOrder:enabled").click();
-        await gaveta.locator('.etapas [aria-current="step"]', { hasText: /Consultando|Resultado/ }).waitFor();
+        await gaveta.locator('.etapas [aria-current="step"]:text("Consultando"), .rpPessoa, .resultadoFamilia, .resumo').first().waitFor();
     };
     const resultado = async () => {
-        await gaveta.locator(".resultadoFamilia").waitFor();
         const lote = dados.lotes[sim.lote];
+        await abrirFamilia(p, gaveta, lote.final.consulta_lote_id, lote.final.rede.alvos[0].fontes[0].chave);
         assert.equal(await gaveta.locator(".corpo .resultadoCompleto").getAttribute("href"), "#consulta/" + lote.pagina.match(/lote\/(\d+)/)[1]);
         assert.equal(await gaveta.locator(".pe a").getAttribute("href"), "#perfil/" + marina.id);
         assert.equal(await gaveta.locator(".pe a").innerText(), "Abrir na Ficha");
@@ -531,8 +533,17 @@ async function cenario(width) {
             simbolo: localizar ? "pin" : "processo", pessoaId: marina.id, familia,
             nacional: chave === "zeroProcessos", fontes: lote.rede.alvos[0].fontes.map(f => f.nome),
         });
+        await p.evaluate(() => history.replaceState(null, "", "#inicio"));
         await p.reload();
         await p.locator('.pil[data-final="true"]').click();
+        // Sem nenhuma resposta, a tela completa diz isso e não conclui que está limpo.
+        if (chave === "soFalhas") {
+            await gaveta.locator(".rpPessoa").waitFor();
+            const conteudo = await gaveta.innerText();
+            assert.match(conteudo, /Sem Resposta/);
+            assert.doesNotMatch(conteudo, /Nada de Atenção|Nada Consta|0 Processos/);
+            return conferir();
+        }
         await resultado();
     };
     const abrirTodos = async (nome, tipo, n) => {
@@ -607,11 +618,12 @@ async function cenario(width) {
     sim.pendente = false;
     await resultado();
     const detalhe = base + "/consultas/lote/" + dados.lotes.processos.final.consulta_lote_id;
-    assert.equal(calls.filter(c => c.path === detalhe).length, 2);
+    // Duas no acompanhamento. A terceira é a tela da família, aberta pela fonte.
+    assert.equal(calls.filter(c => c.path === detalhe).length, 3);
     // Mede os inícios no navegador. O interceptador do Playwright pode receber os pedidos com atrasos diferentes.
     const leituras = await p.evaluate(path => performance.getEntriesByName(new URL(path, location.href).href, "resource")
         .map(r => r.startTime), detalhe);
-    assert.equal(leituras.length, 2);
+    assert.equal(leituras.length, 3);
     assert.ok(leituras[1] - leituras[0] >= 4950);
     assert.match(await gaveta.locator(".cabResultado").innerText(), /60 Processos[\s\S]*2 Tribunais com Processo/);
     assert.deepEqual(await conferirCaixa(gaveta), [], "processos");
@@ -640,11 +652,15 @@ async function cenario(width) {
     await sair();
     for (const chave of ["soFalhas", "inconclusivo", "zeroProcessos"]) {
         await retomar(chave);
+        if (chave === "soFalhas") {
+            await sair();
+            continue;
+        }
         const conteudo = await gaveta.locator(".resultadoFamilia").innerText();
-        if (chave === "zeroProcessos") assert.match(conteudo, /Nada Consta[\s\S]*Busca Nacional[\s\S]*21\/12\/2026/);
+        if (chave === "zeroProcessos") assert.match(conteudo, /Nada Consta[\s\S]*TJSP[\s\S]*21\/12\/2026/);
         else {
             assert.doesNotMatch(conteudo, /Nada Consta|0 Processos/);
-            assert.match(conteudo, chave === "soFalhas" ? /1 consulta falhou/ : /sem conclusão/);
+            assert.match(conteudo, /sem conclusão/);
         }
         await sair();
     }

@@ -96,7 +96,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   pilulas.className = "pilulas";
   pilulas.setAttribute("aria-live", "polite");
   document.body.append(pilulas);
-  let aberto, resultadoVisto;
+  let aberto, resultadoVisto, veioDaPilula = false;
   const caminho = (id) => "/app/consulta/lote/" + id;
   // Sem conseguir mostrar na gaveta, a página própria do resultado lê o servidor de novo.
   function abrirPagina(lote) {
@@ -669,7 +669,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       gaveta.el.open && !gaveta.el.classList.contains("sai");
     const familia = lote.familia || (dados.processos ? "processos" : null);
     proximoPasso({
-      resultados: dados.grupos || [{ familia, dados }], motivo: lote.motivo || dados.motivo || dados.detalhe?.motivo, atual, acoes,
+      resultados: dados.grupos || [{ familia, dados }], motivo: lote.motivo || dados.motivo || dados.detalhe?.motivo, atual,
+      colocar: card => gaveta.el.querySelector(".corpo").append(card),
       async ficha(id = pessoaId) {
         if (!Number.isSafeInteger(id) || id <= 0) return;
         if (id !== pessoaId && !matricula?.donos?.some(t => t.pessoa_id === id)) return;
@@ -826,7 +827,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   }
   gaveta.el.addEventListener("gaveta:fechada", () => {
     const lote = aberto;
-    const devolverFoco = lista || lote?.pelaPilula;
+    const devolverFoco = lista || lote?.pelaPilula || veioDaPilula;
+    veioDaPilula = false;
     aberto = null;
     lista = null;
     if (lote) lote.tela = null;
@@ -1054,47 +1056,49 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     return [fonte, ...(rede?.alvos?.[0]?.fontes || []).map(f => f.chave)].find(daFamilia);
   }
 
-  // Lote concluído na hora, pela pílula ou pelo histórico: a mesma regra do histórico. Uma pessoa e
-  // a família do pedido mantêm a tela da família; o resto vai à tela por pessoa (o pacote junta
-  // famílias). Só o resumo do pacote que terminou nesta visita continua o dele; já concluído ao
-  // recarregar, ou aberto pelo histórico, o pacote vai à tela por pessoa.
-  function concluido(lote, { pelaPilula = false, restaurar = false, historico = false, voltar } = {}) {
+  // Lote concluído na hora, pela pílula ou pelo histórico: a mesma regra. O resultado é a tela por
+  // pessoa, com todas as fontes, também no pacote. Só Matrícula e Imóvel Rural mantêm a tela da família.
+  function concluido(lote, { pelaPilula = false, restaurar = false, voltar } = {}) {
     const { fichaNaGaveta } = lote;
     if (fichaNaGaveta) lote.voltar ||= () => familias.voltarAFicha(fichaNaGaveta);
-    const pacoteAoVivo = lote.pacote && !historico && (!lote.restaurado || lote.vistoEmCurso);
     // A tela por pessoa lê um lote só. No pacote com a Busca Nacional (outro lote), o resumo do pacote,
     // que lê os dois, continua a entrada; o "Ver o Resultado Completo" dele leva à tela por pessoa.
     const misto = Boolean(lote.pacote && lote.nacionalId && lote.nacionalId !== lote.id);
     // A falha do lote mostra o aviso de sempre, que leva à tela por pessoa pelo "Ver o Resultado Completo".
-    if (lote.fallback || lote.descobrir || lote.dados.erro || pacoteAoVivo || misto || (!lote.pacote && !lote.rede?.alvos?.length)) {
+    if (lote.fallback || lote.descobrir || lote.dados.erro || misto || (!lote.pacote && !lote.rede?.alvos?.length)) {
       if (voltar) lote.voltar = voltar;
       return exibir(lote, pelaPilula, restaurar);
     }
     const unica = lote.rede?.alvos?.length === 1 && !(lote.rede.total_alvos > 1);
     const familia = lote.pacote ? null : lote.nacional ? (unica ? "processos" : null) : familiaDoLote(lote.rede, lote.familia, tipoDoAlvo(lote.rede));
-    if (familia && familia === lote.familia && temDetalhe(lote.familia)) {
+    if (familia === lote.familia && terminaNaFamilia(familia)) {
       if (voltar) lote.voltar = voltar;
       exibir(lote, pelaPilula, restaurar);
       return gravar(lote.id, fontePrincipal(familia, lote.rede, lote.fonte, lote.nacional));
     }
     const { id, casoId, pessoaId, nacional: busca } = lote;
-    const manterCena = aberto === lote && Boolean(lote.ultimaCena);
+    const manterCena = aberto === lote && Boolean(lote.tela);
     voltar ||= lote.voltar;
+    // A tela por pessoa toma a gaveta, mas ao fechar o foco volta para a pílula.
+    veioDaPilula = pelaPilula || Boolean(lote.pelaPilula);
     if (aberto === lote) aberto = null;
     retirar(lote);
     if (pessoaId) resultadoVisto = pessoaId;
-    if (!temDetalhe(familia)) return verConsulta(id, undefined, { voltar, casoId, fichaNaGaveta, manterCena, pessoa: pessoaId ? "p:" + pessoaId : undefined });
+    if (!terminaNaFamilia(familia)) return verConsulta(id, undefined, { voltar, casoId, fichaNaGaveta, manterCena, pessoa: pessoaId ? "p:" + pessoaId : undefined });
     // Pedido sem família, mas de uma família só: a tela dela, lida como no histórico.
     const marca = marcaDaFamilia(familia) || lote;
     verResultado({ url: new URL(caminho(id), location.origin), voltar, casoId, pessoaId, fichaNaGaveta, familia,
       titulo: marca.titulo, simbolo: marca.simbolo, nacional: busca, lido: lote.lido });
   }
+  // Matrícula e imóvel rural têm ação própria na tela da família. As outras terminam na tela por
+  // pessoa, com todas as fontes; a tela da família abre pelo toque na fonte.
+  const terminaNaFamilia = familia => ["matricula", "rural"].includes(familia);
   const marcaDaFamilia = familia => familia === "matricula" ? { titulo: "Matrícula de Imóvel", simbolo: "home" }
     : familias?.definicao?.(familia);
 
   // Um lote salvo já tem resultado. Não emitir um novo pedido nem criar uma
   // pílula enquanto lemos o histórico. Só retomar o acompanhamento se ainda estiver em curso.
-  // Do histórico, lote de uma pessoa e uma família abre a tela da família; o resto, a tela por pessoa.
+  // Do histórico, só Matrícula e Imóvel Rural abrem a tela da família; o resto, a tela por pessoa.
   // O status já lido do lote acompanhado (lido) poupa uma leitura; "Tentar de Novo" lê de novo.
   async function verResultado({ url, lido, ...info }) {
     const { fichaNaGaveta } = info;
@@ -1124,7 +1128,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       const ativo = porFonte ? null : lotes.get(id) || [...lotes.values()].find(l => l.nacionalId === id);
       // Quem abre agora diz para onde o resultado volta.
       if (ativo) ativo.fichaNaGaveta = fichaNaGaveta;
-      if (ativo?.dados.final) return concluido(ativo, { restaurar: true, historico: true, voltar });
+      if (ativo?.dados.final) return concluido(ativo, { restaurar: true, voltar });
       if (ativo) {
         gravar(id);
         return exibir(ativo, false, !!ativo.pacote);
@@ -1165,8 +1169,10 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         return iniciar({ ...info, nacional: busca, titulo, simbolo, id,
           fontes: lote.dados.fontes.map(f => f.nome), inicio: Date.now() }, true, lote.url);
       }
-      if (!temDetalhe(lote.familia) && !info.daConsulta) {
+      if (!(info.regra === "fonte" ? temDetalhe : terminaNaFamilia)(lote.familia) && !info.daConsulta) {
         if (info.regra === "fonte" && info.folha) return info.folha();
+        // Ao fechar, a ficha que ficou por baixo relê o histórico.
+        if (pessoa) resultadoVisto = info.pessoaId;
         return verConsulta(id, undefined, { voltar, casoId: info.casoId, fichaNaGaveta, pessoa });
       }
       if (temDetalhe(lote.familia) && !lote.dados.erro) lote.dados.detalhe = await lerDetalhe(lote, leitura.signal);
@@ -1319,8 +1325,6 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         lote.rede = lido.rede;
         lote.lido = lido;
       }
-      // Visto em andamento nesta visita: o pacote que termina depois disso mostra o resumo dele.
-      if (!dados.final) lote.vistoEmCurso = true;
       const recebidas = () => dados.fontes.filter(f => f.respondida).map(f => f.executada || f.chave).sort().join("|");
       if (dados.final) {
         invalidar?.();
@@ -1429,7 +1433,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     for (const chave of Object.keys(sessionStorage).filter(k => k.startsWith(prefixo))) {
       try {
         const info = JSON.parse(sessionStorage.getItem(chave));
-        if (Number.isSafeInteger(info.id) && info.id > 0 && chave === prefixo + info.id) iniciar({ ...info, restaurado: true }, false);
+        if (Number.isSafeInteger(info.id) && info.id > 0 && chave === prefixo + info.id) iniciar(info, false);
       } catch { sessionStorage.removeItem(chave); }
     }
   } catch { /* A indisponibilidade do armazenamento não impede a navegação. */ }

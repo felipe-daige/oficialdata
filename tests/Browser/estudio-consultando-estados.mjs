@@ -74,9 +74,10 @@ async function testar({ width, tema, reduzir = false }, lotes, executar) {
                 l.leituras++;
                 return json(l.status);
             }
-            if (pathname === base + "/consultas/lote/" + l.info.id + "/resultado" && l.porPessoa) return json(l.porPessoa);
+            const daPessoa = l.porPessoa || (l.info.familia && porPessoa(l.info.id, "busca", l.info.titulo, l.info.pessoaId));
+            if (pathname === base + "/consultas/lote/" + l.info.id + "/resultado" && daPessoa) return json(daPessoa);
             // O próximo passo da tela por pessoa fica fora destes roteiros.
-            if (pathname.startsWith(base + "/consultas/lote/" + l.info.id + "/pessoa/") && l.porPessoa)
+            if (pathname.startsWith(base + "/consultas/lote/" + l.info.id + "/pessoa/") && daPessoa)
                 return route.fulfill({ status: 404, json: {} });
             if (pathname === l.amostra.resultado?.matricula?.pdf && searchParams.get("miniatura") === "1")
                 return route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"/>' });
@@ -158,12 +159,10 @@ async function testarFila(opcoes, familia) {
         }
 
         l.status = l.amostra.final;
-        await g.locator(processos ? ".resultadoFamilia .listaProcessos" : ".resultadoCertidoes").waitFor();
+        await g.locator(".rpPessoa").waitFor();
         assert.equal(await g.locator(".fontesFila").count(), 0);
-        assert.equal(l.detalhes, 1);
         assert.ok(l.leituras >= 3);
-        if (!processos) await g.locator(".proximoPasso").getByText("Ver o Processo da Positiva").waitFor();
-        assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), "#consulta/" + l.amostra.pagina.match(/lote\/(\d+)/)[1]);
+        assert.equal(await p.evaluate(() => location.hash), "#consulta/" + l.amostra.pagina.match(/lote\/(\d+)/)[1]);
         await p.keyboard.press("Escape");
         await p.waitForFunction(id => !sessionStorage.getItem("estudio:lote:test:" + id), l.info.id);
         assert.equal(await pilula.count(), 0);
@@ -172,10 +171,10 @@ async function testarFila(opcoes, familia) {
 
 // Ao concluir, a regra de entrada: a matrícula (uma pessoa, família com tela própria) abre a tela
 // dela; a certidão do cartório não tem tela de família e vai à tela por pessoa.
-const porPessoa = (id, chave, nome) => ({
+const porPessoa = (id, chave, nome, pessoa = pessoaId) => ({
     lote: { id, numero: String(id), criado_em: "2026-12-21T11:30:00-03:00", final: true, pessoas: 1, fontes: 1, achados: 0,
         manchete: "Nada de atenção", falhas: 0, apoio: "Consulta nº " + id },
-    pessoas: [{ chave: "p:" + pessoaId, pessoa_id: pessoaId, documento: dados.busca.pessoas[0].documento, pj: false,
+    pessoas: [{ chave: "p:" + pessoa, pessoa_id: pessoa, documento: dados.busca.pessoas[0].documento, pj: false,
         nome: dados.busca.pessoas[0].nome, rotulo: null, nivel: "limpo", veredito: "Nada de atenção", achados: [],
         contagem: { fontes: 1, achados: 0, sem_resposta: 0 }, assuntos: [{ chave: "outras", titulo: "Outras", fontes: [{ chave, nome,
             orgao: "Registro de Imóveis do Brasil (ONR)", logo: null, estado: "Encontrado", tom: "info", fato: "Documento entregue",
@@ -342,9 +341,12 @@ async function testarGrupo(opcoes, comEmissao) {
             await linha(l).click();
             await g.locator(seletor).first().waitFor();
             assert.equal(await g.getAttribute("data-tamanho"), "largo");
-            assert.equal(await g.locator("h2").innerText(), l.info.titulo);
-            assert.equal(await g.locator(".kick").innerText(), "Para " + alvo);
-            assert.equal(await g.locator(".etapas [aria-current]").textContent(), etapa);
+            // Pronta, a consulta já abre na tela por pessoa, sem etapas.
+            if (etapa) {
+                assert.equal(await g.locator("h2").innerText(), l.info.titulo);
+                assert.equal(await g.locator(".kick").innerText(), "Para " + alvo);
+                assert.equal(await g.locator(".etapas [aria-current]").textContent(), etapa);
+            }
             await p.keyboard.press("Escape");
             await g.waitFor({ state: "hidden" });
             await p.waitForSelector(".pilulas .pil:focus");
@@ -373,7 +375,7 @@ async function testarGrupo(opcoes, comEmissao) {
         await linha(busca).getByText("Pronta").waitFor();
         assert.equal(await linha(fila).evaluate(el => el === document.activeElement), true);
         assert.equal(await linha(busca).locator("progress").count(), 0);
-        await retomar(pronta, "Ana Lima", "Resultado", ".resultadoFamilia");
+        await retomar(pronta, "Ana Lima", null, ".rpPessoa");
         await abrirLista(lotes.length - 1);
         assert.equal(await linha(pronta).count(), 0);
         if (comEmissao) {
@@ -386,7 +388,7 @@ async function testarGrupo(opcoes, comEmissao) {
             assert.equal(await pilula.count(), 1);
             assert.equal(await pilula.getAttribute("aria-label"), "3 Consultas em Andamento");
         } else {
-            await retomar(busca, "Pedro Lima", "Resultado", ".resultadoFamilia");
+            await retomar(busca, "Pedro Lima", null, ".rpPessoa");
             await pilula.click();
             await g.locator(".fontesFila").waitFor();
             assert.equal(await g.locator("h2").innerText(), "Processos");

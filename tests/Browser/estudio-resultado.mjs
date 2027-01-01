@@ -465,7 +465,7 @@ async function testar(width, tema) {
                 },
                 async proximoPasso(o) {
                     const vazia = r => r.dados.fontes.length > 0 && r.dados.fontes.every(f => f.texto === "Nada Consta");
-                    const registro = { familias: o.resultados.map(r => r.familia).sort(), motivo: o.motivo, limite: o.limite,
+                    const registro = { familias: o.resultados.map(r => r.familia).sort(), motivo: o.motivo,
                         vazias: o.resultados.filter(r => r.dados.final && !r.dados.erro && vazia(r)).map(r => r.familia).sort(),
                         processos: o.resultados.find(r => r.familia === "processos")?.dados.detalhe.processos.length,
                         contatos: o.resultados.find(r => r.familia === "localizar")?.dados.detalhe.contatos.length };
@@ -482,7 +482,7 @@ async function testar(width, tema) {
                         <b>Pedir a Matrícula</b><span class="apoio">Confira a titularidade e os ônus do imóvel.</span></div>
                         <button type="button">Pedir</button>`;
                     card.querySelector(".iconeProximo").append(icone("registro"));
-                    o.acoes.before(card);
+                    o.colocar(card);
                 },
             });
         });
@@ -541,8 +541,7 @@ async function testar(width, tema) {
         assert.equal(registro[0].ficha, 501);
         assert.equal(registro[0].outra, null);
         assert.equal(registro[0].motivo, "Cobrança extrajudicial do contrato de locação");
-        assert.equal(registro[0].limite, 1, "Um próximo passo por pessoa");
-
+        
         // Abrir uma linha não fecha a outra. Só a certidão arquivada ganha o PDF na linha.
         await abrir("dividas");
         const pecaDividas = categoria("dividas").locator(".creditoCompleta");

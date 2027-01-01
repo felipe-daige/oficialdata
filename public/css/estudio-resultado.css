@@ -176,7 +176,6 @@
 :is(.gaveta, .rpPagina) .rpTodos svg { display: block; width: 18px; height: 18px; }
 :is(.gaveta, .rpPagina) .rpProximo, :is(.gaveta, .rpPagina) .rpProximoConteudo { display: contents; }
 :is(.gaveta, .rpPagina) .rpProximo .proximoPasso { margin-block: 6px; }
-:is(.gaveta, .rpPagina) .rp .proximoPasso > button { min-height: 44px; }
 :is(.gaveta, .rpPagina) .rpPe { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 20px; color: var(--sub); font-size: 14px; text-align: center; }
 :is(.gaveta, .rpPagina) .rpPe > span { display: grid; flex: none; }
 :is(.gaveta, .rpPagina) .rpPe svg { width: 20px; height: 20px; }
@@ -316,7 +315,6 @@
   }
   .rpPagina .rpPainelTopo b { flex: 1; font-size: 20px; font-weight: 700; }
   .rpPagina .rpDentro { padding: 12px 20px 20px; border: 0; }
-  .rpPagina .rpProximo .proximoPasso { order: -1; }
   .rpPagina .rpPe { justify-content: flex-start; }
 }
 @media (min-width: 1001px) and (prefers-reduced-motion: no-preference) {
