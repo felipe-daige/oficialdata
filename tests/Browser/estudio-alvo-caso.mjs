@@ -517,7 +517,7 @@ async function cenario(browser, width, tema) {
     const peImovel = p.locator("#rel-imovel-form .rodapePreco");
     await p.click("#rel-imovel-cotar");
     await peImovel.locator(".pixPedido").waitFor();
-    assert.match(await peImovel.innerText(), /Pagar R\$\s10,30 com Pix/);
+    assert.match(await peImovel.innerText(), /Faltam R\$\s10,30[\s\S]*Fazer um Depósito/);
     assert.ok(await p.locator("#rel-imovel-pagar").isHidden());
     await p.fill("#rel-imovel-matricula", "045211");
     assert.equal(await peImovel.locator(".pixPedido").count(), 0);

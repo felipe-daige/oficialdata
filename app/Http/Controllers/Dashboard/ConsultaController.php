@@ -2214,12 +2214,6 @@ class ConsultaController extends Controller
             'franquia_valor_coberto_reais' => $franquiaValorCoberto,
             'saldo_disponivel_reais' => $this->saldoService->getBalance($user),
             'saldo_suficiente' => $this->saldoService->hasEnough($user, $custoTotal),
-            // Pix da primeira consulta (20/11/2026): conta que nunca depositou paga no Pix o que falta
-            // para ESTE lote (piso R$ 5) em vez do depósito mínimo. Null = segue a recarga normal.
-            // Valor estimado ("a partir de") não vira cobrança: o Pix precisa do número exato.
-            'pix_primeira_consulta_reais' => $estimado ? null : $this->pricingCatalogService->valorPixPrimeiraConsulta(
-                $user, (float) $custoTotal, (float) $this->saldoService->getBalance($user)
-            ),
             // Sem saldo a tela ainda mostra o preço e quanto falta (Luan, 08/12/2026: "não exibe o
             // valor"). Recarga mínima e quem pode recarregar: só o dono põe saldo na conta.
             'recarga_minima_reais' => $this->pricingCatalogService->getMinimumDeposit(),
