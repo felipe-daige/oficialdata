@@ -1,7 +1,4 @@
 @media (min-width: 1600px) {
-    .workspaceContent {
-        max-width: 1440px;
-    }
     .homeGrid {
         grid-template-columns: 1.8fr 1fr;
     }
@@ -424,7 +421,6 @@
         height: 100%;
     }
     :is(.screen-home, .screen-schedule, .screen-portfolio, .screen-sources) .workspaceContent {
-        max-width: 1580px;
         padding: var(--studio-y) var(--studio-x);
     }
     .overview,

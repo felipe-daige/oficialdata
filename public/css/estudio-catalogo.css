@@ -1,7 +1,7 @@
 * {
   box-sizing: border-box;
 }
-.surface > main { margin-left: 0; display: block; height: auto; }
+.surface > main { margin-inline: auto; display: block; height: auto; }
 .surface {
   --page: var(--bg);
   --muted: var(--sub);
@@ -2511,6 +2511,7 @@ od-paginacao { --blue: var(--link, var(--accent)); --edge: var(--pauta, var(--bo
     grid-template-rows: minmax(0, 1fr);
     gap: var(--studio-gap);
     align-items: stretch;
+    grid-template-columns: minmax(0, 1fr) clamp(330px, 33%, 560px);
   }
   .catalog, .order {
     display: flex;
@@ -2519,13 +2520,24 @@ od-paginacao { --blue: var(--link, var(--accent)); --edge: var(--pauta, var(--bo
   }
   .order > :not(#people), .catalog > :not(#list) { flex: none; }
   #people, #list { flex: 1 1 0px; }
+  /* Duas colunas quando a lista passa de 1000 px. A linha não estica vazia em tela grande. */
   #list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(500px, 50%)), 1fr));
+    align-content: start;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior-y: contain;
     scrollbar-width: thin;
     scrollbar-color: var(--tinta-suave, var(--muted)) transparent;
   }
+  /* As linhas da grade se sobrepõem em 1 px: nenhuma fica dobrada nem encosta na borda do painel. */
+  #list > :is(.svc, .es-servico) {
+    margin: -1px 0 0 -1px;
+    border: solid var(--pauta, var(--border));
+    border-width: 1px 0 1px 1px;
+  }
+  #list > :not(.svc, .es-servico) { grid-column: 1 / -1; }
 }
 @media (max-width: 960px) {
   .catalog { display: flex; flex-direction: column; }
