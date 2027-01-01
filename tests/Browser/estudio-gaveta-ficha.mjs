@@ -787,7 +787,7 @@ async function cenario(width) {
         await naFicha();
         await falta.click();
         await g.locator("#direct").waitFor();
-        assert.equal(await g.locator("h2").innerText(), "Dívidas e Protestos");
+        assert.equal(await g.locator("h2").innerText(), "Completar Dívidas e Protestos");
         await g.locator('[data-a="back"]').click();
         await naFicha();
 
