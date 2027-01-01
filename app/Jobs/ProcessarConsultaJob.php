@@ -1006,6 +1006,10 @@ class ProcessarConsultaJob implements ShouldQueue
             // O CIB antecipado já repetiu na fila, com o mesmo identificador do pedido.
             if ($resultado?->status === 'retry' && $resultado->retestavel && $fonte->chave() !== 'cadastro') {
                 $retentaveis[] = ['fonte' => $fonte, 'falhouEm' => microtime(true)];
+                // Ainda vai ser repetida: a rede não pode dar a fonte por encerrada com o alvo em curso.
+                if ($this->tetoRetryAuto($fonte->chave()) > 0) {
+                    $redeExecucao['retentar'][] = $this->chaveVendida($fonte->chave());
+                }
             }
         }
 
@@ -1020,6 +1024,7 @@ class ProcessarConsultaJob implements ShouldQueue
             $totalFontes,
             $total,
             $fontesFalhas,
+            $redeExecucao,
         );
 
         // Re-grava o contexto com o alvo JÁ ENRIQUECIDO pelo cadastro (data_inicio_atividade,
@@ -2629,9 +2634,8 @@ class ProcessarConsultaJob implements ShouldQueue
         int $totalFontes,
         int $totalEtapas,
         array &$fontesFalhas = [],
+        array $redeExecucao = [],
     ): float {
-        $padrao = (int) config('consultas.retry.auto.max_tentativas', 1);
-        $porFonte = (array) config('consultas.retry.auto.por_fonte', []);
         $cooldown = (int) config('consultas.retry.auto.cooldown_segundos', 30);
 
         // 🔴 O TETO É POR FONTE, e o do laço é só o MAIOR deles — quem decide se cada fonte segue
@@ -2643,13 +2647,28 @@ class ProcessarConsultaJob implements ShouldQueue
         // que 30 s depois continua fora. O 3º retry só paga onde a falha é ALEATÓRIA DE JANELA
         // CURTA, e aí paga muito: a 2/3 por tentativa, 2 tentativas entregam ~89% e 3 entregam
         // ~96%. Fonte nova só entra no mapa com a taxa MEDIDA, nunca por precaução.
-        $tetoDe = fn (string $chave): int => max(0, (int) ($porFonte[$chave] ?? $padrao));
+        $tetoDe = fn (string $chave): int => $this->tetoRetryAuto($chave);
         // Teto de DINHEIRO, além do de tentativas: origem cara (o PJe do TJBA vai a R$ 1,60 por chamada)
         // ganha uma repetição, nunca duas. O gasto é o deste alvo nesta execução, falhas incluídas.
         $tetoGasto = (float) config('consultas.retry.auto.teto_gasto_reais', 0);
         $maxTentativas = $retentaveis === []
             ? 0
             : max(array_map(fn (array $r): int => $tetoDe($r['fonte']->chave()), $retentaveis));
+
+        // O retrato da rede acompanha a repetição. `ativa_em` novo põe a fonte de volta em consulta;
+        // `retentar` cobre a espera entre as tentativas. Sem isto a tela dizia "Sem Resposta" com o
+        // lote ainda rodando (lote 1711, SIGEF, 01/01/2027).
+        $gravarRede = function (array $mudancas) use (&$redeExecucao, $persistencia): void {
+            if ($redeExecucao === []) {
+                return;
+            }
+            $redeExecucao = array_replace($redeExecucao, $mudancas);
+            $persistencia->gravarRedeExecucao($this->loteId, $this->alvoTipo, $this->alvoId, $redeExecucao);
+        };
+        $vendidas = fn (array $lista): array => array_map(fn (array $r): string => $this->chaveVendida($r['fonte']->chave()), $lista);
+        if ($maxTentativas > 0) {
+            $gravarRede(['ativa' => null, 'ativas' => []]);
+        }
 
         for ($t = 1; $t <= $maxTentativas && $retentaveis; $t++) {
             $aindaFalhando = [];
@@ -2696,6 +2715,7 @@ class ProcessarConsultaJob implements ShouldQueue
                     fonteNome: $nomeFonte, fonteIndice: $totalFontes, fonteTotal: $totalFontes,
                 );
 
+                $gravarRede(['ativa' => $this->chaveVendida($fonte->chave()), 'ativa_em' => now()->toIso8601String()]);
                 $persistencia->incrementarTentativaFonte($this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave());
                 $persistencia->iniciarFonte($this->loteId, $this->alvoTipo, $this->alvoId, $fonte->chave(), $fonte->provider());
                 $resultado = $this->consultarFonte(
@@ -2734,9 +2754,19 @@ class ProcessarConsultaJob implements ShouldQueue
                 // retry→exceção interna (null) mantém o que já estava reservado.
             }
             $retentaveis = $aindaFalhando;
+            // Quem já gastou o teto dela encerra aqui; as outras seguem à espera da próxima rodada.
+            $gravarRede(['ativa' => null, 'retentar' => $vendidas(array_filter(
+                $retentaveis, fn (array $r): bool => $t < $tetoDe($r['fonte']->chave())))]);
         }
 
         return $creditosFalhos;
+    }
+
+    /** Repetições automáticas desta fonte no mesmo alvo: a linha dela em `por_fonte` ou o padrão. */
+    private function tetoRetryAuto(string $chave): int
+    {
+        return max(0, (int) (config('consultas.retry.auto.por_fonte', [])[$chave]
+            ?? config('consultas.retry.auto.max_tentativas', 1)));
     }
 
     /**

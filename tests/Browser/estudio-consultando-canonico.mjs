@@ -522,6 +522,58 @@ async function testarOutras(opcoes) {
     });
 }
 
+// Confirmou, entrou a cena: nem um quadro com a lista simples antes de o job gravar a rede.
+// Depois, a fonte à espera de nova tentativa segura a cena em vez de dar a consulta por pronta.
+async function testarRecemConfirmado(opcoes) {
+    const bens = dados.lotes.bens;
+    const pedidas = ["sigef_parcelas", "pesquisa_previa_bens"];
+    const vazia = structuredClone(bens.emCurso);
+    vazia.rede.alvos = [];
+    const l = lote(bens, bens.emCurso, {});
+    l.status = vazia;
+    await testar(opcoes, [l], async ({ p, g, tela, leituras, conferir }) => {
+        // O lote semeado pela recarga sai: aqui o pedido nasce do formulário aberto.
+        await p.evaluate(id => sessionStorage.removeItem("estudio:lote:test:" + id), l.info.id);
+        await p.reload({ waitUntil: "domcontentloaded" });
+        await p.waitForSelector(".goals");
+        if (opcoes.tema === "escuro" && !await p.locator("body.dark").count()) await p.click("#theme");
+        const primeira = await p.evaluate(({ id, pagina, pedidas, pessoaId }) => {
+            const form = document.createElement("div");
+            form.textContent = "Formulário";
+            EstudioGaveta.abrir({ titulo: "Completar Bens", selo: "busca", etapa: 0, corpo: form, pe: document.createElement("span") });
+            const icone = k => { const t = document.createElement("template"); t.innerHTML = iconeEstudio(k); return t.content.firstElementChild; };
+            const telas = [];
+            new MutationObserver(() => telas.push(document.querySelector("dialog.gaveta .passo[data-tela]")?.dataset.tela))
+                .observe(EstudioGaveta.el, { childList: true, subtree: true });
+            window.telasVistas = telas;
+            estudioLotes(EstudioGaveta, icone, () => {}, () => {}, () => {}, {}).acompanhar(
+                { consulta_lote_id: id, redirect_url: location.origin + pagina },
+                { titulo: "Completar Bens", simbolo: "busca", familia: "avulsa", pessoaId, empresa: true,
+                  fontes: ["Parcelas do SIGEF", "Pesquisa de Matrículas"], chaves: pedidas }, true);
+            const el = document.querySelector("dialog.gaveta .passo");
+            return { tela: el.dataset.tela, entra: el.classList.contains("entraCena"), giros: el.querySelectorAll(".spin").length };
+        }, { id: l.info.id, pagina: bens.pagina, pedidas, pessoaId });
+        assert.deepEqual(primeira, { tela: "processando:sequencia", entra: true, giros: 0 });
+        await leituras(l);
+        const seq = sequencia(tela);
+        assert.deepEqual([...await linhas(seq, "fila"), await seq.locator(".palco").getAttribute("data-grupo")].sort(), ["bens", "rural"]);
+        await conferir("recem-confirmado");
+        // A rede chega: a mesma tela segue, sem passar pela lista.
+        const respondida = fonte("pesquisa_previa_bens", "recebida", 1, 31);
+        l.status = emOrdem(bens, [respondida, fonte("sigef_parcelas", "processando", 2)]);
+        await seq.locator('.palco[data-grupo="rural"]').waitFor();
+        l.status = emOrdem(bens, [respondida, { ...fonte("sigef_parcelas", "espera", 2), em: hora(33), label: "Aguardando nova tentativa" }]);
+        await leituras(l);
+        assert.deepEqual(await linhas(seq, "pronta"), ["bens"]);
+        assert.equal(await seq.locator('.palco[data-grupo="rural"]').count(), 1);
+        assert.equal(await seq.locator(".prontoTudo").count(), 0);
+        assert.doesNotMatch(await seq.innerText(), /Sem Resposta/);
+        assert.deepEqual((await p.evaluate(() => telasVistas)).filter(t => t === "simples"), []);
+        await conferir("nova-tentativa");
+        await g.press("Escape");
+    });
+}
+
 // Imóvel Rural pelo catálogo: o CCIR na fila de retorno não tira a cena rural.
 async function testarRuralNaFila(opcoes) {
     const rural = dados.lotes.rural;
@@ -673,6 +725,8 @@ try {
     await testarSequenciaDuasPessoas({ width: 390, tema: "claro" });
     await testarOutras({ width: 1440, tema: "escuro" });
     console.log("Sequência, recarga, reconexão, pacote e movimento reduzido OK");
+    for (const width of larguras([1440, 390])) for (const tema of temas(["claro", "escuro"])) await testarRecemConfirmado({ width, tema });
+    console.log("Cena logo após confirmar e nova tentativa OK");
     await testarRuralNaFila({ width: 1440, tema: "claro" });
     await testarNacionalPelaRede({ width: 1440, tema: "claro" });
     await testarFalhaDeDetalhe({ width: 1440, tema: "claro" });

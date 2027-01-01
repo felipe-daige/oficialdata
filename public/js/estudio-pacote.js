@@ -144,7 +144,7 @@ window.estudioPacote = function ({ resumo, lerStatus, lerDetalhe }) {
     return {
       final, fontes, erro, situacao, tom, mensagem, inicio: lote.inicio,
       grupos, prontas, encadeado: encadeado(lote, grupos), tela: "processando:sequencia",
-      arte: !lote.varios && documento.length === 14 ? "cnpj" : "cpf", quantidade: `${prontas} de ${grupos.length} Prontas`,
+      arte: !lote.varios && (documento ? documento.length === 14 : lote.empresa) ? "cnpj" : "cpf", quantidade: `${prontas} de ${grupos.length} Prontas`,
     };
   }
 

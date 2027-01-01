@@ -62,11 +62,25 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     if (familia && !lote.descobrir && EstudioTela.tem("processando:" + familia)) return familia;
   }
   const fontesDaRede = rede => (rede?.alvos || []).flatMap(a => a.fontes || []).filter(f => f.estado !== "nao_aplicada");
+  // Até o job gravar a rede, as fontes confirmadas no pedido já dizem qual é a cena. Todas
+  // na fila: nada aqui inventa andamento. A primeira rede de verdade toma o lugar delas.
+  function comPrevistas(lote, r) {
+    if (!lote.chaves?.length || lote.pacote || lote.descobrir || temDetalhe(lote.familia) ||
+        fontesDaRede(r.rede).length || encerrou(r)) return r;
+    const fontes = lote.chaves.map((chave, i) => ({ chave, nome: lote.fontes[i], estado: "espera", ordem: i + 1,
+      familia: familiasEstudio.daFonte(chave.split(":")[0]) || null }));
+    return { ...r, rede: { ...r.rede, alvos: [{ fontes }] } };
+  }
   // Gravada uma vez, na primeira resposta com fontes na rede. Uma família só abre a
   // tela dela. Duas ou mais, contando as fontes sem família (Outras), entram uma
   // depois da outra, quando o clique não trouxe família nem pacote.
-  function notarFamilia(lote, rede) {
+  function notarFamilia(lote, rede, previa = false) {
     const fontes = fontesDaRede(rede);
+    // A cena prevista vale só até a rede, que pode trazer fontes a mais.
+    if (lote.previa && !previa && fontes.length) {
+      lote.previa = false;
+      lote.familiaTela = undefined;
+    }
     // A Busca Nacional na rede vale como a do clique: título e leitura a cada 5 s.
     if (!lote.pacote && !lote.nacional && fontes.some(f => [f.chave, f.executada].includes("busca_processual_nacional")))
       lote.nacional = true;
@@ -75,6 +89,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     const [familia] = familias;
     lote.familiaTela = familias.size === 1 && familia !== "outras" ? familia : null;
     lote.sequencia = familias.size > 1 && !temDetalhe(lote.familia) && !lote.descobrir;
+    lote.previa = previa;
     try { salvar(lote); } catch { /* A família continua em memória. */ }
   }
   const pilulas = document.createElement("div");
@@ -296,6 +311,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     if (lote.varios) extra.varios = true;
     if (lote.sequencia) extra.sequencia = true;
     if (lote.comMotivo) extra.comMotivo = true;
+    if (lote.chaves) Object.assign(extra, { chaves: lote.chaves, empresa: lote.empresa, previa: lote.previa });
     sessionStorage.setItem(prefixo + id, JSON.stringify({ id, titulo, fontes, inicio, simbolo, pessoaId, casoId, familiaTela, ...extra }));
   }
   // O histórico abre o pacote também pelo lote nacional. Só reutilizamos a
@@ -728,8 +744,10 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     // A lista simples dá lugar à cena da família, ou à sequência, quando a rede a revela.
     const novaCena = !final && !!lote.tela && (!lote.dados.tela || sequencia) && cena !== lote.cena;
     lote.cena = cena;
+    // Logo depois de confirmar, a cena entra no lugar do formulário com o mesmo movimento.
+    const doPedido = !!cena && !lote.tela && gaveta.el.open && !pelaPilula && !daLista && !restaurar;
     lote.tela = EstudioTela.montar(molde, lote.dados, classe);
-    if (novaCena) lote.tela.el.classList.add("entraCena");
+    if (novaCena || doPedido) lote.tela.el.classList.add("entraCena");
     const link = document.createElement(final ? "a" : "button");
     link.className = final ? "odBotao principal grande" : "odBotao grande";
     link.textContent = final ? "Ver o Resultado Completo" : "Fechar, a Consulta Continua";
@@ -1282,13 +1300,14 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     if (lote.falhas >= esperas.length) return falhou(lote);
     const pedido = lote.pedido = new AbortController();
     try {
-      const r = lote.pacote ? await pacote.ler(lote, pedido.signal) : await lerStatus(lote.id, pedido.signal);
+      const lido = lote.pacote ? await pacote.ler(lote, pedido.signal) : await lerStatus(lote.id, pedido.signal);
       if (lote.pedido !== pedido) return;
-      if (r === undefined) return reconectar(lote);
+      if (lido === undefined) return reconectar(lote);
+      const r = lote.pacote ? lido : comPrevistas(lote, lido);
       if (r.success === false || (r.consulta_lote_id != null && Number(r.consulta_lote_id) !== lote.id))
         return falhou(lote);
-      identificar(lote, r.rede);
-      notarFamilia(lote, r.rede);
+      identificar(lote, lido.rede);
+      notarFamilia(lote, r.rede, r !== lido);
       // Várias famílias seguem a rede, uma depois da outra, enquanto o lote não encerra.
       // No fim, o lote comum volta ao resultado de sempre.
       const sequencia = !lote.pacote && lote.sequencia && fontesDaRede(r.rede).length > 0;
@@ -1296,9 +1315,9 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       const dados = lote.pacote ? r.dados : emSequencia ? pacote.sequencia(lote, r, lote.detalhe) : resumo(lote, r);
       lote.falhas = 0;
       lote.retomarEm = 0;
-      if (!lote.pacote && r.rede?.alvos) {
-        lote.rede = r.rede;
-        lote.lido = r;
+      if (!lote.pacote && lido.rede?.alvos) {
+        lote.rede = lido.rede;
+        lote.lido = lido;
       }
       // Visto em andamento nesta visita: o pacote que termina depois disso mostra o resumo dele.
       if (!dados.final) lote.vistoEmCurso = true;
@@ -1380,7 +1399,13 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
       if (mostrar) exibir(anterior);
       return;
     }
-    lote.dados = lote.pacote ? pacote.iniciar(lote) : resumo(lote, { status: "pendente" });
+    if (lote.pacote) lote.dados = pacote.iniciar(lote);
+    else {
+      const pendente = { status: "pendente" };
+      const r = comPrevistas(lote, pendente);
+      if (r !== pendente) notarFamilia(lote, r.rede, true);
+      lote.dados = lote.sequencia && r !== pendente ? pacote.sequencia(lote, r) : resumo(lote, r);
+    }
     salvar(lote);
     lotes.set(lote.id, lote);
     if (mostrar) exibir(lote);

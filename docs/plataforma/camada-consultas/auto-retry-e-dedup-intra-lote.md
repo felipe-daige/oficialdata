@@ -133,6 +133,10 @@ mesmo job**, após um cooldown configurável. Config em `consultas.retry.auto`:
 - `cooldown_segundos` (ENV `CONSULTAS_AUTO_RETRY_COOLDOWN`, default **30**) — contado desde a
   falha da fonte; o tempo já gasto nas fontes seguintes abate a espera.
 
+Na rede (`RedeOficialPresenter`), a fonte que ainda vai ser repetida não vira `falha`. O job grava
+`_rede_execucao.retentar` com as chaves à espera (`estado: espera`, "Aguardando nova tentativa") e
+renova `ativa`/`ativa_em` em cada repetição (`processando`). Esgotado o teto, a fonte sai da lista.
+
 Contabilidade do estorno (in-memory, no próprio job — não mexe no cache `consulta_estorno`):
 
 - Falha `retry` na 1ª passada → `creditosFalhos += custo` (como antes).
