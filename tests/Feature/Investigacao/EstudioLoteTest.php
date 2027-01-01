@@ -780,7 +780,6 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
         'consultas.infosimples_ativo' => true, 'consultas.providers.infosimples.token' => 'teste',
         'telegram.ponte.ativa' => true, 'telegram.skynet.comandos.cpf' => true,
         'consultas.registradores.login' => 'teste@example.org', 'consultas.registradores.senha' => 'teste',
-        'advocacia.fontes_exigem_deposito' => [],
         'advocacia.fontes_publicas_liberadas' => [...config('advocacia.fontes_publicas_liberadas'),
             'protestos', 'pgfn_devedores', 'pge_sp_divida_ativa', 'cnd_federal', 'cndt', 'registradores_matricula'],
         'advocacia.fontes_pf_liberadas' => [...config('advocacia.fontes_pf_liberadas'),

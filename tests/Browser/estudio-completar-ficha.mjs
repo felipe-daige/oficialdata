@@ -562,7 +562,7 @@ async function conferirAssunto(page, sim, cotacoes, width, capturar) {
         fonte("avcb_imovel", "Bombeiros", { requisitos: ["imovel_logradouro", "imovel_numero", "imovel_cidade"] }),
         fonte("situacao_fiscal_imovel", "Situação do IPTU", { requisitos: ["imovel_prefeitura", "inscricao_imobiliaria"] }),
         fonte("cib_imovel", "CIB", { requisitos: ["cib"] }), fonte("titular_telefone", "Titular do Telefone", { ...restrita, requisitos: ["telefone"] }), fonte("investigativa_cpf", "Base Privada", restrita),
-        fonte("cadastro_quod", "Cadastro Quod", { estado: "deposito" }),
+        fonte("cadastro_quod", "Cadastro Quod"),
         fonte("certidao_stj", "Certidão do STJ"), fonte("certidao_tjsp_civel", "Certidão Cível (TJSP)"), fonte("certidao_tjrs_civel", "Certidão Cível (TJRS)"),
         fonte(nacional, "Busca Nacional"), fonte("pdpj_processos_stj", "STJ: Processos"), fonte("tjsp_esaj_primeiro_grau", "TJSP 1º Grau: Processos", { ufs: ["SP"], graus: [1] }),
     ];
@@ -584,7 +584,8 @@ async function conferirAssunto(page, sim, cotacoes, width, capturar) {
         assert.equal(await novas.count(), numero, chave + ": o número do botão é o da lista");
         // Linha fechada não derruba a cotação da gaveta, e toda linha tem altura de linha.
         assert.equal(await page.locator("#toast[data-estado=falhou]:visible").count(), 0, chave);
-        assert.ok(await g.locator("#options .op").evaluateAll(els => els.every(el => el.offsetHeight <= 110)), chave + ": linha torta");
+        assert.deepEqual(await g.locator("#options .op").evaluateAll(els => els.filter(el => el.offsetHeight > 110)
+            .map(el => el.offsetHeight + " " + el.innerText)), [], chave + ": linha torta");
     };
     const fechar = async () => {
         await g.locator('[data-a="close"]').click();
@@ -595,12 +596,13 @@ async function conferirAssunto(page, sim, cotacoes, width, capturar) {
     for (const chave of ["cadastro_pf", "obito", "quitacao_eleitoral", "obito_registro"]) assert.ok(identidade.includes(chave), chave);
     assert.ok(!identidade.includes("busca_cpf_por_nome"), "a ficha já tem o CPF");
     assert.ok(await op("cadastro_pf").isDisabled());
-    assert.match(await op("cadastro_pf").innerText(), /Indisponível/);
-    assert.match(await op("obito_registro").innerText(), /Em manutenção/i);
+    assert.match(await op("cadastro_pf").innerText(), /Pausada/);
+    assert.match(await op("obito_registro").innerText(), /Pausada/);
     assert.equal(await op("obito").getAttribute("aria-pressed"), "false");
     assert.ok(await op("obito").locator(".creditoJaTem").isVisible());
     assert.ok(await op("obito").locator(".pr").isHidden());
     assert.ok(await op("obito").evaluate(el => el.offsetHeight < 80), "Já Tem na mesma linha");
+    assert.ok(await g.locator(".op .odSelo[data-estado=pausada] > span").evaluateAll(els => els.length && els.every(el => el.scrollWidth <= el.clientWidth)), "Pausada cortada");
     await capturar("09-identidade");
     await fechar();
 
@@ -616,9 +618,8 @@ async function conferirAssunto(page, sim, cotacoes, width, capturar) {
 
     await abrir("localizar");
     assert.equal(await op("titular_telefone").count(), 0);
-    assert.match(await op("cadastro_quod").innerText(), /Abre com o Primeiro Depósito[^]*Depositar/);
-    assert.equal(await op("cadastro_quod").getByRole("link").getAttribute("href"), base + "#conta/saldo/depositar");
-    await capturar("09-deposito");
+    assert.doesNotMatch(await op("cadastro_quod").innerText(), /Depósito|Depositar/);
+    await capturar("09-localizar");
     await fechar();
 
     // Só o estado escolhido. Trocar de estado conserva o que já foi marcado nas nacionais.

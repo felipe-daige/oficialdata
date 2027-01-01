@@ -66,14 +66,9 @@ test('a etapa `credito` existe no strip de progresso', function () {
         ->and($etapas[1]['label'])->toBe('Crédito e Restrições');
 });
 
-test('finalidade declarada e 1º depósito, sem gate de liberação por conta', function () {
-    // O baseline da suíte zera `fontes_exigem_deposito` (tests/Pest.php): a lista de produção se lê
-    // do arquivo.
-    $producao = require config_path('advocacia.php');
-
+test('finalidade declarada, sem gate de liberação por conta', function () {
     foreach (CRED_SOLLOS_CHAVES as $chave) {
         expect(config("advocacia.fontes_sensiveis.{$chave}"))->toBeTrue()
-            ->and($producao['fontes_exigem_deposito'])->toContain($chave)
             ->and(config('advocacia.fontes_liberacao_por_conta'))->not->toContain($chave)
             ->and(config("advocacia.esferas.{$chave}"))->toBe('privada')
             ->and(config("consultas.fonte_nome.{$chave}"))->not->toBeEmpty()

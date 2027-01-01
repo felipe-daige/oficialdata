@@ -200,6 +200,7 @@ window.estudioCatalogo = function ({
   // O consumo vai no selo da plataforma, com a cota da própria linha (estudio-consumo.js).
   function price(i, line) {
     const x = db[i];
+    if (fontePausada(x.s)) return seloPausada();
     if (x.s !== "disponivel") return '<span class="state">' + esc(statusText[x.s] || "Indisponível") + "</span>";
     const coberta = line ? line.coberta : !!(x.cota && !x.cota.cheia);
     const valor = line ? (line.preco == null ? null : line.preco / 100) : x.v == null ? null : x.v / 100;
@@ -248,9 +249,9 @@ window.estudioCatalogo = function ({
   const statusText = {
     restrita: "Restrita",
     disponivel: "Disponível",
-    indisponivel: "Indisponível",
+    indisponivel: "Pausada",
     orcamento: "Orçamento",
-    manutencao: "Manutenção",
+    manutencao: "Pausada",
     em_breve: "Em breve",
   };
   const groups = categoriasEstudio.ordem.map(categoriasEstudio.titulo).filter((g) => db.some((x) => x.g === g));
@@ -320,7 +321,7 @@ window.estudioCatalogo = function ({
           ? x.s !== "disponivel" || x.v !== 0
           : st === "saved"
             ? !lista.who.some((j) => saved(j, i).length)
-            : st && x.s !== st
+            : st === "pausada" ? !fontePausada(x.s) : st && x.s !== st
       )
         return;
       if (words.every((w) => keywords[i].includes(w))) matches.push(i);
@@ -416,7 +417,7 @@ window.estudioCatalogo = function ({
     let title = cat > 1 ? groupNames[cat] : q ? "Resultados" : "Todas as consultas";
     let tags = [
       type === "PF" ? "CPF" : type ? "CNPJ" : "",
-      statusText[state] || { gratis: "Grátis", saved: "Já consultadas" }[state] || "",
+      statusText[state] || { pausada: "Pausadas", gratis: "Grátis", saved: "Já consultadas" }[state] || "",
       scope,
     ].filter(Boolean);
     $("caption").innerHTML = normal
@@ -754,7 +755,7 @@ window.estudioCatalogo = function ({
         "info",
         x.s === "orcamento"
           ? "O valor depende de um orçamento."
-          : "Esta consulta está indisponível para sua conta no momento.",
+          : "Esta consulta está pausada no momento.",
       );
     else if (x.flex)
       body += notice(
@@ -941,8 +942,7 @@ window.estudioCatalogo = function ({
           ["gratis", "Grátis"],
           ...(lista.who.length ? [["saved", "Já consultadas para a seleção"]] : []),
           ["orcamento", "Sob orçamento"],
-          ["manutencao", "Em manutenção"],
-          ["indisponivel", "Indisponíveis"],
+          ["pausada", "Pausadas"],
           ["em_breve", "Em breve"],
         ],
         state,

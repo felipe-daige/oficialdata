@@ -1568,7 +1568,7 @@ try {
         assert.equal(await personal.locator(".pfItem").count(), 4);
         assert.equal(await personal.getByText("Divergência").count(), 2);
         assert.equal(await personal.getByText("2 fontes").count(), 1);
-        assert.equal(await personal.getByText("Estimativa Sollos").count(), 1);
+        assert.equal(await personal.getByText("Estimativa").count(), 1);
         assert.match(await personal.locator('a[href="/origem-quod"]').innerText(), /Quod, 12.12.2026/);
         const where = await abrirCategoriaFicha(p, "localizar");
         // Endereços, telefones, e-mails e, no Histórico, a Quod em andamento.
@@ -1610,7 +1610,7 @@ try {
         await fecharGaveta();
         await abrirCategoriaFicha(p, "identidade");
         await p.click('[data-check=complemento]');
-        await p.locator(".gaveta .op").getByText("Sollos (Estimativa)").waitFor();
+        await p.locator(".gaveta .op").getByText("Renda Presumida").waitFor();
         assert.doesNotMatch(await p.locator(".gaveta #options").innerText(), /Nascimento|Estado Civil|Mãe/i);
         await fecharGaveta();
         assert.equal(await p.locator('.pfSection[data-categoria="identidade"] [data-preset="cadastro_pf"]').count(), 1);

@@ -19,7 +19,7 @@
             </ul></section>
             <section><h3>Cobertura</h3><p>1 CPF ou CNPJ e 1 estado. Até {{ (int) config('relatorios.paginas_max_por_tribunal', 20) }} páginas de resultados por tribunal. Certidões, processos e fontes fiscais variam conforme o estado e o documento.</p></section>
             <section class="rel-conteudo-nota"><h3>Para sua análise</h3><p>Dados privados são indícios e não substituem certidões. Fontes sem resposta ficam sinalizadas.</p>@if($tipoConteudo === 'completo')<p>Score não altera a regularidade oficial nem comprova negativação. A renda pode não estar disponível.</p>@endif</section>
-            <section><h3>Condições</h3><p>Estados extras e análise de empresas vinculadas são cobrados à parte. Preço conforme seu plano.</p>@if($tipoConteudo === 'completo')<p>Exige finalidade declarada e primeiro depósito de saldo.</p>@endif</section>
+            <section><h3>Condições</h3><p>Estados extras e análise de empresas vinculadas são cobrados à parte. Preço conforme seu plano.</p>@if($tipoConteudo === 'completo')<p>Exige finalidade declarada.</p>@endif</section>
         @elseif($tipoConteudo === 'bens')
             <section><h3>Inclui</h3><ul class="rel-card__lista">
                 <li>Indícios de imóveis, parcelas rurais, marcas e valores a receber.</li>
@@ -39,7 +39,7 @@
             </ul></section>
             <section><h3>Cobertura</h3><p>1 pretendente (CPF ou CNPJ) e o estado do imóvel. Processos conforme a cobertura do tribunal; estados extras à parte.</p></section>
             <section class="rel-conteudo-nota"><h3>Para sua análise</h3><p>A renda é estimada e pode não estar disponível. Score baixo não comprova negativação.</p></section>
-            <section><h3>Condições</h3><p>Exige autorização do pretendente e primeiro depósito de saldo. Preço conforme seu plano.</p></section>
+            <section><h3>Condições</h3><p>Exige autorização do pretendente. Preço conforme seu plano.</p></section>
         @elseif($tipoConteudo === 'imovel')
             <section><h3>Inclui</h3><ul class="rel-card__lista">
                 <li>Leitura da matrícula por IA: proprietário, transferências e ônus.</li>

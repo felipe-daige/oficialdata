@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
  * Regra num LUGAR só e FAIL-CLOSED: a porta é a allowlist `config('investigacao.raio_x_fontes')`
  * (por tipo de pessoa); chave fora dela nunca entra, mesmo que o catálogo a tenha. Dentro da
  * allowlist, só sai o que a conta pode mesmo disparar agora — `selecionavel` do
- * `CatalogoFontesAvulsas::grupos()`, que já resolve tipo de pessoa, 1º depósito e pausa. O preço, o
+ * `CatalogoFontesAvulsas::grupos()`, que já resolve tipo de pessoa e pausa. O preço, o
  * "incluso no plano" e o "sensível" vêm prontos do catálogo, para a tela não recalcular cota.
  *
  * Não recebe o documento de propósito: a elegibilidade e o preço deste conjunto dependem da conta e

@@ -229,8 +229,9 @@ globalThis.seloResultado = (() => {
         nao: "M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5",
         vai: "M12 3a9 9 0 1 0 9 9",
         mais: "M12 5v14M5 12h14",
+        pausa: "M9 6v12M15 6v12",
     };
-    const padrao = { ok: "check", achou: "check", at: "olho", rs: "olho", nao: "nao", vai: "vai", falta: "mais" };
+    const padrao = { ok: "check", achou: "check", at: "olho", rs: "olho", nao: "nao", vai: "vai", falta: "mais", pausada: "pausa" };
     const esc = valor => String(valor ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
     return ({ estado, texto, numero, icone }) => {
         const tom = padrao[estado] ? estado : "nao";
@@ -238,6 +239,10 @@ globalThis.seloResultado = (() => {
             + `<span>${[numero && `<b>${esc(numero)}</b>`, esc(texto)].filter(Boolean).join(" ")}</span></span>`;
     };
 })();
+// A consulta que não dá para pedir agora tem um selo só, em toda tela: fora do ar na origem ou em manutenção nossa.
+globalThis.fontePausada = estado => ["indisponivel", "manutencao"].includes(estado);
+globalThis.seloPausada = () => seloResultado({ estado: "pausada", texto: "Pausada" })
+    .replace("<span ", '<span title="Esta consulta está pausada no momento" ');
 // O mesmo selo a partir do valor pronto: "3 Negativas" e "R$ 4.320,00" separam o número do texto.
 globalThis.seloValor = (estado, valor) => {
     const [, numero, texto] = String(valor).match(/^([\d.]+\+?|R\$\s?[\d.,]+(?: mil| mi| bi)?)(?:\s+(.+))?$/) || [, "", valor];

@@ -15,7 +15,6 @@ use App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte as 
 use App\Services\Consultas\Tjgo\OrcamentoCertidao;
 use App\Services\SaldoService;
 use App\Support\AccountContext;
-use App\Support\Consultas\ExigeDeposito;
 use App\Support\Consultas\MargemOnrResolver;
 use App\Support\Consultas\PrecoOnr;
 use App\Support\Documento;
@@ -76,7 +75,6 @@ class OrcamentoCadeiaDominial
     public function solicitar(User $dono, array $alvo, ?string $origem = null): CertidaoPedido
     {
         $this->exigir(Fonte::habilitada(), 'A certidão de cadeia dominial ainda não está disponível.');
-        $this->exigir(! ExigeDeposito::bloqueada(Fonte::CHAVE, $dono->id), ExigeDeposito::MOTIVO);
         $imovel = $this->imovel($alvo);
         $cliente = app(GarantirEmpresaPropria::class)->execute($dono->accountOwner());
         $this->exigir($cliente !== null && Documento::normalizar((string) $cliente->documento) !== '',
@@ -139,7 +137,6 @@ class OrcamentoCadeiaDominial
     {
         $dono = $conta->owner;
         $this->exigir($dono !== null && Fonte::habilitada(), 'A certidão de cadeia dominial ainda não está disponível.');
-        $this->exigir(! ExigeDeposito::bloqueada(Fonte::CHAVE, $dono->id), ExigeDeposito::MOTIVO);
         $imovel = $this->imovel($alvo);
         $documento = Documento::normalizar((string) ($solicitante['documento'] ?? ''));
         $this->exigir(Documento::valido($documento), 'Confira o CPF ou CNPJ de quem pede a certidão.');

@@ -1041,21 +1041,18 @@
                                             $siglaOrgao = \App\Support\SiglaFonte::de($fonte['chave'], $fonte['nome']);
                                             $estadoCor = [
                                                 'disponivel' => ['#ecfdf5', '#047857', '#a7f3d0'],
-                                                'indisponivel' => ['#f3f4f6', '#4b5563', '#e5e7eb'],
+                                                'indisponivel' => ['#fffbeb', '#b45309', '#fde68a'],
                                                 'manutencao' => ['#fffbeb', '#b45309', '#fde68a'],
                                                 'em_breve' => ['var(--ui-tint-action-bg)', 'var(--ui-tint-action-text)', 'var(--ui-tint-action-border)'],
                                                 'orcamento' => ['var(--ui-tint-action-bg)', 'var(--ui-tint-action-text)', 'var(--ui-tint-action-border)'],
                                             ][$estado] ?? ['#fffbeb', '#b45309', '#fde68a'];
                                             // Rótulo do canto superior direito: "Ativa"/"Pausada", como na vitrine de
-                                            // APIs. Só o CARD troca a palavra — `ESTADO_LABEL` segue igual na landing e
-                                            // nos PDFs. Sem depósito não é pausa da origem, e o card não pode dizer que é.
+                                            // APIs. \"Pausada\" vem de `ESTADO_LABEL`.
                                             $rotuloEstado = match (true) {
                                                 $estado === 'disponivel' => 'Ativa',
                                                 // RI Digital aberto pela tela própria, com preço no card (02/12/2026).
                                                 $estado === 'orcamento' && isset($fonte['preco_taxa']) => 'Ativa',
-                                                $estado === 'indisponivel' && ($fonte['motivo_manutencao'] ?? null) === \App\Support\Consultas\ExigeDeposito::MOTIVO => 'Requer depósito',
-                                                $estado === 'indisponivel' => 'Pausada',
-                                                default => $fonte['estado_label'] ?? 'Em manutenção',
+                                                default => $fonte['estado_label'] ?? 'Pausada',
                                             };
                                             $motivoEstado = $selecionavel ? null : ($fonte['motivo_manutencao'] ?? null);
                                         @endphp

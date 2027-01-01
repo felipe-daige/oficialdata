@@ -43,8 +43,8 @@ conta isenta passam pelo portão do fiador antes do público.
 - **Entrada:** CPF/CNPJ (não pode ser o inquilino), nome, nascimento opcional, e o imóvel do fiador:
   matrícula, número do cartório, município e UF. `FiadorLocacao::normalizar` grava em
   `composicao.opcoes.fiador` com o emolumento cobrado. Mesmo bloqueio da matrícula avulsa
-  (primeiro depósito, cotação, duplicata da conta PJ) e recusa sem cobrar quando a matrícula está
-  fora do catálogo (pausa ou breaker): "A matrícula do cartório está fora do ar agora.
+  (cotação, duplicata da conta PJ) e recusa sem cobrar quando a matrícula está
+  fora do catálogo (pausa ou breaker): "A matrícula do cartório está pausada no momento.
 - **Execução** (`ExecutarFiadorLocacao`): abre a visualização da matrícula (lotes
   `fiador_matricula`) e as consultas da pessoa (lotes `fiador`), fora das `ETAPAS`, então nada do
   fiador entra nos dados do inquilino. A pessoa do fiador leva a identificação (Quod), que o preço
@@ -126,7 +126,6 @@ Uma versão. `relatorio_pedidos.tipo = 'inquilino'`.
 - Planos pagos: mesmo desconto percentual do R1 (`margem_avulsa`), piso no custo.
 - Não consome cota. Cobrança única no pedido; estorno total só se a identificação falhar.
 - Liberado só ao admin no lançamento (`relatorios.liberado_para`), card "Em breve" para os demais.
-- Exige o **1º depósito** da conta (as fontes de crédito e protesto exigem — `ExigeDeposito`).
 
 ## 3. Decisões
 

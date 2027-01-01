@@ -14,7 +14,6 @@ use App\Services\Relatorios\FiadorLocacao;
 use App\Services\Relatorios\PedidoRelatorioImovel;
 use App\Services\Relatorios\RelatorioPedidoService;
 use App\Services\Rpa\SaldoOnr;
-use App\Support\Consultas\ExigeDeposito;
 use App\Support\Documento;
 use App\Support\Reports\MarcaPdf;
 use Illuminate\Support\Facades\Cache;
@@ -155,9 +154,6 @@ class RelatoriosApi
                 return 'O relatório do inquilino não está à venda agora.';
             }
             $d = $this->dadosInquilino($dados);
-            if (! $this->isenta($conta) && ExigeDeposito::algumaBloqueada((array) config('relatorios.inquilino.composicao.credito.'.$d['tipo_pessoa'], []), (int) $conta->owner_user_id)) {
-                return ExigeDeposito::MOTIVO;
-            }
             $fiador = $this->fiador($conta->owner, $d);
 
             return $fiador !== null ? app(FiadorLocacao::class)->bloqueio($conta->owner, $fiador, $this->isenta($conta)) : null;

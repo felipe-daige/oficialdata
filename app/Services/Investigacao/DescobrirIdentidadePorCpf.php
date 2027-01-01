@@ -146,7 +146,7 @@ class DescobrirIdentidadePorCpf
             }
 
             if (! \App\Support\FonteSensivel::liberadaPara(\App\Support\FonteSensivel::ator() ?? $user, 'investigativa_cpf')) {
-                throw new RuntimeException('Esta consulta está indisponível para a conta.');
+                throw new RuntimeException('Consulta restrita. Fale com a nossa equipe para liberar na sua conta.');
             }
 
             // Cota do plano primeiro (spec 2026-10-14): dentro dela a busca sai a R$ 0. Só disputa a

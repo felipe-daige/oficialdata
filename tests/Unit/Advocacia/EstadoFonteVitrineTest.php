@@ -26,14 +26,14 @@ test('fonte vendavel fica disponivel', function () {
 
 test('pausa na origem produz INDISPONIVEL, nao manutencao', function () {
     // A distinção existe para o operador conseguir gerenciar: pausada pelo provedor volta sozinha
-    // e não depende de trabalho nosso — dizer "em manutenção" mentiria sobre quem destrava.
+    // e não depende de trabalho nosso. Ao cliente as duas dizem a mesma coisa: Pausada.
     expect(estadoDaFonte('cndt')['estado'])->toBe('disponivel');
 
     config()->set('consultas.fontes_pausadas', ['cndt']);
 
     $fonte = estadoDaFonte('cndt');
     expect($fonte['estado'])->toBe('indisponivel')
-        ->and($fonte['estado_label'])->toBe('Indisponível')
+        ->and($fonte['estado_label'])->toBe('Pausada')
         ->and($fonte['selecionavel'])->toBeFalse()
         ->and($fonte['pausada'])->toBeTrue();
 });
@@ -43,7 +43,7 @@ test('gate interno pendente produz MANUTENCAO', function () {
 
     $fonte = estadoDaFonte('tse_processos');
     expect($fonte['estado'])->toBe('manutencao')
-        ->and($fonte['estado_label'])->toBe('Em manutenção')
+        ->and($fonte['estado_label'])->toBe('Pausada')
         ->and($fonte['pausada'])->toBeFalse();
 });
 

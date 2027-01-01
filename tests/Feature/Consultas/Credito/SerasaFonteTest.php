@@ -14,7 +14,6 @@ use App\Services\SaldoService;
 use App\Support\Api\EscoposApi;
 use App\Support\Consultas\CustoFonte;
 use App\Support\Consultas\EixoFranquia;
-use App\Support\Consultas\ExigeDeposito;
 use App\Support\FonteSensivel;
 use App\Support\Landing\ResumoFontesPublicas;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -126,11 +125,6 @@ it('usa os IDs, o preço, o piso e a trava de depósito do crédito avulso', fun
     foreach ([[false, false, false, false], [true, false, true, true], [true, false, true, false], [false, true, false, false]] as $modo) {
         expect(EixoFranquia::de('serasa', ...$modo))->toBeNull();
     }
-
-    config(['advocacia.fontes_exigem_deposito' => ['serasa']]);
-    $user = User::factory()->create(['credits' => 10]);
-    expect($fonte->aplicavelPara($pf + ['user_id' => $user->id]))->toBeFalse()
-        ->and($fonte->motivoIndisponivel($pf + ['user_id' => $user->id]))->toBe(ExigeDeposito::MOTIVO);
 });
 
 it('oferece o pedido de acesso à Serasa e reserva o despacho avulso ao ator admin', function () {
@@ -179,7 +173,7 @@ it('oferece o pedido de acesso à Serasa e reserva o despacho avulso ao ator adm
 });
 
 it('executa a Serasa na fila só quando o pedido já nasceu autorizado', function (bool $autorizado) {
-    config(['advocacia.fontes_exigem_deposito' => [], 'consultas.fontes_pausadas' => [], 'advocacia.fontes_em_manutencao' => []]);
+    config(['consultas.fontes_pausadas' => [], 'advocacia.fontes_em_manutencao' => []]);
     Http::fake(['*' => Http::response(['resultados' => []])]);
     [$loteId, $participanteId, $userId] = montarLoteParticipante();
     $job = new ProcessarConsultaJob(

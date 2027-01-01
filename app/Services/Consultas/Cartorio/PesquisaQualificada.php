@@ -13,7 +13,6 @@ use App\Models\SaldoTransacao;
 use App\Models\User;
 use App\Services\SaldoService;
 use App\Support\AccountContext;
-use App\Support\Consultas\ExigeDeposito;
 use App\Support\Consultas\MargemOnrResolver;
 use App\Support\Consultas\PrecoOnr;
 use App\Support\Documento;
@@ -300,7 +299,6 @@ class PesquisaQualificada
      */
     private function validados(User $dono, array $dados): array
     {
-        $this->exigir(! ExigeDeposito::bloqueada(self::TIPO, $dono->id), ExigeDeposito::MOTIVO);
         $documento = Documento::normalizar((string) ($dados['documento'] ?? ''));
         $this->exigir($documento !== '' && Documento::valido($documento), 'Informe um CPF ou CNPJ válido.');
         $uf = Uf::normalizar((string) ($dados['uf'] ?? ''));

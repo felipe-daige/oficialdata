@@ -56,10 +56,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       const oferta = source(data, k);
       if (oferta?.estado === "restrita")
         return abrir(contexto, `<div class="passo">${window.acessoRestrito(oferta)}</div>`, "");
-      if (oferta?.deposito && !data.itens.some(f => f.disponivel && f.chave === "registradores_certidao"))
-        return window.conhecerConsulta("matricula", { estado: "deposito" }, { gaveta });
       if (!source(data, k)?.disponivel && !(k === 0 && source(data, 4)?.disponivel))
-        throw Error("Esta consulta está indisponível para a conta. Escolha outra fonte no catálogo.");
+        throw Error("Esta consulta está pausada no momento. Escolha outra no Catálogo.");
       escolher(contexto, data, i, k === 4 || (k === 0 && !source(data, 0)?.disponivel), entrada);
     } catch (e) {
       if (carregando) gaveta.falhar(carregando, e.message, () => open(k, entrada));
@@ -147,7 +145,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
   // O consumo da linha vai no selo canônico (estudio-consumo.js). Sem preço conhecido, fica o texto.
   function precoOpcao(f, coberta = !!(f.cota && !f.cota.cheia), valor = f.valor, exato = false) {
     if (f.pendente) return "Em andamento";
-    if (!f.disponivel) return f.estado === "manutencao" ? "Em manutenção" : "Indisponível";
+    if (!f.disponivel) return seloPausada();
     return window.seloFonteEstudio(f, { coberta, valor, exato }) || "A cotar";
   }
   // Sem gasto: o selo é de cota ou de grátis, sem preço ao lado.
@@ -161,12 +159,6 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       <span class="marca" aria-hidden="true">${logo || categoriasEstudio.icone(f.icone || "doc")}</span>
       <span><b>${esc(texto(titulo))}</b><span class="apoio">${esc(texto(subtitulo))}</span></span>
       ${window.acessoRestrito(f)}</div>`;
-    if (f.estado === "deposito") return `<div class="op odLinhaRestrita odLinhaPedir" data-fonte="${esc(f.chave)}">
-      <span class="odCadeado" role="img" aria-label="Fechada">${window.iconeEstudio("cadeado")}</span>
-      <span class="marca" aria-hidden="true">${logo || categoriasEstudio.icone(f.icone || "doc")}</span>
-      <span><b>${esc(texto(titulo))}</b><span class="apoio">Abre com o Primeiro Depósito</span></span>
-      ${document.body.dataset.titular !== "0" ? `<span class="odAcessoRestrito"><a class="odBotao depositar" href="/app/investigacao/estudio#conta/saldo/depositar"
-        aria-label="Depositar para abrir ${esc(texto(titulo))}">Depositar</a></span>` : ""}</div>`;
     return `<button type="button" class="op${f.recomendada ? " recomendada" : ""}" data-fonte="${esc(f.chave)}"
       aria-pressed="${selecionada}" ${f.disponivel ? "" : "disabled"}>
       <span class="marca" aria-hidden="true">${logo || categoriasEstudio.icone(f.icone || "doc")}</span>
@@ -511,7 +503,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       // Os cartórios do Completar Ficha são alternativas. Cada UF mostra o próprio preço.
       if (grupo.cartorio) selecionadas = selecionadas.filter(s => s === grupo || !s.cartorio);
       if (grupo.salva) return "Já Tem";
-      if (!grupo.disponivel) return grupo.pendente ? "Em andamento" : "Indisponível";
+      if (!grupo.disponivel) return grupo.pendente ? "Em andamento" : seloPausada();
       const pos = selecionadas.indexOf(grupo);
       const anteriores = fontesDe(pos < 0 ? selecionadas : selecionadas.slice(0, pos));
       const novas = grupo.fontes.filter(fonte => !anteriores.includes(fonte));
@@ -598,7 +590,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           const parcial = n && n < celulas.filter(c => c.chave === item.chave).length;
           const cotado = cotacao?.precos_por_fonte_reais?.[item.chave];
           const valor = cotado ?? item.valor;
-          if (["restrita", "deposito"].includes(item.estado)) return;
+          if (item.estado === "restrita") return;
           const preco = botoes[j]?.getAttribute("aria-pressed") === "true" ? precoOpcao(item, n > 0, valor, cotado != null) : precoOpcao(item);
           botoes[j].querySelector(".pr").innerHTML = rural && item.disponivel && Number.isFinite(valor)
             ? window.seloFonteEstudio(item, { coberta: valor === 0 && !!item.cota, valor, minimo: false })

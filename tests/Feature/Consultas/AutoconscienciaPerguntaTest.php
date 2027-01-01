@@ -100,19 +100,6 @@ it('percebe sozinha a pergunta cuja unica fonte saiu do catalogo visivel', funct
     expect(sem_entrega_pf()->pluck('chave'))->toContain('teste_fora_do_catalogo');
 });
 
-it('conta sem o primeiro deposito recebe a frase do deposito, nunca "nenhuma fonte disponivel"', function () {
-    // O baseline da suíte desliga o gate comercial (`tests/Pest.php`); quem o testa o liga aqui.
-    config()->set('advocacia.fontes_exigem_deposito', ['protestos']);
-    $this->seed(\Database\Seeders\ConsultaPerguntaSeeder::class);
-    // Saldo sem nunca ter depositado (trial legado, bônus): desde o Pix da primeira consulta
-    // (20/11/2026) a conta com saldo R$ 0 não trava, porque paga a consulta no próprio Pix.
-    $p = sem_entrega_pf(['credits' => 10])->firstWhere('chave', 'protestos');
-
-    expect($p)->not->toBeNull('protestos deveria cair em semEntrega numa conta sem depósito')
-        ->and($p->resposta)->toBe(\App\Support\Consultas\ExigeDeposito::MOTIVO)
-        ->and($p->resposta)->not->toContain('nenhuma das fontes desta pergunta');
-});
-
 it('pergunta cujas fontes nao existem para este tipo de alvo sai de semEntrega e vai para naoSeAplica', function () {
     $this->seed(\Database\Seeders\ConsultaPerguntaSeeder::class);
     $catalogo = app(CatalogoPerguntas::class);

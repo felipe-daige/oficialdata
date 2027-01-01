@@ -12,7 +12,6 @@ use App\Services\Api\ResolvedorAlvoApi;
 use App\Services\Consultas\Exceptions\SaldoInsuficiente;
 use App\Services\Consultas\ExecutarLoteAvulsoService;
 use App\Support\Cnpj;
-use App\Support\Consultas\ExigeDeposito;
 use App\Support\Documento;
 use App\Support\Kyc\ChecagemDoLote;
 use App\Support\Kyc\ComposicaoKycEmpresa;
@@ -233,10 +232,6 @@ class ConsultaKycEmpresaController extends Controller
             'partes.*.in' => 'Parte desconhecida.',
         ]);
         $partes = array_values(array_intersect(ComposicaoKycEmpresa::PARTES_PAGAS, $dados['partes']));
-
-        if (in_array('cobrancas', $partes, true) && ExigeDeposito::bloqueada('quod_restritivo_acoes', (int) Auth::id())) {
-            throw ValidationException::withMessages(['partes' => 'Cobranças e negativações só abre depois do primeiro depósito. Desmarque para continuar.']);
-        }
 
         $cnpjs = $invalidos = [];
         foreach (preg_split('/\R/u', $dados['cnpjs'], -1, PREG_SPLIT_NO_EMPTY) as $linha) {

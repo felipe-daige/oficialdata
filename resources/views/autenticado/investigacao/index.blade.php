@@ -1266,7 +1266,7 @@
                             @endphp
                             <span class="invl-porta-preco">
                                 @if($trancada)
-                                    Indisponível agora
+                                    Pausada
                                 @elseif(($precoPorta['estado'] ?? null) === 'restrita')
                                     CPF Restrito
                                 @elseif($precoPorta === null)

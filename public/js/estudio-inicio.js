@@ -153,7 +153,12 @@ window.estudioInicio = (() => {
                 const fonte = consumo[chave];
                 const item = selo.closest(".inicioAtalho");
                 // Categoria nunca fica fechada: ela abre outras consultas além da fonte do selo.
-                const fechada = ["restrita", "deposito"].includes(fonte?.estado);
+                const fechada = fonte?.estado === "restrita";
+                if (fontePausada(fonte?.estado) && !item.dataset.goal) {
+                    item.dataset.pausada = "";
+                    selo.innerHTML = seloPausada();
+                    continue;
+                }
                 if (fechada && !item.dataset.goal) {
                     // O atalho segue clicável: a gaveta explica a consulta e como abrir.
                     item.dataset.fechada = fonte.estado;
@@ -162,11 +167,10 @@ window.estudioInicio = (() => {
                         e.stopPropagation();
                         window.conhecerConsulta(chave, fonte, { origem: item });
                     };
-                    const estado = fonte.estado === "deposito" ? "Após Depósito" : "Restrita";
-                    selo.innerHTML = `<span class="odChip neutro" role="img" aria-label="${estado}">${window.iconeEstudio("cadeado")}<span>${estado}</span></span>`;
+                    selo.innerHTML = `<span class="odChip neutro" role="img" aria-label="Restrita">${window.iconeEstudio("cadeado")}<span>Restrita</span></span>`;
                     continue;
                 }
-                selo.innerHTML = (fonte && !fechada && window.seloFonteEstudio(fonte, { periodo: false })) || '<span class="inicioLivre">Ver Opções</span>';
+                selo.innerHTML = (fonte && !fechada && !fontePausada(fonte.estado) && window.seloFonteEstudio(fonte, { periodo: false })) || '<span class="inicioLivre">Ver Opções</span>';
             }
             conhecidos = [...lista, ...abertos];
             voltar.innerHTML = abertos.length ? '<span class="inicioRotulo">Voltar a</span>' + abertos.map(c => {

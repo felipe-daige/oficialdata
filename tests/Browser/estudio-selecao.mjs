@@ -378,8 +378,8 @@ try {
             host.dispatchEvent(new CustomEvent("estudio:cotas", { detail: { itens } }));
         });
         assert.equal(await names.last().textContent(), "Endereços e Telefones");
-        assert.equal(await list.locator(".state").textContent(), "Indisponível");
-        assert.match(await list.locator(".unavailable").getAttribute("aria-label"), /Indisponível/);
+        assert.equal(await list.locator(".odSelo[data-estado=pausada]").innerText(), "Pausada");
+        assert.match(await list.locator(".unavailable").getAttribute("aria-label"), /Pausada/);
         // Cota cheia: o selo passa ao preço. O cartório, antes do registro, mostra o mínimo.
         assert.match(await registry.locator(".seloConsumo.seloPago").innerText(), /^A Partir de R\$\s9,52$/);
         assert.equal(await selo(list.locator('[data-a="s:2"]')), "Na Cota 4/20");

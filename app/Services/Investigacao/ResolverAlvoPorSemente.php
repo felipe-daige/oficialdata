@@ -183,7 +183,7 @@ class ResolverAlvoPorSemente
             }
 
             if (! \App\Support\FonteSensivel::liberadaPara(\App\Support\FonteSensivel::ator() ?? $user, $this->chaveFonteDe($tipo))) {
-                throw new RuntimeException('Esta consulta está indisponível para a conta.');
+                throw new RuntimeException('Consulta restrita. Fale com a nossa equipe para liberar na sua conta.');
             }
 
             // Grátis passa direto: `deduct()` já devolveria `true` para zero, mas o caminho

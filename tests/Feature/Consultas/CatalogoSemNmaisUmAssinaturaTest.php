@@ -36,8 +36,7 @@ it('🔴 o catálogo inteiro resolve a assinatura do comprador poucas vezes, nã
 
     $n = consultasDeAssinatura(fn () => app(CatalogoFontesAvulsas::class)->grupos(null, $user->id));
 
-    // Antes: 191 neste ponto (uma por fonte precificada). O que sobra é o `ExigeDeposito`, uma
-    // pergunta por fonte da lista fixa de depósito (cartórios, Cenprot) — não cresce com o catálogo.
+    // Antes: 191 neste ponto (uma por fonte precificada). O que sobra não cresce com o catálogo.
     expect($n)->toBeLessThanOrEqual(15);
 });
 

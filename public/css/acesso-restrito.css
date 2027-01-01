@@ -36,7 +36,6 @@
 .odAcessoRestrito > a.odBotao, .odAcessoRestrito > a.odBotao:hover { color: light-dark(#0b6638, #8fdfb0); }
 .odAcessoRestrito > a.odBotao:hover { background: light-dark(#d3eddd, #1e4c36); }
 .odAcessoRestrito > a.odBotao i { font-style: normal; }
-.odAcessoRestrito > a.odBotao.depositar, .odAcessoRestrito > a.odBotao.depositar:hover { color: var(--link, var(--blue)); background: var(--acao-suave, var(--pale)); border-color: currentColor; }
 .odAcessoRestrito > a.odBotao:focus-visible { outline: 2px solid var(--blue, var(--ui-action, currentColor)); }
 .odAcessoRestrito svg {
     width: 16px;

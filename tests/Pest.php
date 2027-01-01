@@ -26,12 +26,6 @@ pest()->beforeEach(fn () => config()->set('consultas.fontes_pausadas', []))
 pest()->beforeEach(fn () => config()->set('consultas.cnd_municipal.infosimples_ativo', true))
     ->in('Feature', 'Unit/Advocacia', 'Unit/Consultas');
 
-// `advocacia.fontes_exigem_deposito` é gate COMERCIAL (1º depósito): o usuário de factory nunca
-// depositou e toda suíte de cartório/protesto cairia nele. Baseline = gate desligado; quem testa o
-// gate (`ExigeDepositoTest`, `AcordoComercialTest`) liga a lista no próprio corpo.
-pest()->beforeEach(fn () => config()->set('advocacia.fontes_exigem_deposito', []))
-    ->in('Feature', 'Unit/Advocacia', 'Unit/Consultas');
-
 // `registradores_certidao_direta` está liberada na config VERSIONADA (conferência própria do inteiro
 // teor, ativa desde 2026-10-10). Herdada, todo `verificar()` de pedido `registradores_certidao` iria ao
 // robô — e o app-test monta o `.env` de produção (`RPA_TOKEN`, `RPA_ONR_BASE_URL`) na rede do

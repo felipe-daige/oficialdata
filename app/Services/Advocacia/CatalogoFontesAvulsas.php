@@ -721,9 +721,9 @@ class CatalogoFontesAvulsas
 
                 // Pausada por env OU derrubada pelo breaker automático: a vitrine trata igual —
                 // some da seleção e aparece como indisponível, nunca vendida com a origem fora.
-                // Cenprot Nacional e RI Digital: só depois do primeiro depósito (`ExigeDeposito`).
-                $semDeposito = \App\Support\Consultas\ExigeDeposito::bloqueada($chave, $userId);
-                $pausada = $this->registry->indisponivel($chave) || $semDeposito;
+                // Protestos fechado no acordo personalizado desta conta.
+                $foraDoAcordo = \App\Support\Consultas\ProtestosNoAcordo::fechada($chave, $userId);
+                $pausada = $this->registry->indisponivel($chave) || $foraDoAcordo;
                 // Manutenção comercial (`advocacia.fontes_em_manutencao`) vence o `pronta()`: é
                 // decisão nossa de não vender, e o gate de lançamento não pode revogá-la sozinho.
                 $integrada = $fonte !== null && $fonte->pronta();
@@ -759,15 +759,14 @@ class CatalogoFontesAvulsas
                 $nome = \App\Support\NomeFonte::de($chave);
                 // Uma restrição da conta não é um defeito da fonte.
                 $soFaltaLiberarConta = $pronta && ! $emJanela && $semLiberacao;
-                // Sem o primeiro depósito a restrita também aparece: pedir acesso vem antes.
                 $restrita = $vitrineLogada && $semLiberacao && $integrada && ! $emJanela
                     && ! $this->registry->indisponivel($chave) && ! self::emManutencao($chave)
                     && ($tipoPessoa === null || in_array($tipoPessoa, $tiposOperacionais, true))
                     && ! $fonte instanceof \App\Services\Consultas\Contracts\FonteDaTelaPropria;
                 $ofertaRestrita = $restrita ? \App\Support\FonteSensivel::ofertaRestrita($nome) : [];
                 $estado = $ofertaRestrita['estado'] ?? $estado;
-                $motivo = $orcamento || $restrita ? null : ($semDeposito
-                    ? \App\Support\Consultas\ExigeDeposito::MOTIVO
+                $motivo = $orcamento || $restrita ? null : ($foraDoAcordo
+                    ? \App\Support\Consultas\ProtestosNoAcordo::MOTIVO
                     : $this->motivoManutencao($chave, $integrada, $meta, $pausada));
                 if ($somenteEstados) {
                     $fontes[] = [
@@ -1051,8 +1050,9 @@ class CatalogoFontesAvulsas
     public const ESTADO_LABEL = [
         'disponivel' => 'Disponível',
         'restrita' => 'Restrita',
-        'indisponivel' => 'Indisponível',
-        'manutencao' => 'Em manutenção',
+        // Um nome só para a consulta que não dá para pedir agora (01/01/2027). O motivo diz qual é o caso.
+        'indisponivel' => 'Pausada',
+        'manutencao' => 'Pausada',
         'em_breve' => 'Em breve',
         'orcamento' => 'Sob consulta',
     ];
@@ -2540,9 +2540,9 @@ class CatalogoFontesAvulsas
 
             return $preco;
         }
-        if (\App\Support\Consultas\ExigeDeposito::algumaBloqueada($chaves, $userId)) {
+        if (\App\Support\Consultas\ProtestosNoAcordo::algumaFechada($chaves, $userId)) {
             throw \Illuminate\Validation\ValidationException::withMessages([
-                'fontes' => \App\Support\Consultas\ExigeDeposito::MOTIVO,
+                'fontes' => \App\Support\Consultas\ProtestosNoAcordo::MOTIVO,
             ]);
         }
 

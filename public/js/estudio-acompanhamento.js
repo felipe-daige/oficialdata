@@ -131,7 +131,7 @@ function escolher(inicial, origem, mensagem = "", passos = true) {
     for (const linha of ui.corpo.querySelectorAll("[data-fonte]")) {
       const f = fontes.find(f => f.chave === linha.dataset.fonte);
       const valor = orcamento?.precos[f.chave] ?? f.precos[frequencia];
-      linha.querySelector("[data-preco-fonte]").textContent = valor == null ? "Indisponível" : valor === 0 ? "Grátis" : reais(valor);
+      linha.querySelector("[data-preco-fonte]").innerHTML = valor == null ? seloPausada() : valor === 0 ? "Grátis" : reais(valor);
     }
   }
 

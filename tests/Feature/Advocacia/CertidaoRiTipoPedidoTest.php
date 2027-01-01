@@ -80,10 +80,6 @@ it('recusa sem criar pedido', function (Closure $ajuste, array $dados) {
     'só admin' => [function () {
         config(['consultas.registradores.certidoes_tipo.somente_admin' => true]);
     }, []],
-    'sem depósito' => [function (User $u) {
-        config(['advocacia.fontes_exigem_deposito' => ['registradores_certidao_onus']]);
-        SaldoTransacao::where('user_id', $u->id)->delete();
-    }, []],
     'produto inexistente' => [fn () => null, ['produto' => 'registradores_certidao']],
     'forma de pedir que o produto não tem' => [fn () => null, ['pedido_por' => '6', 'campos' => ['nome' => 'X', 'documento' => '52998224725']]],
     'campo estranho' => [fn () => null, ['campos' => ['matricula' => '19097', 'hdnTags' => '1']]],

@@ -122,17 +122,13 @@ Log: 18/10/2026 — Espera compartilhada para emissão e proteção contra execu
 
 - [x] 2026-10-07 — Progresso usa `consultas.tempos_fontes.{chave}.{provider}.aviso` quando medido; fallback em `consultas.fontes_lentas` para os demais. SIGEF próprio tem condições/amostras datadas, sem confundir timeout com duração ou herdar revenda.
 
-### Fontes que exigem o primeiro depósito — Cenprot Nacional e RI Digital (2026-09-28)
+### Nenhuma fonte exige o primeiro depósito (01/01/2027)
 
-- [x] 16/10/2026 — Dispensa assistida em `advocacia.fontes_dispensa_deposito_por_conta` por **ID da conta × chave comercial**, após a regra do acordo (negativa expressa do Cenprot preservada). `ExigeDeposito` resolve o dono e membros herdam o escopo. Dispensa não muda saldo, preço, plano, finalidade ou gates operacionais. Conta 88/Nelson autorizada somente para Pesquisa Prévia e Visualização, auditoria 109. Configuração restrita ativada nos seis containers e workers recarregados graciosamente. 21 testes do gate e 3 de acesso API aprovados, incluindo isolamento/revogação/herança. [Prova operacional](../../provedores/onr/smokes.md#2026-10-16--nelson-dispensa-do-primeiro-depósito-e-aviso).
-
-- [x] 16/12/2026: dispensa da conta 194 (trial do Escritório com saldo zero) para as 8 fontes de bens da vitrine que exigem depósito; nenhuma gasta cota, ele paga cada uma pelo Pix. Saíram as contas 123 (já depositou) e 88 (saldo zero já libera, sem uso desde 16/10).
-Log 16/10/2026 — Dispensa do histórico de depósito por conta/fonte para liberação assistida, sem criar compra, saldo ou contrato comercial fictício.
-
-- [x] `protestos`, `pesquisa_previa_bens`, `registradores_matricula` e `registradores_certidao` só abrem com **compra confirmada** do dono da conta (`credit_transactions.type = purchase`), **assinatura paga vigente** ou **acordo personalizado vigente** — no Cenprot, o `cenprot_liberado` do acordo decide nos dois sentidos. Trial, `trial_bonus` e `manual_add` não liberam; membros herdam o depósito do dono.
-- Lista em `config('advocacia.fontes_exigem_deposito')`, regra única em `App\Support\Consultas\ExigeDeposito`, lida pela vitrine (motivo + fora da seleção), por `precificar()` (recusa inclusive no canal API), pelo `aplicavelPara()` das 4 fontes (o job não executa) e pelo `RetryConsultaService` (não oferece reconsulta cobrada). Substituiu o bloqueio só-no-trial de 2026-09-09, que deixava o Gratuito sem depósito comprar.
-- 🔴 `tests/Pest.php` zera a lista em toda a suíte (usuário de factory nunca depositou). Quem testa o gate liga a lista no corpo; `ExigeDepositoTest` confere também que a chave mora no nível raiz do config.
-- Testes: `ExigeDepositoTest`, `RetryAlaCarteTest`, `AcordoComercialTest`.
+- [x] A trava (`ExigeDeposito`, `advocacia.fontes_exigem_deposito` e a dispensa por conta) foi apagada por decisão do Felipe: cadastro e trial não dão mais saldo, então quem consulta já depositou ou assinou. Cartório, crédito e Protestos seguem a regra das outras fontes, na tela e na API.
+- Sobrou uma recusa: o acordo personalizado que tira Protestos da conta (`cenprot_liberado` falso), em `App\Support\Consultas\ProtestosNoAcordo`. Teste: `AcordoComercialTest`.
+- No orçamento do KYC, `indisponiveis` continua no corpo, sempre vazio.
+- O gasto do trial segue limitado por `planos.cota_diaria.teto_custo_especiais_trial`.
+- **Fonte que não dá para pedir agora** tem um rótulo só para o cliente: **Pausada** (`CatalogoFontesAvulsas::ESTADO_LABEL`). Os estados internos `indisponivel` (origem) e `manutencao` (nossa) continuam separados para a operação.
 
 
 ```text
@@ -335,8 +331,7 @@ Registro/configuração não comprovam saúde externa ou homologação.
 `precoDe`, `grupos` e `precificar` respeitam regras por fonte antes do piso público. O piso de R$ 1 incide
 no preço final das fontes pagas/sensíveis sem assinatura Corporativo ou exceção de acordo, após kits e descontos; fonte própria sem custo e não sensível
 pode continuar gratuita. Acordo explícito pode cobrar custo, preço fixo ou zero, inclusive emolumentos.
-Preço de custo desconhecido usa tabela. Cenprot Nacional e RI Digital exigem o primeiro depósito
-(ver seção acima), salvo liberação expressa no acordo vigente. Dados e custos de fornecedor não são alterados pela regra comercial.
+Preço de custo desconhecido usa tabela. O acordo vigente pode tirar Protestos da conta. Dados e custos de fornecedor não são alterados pela regra comercial.
 
 - [x] Vitrine, orçamento e API cobertos por testes de acordo misto e piso.
 - 2026-09-10 — Piso público e exceções de acordo integrados à cobrança final e ao retry do catálogo.

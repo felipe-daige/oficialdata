@@ -105,15 +105,6 @@ it('o pedido pelo modal (JSON) cria um pedido só, sem cobrar, e leva à tela de
         ->and(SaldoTransacao::where('user_id', $u->id)->where('type', '!=', 'purchase')->count())->toBe(0);
 });
 
-it('sem depósito o modal recebe 422 com o motivo, e nada é pedido', function () {
-    config(['advocacia.fontes_exigem_deposito' => ['registradores_cadeia_dominial']]);
-    $u = User::factory()->create(['credits' => 100, 'cnpj' => '19131243000197', 'cpf' => null]); // saldo sem nunca ter depositado
-    $this->actingAs($u)->postJson(route('app.consulta.cadeia-dominial.solicitar'), [
-        'imovel_uf' => 'SP', 'imovel_municipio' => 'TAQUARITINGA', 'imovel_cartorio' => '1', 'imovel_matricula' => '1000', 'imovel_finalidade' => '2',
-    ])->assertStatus(422)->assertJsonPath('errors.pedido.0', \App\Support\Consultas\ExigeDeposito::MOTIVO);
-    expect(CertidaoPedido::where('tipo', 'registradores_cadeia_dominial')->count())->toBe(0);
-});
-
 /**
  * A tela própria manda o cliente para "Ver acompanhamento e documento", que é o detalhe do LOTE. O
  * detalhe percorre só `ResultadoDetalhePresenter::ORDEM`: sem a chave lá, o pedido pago chegava ao

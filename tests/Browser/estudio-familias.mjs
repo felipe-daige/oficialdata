@@ -386,7 +386,7 @@ async function cenario(width) {
         }
         if (botao === "goal:1") {
             assert.ok(await opcao("historico_veicular").isDisabled());
-            assert.match(await opcao("historico_veicular").innerText(), /Em manutenção/);
+            assert.match(await opcao("historico_veicular").innerText(), /Pausada/);
         }
         if (botao === "goal:5") {
             assert.equal(await gaveta.locator(".op:visible").count(), 6);

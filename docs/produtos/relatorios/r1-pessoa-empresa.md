@@ -103,8 +103,7 @@ Sem data confirmável: pedido vai para `aguardando_dados` e a tela pede a data.
 Relatórios antigos preservam os resultados sem repetir a consulta.
 
 `cadin_nacional` acompanha a PGFN. `falencias` está pausada e sai da composição; a evidência vem
-da certidão do TJ. A trava de depósito vigente é `ExigeDeposito`; não presumir que o débito do
-relatório é o mesmo que uma compra confirmada de saldo. Detalhes de implementação em §14.
+da certidão do TJ. Detalhes de implementação em §14.
 
 ### Aprofundamento opcional nas empresas vinculadas (2026-10-08)
 
@@ -180,9 +179,7 @@ este produto no material conferido. Renda presumida é só CPF e a base não cob
   Não alterar os preços/custos das fontes avulsas para ajustar o relatório.
 - Lançamento **só para admin**, com gate próprio `relatorios.completo.liberado_para` (env sugerida
   `RELATORIOS_COMPLETO_LIBERADO_PARA`, default `admin`). Abrir o Essencial não abre o Completo.
-- Reaproveitar a trava `ExigeDeposito` da conta responsável para as fontes de crédito e Quod,
-  antes de debitar. Saldo manual, bônus e trial isolados não liberam; preservar as exceções
-  existentes de assinatura/acordo, sem inventar uma segunda regra de depósito.
+- Crédito e Quod não exigem mais o primeiro depósito (01/01/2027).
 - Finalidade declarada obrigatória, herdada pelos lotes sensíveis (`LoteRelatorio`). Não herdar o
   aceite/aluguel do Inquilino: Completo é diligência, não parecer de locação.
 
@@ -614,7 +611,7 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
 - **Portão:** `relatorios.conhecer.liberado_para` (`RELATORIOS_CONHECER_LIBERADO_PARA`), `estudio` por
   padrão desde 30/12/2026 (admin e perfil Estúdio, `User::podeAcessarEstudio`), `admin`, `ninguem` ou `todos`. Vale junto com o gate do R1.
 - **Preço:** R$ 39, mais R$ 15 com crédito, com o desconto do plano e o piso de custo do R1
-  (`PrecoConhecer`). Os processos do Brasil todo estão no preço, sem adicional; o relatório incluso do plano não cobre. Crédito exige o primeiro depósito e a fonte de score disponível: senão orçamento e pedido recusam, sem cobrar.
+  (`PrecoConhecer`). Os processos do Brasil todo estão no preço, sem adicional; o relatório incluso do plano não cobre. Crédito exige a fonte de score disponível: senão orçamento e pedido recusam, sem cobrar.
 - **Pôr no ar:** deploy sem relatório em andamento, reiniciar os workers logo depois e conferir os PIDs novos.
   Mudar o portão exige a variável no `.env`, `config:cache` e novo restart dos workers. Antes de abrir a clientes: um pedido real
   de empresa e um de pessoa, com OK do Felipe, medindo a etapa final.

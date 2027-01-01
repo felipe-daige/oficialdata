@@ -32,8 +32,7 @@ beforeEach(function () {
     Bus::fake();
     Queue::fake();
     Http::preventStrayRequests();
-    // Estado de produção que a suíte desliga por padrão: robôs, revendas, preço único da busca e a
-    // trava do primeiro depósito (lida do arquivo, não de uma lista à mão).
+    // Estado de produção que a suíte desliga por padrão: robôs, revendas e preço único da busca.
     ligarRpaTeste();
     ligarRevendasTeste();
     config()->set('advocacia.busca_processual.preco_unico', true);
@@ -44,7 +43,6 @@ beforeEach(function () {
     config()->set('advocacia.fontes_pf_liberadas', array_values(array_unique([
         ...(array) config('advocacia.fontes_pf_liberadas', []), 'cndt', 'ceat_trt',
     ])));
-    config()->set('advocacia.fontes_exigem_deposito', (require config_path('advocacia.php'))['fontes_exigem_deposito']);
     // 10h de São Paulo: longe da virada, para o dia da cota não depender da hora da suíte.
     $this->travelTo(Carbon::parse('2026-12-16 10:00', 'America/Sao_Paulo'));
 });
@@ -159,15 +157,6 @@ test('protesto no trial sai da cota especial: R$ 0, 1 das 75 do Escritório, sem
         ->and(restanteTrialPonta($user))->toBe(75)
         ->and(restanteTrialPonta($user, 'especiais'))->toBe(74);
 });
-
-test('sem nenhum depósito, o trial recusa protestos e cartório; o primeiro depósito abre', function (string $fonte) {
-    $user = aprovarTrialPonta(contaTrialPonta());
-    expect(\App\Support\Consultas\ExigeDeposito::bloqueada($fonte, $user->id))->toBeTrue();
-
-    app(SaldoService::class)->add($user->fresh(), 20, 'purchase', 'Depósito de teste');
-    expect(SaldoTransacao::where('user_id', $user->id)->where('type', 'purchase')->exists())->toBeTrue()
-        ->and(\App\Support\Consultas\ExigeDeposito::bloqueada($fonte, $user->id))->toBeFalse();
-})->with(['protestos', 'credito_score_pf', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao']);
 
 test('cartório: 3 atos por dia só pelo emolumento, o 4º leva a taxa do Escritório', function () {
     $user = aprovarTrialPonta(contaTrialPonta());

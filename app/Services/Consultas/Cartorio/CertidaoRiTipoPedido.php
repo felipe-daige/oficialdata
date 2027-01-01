@@ -14,7 +14,6 @@ use App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoTipoFonte as Fo
 use App\Services\Consultas\Providers\RpaRiDigitalCertidaoProvider;
 use App\Services\SaldoService;
 use App\Support\AccountContext;
-use App\Support\Consultas\ExigeDeposito;
 use App\Support\Consultas\MargemOnrResolver;
 use App\Support\Consultas\PrecoOnr;
 use App\Support\Documento;
@@ -279,7 +278,6 @@ class CertidaoRiTipoPedido
     {
         $produto = (string) ($dados['produto'] ?? '');
         $this->exigir(CertidoesRiTipo::aberta($produto), 'Escolha a certidão.');
-        $this->exigir(! ExigeDeposito::bloqueada($produto, $dono->id), ExigeDeposito::MOTIVO);
         $uf = Uf::normalizar((string) ($dados['uf'] ?? ''));
         $this->exigir(Uf::valida($uf), 'Escolha a UF.');
         $municipio = PesquisaQualificada::municipioDoRol($uf, (string) ($dados['municipio'] ?? ''));

@@ -16,7 +16,6 @@ use App\Services\Consultas\FranquiaCota;
 use App\Services\Rpa\EntregaPesquisaPrevia;
 use App\Services\SaldoService;
 use App\Support\Consultas\ChavesEstornoLote;
-use App\Support\Consultas\ExigeDeposito;
 use App\Support\Consultas\PrecoOnr;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
@@ -70,14 +69,13 @@ it('cobra só o emolumento e consome uma localização na tela sem exigir depós
     $consumo = FranquiaConsumoRegistro::where('consulta_lote_id', $lote->id)->sole();
 
     expect([
-        ExigeDeposito::bloqueada('pesquisa_previa_bens', $user->id),
         PrecoOnr::taxaNaCota('pesquisa_previa_bens', $user),
         (float) $lote->creditos_cobrados,
         (float) $user->fresh()->credits,
         $consumo->eixo,
         $consumo->unidades,
         app(FranquiaCota::class)->restante($user, 'localizacao'),
-    ])->toBe([false, 0.0, 7.62, 92.38, 'localizacao', 1, $limite - 1]);
+    ])->toBe([0.0, 7.62, 92.38, 'localizacao', 1, $limite - 1]);
     Bus::assertBatched(fn ($batch) => $batch->jobs->contains(fn ($job) => $job instanceof ProcessarConsultaJob
         && $job->precosVenda['pesquisa_previa_bens'] === 7.62
         && $job->alvo['_cota_onr_taxa']['pesquisa_previa_bens'] === 0.0));

@@ -4,7 +4,6 @@ namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
 use App\Services\Consultas\Fontes\FonteSollosBase;
-use App\Support\Consultas\ExigeDeposito;
 
 /**
  * Cobranças no bureau Quod pela Sollos (#32 CPF / #34 CNPJ). Também disponível na venda avulsa administrativa do Estúdio.
@@ -35,19 +34,6 @@ final class QuodRestritivoAcoesFonte extends FonteSollosBase implements FonteSem
     protected function idConsulta(string $tipoPessoa): string
     {
         return (string) config('consultas.providers.sollos.consultas.quod_restritivo_acoes_'.strtolower($tipoPessoa));
-    }
-
-    public function aplicavelPara(array $alvo): bool
-    {
-        return parent::aplicavelPara($alvo)
-            && ! ExigeDeposito::bloqueada($this->chave(), $alvo['user_id'] ?? null);
-    }
-
-    public function motivoIndisponivel(array $alvo): string
-    {
-        return ExigeDeposito::bloqueada($this->chave(), $alvo['user_id'] ?? null)
-            ? ExigeDeposito::MOTIVO
-            : parent::motivoIndisponivel($alvo);
     }
 
     public function colunasComprovante(): array

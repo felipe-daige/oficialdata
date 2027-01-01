@@ -12,7 +12,6 @@ use App\Services\Relatorios\ComposicaoEssencial;
 use App\Services\Relatorios\PrecoConhecer;
 use App\Services\Relatorios\RelatorioPedidoService;
 use App\Services\SaldoService;
-use App\Support\Consultas\ExigeDeposito;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
@@ -179,13 +178,6 @@ it('com Conhecer aberto, pedir o Essencial cria o Essencial', function () {
         ->and($essencial->rotuloTipo())->toBe('Essencial')
         ->and($servico->abrir($user, $user, array_diff_key(conhecerDados(), ['conhecer' => true]))->id)->toBe($essencial->id);
 });
-
-it('crédito sem o primeiro depósito recusa no orçamento e no pedido', function (string $documento) {
-    // O Pest.php desliga o portão de depósito por padrão.
-    config()->set('advocacia.fontes_exigem_deposito', ['credito_score_pf', 'credito_score_pj', 'renda_presumida']);
-
-    conhecerRecusaCredito($documento, ExigeDeposito::MOTIVO);
-})->with([CONHECER_CNPJ, CONHECER_CPF]);
 
 it('crédito com o score indisponível recusa no orçamento e no pedido', function (string $documento) {
     conhecerComposicao(['cadastro', 'cadastro_quod', 'renda_presumida']);
@@ -359,11 +351,6 @@ it('erro interno no orçamento vira mensagem genérica e vai para o log', functi
 
 it('o orçamento diz quantas fontes consulta e se o crédito está disponível', function () {
     $this->actingAs(conhecerUser())->postJson('/app/relatorios/orcamento', conhecerCorpo())->assertOk()->assertJsonPath('credito', ['disponivel' => true, 'motivo' => null]);
-    config()->set('advocacia.fontes_exigem_deposito', ['credito_score_pj']);
-    $this->postJson('/app/relatorios/orcamento', conhecerCorpo())->assertOk()
-        ->assertJsonPath('fontes', count(app(App\Services\Relatorios\Conhecer\ComposicaoConhecer::class)->todas('PJ', false)))
-        ->assertJsonPath('credito.disponivel', false)
-        ->assertJsonPath('credito.motivo', ExigeDeposito::MOTIVO);
 });
 
 it('o orçamento diz que o crédito está fora do ar', function () {

@@ -680,7 +680,7 @@ it('tranca, sem esconder, a porta da semente cuja busca está desligada', functi
 
     expect($html)
         ->toMatch('/data-inv-porta="placa"\s+aria-checked="false" tabindex="-1"\s+data-bloqueada="1" aria-disabled="true"/')
-        ->toContain('Indisponível agora')
+        ->toMatch('/invl-porta-preco">\s+Pausada/')
         ->not->toMatch('/data-inv-porta="telefone"\s+aria-checked="false" tabindex="-1"\s+data-bloqueada/');
 });
 

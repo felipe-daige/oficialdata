@@ -28,9 +28,9 @@ class FichaPessoa
     private const ORIGENS = [
         'cadastro_pf' => 'Receita Federal',
         'investigativa_cpf' => 'Fonte privada',
-        'renda_presumida' => 'Sollos · bureau de crédito',
-        'obito' => 'Direct Data · óbito (histórico)',
-        'obito_parentescos' => 'Direct Data · óbito e parentesco (histórico)',
+        'renda_presumida' => 'Renda presumida · bureau de crédito',
+        'obito' => 'Óbito (histórico)',
+        'obito_parentescos' => 'Óbito e parentesco (histórico)',
     ];
 
     private const IDENTIDADE = [
@@ -196,7 +196,7 @@ class FichaPessoa
                                 'chave' => $chave,
                                 'origem' => match ($chave) {
                                     'cadastro_quod' => 'Quod',
-                                    'renda_presumida' => 'Sollos',
+                                    'renda_presumida' => 'Renda Presumida',
                                     default => $resposta['origem'],
                                 },
                                 'consultado_em' => $resposta['consultado_em'],

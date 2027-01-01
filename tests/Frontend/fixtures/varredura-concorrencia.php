@@ -13,8 +13,7 @@ Illuminate\Support\Facades\Mail::fake();
 Illuminate\Support\Facades\Notification::fake();
 config(['rpa.token' => 'token-invalido-do-teste', 'consultas.janelas_portal.ativo' => false,
     'consultas.fontes_pausadas' => [], 'advocacia.fontes_em_manutencao' => [],
-    'advocacia.fontes_publicas_liberadas' => ['tjal_esaj_primeiro_grau'],
-    'advocacia.fontes_exigem_deposito' => []]);
+    'advocacia.fontes_publicas_liberadas' => ['tjal_esaj_primeiro_grau']]);
 
 if (($argv[1] ?? '') === 'worker') {
     [$userId, $clienteId, $pedido, $diretorio, $numero] = array_slice($argv, 2);

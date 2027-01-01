@@ -848,7 +848,8 @@ it('tela /app/consultas mostra tudo que tem integracao, vendavel ou em manutenca
         ->assertSee('SINTEGRA')
         ->assertSee('Situação Cadastral e Análise Fiscal (grátis)')
         ->assertSee('Dívida Ativa: Lista de Devedores PGFN')
-        ->assertSee('Em manutenção')
+        ->assertSee('Pausada')
+        ->assertDontSee('Em manutenção')
         ->assertSee('data-documentos-label="CPF"', false)
         ->assertSee('data-documentos-label="CNPJ"', false)
         // Gancho da cobertura por alvo ("Roda em 8 de 11 alvos"). Sem ele o card volta ao

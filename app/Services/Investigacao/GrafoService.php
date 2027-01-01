@@ -2387,7 +2387,7 @@ class GrafoService
                     $no['meta'][$chave] = $valor;
                 }
             }
-            $no['renda_observacao'] = 'Renda estimada por bureau de crédito (Sollos), sem comprovação de renda.';
+            $no['renda_observacao'] = 'Renda estimada por bureau de crédito, sem comprovação de renda.';
         }
 
         return $no;

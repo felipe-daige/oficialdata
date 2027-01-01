@@ -8,14 +8,14 @@ use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Investigacao\CreditoReunido;
-use App\Support\Consultas\ExigeDeposito;
+use App\Support\Consultas\ProtestosNoAcordo;
 use App\Support\FonteSensivel;
 use App\Support\JanelaFonte;
 
 /** Recorte do bureau já arquivado. Não consulta origem nem entrega contatos à IA/PDF. */
 class CreditoRelatorio
 {
-    public const INDISPONIVEL = 'Crédito Completo indisponível agora.';
+    public const INDISPONIVEL = 'Crédito Completo pausado no momento.';
 
     public function __construct(private LeitorResultados $leitor) {}
 
@@ -90,8 +90,8 @@ class CreditoRelatorio
             if (! self::fonteDisponivel($chave, $tipo)) {
                 throw new \RuntimeException(self::INDISPONIVEL);
             }
-            if (! $isento && ExigeDeposito::bloqueada($chave, (int) $owner->id)) {
-                throw new \RuntimeException(ExigeDeposito::MOTIVO);
+            if (! $isento && ProtestosNoAcordo::fechada($chave, (int) $owner->id)) {
+                throw new \RuntimeException(ProtestosNoAcordo::MOTIVO);
             }
             $rateio[$chave] = round($catalogo->precoDe($chave, ['tipo_pessoa' => $tipo], (int) $owner->id), 2);
         }

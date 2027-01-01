@@ -14,7 +14,7 @@ return [
     | Chave que não está nesta lista JAMAIS entra no blast, mesmo que apareça em
     | `InvestigacaoController::EXPANSOES`. Esta lista é a única porta; o
     | resolvedor `FontesInvestigacaoCompleta` ainda exige que a fonte esteja
-    | `selecionavel` para a conta (gate de 1º depósito, pausa, tipo de pessoa).
+    | `selecionavel` para a conta (pausa, acordo, tipo de pessoa).
     |
     */
     'raio_x_fontes' => [

@@ -932,7 +932,7 @@
             var doc = tipoPessoa === 'PF' ? 'CPF' : 'CNPJ';
             var partes = [];
             if (foraEscopo.length) partes.push(doc + ' não é aceito por: ' + foraEscopo.join(', '));
-            if (manutencao.length) partes.push(doc + ' em manutenção em: ' + manutencao.join(', '));
+            if (manutencao.length) partes.push(doc + ' pausado em: ' + manutencao.join(', '));
             return partes.join(' · ') + '. Essas consultas não rodam neste documento e não são cobradas por ele.';
         }
 
@@ -7395,7 +7395,7 @@
                         var avisoEntrada = document.createElement('p');
                         avisoEntrada.setAttribute('role', 'status');
                         avisoEntrada.className = 'text-sm text-gray-600';
-                        avisoEntrada.textContent = 'A fonte desta busca está indisponível para sua conta no momento. Nenhuma consulta foi iniciada.';
+                        avisoEntrada.textContent = 'Esta busca está pausada no momento. Nenhuma consulta foi iniciada.';
                         container.prepend(avisoEntrada);
                     }
                 }

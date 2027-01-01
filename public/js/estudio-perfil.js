@@ -676,9 +676,9 @@ export function createProfile({
         if (p.nome || d.resumo?.nome) present.add("Nome");
         const complements = [
             ["cadastro_pf", "Receita Federal", ["Nome", "Nascimento", "Mãe", "Inscrição no CPF"]],
-            ["cadastro_quod", "Quod", ["Nome", "Nascimento"]],
-            ["investigativa_cpf", "Fonte Privada", ["Nome", "Nascimento", "Mãe", "Pai", "Profissão", "Estado civil", "Nacionalidade", "Escolaridade"]],
-            ["renda_presumida", "Sollos (Estimativa)", ["Profissão", "Fonte de renda"]],
+            ["cadastro_quod", "Cadastro Pessoal", ["Nome", "Nascimento"]],
+            ["investigativa_cpf", "Dados e Filiação", ["Nome", "Nascimento", "Mãe", "Pai", "Profissão", "Estado civil", "Nacionalidade", "Escolaridade"]],
+            ["renda_presumida", "Renda Presumida", ["Profissão", "Fonte de renda"]],
         ].flatMap(([key, title, fields]) => {
             const missing = fields.filter((label) => !present.has(label));
             return missing.length ? [[key, title, missing.map(tituloEstudio).join(", ")]] : [];
@@ -708,7 +708,7 @@ export function createProfile({
                 const tags = [
                     conflicts(field) ? badge("Divergência", "orange") : "",
                     agreement(fontes.map((source) => source.chave)),
-                    fontes.some((f) => f.chave === "renda_presumida") ? badge("Estimativa Sollos", "gray") : "",
+                    fontes.some((f) => f.chave === "renda_presumida") ? badge("Estimativa", "gray") : "",
                 ].join("");
                 return `<div class="pfFact"><div class="pfFactTitle">${esc(tituloEstudio(label))}${tags}</div>
                     ${info(identityValue(field, profileType))}
@@ -2222,7 +2222,7 @@ export function createProfile({
         const cadastro = pj ? "Situação do CNPJ" : "Situação do CPF";
         const checks = {
             parentes: ["Contatos e Parentes", [["investigativa_cpf", "Fonte Privada"]]],
-            quod: ["Cadastro Quod", [["cadastro_quod", "Endereços e Telefones"]]],
+            quod: ["Endereços e Telefones", [["cadastro_quod", "Endereços e Telefones"]]],
             complemento: ["Complementar Dados Pessoais", complements],
             obito: ["Consulta de Óbito", [["obito", "Óbito por CPF"], ["obito_registro", "Localizar Registro de Óbito"]]],
             cadastro: [cadastro, [[pj ? "cadastro" : "cadastro_pf", cadastro]]],
@@ -2399,9 +2399,8 @@ export function createProfile({
                 button.disabled = !fontes.length;
                 button.onclick = () => consultarPessoa({ familia: "processos", fontes, titulo: judicial[index][0] });
                 if (button.disabled) {
-                    button.title = "Indisponível";
                     button.querySelector(":scope > svg")?.remove();
-                    button.insertAdjacentHTML("beforeend", icon("indisponivel"));
+                    button.insertAdjacentHTML("beforeend", seloPausada());
                 }
             }
             const quod = el.querySelector('[data-check="quod"]');
@@ -2414,7 +2413,7 @@ export function createProfile({
                     if (source.cota) quod.insertAdjacentHTML("beforeend", offerAmount(source));
                 } else {
                     quod.disabled = true;
-                    quod.innerHTML = icon("indisponivel") + (catalog ? "Quod Indisponível" : "Catálogo não carregado");
+                    quod.innerHTML = catalog ? "Endereços e Telefones " + seloPausada() : "Catálogo não carregado";
                 }
             }
             if (!catalog) {

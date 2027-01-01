@@ -94,7 +94,7 @@ function abrirChecagem(origem) {
       tabId = crypto.randomUUID();
       const fora = [...r.indisponiveis, ...r.parciais];
       ui.$(".chkForaDoAr").hidden = !fora.length;
-      ui.$(".chkForaDoAr").textContent = fora.length ? "Fora do ar agora, sem cobrança: " + fora.join(", ") + "." : "";
+      ui.$(".chkForaDoAr").textContent = fora.length ? "Pausadas no momento, sem cobrança: " + fora.join(", ") + "." : "";
       rodape();
     } catch (e) {
       if (meu !== pedido || !ui.vigente()) return;

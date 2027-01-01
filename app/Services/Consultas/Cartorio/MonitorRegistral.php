@@ -11,7 +11,6 @@ use App\Models\ProvedorCusto;
 use App\Models\SaldoTransacao;
 use App\Models\User;
 use App\Services\SaldoService;
-use App\Support\Consultas\ExigeDeposito;
 use App\Support\Consultas\MargemOnrResolver;
 use App\Support\Consultas\PrecoOnr;
 use App\Support\Uf;
@@ -203,7 +202,6 @@ class MonitorRegistral
      */
     private function validados(User $dono, array $dados): array
     {
-        $this->exigir(! ExigeDeposito::bloqueada(self::TAXA_DE, $dono->id), ExigeDeposito::MOTIVO);
         $uf = Uf::normalizar((string) ($dados['uf'] ?? ''));
         $this->exigir(in_array($uf, self::UFS, true), 'O monitor registral atende só estes estados: '.implode(', ', self::UFS).'.');
         $municipio = PesquisaQualificada::municipioDoRol($uf, (string) ($dados['municipio'] ?? ''));

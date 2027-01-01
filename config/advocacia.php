@@ -2816,34 +2816,6 @@ return [
     ],
 
     /*
-     * Fontes que só abrem depois do PRIMEIRO DEPÓSITO da conta (ou com assinatura paga / acordo
-     * vigente) — decisão de 2026-09-28. Gastam dinheiro de terceiro pela nossa conta PJ: Cenprot
-     * Nacional e a cadeia do RI Digital. Saldo de trial, bônus e crédito manual não liberam.
-     * Regra em `App\Support\Consultas\ExigeDeposito`.
-     */
-    // Bureau de crédito (2026-10-07): mesmo critério do protesto — dinheiro de terceiro sai da nossa
-    // conta e o dado é sensível.
-    'fontes_exigem_deposito' => ['protestos', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'quod_restritivo_acoes', 'serasa', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao', 'registradores_cadeia_dominial', 'registradores_pesquisa_qualificada',
-        // Certidões por tipo do RI Digital (01/12/2026): emolumento da nossa conta PJ, como as irmãs.
-        'registradores_certidao_onus', 'registradores_certidao_vintenaria', 'registradores_certidao_transcricao', 'registradores_documento_arquivado',
-        'registradores_certidao_propriedade', 'registradores_certidao_pacto', 'registradores_certidao_condominio', 'registradores_certidao_livro3_garantias',
-        'registradores_certidao_livro3_auxiliar', 'registradores_certidao_situacao_juridica', 'registradores_certidao_agronegocio'],
-
-    // Dispensa operacional explícita por conta e fonte; não concede saldo nem muda preços.
-    // Saíram em 16/12/2026 por não fazerem mais nada: a conta 123 já depositou (o depósito libera de
-    // vez) e a conta 88 segue com saldo zero, que já libera, sem uso desde 16/10. Volta a entrada se
-    // uma delas receber crédito manual sem depósito.
-    'fontes_dispensa_deposito_por_conta' => [
-        // Conta 194: autorizado pelo Felipe em 16/12/2026. Trial do Escritório com saldo
-        // zero travava as fontes de bens; nenhuma destas gasta cota, então ele paga cada uma pelo Pix
-        // (emolumento incluso). Fica redundante quando a conta fizer o primeiro depósito.
-        194 => [
-            'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao',
-            'protestos', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'renda_presumida',
-        ],
-    ],
-
-    /*
      * Fontes FORA DE VENDA por decisão NOSSA — manutenção comercial.
      *
      * 🔴 É o único dos quatro estados de "não vende" que exprime uma DECISÃO, e por isso precisava

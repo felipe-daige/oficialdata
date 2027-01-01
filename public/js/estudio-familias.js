@@ -15,7 +15,7 @@ window.fontesDoAssunto = (() => {
   // A CETESB só pesquisa pelo nome: em pessoa física traria homônimo.
   const daPessoa = (f, tipo) => (f.requisitos || []).every(campo => ["uf", "municipio"].includes(campo))
     && !(tipo === "PF" && f.chave === "cetesb_areas_contaminadas");
-  const fechada = f => ["deposito", "indisponivel", "manutencao"].includes(f.estado);
+  const fechada = f => fontePausada(f.estado);
   // Sem `ufs` no catálogo, a chave diz o estado: certidao_tjsp, certidao_mpsp. O TRF6 só atende Minas. Nacional devolve null.
   function estados({ chave, ufs }) {
     if (ufs?.length) return ufs;
@@ -665,7 +665,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       }
       itens.push({
         ...f, chave, nome: texto(titulo || f?.nome || "Fonte indisponível"), descricao: texto(subtitulo || f?.esfera),
-        requisitos: [...requisitos], pendente, disponivel: !!disponivel && !pendente && !["manutencao", "indisponivel", "restrita", "deposito"].includes(f.estado),
+        requisitos: [...requisitos], pendente, disponivel: !!disponivel && !pendente && !["manutencao", "indisponivel", "restrita"].includes(f.estado),
         recomendada: chave === def.recomendada,
         marca: chave === privada ? null : f?.marca,
         icone: chave === imoveis ? "home" : chave === privada ? "users" : def.simbolo,

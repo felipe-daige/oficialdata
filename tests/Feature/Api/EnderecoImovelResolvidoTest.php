@@ -60,7 +60,7 @@ function contaEnderecoImovel(): array
         'ativo' => true,
     ]);
 
-    // Saldo de COMPRA: é o que libera as fontes de emolumento (`ExigeDeposito`) e o que torna
+    // Saldo de COMPRA: é o que torna
     // "nenhuma transação nova" uma asserção de dinheiro, não de conta vazia.
     app(SaldoService::class)->add($owner, 500.0, type: 'purchase', description: 'Teste');
 

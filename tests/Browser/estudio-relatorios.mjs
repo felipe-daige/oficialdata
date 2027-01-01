@@ -524,7 +524,7 @@ async function testarGavetaConhecer(browser, width, tema) {
         const desligada = sem.gaveta.getByRole("switch");
         await desligada.click({ force: true });
         assert.deepEqual([await desligada.getAttribute("aria-disabled"), await desligada.getAttribute("aria-checked")], ["true", "false"]);
-        assert.match(await desligada.innerText(), /Crédito indisponível agora/i);
+        assert.match(await desligada.innerText(), /Crédito pausado no momento/i);
         await desligada.scrollIntoViewIfNeeded();
         await sem.conferir("gaveta-sem-credito");
         // Sem saldo, o rodapé da última etapa leva à recarga em vez de pedir.

@@ -266,7 +266,7 @@ async function testar(width, tema, familia, variante) {
                 assert.deepEqual(await g.locator(".ufMapa.comImovel").allTextContents(), ["PR1", "SP1"]);
                 assert.deepEqual(await g.locator(".parciaisBens b").allInnerTexts(), ["2"]);
                 assert.equal(await g.locator(".empresaEncontrada").count(), 0);
-                assert.equal(await g.locator(".manutencaoBens span").innerText(), "Em Manutenção");
+                assert.equal(await g.locator(".manutencaoBens .odSelo[data-estado=pausada]").innerText(), "Pausada");
             }
             await conferir("consultando");
             await p.emulateMedia({ reducedMotion: "reduce" });

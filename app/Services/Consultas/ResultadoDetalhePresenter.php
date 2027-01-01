@@ -4689,8 +4689,7 @@ class ResultadoDetalhePresenter
 
         $userId = (int) ($resultado->lote?->user_id ?? 0);
         if ($convite !== null
-            && app(\App\Services\Consultas\FonteRegistry::class)->get($convite['fonte'])?->pronta()
-            && ! \App\Support\Consultas\ExigeDeposito::bloqueada($convite['fonte'], $userId ?: null)) {
+            && app(\App\Services\Consultas\FonteRegistry::class)->get($convite['fonte'])?->pronta()) {
             $convite['url'] = '/app/consultas?'.http_build_query(['fonte' => $convite['fonte'], 'documento' => $cruzamento['documento']]);
             $bloco['convite'] = $convite;
         }

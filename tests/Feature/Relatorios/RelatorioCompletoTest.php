@@ -47,7 +47,6 @@ beforeEach(function () {
     Bus::fake();
     Http::preventStrayRequests();
     config()->set('services.gemini.key', '');
-    config()->set('advocacia.fontes_exigem_deposito', ['cadastro_quod', 'credito_score_pf', 'credito_score_pj', 'renda_presumida']);
     config()->set('relatorios.liberado_para', 'admin');
     config()->set('relatorios.completo.liberado_para', 'admin');
     completoComposicao(['cadastro', 'cadastro_pf', 'cadastro_quod', 'credito_score_pf', 'credito_score_pj', 'renda_presumida']);
@@ -83,9 +82,8 @@ it('cobra R$ 69 com uma UF e R$ 9,90 por extra, desconta com piso no custo', fun
     expect($p['total'])->toBe($p['custo_estimado'])->and($p['custo_estimado'])->toBe(2.08);
 });
 
-it('recusa sem score ou primeiro depósito antes de debitar', function () {
+it('recusa sem score antes de debitar', function () {
     $u = completoOwner(false);
-    expect(fn () => app(RelatorioPedidoService::class)->abrir($u, $u, completoDados()))->toThrow(RuntimeException::class, \App\Support\Consultas\ExigeDeposito::MOTIVO);
     completoComposicao(['cadastro', 'cadastro_quod']);
     app()->forgetInstance(RelatorioPedidoService::class);
     expect(fn () => app(RelatorioPedidoService::class)->abrir($u, $u, completoDados()))->toThrow(RuntimeException::class, 'fonte de score')
@@ -230,13 +228,6 @@ it('sem score responde indisponível no orçamento e POST antes de buscar ficha 
     expect(RelatorioPedido::count())->toBe(0)->and(app(SaldoService::class)->getBalance($u->fresh()))->toBe(500.0);
 });
 
-it('saldo do trial e bônus isolados não liberam crédito', function () {
-    $u = User::factory()->trialAtivo()->create(['is_admin' => true]);
-    app(SaldoService::class)->add($u, 100, type: 'bonus');
-    expect(fn () => app(RelatorioPedidoService::class)->precificar($u, 'PF', ['SP'], 'SP', 'completo'))
-        ->toThrow(RuntimeException::class, App\Support\Consultas\ExigeDeposito::MOTIVO);
-});
-
 it('finalidade é obrigatória no serviço antes de cobrar', function () {
     $u = completoOwner();
     expect(fn () => app(RelatorioPedidoService::class)->abrir($u, $u, ['finalidade' => ''] + completoDados()))
@@ -254,13 +245,10 @@ it('gate independente protege detalhes e download mesmo com Essencial aberto', f
     $this->postJson('/app/relatorios/'.$p->id.'/dados', ['nascimento' => '1980-01-01'])->assertForbidden();
 });
 
-it('depósito do ator não substitui depósito da conta responsável', function () {
+it('abre pela conta responsável que nunca depositou e grava o ator', function () {
     $owner = completoOwner(false);
     $ator = completoOwner(true);
-    expect(fn () => app(RelatorioPedidoService::class)->abrir($owner, $ator, completoDados()))
-        ->toThrow(RuntimeException::class, App\Support\Consultas\ExigeDeposito::MOTIVO);
-    app(SaldoService::class)->add($owner, 1, type: 'purchase');
-    $p = app(RelatorioPedidoService::class)->abrir($owner->fresh(), $ator, completoDados());
+    $p = app(RelatorioPedidoService::class)->abrir($owner, $ator, completoDados());
     expect($p->user_id)->toBe($owner->id)->and($p->ator_user_id)->toBe($ator->id);
 });
 

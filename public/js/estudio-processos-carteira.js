@@ -282,9 +282,9 @@ function searchView(espera) {
 }
 
 const sourceStatuses = {
-    active: { label: "Ativa", icon: "dotcheck", tone: "teal", background: "#10b9811a" },
-    paused: { label: "Pausada", icon: "pause", tone: "amber", background: "#f59e0b1c" },
-    ended: { label: "Encerrada", icon: "ended", tone: "neutral", background: "#8297b31f" },
+    active: { texto: "Ativa", estado: "ok" },
+    paused: { texto: "Pausada", estado: "pausada" },
+    ended: { texto: "Encerrada", estado: "nao", icone: "check" },
 };
 const sourceStatus = (s) => (s.on ? "active" : s.ended ? "ended" : "paused");
 
@@ -305,7 +305,7 @@ function sourceRow(s, k, amount) {
             ${avatar(s.type, bar ? "" : name) || ico(originIcon(s.type))}
             <div>${s.ended ? `<b>${esc(name)}</b>` : `<button type="button" onclick="abrirFonte(${k})"><b>${esc(name)}</b></button>`}<small>${esc(detail)}</small></div>
         </div></th>
-        <td><span class="chip ${status.tone}" style="background-color: ${status.background}">${i(status.icon)}${status.label}</span></td>
+        <td>${seloResultado(status)}</td>
         <td><span class="sourceCoverage">${i(bar ? "pin" : "processo")}<span>${esc(coverage)}</span></span></td>
         <td>${link}</td>
     </tr>`;
@@ -336,7 +336,7 @@ function sourcesView(espera) {
     const indices = espera ? [] : sectionData.sources.map((s) => s.key);
     const summary = Object.entries(sourceStatuses).map(([key, status]) => {
         const n = counts[key];
-        const label = status.label.toLowerCase();
+        const label = status.texto.toLowerCase();
         return n ? count(n, label, label + "s") : "";
     }).filter(Boolean).join(", ");
     const toggle = (key, label) =>
