@@ -154,7 +154,9 @@ class EprocCertidoesProvider implements ConsultaProvider
      */
     private function classificarProtocolo(string $tribunal, array $origem, string $html, string $email, ?string $nomePedido = null): RespostaProvider
     {
-        $texto = trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+        // Sem strip_tags: o TJSC abre com `<img src="...""`, e a aspa sobrando o fazia devolver vazio (01/01/2027).
+        $visivel = (string) preg_replace(['/<!--.*?-->/s', '/<(script|style)\b[^>]*>.*?<\/\1>/is', '/<[^>]*>/'], ' ', $html);
+        $texto = trim((string) preg_replace('/\s+/u', ' ', html_entity_decode($visivel, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
         $status = (int) ($origem['status'] ?? 0);
 
         if ($tribunal === 'tjsc' && (str_contains($html, 'alert-danger')

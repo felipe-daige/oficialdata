@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-31
+atualizado: 2027-01-01
 owner: OficialData
 tags: [provedor, evidencias, tjsc]
 ---
@@ -91,3 +91,12 @@ Referências: `TjscPedidoCertidaoFonte`, [contrato de pedidos](../../verticais/a
 GET autenticado de `/pedidoCertidao` informado pelo responsável. O formulário mascarado confirma cível nos dois graus e pedido para outra pessoa, com confirmação de responsabilidade. A página exige veracidade sob as penas da lei e aceite da LGPD. Não aparece termo sobre robôs nessa página. [Campos e declarações](certidoes.md).
 
 A implementação usou só a cópia mascarada, fora do repositório. Nenhum protocolo, download ou gasto nesta tarefa. Não foram medidos a resposta do POST, o retorno de municípios, o PDF, o prazo real, o custo nem o uso comercial. Testes simulados escritos, sem execução.
+
+## 2027-01-01 — primeiros pedidos cíveis pelo caminho próprio (PJ, dois graus)
+
+Autorização do Felipe para dois pedidos da própria empresa, com a conta gov.br dele. Um envio por grau, sem repetição. Não apareceu cobrança.
+
+- **Aceitos:** 1º grau `8170745` e 2º grau `8170746`. HTTP 200, "pedido foi cadastrado com sucesso" e um número por página.
+- **E-mail:** `no-reply@tjsc.jus.br` confirma o pedido no endereço informado e promete até 5 dias úteis, sem contar o dia do pedido. O do 2º grau avisou "certidão gerada" 12 segundos depois da confirmação. O do 1º grau ainda não tinha chegado na última leitura.
+- 🔴 **O nosso leitor recusava o sucesso.** O logotipo da página traz uma aspa sobrando (`<img src="...png"" ...>`) e o `strip_tags` do PHP devolvia vazio. A resposta virava "ambígua". O texto agora sai por expressão regular. As duas respostas reais foram relidas com sucesso.
+- **Download:** o e-mail aponta para `/download?numero=`. O formulário faz `GET /certidao/download` com `numero`, `cpfcnpj` e um **captcha de imagem** (`txtInfraCaptcha`), diferente do TJSP. `download_tjsc` segue vazio: PDF ainda não baixado nem lido.
