@@ -94,6 +94,31 @@
     .fqQuadro .fqCaixa > .fqLinha { border: 0; gap: 12px; padding-inline: 14px; }
     .fqQuadro .fqLinha:nth-child(odd of :not([hidden])):nth-last-child(1 of :not([hidden])) { grid-column: 1 / -1; }
 }
+.fqLinha > .odLogo, .fqLogos > .odLogo { padding: 1px; }
+.fqLinha > :is(.odLogo, .odCategoria) { --logo: 32px; flex: none; width: 32px; height: 32px; margin: 0; }
+.fqLinha > .odLogo > .stamp, .fqLogos .stamp { width: 100%; height: 100%; padding: 0; border: 0; }
+.fqFalta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 60px;
+    padding: 9px 12px;
+    border: 1px solid var(--blue);
+    border-radius: 16px;
+    background: var(--pale);
+    color: var(--ink);
+    font: var(--od-texto);
+    text-align: start;
+}
+.fqFalta > em { flex: none; color: var(--blue); font-style: normal; font-weight: 600; }
+.fqFalta > .fqIcone { color: var(--blue); }
+.fqFalta small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.fqFalta:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.fqLogos { display: flex; flex: none; color: var(--blue); }
+.fqLogos > .odCategoria { width: 34px; height: 34px; margin: 0; }
+.fqLogos > .odLogo { --logo: 34px; }
+.fqLogos > .odLogo + .odLogo { margin-inline-start: -12px; }
 .fqCirculo {
     display: none;
     flex: none;

@@ -1619,6 +1619,14 @@ export function createProfile({
                 return fontes.length && fontes.every(Boolean) ? precoDe(fontes) : "";
             },
             textoCusto: ({ tipo, valor }) => tipo === "gratis" ? "Grátis" : tipo === "cota" ? (valor || 1) + " na Cota" : valor == null ? "Ver Preço" : ctx.pecas.dinheiro(valor),
+            // A logo oficial da fonte. Quem não traz a chave diz a fonte no endereço do resultado.
+            logo(item) {
+                const chave = item.fonte && /^\w+$/.test(item.fonte) ? item.fonte : item.chave || String(item.id ?? "").match(/^r:(\w+)$/)?.[1]
+                    || String(item.url || "").match(/[?&]fonte=(\w+)/)?.[1];
+                const marca = chave && (brandFor(chave) || catalogoPorChave?.get(chave)?.marca);
+                return marca?.logo ? `<span class="odLogo">${mark(marca)}</span>` : "";
+            },
+            completarAssunto: (chave, origem) => completarAssunto(chave, origem),
             marcar(chave, origem) {
                 const entrou = !ctx.marcadas.delete(chave);
                 if (entrou) ctx.marcadas.add(chave);
@@ -1683,7 +1691,7 @@ export function createProfile({
                 if (ok && leitura) pintarCapa();
                 return ok;
             },
-            pecas: { esc, icon, compacta, selo: seloValor, marca: mark, dinheiro: valor => Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) },
+            pecas: { esc, icon, iconeCategoria, compacta, selo: seloValor, marca: mark, dinheiro: valor => Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) },
         };
         // Liga cada tela na primeira vez em que ela aparece: as que desenham precisam do tamanho real.
         const porLigar = new Set();
@@ -2240,19 +2248,16 @@ export function createProfile({
                 const fontes = (faltas.get(chave) || []).filter(([chave]) => byKey.has(chave));
                 // Sem fonte, o botão some e o espaço fica: a ficha não pula com o catálogo.
                 button.disabled = !fontes.length;
-                const chaves = fontes.map(([chave]) => chave);
                 // O preço é o das consultas que já abrem marcadas. A do cartório e as sem região a pessoa marca.
                 if (!(chave === "credito" && reunido)) precoCategoria.set(chave, precoDe(fontes.map(([chave]) => byKey.get(chave))
                     .filter(c => c.estado !== "restrita" && c.chave !== "pesquisa_previa_bens" && !semRegiao[c.chave])));
-                if (chave === "credito" && reunido) {
-                    button.onclick = () => consultarPessoa({ familia: "credito", fontes: chaves, creditoCompleto: true });
-                    continue;
-                }
-                button.onclick = () => completarCom("Completar " + tituloCategoria(chave), fontes, "brilho", {
-                    origem: button.checkVisibility() && button.getClientRects().length ? button : $("#pfCompletar"),
-                    desmarcar: true, restritas: true,
-                });
+                button.onclick = () => completarAssunto(chave, button.checkVisibility() && button.getClientRects().length ? button : $("#pfCompletar"));
             }
+        }
+        function completarAssunto(chave, origem) {
+            const fontes = (faltas.get(chave) || []).filter(([fonte]) => catalogoPorChave?.has(fonte));
+            if (chave === "credito" && reunido) return consultarPessoa({ familia: "credito", fontes: fontes.map(([fonte]) => fonte), creditoCompleto: true, origem });
+            return completarCom("Completar " + tituloCategoria(chave), fontes, "brilho", { origem, desmarcar: true, restritas: true });
         }
         // Só abre a gaveta: quem confere o preço e confirma é a pessoa, lá dentro.
         async function completarCom(titulo, lista, simbolo, { origem, desmarcar = false, restritas = false } = {}) {

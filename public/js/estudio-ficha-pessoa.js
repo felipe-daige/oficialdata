@@ -229,6 +229,7 @@ function quadroIdentidade(ctx) {
         id: "registro-" + i, titulo: i ? "Óbito" : ctx.pj ? "Situação do CNPJ" : "Situação do CPF",
         tom: tom === "nao" ? "falta" : tom, rotulo: tom === "nao" ? "Não Consultado" : rotulo.replace(/^(CPF|CNPJ|Empresa) |^Óbito (?=em)/, "").replace(/^Sem Óbito.*/, "Sem Registro"),
         acao: tom === "nao" ? () => ctx.conferir(i ? "obito" : "cadastro") : acao,
+        url: (i ? ctx.leitura?.obito : ctx.leitura?.situacao_cpf)?.url, ...(!i && { fonte: ctx.pj ? "cadastro" : "cadastro_pf" }),
     }));
     for (const item of ctx.quadros?.identidade ?? []) {
         if (!/^(?:situacao (?:do )?(?:cpf|cnpj)|obito|cpf|cnpj)$/.test(busca(item.titulo))) itens.push(item);

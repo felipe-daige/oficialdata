@@ -214,8 +214,8 @@ async function cenario(width, tema) {
         const ler = l => [...l.children].map(x => x.getBoundingClientRect()).map(r => ({ x: r.x, h: r.height, meio: r.x + r.width / 2 }));
         return { aberta: ler(el.querySelector("label.frFalta:not(.frCabeca)")), restritas: [...el.querySelectorAll(".frFalta.odLinhaRestrita")].map(ler) };
     });
-    for (const [cadeado, nome, pedir] of linhas.restritas) {
-        assert.ok(Math.abs(cadeado.meio - linhas.aberta[0].meio) <= 2 && Math.abs(nome.x - linhas.aberta[1].x) < 1 && pedir.h <= 36, JSON.stringify(linhas));
+    for (const [cadeado, , nome, pedir] of linhas.restritas) {
+        assert.ok(Math.abs(cadeado.meio - linhas.aberta[0].meio) <= 2 && Math.abs(nome.x - linhas.aberta[2].x) < 1 && pedir.h <= 36, JSON.stringify(linhas));
     }
     assert.match(await page.locator("#pfTelaFalta .odLinhaRestrita a").first().getAttribute("href"), /^https:\/\/wa\.me/);
     await cabe("falta");

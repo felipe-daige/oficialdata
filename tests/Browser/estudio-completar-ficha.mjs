@@ -401,16 +401,20 @@ async function conferirLinhas(page, tamanho, inicial) {
         for (const linhas of grupos) assert.ok(linhas.every(l => l.altura >= (width > 860 ? 40 : 44) && Math.abs(l.altura - linhas[0].altura) <= 2 && l.contem && l.separadas), width + " " + JSON.stringify(linhas));
     }
     await page.setViewportSize(tela);
-    // O assunto mostra o que falta nele. Marcar muda o botão azul para aquelas consultas, com o preço e sem mudar de tamanho.
+    // O que falta no assunto fica à vista em um botão só. A escolha, com o círculo e a logo oficial, é na gaveta.
     await irParaFicha(page, "dividas");
     if (tela.width > 860) assert.equal(await page.locator('.pfMenu [aria-current="page"] b').innerText(), "Dívidas e Protestos");
-    const marca = page.locator('.pfSection[data-categoria="dividas"] [data-fq-marca]:visible').first(), botao = page.locator("#pfCompletar");
-    await marca.click();
-    assert.equal(await marca.getAttribute("aria-pressed"), "true");
-    assert.match(await botao.innerText(), /^Consultar 1\s+(1 na Cota|R\$\s[\d.,]+)$/);
-    assert.deepEqual(await tamanho(), inicial);
-    await marca.click();
-    assert.match(await botao.innerText(), /^Completar Ficha\s+3 na Cota$/);
+    const falta = page.locator('.pfSection[data-categoria="dividas"] [data-fq-falta]');
+    assert.match(await falta.innerText(), /^Falta Consultar \d+\s/);
+    await falta.click();
+    const gaveta = page.getByRole("dialog").filter({ hasText: "Completar Dívidas e Protestos" });
+    const opcoes = gaveta.locator("#options > .op");
+    await opcoes.first().waitFor();
+    assert.equal(await opcoes.count(), Number((await falta.innerText()).match(/\d+/)[0]));
+    assert.equal(await gaveta.locator(".op[data-fonte] > .marca:visible > *").count(), await opcoes.count());
+    if (process.env.ESTUDIO_CAPTURAS) await page.screenshot({ path: `${process.env.ESTUDIO_CAPTURAS}/gaveta-falta-${tela.width}.png` });
+    await gaveta.locator('[data-a="close"]').click();
+    await gaveta.waitFor({ state: "hidden" });
     assert.deepEqual(await tamanho(), inicial);
 }
 // As linhas das consultas: nome sem o tribunal, resultado no centro, a própria cota ao lado do botão e o resto recolhido.

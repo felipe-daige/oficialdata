@@ -163,7 +163,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       ${window.acessoRestrito(f)}</div>`;
     return `<button type="button" class="op${f.recomendada ? " recomendada" : ""}" data-fonte="${esc(f.chave)}"
       aria-pressed="${selecionada}" ${f.disponivel ? "" : "disabled"}>
-      <span class="marca" aria-hidden="true">${logo}</span>
+      <span class="marca" aria-hidden="true">${logo || categoriasEstudio.icone(f.icone || "doc")}</span>
       <span><b>${esc(texto(titulo))}</b>${f.recomendada ? '<span class="recomenda">Recomendada</span>' : ""}
         <span class="apoio">${esc(f.salva?.data || texto(subtitulo))}</span></span>
       <span class="pr">${precoOpcao(f)}</span>${f.salva ? '<span class="creditoJaTem">' + seloValor("ok", "Já Tem") + "</span>" : ""}<span class="ck" aria-hidden="true">✓</span>

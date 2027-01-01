@@ -9,26 +9,41 @@ const preco = (ctx, valor) => valor == null || valor === "" ? "" :
     `<span class="fqPreco">${ctx.pecas.esc(typeof valor === "number" ? ctx.pecas.dinheiro(valor) : valor)}</span>`;
 const atributo = (esc, valor) => esc(String(valor)).replace(/"/g, "&quot;");
 
+// O quadradinho oficial do órgão. Se nenhuma linha tem logo, a coluna não existe; se só algumas têm, as outras levam o ícone.
+function logos(ctx, itens, categoria) {
+    const achados = itens.map(item => ctx.logo?.(item) || "");
+    return achados.some(Boolean) ? achados.map(logo => logo || ctx.pecas.iconeCategoria?.(categoria || "doc") || "") : achados;
+}
+
 function quadro(ctx, chave, itens = ctx.quadros?.[chave] ?? []) {
     const { esc, icon } = ctx.pecas;
-    const faltas = (ctx.faltas ?? []).filter(f => f.categoria === chave);
+    const abertas = (ctx.faltas ?? []).filter(f => f.categoria === chave);
+    const faltas = [...abertas, ...(ctx.restritas ?? []).filter(f => f.categoria === chave)];
     if (!itens.length && !faltas.length) return "";
-    const resultados = [...itens].sort((a, b) => ordem.indexOf(a.tom) - ordem.indexOf(b.tom)).map(item => {
-        const conteudo = texto(esc, item.titulo) + selo(item.tom, item.rotulo);
+    const ordenados = [...itens].sort((a, b) => ordem.indexOf(a.tom) - ordem.indexOf(b.tom)), marcas = logos(ctx, ordenados, chave);
+    const resultados = ordenados.map((item, i) => {
+        const conteudo = marcas[i] + texto(esc, item.titulo) + selo(item.tom, item.rotulo);
         return item.abre == null ? `<div class="fqLinha">${conteudo}</div>`
             : botao("fqLinha", `data-fq-abre="${atributo(esc, item.abre)}"`, conteudo + icone("arrow", icon));
     });
-    const pendentes = faltas.map((f, i) => botao("fqLinha",
-        `data-fq-marca="${atributo(esc, f.chave)}" aria-pressed="${!!ctx.marcadas?.has(f.chave)}"${i >= 6 ? " hidden" : ""}`,
-        circulo(icon) + texto(esc, f.nome || f.titulo || f.fonte?.split(", ")[0] || f.pergunta) + selo("falta", "Não Consultado")));
-    const mais = faltas.length > 6 ? botao("fqLink", "data-fq-mais", "Ver Mais " + esc(faltas.length - 6)) : "";
-    return `<div class="fqQuadro"><div class="fqCaixa">${resultados.join("")}${pendentes.join("")}</div>${mais}</div>`;
+    return `<div class="fqQuadro">${resultados.length ? `<div class="fqCaixa">${resultados.join("")}</div>` : ""}${faltas.length ? falta(ctx, chave, faltas, abertas.length) : ""}</div>`;
 }
 
-function linha(ctx, item, atributos) {
+// O que falta no assunto cabe em um toque. A escolha, o preço e a confirmação ficam na gaveta.
+function falta(ctx, chave, faltas, abertas) {
+    const { esc, icon } = ctx.pecas;
+    const nomes = faltas.map(f => f.nome || f.fonte?.split(", ")[0]);
+    const marcas = [...new Set(faltas.map(f => ctx.logo?.(f) || ""))].filter(Boolean).slice(0, 3);
+    return botao("fqFalta", `data-fq-falta="${atributo(esc, chave)}" aria-haspopup="dialog"`,
+        `<span class="fqLogos" aria-hidden="true">${marcas.join("") || ctx.pecas.iconeCategoria(chave)}</span>`
+        + texto(esc, `Falta Consultar ${faltas.length}`, nomes.slice(0, 3).join(", ") + (nomes.length > 3 ? ` e mais ${nomes.length - 3}` : ""))
+        + `<em>${abertas ? "Escolher" : "Pedir"}</em>` + icone("arrow", icon));
+}
+
+function linha(ctx, item, atributos, logo = "") {
     const { esc, icon } = ctx.pecas;
     const marca = item.selo ? selo(...item.selo) : "";
-    return botao("fqLinha", atributos, circulo(icon) + texto(esc, item.titulo, item.apoio)
+    return botao("fqLinha", atributos, circulo(icon) + logo + texto(esc, item.titulo, item.apoio)
         + (item.valor != null ? `<b class="fqValor">${esc(item.valor)}</b>` : "") + marca + icone("arrow", icon));
 }
 
@@ -97,6 +112,7 @@ function abrirGrupo(ctx, grupo, origem, { massa } = {}) {
     const aviso = corpo.querySelector("[role=status]");
     const pe = bloco(botao("fqPrincipal", "disabled", ""), "fqPe");
     const confirmar = pe.firstElementChild;
+    const marcas = logos(ctx, itens);
     let varios = false, vistos = 12, indices = [];
 
     function apoio() {
@@ -117,7 +133,7 @@ function abrirGrupo(ctx, grupo, origem, { massa } = {}) {
             if (!termo || normalizar([item.titulo, item.apoio, item.valor, item.selo?.[1]].join(" ")).includes(termo)) indices.push(i);
         });
         const linhas = indices.slice(0, vistos).map(i => linha(ctx, itens[i], `data-fq-indice="${i}" `
-            + (varios ? `aria-pressed="${escolhidos.has(itens[i])}"` : 'aria-haspopup="dialog"')));
+            + (varios ? `aria-pressed="${escolhidos.has(itens[i])}"` : 'aria-haspopup="dialog"'), marcas[i]));
         const resto = indices.length - vistos;
         lista.innerHTML = linhas.length ? `<div class="fqCaixa">${linhas.join("")}</div>`
             + (resto > 0 ? botao("fqLink", "data-fq-pagina", `Ver Mais ${Math.min(12, resto)} de ${resto}`) : "")
@@ -242,15 +258,8 @@ function ligar(el, ctx, mapa = {}) {
         if (!b || !el.contains(b)) return;
         const d = b.dataset;
         if ("fqAbre" in d && Object.hasOwn(mapa.abre ?? {}, d.fqAbre)) return mapa.abre[d.fqAbre]?.(b);
-        if ("fqMarca" in d) {
-            ctx.marcar(d.fqMarca, b);
-            b.setAttribute("aria-pressed", String(!!ctx.marcadas?.has(d.fqMarca)));
-        } else if ("fqMais" in d) {
-            const outras = b.closest(".fqQuadro").querySelectorAll("[data-fq-marca][hidden]");
-            outras.forEach(outro => { outro.hidden = false; });
-            outras[0]?.focus();
-            b.remove();
-        } else if ("fqGrupo" in d) {
+        if ("fqFalta" in d) ctx.completarAssunto(d.fqFalta, b);
+        else if ("fqGrupo" in d) {
             const g = grupo(d.fqGrupo);
             if (g) abrirGrupo(ctx, g, b, { massa: g.massa });
         } else if ("fqItem" in d) {
