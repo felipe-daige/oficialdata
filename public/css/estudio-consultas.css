@@ -252,6 +252,10 @@
 }
 .gaveta #direct #options .op:hover:enabled { background: var(--icone-fundo); }
 .gaveta #direct #options .op .marca { display: none; }
+/* Nas fontes, a logo oficial fica entre o círculo e o nome. */
+.gaveta #direct #options .op[data-fonte]:has(> .marca) { grid-template-columns: var(--marca) 36px minmax(0, 1fr) auto; }
+.gaveta #direct #options .op[data-fonte] > .marca { display: grid; place-items: center; width: 36px; height: 36px; overflow: hidden; }
+.gaveta #direct #options .op[data-fonte] > .marca > img { width: 100%; height: 100%; padding: 3px; border: 1px solid var(--edge); border-radius: 8px; background: white; object-fit: contain; }
 .gaveta #direct #options .op .ck { order: -1; }
 .gaveta #direct #options .op b { font-size: 16px; line-height: 1.3; }
 .gaveta #direct #options .op .apoio { display: block; font-size: 14px; line-height: 1.35; color: var(--tinta-fraca, var(--sub)); }

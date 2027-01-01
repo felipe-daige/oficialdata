@@ -57,7 +57,8 @@ const vazia = { respostas: {}, menu: {}, perguntas: {}, passos: [], identidade: 
     processos: null, certidoes: null, integridade: null, historico: null, fontes: null };
 const chaves = ["cadastro_pf", "cadastro", "protestos", "pgfn_devedores", "cnd_federal", "cndt", "busca_processual_nacional", "participacao_societaria",
     "credito_score_pf", "credito_score_pj", "renda_presumida", "investigativa_cpf", "improbidade", "ceis", "cnep"];
-const catalogo = chaves.map(chave => ({ chave, nome: chave, estado: chave === "renda_presumida" ? "restrita" : "disponivel", valor: 3, preco_label: "R$ 3,00" }));
+const logos = { pgfn_devedores: "pgfn.png", protestos: "cenprot.png", cadastro_pf: "receita-federal.svg", cadastro_quod: "quod-estudio.png", inpi_marcas: "inpi.svg" };
+const catalogo = chaves.map(chave => ({ chave, nome: chave, ...(logos[chave] && { marca: { nome: chave, logo: "/images/orgaos/" + logos[chave] } }), estado: chave === "renda_presumida" ? "restrita" : "disponivel", valor: 3, preco_label: "R$ 3,00" }));
 const categorias = ["identidade", "localizar", "vinculos", "bens", "dividas", "credito", "processos", "certidoes", "integridade"];
 const informados = [
     { campo: "nome_mae", label: "Mãe", valor: "Lúcia-Prado" },
@@ -247,18 +248,17 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 await voltar();
             }
 
-            // Marcar uma consulta muda o que o botão azul faz, nunca o tamanho dele.
+            // O que falta no assunto é um botão só, à vista, e a escolha fica na gaveta. Nada de linha Não Consultado solta.
             await abrir("dividas");
-            const azul = page.locator("#pfCompletar"), marca = secao("dividas").locator("[data-fq-marca]").first();
-            const antes = await azul.boundingBox();
-            await marca.click();
-            assert.equal(await marca.getAttribute("aria-pressed"), "true", onde);
-            assert.match(await azul.innerText(), /^Consultar 1\s+R\$\s3,00$/, onde);
+            const falta = secao("dividas").locator("[data-fq-falta]");
+            assert.match(await falta.innerText(), /^Falta Consultar \d+\s+Protestos em Cartório[^]*Escolher$/, onde);
+            assert.ok(await falta.evaluate(el => !el.closest("details") && el.getBoundingClientRect().bottom < innerHeight), `${onde}: à vista sem rolar`);
+            assert.equal(await secao("dividas").locator("[data-fq-marca]").count(), 0, onde);
+            assert.ok(await secao("dividas").locator('.fqQuadro .odLogo img[src*="pgfn"]').count(), `${onde}: a logo oficial na linha`);
+            await falta.click();
+            await painel.filter({ hasText: "Completar Dívidas e Protestos" }).waitFor();
             await foto("marcada");
-            const depois = await azul.boundingBox();
-            assert.deepEqual([depois.width, depois.height], [antes.width, antes.height], `${onde}: o botão mudou de tamanho`);
-            await marca.click();
-            assert.match(await azul.innerText(), /^Completar Ficha/, onde);
+            await fechar();
             await voltar();
 
             if (cena === "cheia") {

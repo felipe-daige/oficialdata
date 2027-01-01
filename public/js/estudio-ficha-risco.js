@@ -153,7 +153,7 @@ const dividas = assunto("dividas", (ctx, { grupo }) => {
         const titulo = titulos[id] || linhasDe(ctx, "dividas").find(x => fonteDe(x) === id)?.titulo
             || itens[0].dados[0][1] || "Origem Não Informada";
         const tom = itens.some(x => x.selo[0] === "at") ? "at" : "in";
-        linhas.push({ id, titulo, tom, rotulo: itens.length === 1 && itens[0].valor !== "Não Informado" ? itens[0].valor : registros(itens.length),
+        linhas.push({ id, fonte: id, titulo, tom, rotulo: itens.length === 1 && itens[0].valor !== "Não Informado" ? itens[0].valor : registros(itens.length),
             abre: grupo({ id, titulo, tom, itens }) });
     }
     const efeitos = (dados.efeitos || []).map(x => `<li${x.bom ? ' class="bom"' : ""}>${icon(x.bom ? "check" : "atencao")}<span>${esc(x.texto)}</span>${
@@ -251,7 +251,7 @@ const credito = assunto("credito", (ctx, { grupo, abre }) => {
     if (c.score != null) {
         const url = base ? verBase(base) : fontes.find(f => f.chave === fonteScore)?.url;
         if (url && ctx.abrirResultado) abre.score = origem => ctx.abrirResultado?.(url, origem);
-        linhas.push({ id: "score", titulo: "Score", tom: c.atencao ? "at" : "in", rotulo: nomeFaixa(c.faixa) || "Faixa Não Informada", abre: abre.score && "score" });
+        linhas.push({ id: "score", fonte: base ? fontesBase[base.chave] : fonteScore, titulo: "Score", tom: c.atencao ? "at" : "in", rotulo: nomeFaixa(c.faixa) || "Faixa Não Informada", abre: abre.score && "score" });
     }
     if (c.negativacoes != null) {
         const id = "negativacoes", titulo = "Negativações";
@@ -272,7 +272,7 @@ const credito = assunto("credito", (ctx, { grupo, abre }) => {
                 apoio: c.desde && "Desde " + c.desde, dados: [["Registros no Total", c.negativacoes], ["Valor Total", reunido?.parcial ? "Não Informado" : valorDe(ctx, c.negativado)]],
                 acoes: fontes.filter(f => /^(credito_score_|serasa|quod_restritivo)/.test(f.chave)).map(f => consulta(ctx, f.url, "Ver Consulta de " + f.nome)).filter(Boolean) });
         }
-        linhas.push({ id, titulo, tom: c.negativacoes ? "at" : "ok", rotulo: c.negativacoes ? registros(c.negativacoes) : "Sem Negativação",
+        linhas.push({ id, fonte: reunido ? reunido.bases?.length === 1 && fontesBase[reunido.bases[0].chave] : fonteScore, titulo, tom: c.negativacoes ? "at" : "ok", rotulo: c.negativacoes ? registros(c.negativacoes) : "Sem Negativação",
             abre: itens.length ? grupo({ id, titulo, tom: "at", itens }) : undefined });
     }
     let corpo = "";
@@ -404,7 +404,7 @@ const processos = assunto("processos", (ctx, { abre }) => {
             : sem ? "Sem Resposta" : limpo ? "Sem Processos" : "Não Informado";
         if (total) abre[id] = origem => porLado(ctx, titulo, tribunais, origem);
         else if (tribunais.length === 1 && tribunais[0].url && ctx.abrirResultado) abre[id] = origem => ctx.abrirResultado?.(tribunais[0].url, origem);
-        linhas.push({ id, titulo, tom, rotulo, abre: abre[id] && id });
+        linhas.push({ id, titulo, tom, rotulo, abre: abre[id] && id, ...(tribunais.length === 1 && { fonte: tribunais[0].chave }) });
     }
     const nomes = palavrasLado(ctx), { esc, icon, dinheiro } = ctx.pecas;
     // Aqui o número é de processos. Dentro do lado vem a conta de cada tribunal.
@@ -500,7 +500,7 @@ const integridade = assunto("integridade", (ctx, { detalhe }) => {
         const id = "lista-" + i, tom = x.estado === "at" ? "at" : x.estado === "ok" ? "ok" : "nao";
         const item = { id, titulo: x.nome, apoio: x.orgao, selo: [tom, x.rotulo], dados: [["Órgão", x.orgao], ["Consultado em", x.data], ["Resultado", x.rotulo]],
             acoes: [consulta(ctx, x.url)].filter(Boolean) };
-        return { id, titulo: x.nome, tom, rotulo: x.rotulo, abre: detalhe(item) };
+        return { id, url: x.url, titulo: x.nome, tom, rotulo: x.rotulo, abre: detalhe(item) };
     });
     const faltam = (dados.empresas || []).filter(x => !x.verificada), mostra = faltam.slice(0, 3);
     const empresas = !faltam.length ? "" : `<section class="frEmpresas"><header>${window.categoriasEstudio.icone("vinculos")}<span><b>${faltam.length === 1 ? "1 Empresa Ligada Ainda Não Foi Verificada" : faltam.length + " Empresas Ligadas Ainda Não Foram Verificadas"}</b>
@@ -561,9 +561,10 @@ const falta = {
             ${titulo}</label>` : `<div class="frFalta frCabeca"><span></span>${titulo}</div>`;
         };
         // A restrita fica no mesmo desenho: o cadeado no lugar do círculo e Pedir no lugar do preço.
-        const fechada = f => `<div class="frFalta odLinhaRestrita odLinhaPedir"><span class="odCadeado" role="img" aria-label="Restrita">${ctx.pecas.icon("cadeado")}</span>
+        const logoDe = f => ctx.logo?.(f) || ctx.pecas.iconeCategoria(f.categoria);
+        const fechada = f => `<div class="frFalta odLinhaRestrita odLinhaPedir"><span class="odCadeado" role="img" aria-label="Restrita">${ctx.pecas.icon("cadeado")}</span>${logoDe(f)}
             <span><b>${esc(f.pergunta)}</b><small>${esc(f.fonte)}</small></span>${window.acessoRestrito(f.oferta)}</div>`;
-        const grupo = (chave, itens, fechadas) => itens.length || fechadas.length ? `<section class="frGrupo">${cabeca(chave, itens)}${itens.map(f => `<label class="frFalta"><input type="checkbox" class="odMarca" data-fr-falta="${esc(f.chave)}" ${marca.has(f.chave) ? "checked" : ""}>
+        const grupo = (chave, itens, fechadas) => itens.length || fechadas.length ? `<section class="frGrupo">${cabeca(chave, itens)}${itens.map(f => `<label class="frFalta"><input type="checkbox" class="odMarca" data-fr-falta="${esc(f.chave)}" ${marca.has(f.chave) ? "checked" : ""}>${logoDe(f)}
             <span><b>${esc(f.pergunta)}</b><small>${esc(f.fonte)}</small></span>${seloCusto(ctx, f.custo)}</label>`).join("")}${fechadas.map(fechada).join("")}</section>` : "";
         const escolher = ctx.faltas?.length ? `<div class="frEscolher"><div class="frFiltros" role="group" aria-label="Seleção rápida">${Object.entries(ATALHOS).map(([k, [t]]) => `<button type="button" class="odPilula" data-fr-atalho="${k}">${t}</button>`).join("")}</div>
             <div class="frConta" aria-live="polite">${contaFaltas(ctx)}</div></div>` : "";
