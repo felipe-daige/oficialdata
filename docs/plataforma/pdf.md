@@ -302,13 +302,9 @@ origem. `montar()` entrega os dados das folhas, os anexos e os `fatos` que a IA 
 - Bem de que o devedor é ex-proprietário, ou que a matrícula lida mostra ter saído (ele transmitiu e não está mais
   entre os proprietários atuais), não conta como "em Nome Dele", e a tabela de bens muda de título.
   `leitura()` devolve cada bem com `grupo` (`em_nome`, `saiu`, `outros`); o PDF não lista os `outros`.
-- A tela do Resumo do Caso lê a mesma leitura por `LeituraDoCaso::resumo()` (perguntas na ordem do motivo, conclusão,
-  linha, pedidos na origem e bens) e `linhaInteira()` (todos os fatos). "Bem Livre Achado" só conta imóvel com
-  matrícula lida que mostra o devedor como dono e sem ônus, ou veículo de cadastro oficial sem restrição.
-  A tela recebe os textos inteiros (o corte por largura é só da folha) e o resumo não afirma além da prova: zero só
-  quando a fonte respondeu, e "réu" só com o papel publicado. Nos cards e no PDF, falhas com e sem bloco contam como fontes sem resposta. Quando outra fonte confirma um fato, ele continua visível com a contagem de falhas. O Estúdio a pede por
-  `GET estudio/resumo/{id}?leitura=1`, que calcula o "Novo" pelo visto anterior de quem lê antes de gravar o novo;
-  o valor da dívida informado na tela (`investigacao_painel.layout.valor_divida`) aparece só nela, não no PDF.
+- "Bem Livre Achado" só conta imóvel com matrícula lida que mostra o devedor como dono e sem ônus, ou veículo de cadastro
+  oficial sem restrição. Zero só quando a fonte respondeu, e "réu" só com o papel publicado. Falhas com e sem bloco contam
+  como fontes sem resposta. Quando outra fonte confirma um fato, ele continua visível com a contagem de falhas.
 - A capa prioriza as perguntas do motivo. A família rural entra quando há imóvel rural ou quando o motivo menciona o tema. As respostas que excedem seis aparecem na folha de lacunas e anexos.
 - Tetos: 12 pessoas lidas, 40 comprovantes anexados (o excesso vira "Recortado" na folha 1, "Fim do Recorte, N de M"
   depois da tabela e uma lacuna), 6 respostas na capa, 3 linhas de atenção, 6 pessoas na tabela (3 com a síntese da IA),

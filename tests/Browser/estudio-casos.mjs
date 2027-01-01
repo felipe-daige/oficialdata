@@ -121,7 +121,6 @@ async function cenario(width, tema) {
             const casos = sim.casos.slice(0, 3).map(c => ({ ...c, estado: "Em Andamento" }));
             return json({ casos, voltar: casos, mudancas: [], atalhos: {} });
         }
-        if (path === "/resumo/1") return json({ id: 1, nome: "Cobrança", layout: {}, revisao: 4, fichas: [], ...sim.resumo });
         // Arquivar, Desarquivar e Definir Responsável, como EstudioController::gerir.
         if (/^\/caso\/\d+$/.test(path) && req.method() === "PATCH") {
             const pedido = req.postDataJSON();
@@ -129,13 +128,10 @@ async function cenario(width, tema) {
             const caso = sim.casos.find(c => c.id === id);
             if ("arquivado" in pedido && caso) Object.assign(caso, pedido.arquivado
                 ? { arquivado: true, situacao: "arquivado" } : { arquivado: false, situacao: "andamento" });
-            const membro = sim.resumo?.membros?.find(m => m.id === pedido.responsavel);
-            if (membro) sim.resumo.responsavel = membro;
-            return json({ arquivado: pedido.arquivado ? antes(0) : null, ...(sim.resumo?.membros ? sim.resumo : {}) });
+            const membro = sim.gestao?.membros?.find(m => m.id === pedido.responsavel);
+            if (membro) sim.gestao.responsavel = membro;
+            return json({ arquivado: pedido.arquivado ? antes(0) : null, ...sim.gestao });
         }
-        if (path === "/resumo/1/ligacoes") return json({
-            rede: { raiz: "raiz", nos: [], arestas: [] }, pistas: [], pessoas: {}, fichas: [],
-        });
         // O Quadro aberto pela lista. Basta a raiz para conferir o destino.
         if (/^\/caso\/\d+$/.test(path) && req.method() === "POST") {
             quadros.push(id);
@@ -143,7 +139,8 @@ async function cenario(width, tema) {
             const raiz = { id: "raiz", rotulo: caso.nome_ficha || caso.alvo_nome || caso.placa || caso.nome,
                 documento: caso.alvo_documento, tipo_pessoa: caso.alvo_documento?.length === 14 ? "PJ" : "PF", estado: "raiz" };
             return json({ id, nome: caso.nome, rede: { raiz: raiz.id, nos: [raiz], arestas: [] },
-                pessoas: dados.ficha[caso.ficha_id] ? { raiz: caso.ficha_id } : {}, pistas: [], historico: [], layout: {}, revisao: 0 });
+                pessoas: dados.ficha[caso.ficha_id] ? { raiz: caso.ficha_id } : {}, pistas: [], historico: [], fichas: [], outros_alvos: { itens: [], mais: false },
+                layout: {}, revisao: 0, arquivado: caso.arquivado ? antes(0) : null, ...sim.gestao });
         }
         if (path.startsWith("/ficha/")) return json(dados.ficha[id]);
         if (path.startsWith("/perfil/")) return json(dados.perfil[id]);
@@ -159,7 +156,6 @@ async function cenario(width, tema) {
     const previaDe = id => p.locator(`tr[data-previa="${id}"]`);
     const quadro = id => previaDe(id).locator(".casoQuadro");
     const verFicha = id => previaDe(id).locator(".casoVerFicha");
-    const verResumo = id => previaDe(id).locator(".casoVerResumo");
     const mais = id => linha(id).locator(".casoMais");
     const abrirPrevia = async id => {
         if (!await previaDe(id).count()) await mais(id).click();
@@ -286,22 +282,22 @@ async function cenario(width, tema) {
         await p.fill("#caseSearch", "");
         await pronta();
 
-        // Resumo: Mais Ações com Definir Responsável e Arquivar Caso, e o aviso com Desfazer.
-        sim.resumo = { membros: [{ id: 1, nome: "Felipe Souza" }, { id: 9, nome: "Bruna Costa" }], responsavel: { id: 1, nome: "Felipe Souza" } };
-        await ir("resumo/1");
-        await p.locator("#rsmTitulo").waitFor();
-        const menu = p.locator(".rsmTopo .odAcoes");
+        // Caso: Mais Ações com Definir Responsável e Arquivar Caso, e o aviso com Desfazer.
+        sim.gestao = { membros: [{ id: 1, nome: "Felipe Souza" }, { id: 9, nome: "Bruna Costa" }], responsavel: { id: 1, nome: "Felipe Souza" } };
+        await ir("caso/1");
+        await p.locator("button.qPerson.root").waitFor();
+        const menu = p.locator("#studioActions .odAcoes");
         await menu.locator("summary").click();
         const itens = menu.locator("button.odAcao");
-        const nomes = menu.locator("button.odAcao b");
-        assert.deepEqual(await nomes.allInnerTexts(), ["Definir Responsável", "Arquivar Caso"]);
+        const nomes = menu.locator("button.odAcao:visible b");
+        // No celular o Caderno sai do topo e entra no menu.
+        const doCaso = [...(width <= 620 ? ["Caderno"] : []), "Pessoas e Alvos", "Próxima Ação"];
+        assert.deepEqual(await nomes.allInnerTexts(), [...doCaso, "Definir Responsável", "Arquivar Caso"]);
         await fonteMinima(".odAcoesLista");
         await umaLinha(".odAcoesLista .odAcao b");
         // O menu abre inteiro dentro da tela, também no celular.
         const caixaMenu = await menu.locator(".odAcoesLista").boundingBox();
         assert.ok(caixaMenu.x >= 0 && caixaMenu.x + caixaMenu.width <= width, `Menu fora da tela: ${JSON.stringify(caixaMenu)}`);
-        const [abas, mais] = await Promise.all([p.locator(".rsmAbas").boundingBox(), menu.locator("summary").boundingBox()]);
-        assert.ok(Math.abs(mais.y - abas.y) < abas.height, "O menu fica na linha das abas");
         await print("menu");
         await p.keyboard.press("Escape");
         assert.equal(await menu.evaluate(el => el.open), false);
@@ -310,30 +306,30 @@ async function cenario(width, tema) {
         await aviso.waitFor();
         assert.match(await aviso.innerText(), /Caso arquivado\s*Desfazer/);
         assert.deepEqual(sim.gerir.at(-1), { id: 1, arquivado: true });
-        assert.equal(await p.locator(".rsmMeta .rsmSelo").innerText(), "Arquivado");
-        assert.equal(new URL(p.url()).hash, "#resumo/1", "Arquivar não fecha o caso");
+        assert.equal(await itens.filter({ hasText: "Desarquivar Caso" }).count(), 1);
+        assert.equal(new URL(p.url()).hash, "#caso/1", "Arquivar não fecha o caso");
         await aviso.getByRole("button", { name: "Desfazer" }).click();
-        await p.locator(".rsmMeta .rsmSelo").waitFor({ state: "detached" });
+        await itens.filter({ hasText: "Desarquivar Caso" }).waitFor({ state: "detached" });
         assert.deepEqual(sim.gerir.at(-1), { id: 1, arquivado: false });
         await menu.locator("summary").click();
         await itens.filter({ hasText: "Definir Responsável" }).click();
-        const escolha = p.locator("dialog[open] #responsavelCaso");
+        const escolha = p.locator("dialog[open] fieldset");
         await escolha.waitFor();
         assert.deepEqual(await escolha.locator("button").allInnerTexts(), ["Felipe Souza", "Bruna Costa"]);
         assert.equal(await escolha.locator("[aria-pressed=true]").innerText(), "Felipe Souza");
         await escolha.getByRole("button", { name: "Bruna Costa" }).click();
-        await p.click("dialog[open] [data-act=salvarResponsavel]");
+        await p.click("dialog[open] #salvarCaso");
         await p.locator("dialog[open]").waitFor({ state: "detached" });
         assert.deepEqual(sim.gerir.at(-1), { id: 1, responsavel: 9 });
         assert.match(await aviso.innerText(), /Responsável: Bruna Costa/);
         // Sem outro membro na conta, o menu só arquiva.
-        sim.resumo = {};
+        sim.gestao = null;
         await ir("casos");
         await pronta();
-        await ir("resumo/1");
-        await p.locator("#rsmTitulo").waitFor();
+        await ir("caso/1");
+        await p.locator("button.qPerson.root").waitFor();
         await menu.locator("summary").click();
-        assert.deepEqual(await nomes.allInnerTexts(), ["Arquivar Caso"]);
+        assert.deepEqual(await nomes.allInnerTexts(), [...doCaso, "Arquivar Caso"]);
         await p.keyboard.press("Escape");
 
         // Aviso de caso repetido, dentro da mesma gaveta, sem modal novo.
@@ -399,7 +395,6 @@ async function cenario(width, tema) {
         await p.locator("dialog.gaveta[open]").waitFor({ state: "detached" });
         await p.unroute("**/estudio/alvos/previa");
         await p.unroute("**/estudio/novo");
-        sim.resumo = {};
     }
 
     // Cada controle leva a um único destino, sem gaveta de consulta e sem sair da página.
@@ -510,14 +505,9 @@ async function cenario(width, tema) {
     assert.equal(new URL(p.url()).hash, "#casos");
     await p.keyboard.press("Escape");
     await p.locator("dialog[open]").waitFor({ state: "detached" });
-    // F abre a Ficha da linha em foco, R o Resumo e Enter o Quadro.
+    // F abre a Ficha da linha em foco e Enter o caso.
     await linha(1).focus();
     await destino(() => p.keyboard.press("f"), "#perfil/" + marina.id);
-    await linha(1).focus();
-    await p.keyboard.press("r");
-    await p.locator("#rsmTitulo").waitFor();
-    assert.equal(new URL(p.url()).hash, "#resumo/1");
-    await voltar();
     await linha(1).focus();
     await p.keyboard.press("ArrowDown");
     await p.keyboard.press("ArrowDown");
@@ -530,21 +520,8 @@ async function cenario(width, tema) {
     await emFoco(1);
     await destino(() => p.keyboard.press("Enter"), "#caso/1", 1);
 
-    // O Resumo continua com a escolha de pessoas, agora pelo voltar do Quadro.
-    await ir("resumo/1");
-    await p.locator("#rsmTitulo").waitFor();
-    const anexar = p.locator("[data-act=attach]:visible");
-    if (!celular) await p.mouse.move(width - 2, 2);
-    await anexar.click();
-    await p.fill("#findPerson", "Marina");
-    await p.click("dialog[open] [data-act=new]");
-    assert.equal(await p.locator("dialog[open]").count(), 1);
-    assert.equal(await p.inputValue("dialog[open] #alvoValor"), "Marina");
-    await p.click('dialog[open] [data-a="back"]');
-    assert.equal(await p.inputValue("#findPerson"), "Marina");
-    await p.keyboard.press("Escape");
-    await p.locator("dialog[open]").waitFor({ state: "detached" });
-    assert.ok(await anexar.evaluate(el => document.activeElement === el));
+    await ir("inicio");
+    await p.locator("#target").waitFor();
     esperar();
     catalogos.length = 0;
     await ir("casos");
@@ -584,8 +561,7 @@ async function cenario(width, tema) {
         assert.equal(await mais(i).getAttribute("aria-expanded"), "true");
         assert.equal(await mais(i).getAttribute("aria-controls"), "previaCaso" + i);
         assert.equal(await quadro(i).getAttribute("href"), "#caso/" + i);
-        assert.equal(await verResumo(i).getAttribute("href"), "#resumo/" + i);
-        assert.deepEqual(await previaDe(i).locator(".casoDestinos a").allInnerTexts(), ["Abrir Resumo", "Ver Ficha", "Ver Quadro"]);
+        assert.deepEqual(await previaDe(i).locator(".casoDestinos a").allInnerTexts(), ["Abrir Caso", "Ver Ficha"]);
         const alvos = await previaDe(i).locator(".casoDestinos a").evaluateAll(els => els.map(el => el.getBoundingClientRect().height));
         assert.ok(alvos.every(h => h >= 44), "Botões de 44 px");
         await mais(i).click();
@@ -640,7 +616,7 @@ async function cenario(width, tema) {
     // Fonte fora das famílias (sanções) entra na prévia com o rótulo genérico.
     assert.match(await previaDe(1).locator(".casoRastro li").nth(1).innerText(), /^\d\d\/\d\d\s+Consulta: Nada Consta/);
     await fonteMinima(".casoPrevia");
-    for (const alvo of [verResumo(1), verFicha(1), quadro(1), linha(1).locator(".casoNome"), linha(1).locator(".casoEstado span"), selo(2)]) {
+    for (const alvo of [verFicha(1), quadro(1), linha(1).locator(".casoNome"), linha(1).locator(".casoEstado span"), selo(2)]) {
         const valor = await contraste(alvo);
         assert.ok(valor >= 4.5, `${tema}: contraste ${valor} em ${await alvo.evaluate(el => el.className)}`);
     }
@@ -673,11 +649,6 @@ async function cenario(width, tema) {
     await destino(() => tocar(verFicha(1)), "#perfil/" + marina.id);
     await abrirPrevia(1);
     await destino(() => tocar(quadro(1)), "#caso/1", 1);
-    await abrirPrevia(1);
-    await tocar(verResumo(1));
-    await p.locator("#rsmTitulo").waitFor();
-    assert.equal(new URL(p.url()).hash, "#resumo/1");
-    await voltar();
     await destino(() => tocar(selo(2)), "#caso/2", 2);
     // Sem ficha, o nome e o Ver Ficha apagado caem na linha.
     await destino(() => tocar(linha(3).locator(".casoNome")), "#caso/3", 3);

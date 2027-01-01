@@ -57,11 +57,11 @@ async function testar({ width, tema, reduzir = false }, lotes, executar) {
                 if (pathname === base + "/consultas/alvos" && req.postDataJSON().previa) return json(dados.semAlvos);
             }
             if (l.ficha) {
-                const { resumo, ligacoes, salvo } = l.amostra;
+                const { caso, salvo } = l.amostra;
                 if (pathname === base + "/ficha/" + pessoaId) return json(l.ficha);
-                if (pathname === base + "/resumo/" + resumo.id) return json(resumo);
-                if (pathname === base + "/resumo/" + resumo.id + "/ligacoes") return json(ligacoes);
-                if (pathname === base + "/caso/" + resumo.id && req.method() === "PUT") {
+                if (pathname === base + "/catalogo/" + pessoaId) return json([]);
+                if (pathname === base + "/caso/" + caso.id) {
+                    if (req.method() !== "PUT") return json(caso);
                     l.alteracoes.push(req.postDataJSON());
                     return json(salvo);
                 }
@@ -302,13 +302,16 @@ async function testarVazio(opcoes, comArquivo, comCaso) {
         await conferir(comArquivo && comCaso && "nada-encontrado");
         if (comCaso) {
             await registrar.click();
-            const nota = await p.locator("#memo").inputValue();
+            const nota = await p.locator("#note").inputValue();
             assert.match(nota, /^Verificar contrato\.\n\nNada em Nome de Marina Teles Andrade/);
             assert.match(nota, /CAR e CCIR em 21\/12\/2026 às 11:30/);
             assert.deepEqual(l.alteracoes, []);
-            await p.click('[data-act="commit"]');
-            await p.locator("#memo").waitFor({ state: "hidden" });
-            assert.deepEqual(l.alteracoes, [{ resumo: true, revisao: v.resumo.revisao, layout: { nota } }]);
+            const gravado = p.waitForResponse(r => r.request().method() === "PUT");
+            await p.click("#save");
+            await gravado;
+            assert.equal(l.alteracoes.length, 1);
+            assert.equal(l.alteracoes[0].revisao, v.caso.revisao);
+            assert.equal(l.alteracoes[0].layout.nota, nota);
         }
     });
 }

@@ -1,5 +1,6 @@
 /* A mesma gaveta no Estúdio e na árvore isolada do catálogo. */
-html:has(.gaveta[open][data-modo="flutuante"]) { overflow: hidden; }
+/* `--com-barra` guarda o lugar da barra de rolagem (estudio-navegacao.js): sem ele a tela anda para o lado. */
+html:has(.gaveta[open][data-modo="flutuante"]) { overflow: hidden; scrollbar-gutter: var(--com-barra, auto); }
 dialog.gaveta, .pilulas {
   --entra: cubic-bezier(.22, 1, .36, 1);
   --sai: cubic-bezier(.5, 0, .75, 0);
@@ -35,15 +36,15 @@ dialog.gaveta::backdrop {
   animation: gaveta-veu var(--mov-lento, 280ms) var(--mov-curva) both;
 }
 dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(--mov-curva) reverse both; }
-.comGaveta { display: grid; grid-template-columns: minmax(0, 1fr) min(464px, 45%); gap: 12px; }
+/* Trocar o conteúdo não repete a entrada. */
+dialog.gaveta[open][data-troca]:not(.sai), dialog.gaveta[open][data-troca]:not(.sai)::backdrop { animation: none; }
+/* `clip`, e não `hidden`: o foco do título, com a gaveta ainda entrando pelo lado, rolava a tela inteira. */
+.comGaveta { position: relative; overflow: clip; }
 .comGaveta > .gaveta[data-modo="preso"] {
-  position: relative;
-  inset: auto;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  grid-column: 2;
-  grid-row: 1;
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(464px, 45%);
+  height: auto;
   box-shadow: var(--shadow);
 }
 .gaveta [hidden] { display: none !important; }
@@ -509,8 +510,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   }
   dialog.gaveta[open] { animation-name: gaveta-sobe; }
   dialog.gaveta.sai { animation-name: gaveta-desce; }
-  .comGaveta { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) 50%; }
-  .comGaveta > .gaveta[data-modo="preso"] { grid-area: 2 / 1; }
+  .comGaveta > .gaveta[data-modo="preso"] { inset: auto 0 0; width: 100%; height: 50%; }
   .gaveta .alca { display: grid; place-items: center; height: 24px; flex: none; touch-action: none; cursor: grab; }
   .gaveta .alca::before { content: ""; width: 40px; height: 5px; border-radius: 8px; background: var(--pauta, var(--edge)); }
   .gaveta .gt { padding: 8px 10px 10px 16px; gap: 12px; }

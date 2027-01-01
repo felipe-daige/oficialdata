@@ -925,6 +925,7 @@ body.dark #odstudio {
 }
 html:has(#odstudio dialog[open]) {
     overflow: hidden;
+    scrollbar-gutter: var(--com-barra, auto);
 }
 @container (max-width:900px) {
     #odstudio .page .tools {
@@ -1071,24 +1072,24 @@ body.acervo #odstudio {
     #odstudio .es-paginacao { height: 40px; }
 }
 
-/* O mesmo alvo em Pessoas e na coluna estreita do Resumo do Caso. */
+/* O mesmo alvo em Pessoas e na gaveta do Quadro. */
 #odstudio #outrosAlvos { margin-top: 28px; }
-#odstudio .listaAlvos { container: outros / inline-size; }
+:is(#odstudio, .board) .listaAlvos { container: outros / inline-size; }
 #odstudio #outrosAlvos .listaAlvos {
     border: 1px solid var(--edge);
     border-radius: 16px;
     background: var(--paper);
     overflow: hidden;
 }
-#odstudio .outroAlvo {
+:is(#odstudio, .board) .outroAlvo {
     --recuo: 20px;
     --espaco: 16px;
     --lado: 40px;
     display: grid;
 }
-#odstudio .outroAlvo + .outroAlvo,
-#odstudio #casePeople:has([data-row]) .listaAlvos { border-top: 1px solid var(--edge); }
-#odstudio .outroAlvo > button {
+:is(#odstudio, .board) .outroAlvo + .outroAlvo,
+.board .qRows:has(.qRow) + #qAlvos .listaAlvos { border-top: 1px solid var(--edge); }
+:is(#odstudio, .board) .outroAlvo > button {
     display: grid;
     grid-template-columns: var(--lado) minmax(0, 1.45fr) repeat(2, minmax(0, 1fr)) 18px;
     gap: 5px var(--espaco);
@@ -1103,10 +1104,10 @@ body.acervo #odstudio {
     border: 0;
     border-radius: 0;
 }
-#odstudio .outroAlvo:is(:hover, :has(> button:focus-visible)) { background: var(--icone-fundo); }
-#odstudio .outroAlvo > button:hover { background: transparent; }
-#odstudio .outroAlvo > button:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; }
-#odstudio .outroAlvo .iconeAlvo {
+:is(#odstudio, .board) .outroAlvo:is(:hover, :has(> button:focus-visible)) { background: var(--icone-fundo); }
+:is(#odstudio, .board) .outroAlvo > button:hover { background: transparent; }
+:is(#odstudio, .board) .outroAlvo > button:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; }
+:is(#odstudio, .board) .outroAlvo .iconeAlvo {
     display: grid;
     place-items: center;
     background: var(--icone-bloco-fundo);
@@ -1115,14 +1116,14 @@ body.acervo #odstudio {
     width: var(--lado);
     height: var(--lado);
 }
-#odstudio .iconeAlvo svg { width: 21px; height: 21px; }
-#odstudio .dadoAlvo { display: grid; gap: 2px; overflow-wrap: anywhere; }
-#odstudio .dadoAlvo small { font-size: 14px; color: var(--sub); font-weight: 600; }
-#odstudio .dadoAlvo b { font-size: 16px; font-weight: 600; line-height: 1.35; }
+:is(#odstudio, .board) .iconeAlvo svg { width: 21px; height: 21px; }
+:is(#odstudio, .board) .dadoAlvo { display: grid; gap: 2px; overflow-wrap: anywhere; }
+:is(#odstudio, .board) .dadoAlvo small { font-size: 14px; color: var(--sub); font-weight: 600; }
+:is(#odstudio, .board) .dadoAlvo b { font-size: 16px; font-weight: 600; line-height: 1.35; }
 #odstudio #outrosAlvos .dadoAlvo:last-of-type { grid-column: 4; }
-#odstudio .outroAlvo > button > svg { grid-column: -2; grid-row: 1; width: 18px; color: var(--icone); }
-#odstudio .outroAlvo > button:hover > svg { color: var(--blue); }
-#odstudio .outroAlvo > a {
+:is(#odstudio, .board) .outroAlvo > button > svg { grid-column: -2; grid-row: 1; width: 18px; color: var(--icone); }
+:is(#odstudio, .board) .outroAlvo > button:hover > svg { color: var(--blue); }
+:is(#odstudio, .board) .outroAlvo > a {
     justify-self: start;
     margin: 0 var(--recuo) 6px calc(var(--recuo) + var(--lado) + var(--espaco));
     min-height: 36px;
@@ -1132,13 +1133,13 @@ body.acervo #odstudio {
     white-space: normal;
     font-size: 14px;
 }
-#odstudio .outroAlvo > a:hover { text-decoration: underline; }
-#odstudio .maisAlvos { min-height: 44px; }
+:is(#odstudio, .board) .outroAlvo > a:hover { text-decoration: underline; }
+:is(#odstudio, .board) .maisAlvos { min-height: 44px; }
 @container outros (max-width: 720px) {
-    #odstudio .outroAlvo { --recuo: 12px; --espaco: 10px; --lado: 36px; }
-    #odstudio .outroAlvo > button { grid-template-columns: var(--lado) minmax(0, 1fr) 18px; padding-block: 12px; }
-    #odstudio .outroAlvo .dadoAlvo, #odstudio #outrosAlvos .dadoAlvo:last-of-type { grid-column: 2; }
-    #odstudio .outroAlvo > a { min-height: 44px; }
+    :is(#odstudio, .board) .outroAlvo { --recuo: 12px; --espaco: 10px; --lado: 36px; }
+    :is(#odstudio, .board) .outroAlvo > button { grid-template-columns: var(--lado) minmax(0, 1fr) 18px; padding-block: 12px; }
+    :is(#odstudio, .board) .outroAlvo .dadoAlvo, #odstudio #outrosAlvos .dadoAlvo:last-of-type { grid-column: 2; }
+    :is(#odstudio, .board) .outroAlvo > a { min-height: 44px; }
 }
 
 /* Pessoas: campo único, Sua Empresa no topo e cartões de altura fixa (desenho PessoasDepois e PessoasCelular). */

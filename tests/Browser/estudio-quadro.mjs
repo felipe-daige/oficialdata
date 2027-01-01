@@ -66,9 +66,11 @@ async function cenario(browser, width, tema) {
     const caso = quadro(), erros = [], gravacoes = [], pedidos = [], historico = [];
     const lote = dados.lotes.semProtestos;
     const fontes = ["protestos", "pgfn_devedores", "busca_processual_nacional", "cnd_federal", "cndt",
-        "credito_score_pf", "renda_presumida", "investigativa_cpf", "participacao_societaria"];
+        "credito_score_pf", "renda_presumida", "investigativa_cpf", "participacao_societaria", "tcu_contas_irregulares"];
     const catalogo = dados.catalogo.PF.filter(f => fontes.includes(f.chave)).map(f =>
-        f.chave === "pgfn_devedores" ? { ...f, valor: 12.5, preco_label: "R$ 12,50" } : f);
+        f.chave === "pgfn_devedores" ? { ...f, valor: 12.5, preco_label: "R$ 12,50" }
+            // Uma categoria toda restrita continua com ícone e abre a gaveta.
+            : f.chave === "busca_processual_nacional" ? { ...f, estado: "restrita" } : f);
     let pendente = true, leituras = 0;
     let abertura = Promise.withResolvers();
     const ofertas = Promise.withResolvers();
@@ -202,7 +204,7 @@ async function cenario(browser, width, tema) {
         const chegada = await quadros, com = chegada.filter(q => q.opacos.length);
         assert.ok(com[0].opacos.every(o => o < .1), "Os cartões não podem aparecer prontos: " + com[0].opacos);
         assert.ok(com.some(q => q.opacos[0] > q.opacos[3] + .2), "Os cartões acendem em sequência");
-        assert.deepEqual(com.at(-1).opacos, [1, 1, 1, 1]);
+        assert.deepEqual(com.at(-1).opacos, [1, 1, 1, 1, 1]);
         const total = Math.abs(chegada.at(-1).y - chegada[0].y);
         const parado = chegada.find(q => q.opacos.length);
         assert.ok(Math.abs(parado.y - chegada[0].y) <= Math.max(4, total * .4), "O quadro pulou em vez de deslizar");
@@ -210,15 +212,15 @@ async function cenario(browser, width, tema) {
         assert.equal(com.at(-1).luz, false);
         console.log(width, tema, "ofertas", { quadros: com.length, deslize: Math.round(total) });
         await page.locator(".qOffer.missing").first().waitFor();
-        assert.equal(await page.locator(".qOffer.missing").count(), 4);
-        assert.equal(await page.textContent("#qMissingCount"), "4");
+        assert.equal(await page.locator(".qOffer.missing").count(), 5);
+        assert.equal(await page.textContent("#qMissingCount"), "5");
         if (width <= 760) {
             const column = await page.locator("#world > :not(svg)").evaluateAll(els => els.map(el => ({
                 key: el.dataset.categoria || el.dataset.person || el.dataset.clue || el.dataset.offer,
                 x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, bottom: el.offsetTop + el.offsetHeight,
             })));
             assert.deepEqual(column.slice(0, 5).map(row => row.key), ["alvo", "localizar", "tel7", "vinculos", "bens"]);
-            assert.deepEqual(column.slice(-4).map(row => row.key), ["dividas", "credito", "processos", "certidoes"]);
+            assert.deepEqual(column.slice(-5).map(row => row.key), ["dividas", "credito", "processos", "certidoes", "integridade"]);
             assert.ok(column.every((row, i) => row.w === column[0].w && row.x === column[0].x && (!i || row.y >= column[i - 1].bottom)));
         }
         await shot("quadro");
@@ -269,7 +271,6 @@ async function cenario(browser, width, tema) {
         const drawer = page.locator(".board > dialog.gaveta[open]");
         const close = async () => {
             await drawer.locator('[data-a="close"]').click();
-            // A largura do quadro só volta ao normal quando a coluna é removida.
             await page.locator(".board > dialog.gaveta").waitFor({ state: "detached" });
         };
         const mark = async choice => {
@@ -308,6 +309,45 @@ async function cenario(browser, width, tema) {
         await shot("lista-telefones");
         await close();
 
+        // A gaveta entra por cima: do clique ao fim da animação, nenhum cartão sai do lugar, nem para voltar depois.
+        const semMover = async (alvo, clique) => {
+            const passos = await page.evaluate(([alvo, clique]) => new Promise(pronto => {
+                const lista = new Set(), cartao = document.querySelector(alvo), fim = performance.now() + 700;
+                const medir = () => {
+                    const r = cartao.getBoundingClientRect();
+                    lista.add(Math.round(r.x + r.width / 2) + "," + Math.round(r.y + r.height / 2));
+                };
+                medir();
+                document.querySelector(clique).click();
+                (function quadro() {
+                    medir();
+                    performance.now() > fim ? pronto([...lista]) : requestAnimationFrame(quadro);
+                })();
+            }), [alvo, clique]);
+            assert.equal(passos.length, 1, `${clique} mexeu o quadro: ${passos.join(" | ")}`);
+        };
+        await page.locator("#viewport").evaluate(el => el.scrollTo(0, 0));
+        await semMover("#world .root", "#world .root");
+        await drawer.locator("#hits").waitFor();
+        assert.ok(await drawer.evaluate(el => {
+            const r = el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(r.right - 40, r.top + 24));
+        }), "Nada do quadro fica por cima da gaveta");
+        await semMover("#world .root", '.board > dialog.gaveta [data-a="close"]');
+        await page.locator(".board > dialog.gaveta").waitFor({ state: "detached" });
+
+        // Categoria toda restrita: tem ícone, é um botão e abre a mesma gaveta das outras.
+        const restrita = page.locator('#world button[data-offer="processos"]');
+        assert.equal(await restrita.locator(".odCategoria svg").count(), 1);
+        assert.match(await restrita.innerText(), /Processos[\s\S]*Restrita/);
+        await restrita.scrollIntoViewIfNeeded();
+        await shot("restrita");
+        await semMover('#world [data-offer="processos"]', '#world [data-offer="processos"]');
+        await drawer.locator(".op").first().waitFor();
+        assert.match(await drawer.innerText(), /Completar Processos[\s\S]*Busca Nacional[\s\S]*Pedir/);
+        await shot("restrita-aberta");
+        await close();
+
         const space = () => page.locator(".space").evaluate(el => el.clientWidth);
         const initial = await space();
         await page.click(".root");
@@ -315,17 +355,16 @@ async function cenario(browser, width, tema) {
         assert.equal(await drawer.locator(".tabs,[role=tab],[data-tab]").count(), 0);
         assert.equal(await drawer.getAttribute("data-modo"), "preso");
         assert.equal(await drawer.evaluate(el => el.matches(":modal")), false);
-        if (width > 760) assert.ok(await space() < initial);
-        else {
+        assert.equal(await space(), initial);
+        if (width <= 760) {
             const rect = await drawer.evaluate(el => ({ width: el.offsetWidth, height: el.offsetHeight }));
             assert.equal(rect.width, width);
             assert.equal(rect.height, height / 2);
             assert.equal(await drawer.locator(".alca").isVisible(), true);
-            assert.equal(await space(), initial);
         }
         assert.equal(await drawer.locator(".qRows [data-open]").count(), 5);
         assert.equal(await drawer.locator(".selo").textContent(), "MA");
-        assert.equal(await drawer.locator("[data-offer]").count(), 4);
+        assert.equal(await drawer.locator("[data-offer]").count(), 5);
         assert.match(await drawer.innerText('[data-offer="credito"]'), /R\$\s2,99/);
         await shot("pessoa");
         if (width === 1440) assert.ok(await drawer.evaluate(el =>

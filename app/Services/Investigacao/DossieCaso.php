@@ -86,8 +86,8 @@ final class DossieCaso
     ) {}
 
     /**
-     * A leitura do caso, sem anexos, páginas, hash nem IA, e sem criar arquivo: o PDF e a tela ({@see LeituraDoCaso}) partem dela.
-     * Por padrão os textos saem cortados na largura da folha; a tela pede `inteira`.
+     * A leitura do caso, sem anexos, páginas, hash nem IA, e sem criar arquivo: o PDF parte dela.
+     * Os textos saem cortados na largura da folha.
      * As lacunas saem sem o recorte dos comprovantes, que só existe em {@see self::montar()}.
      *
      * `bens.lista` traz também os bens de outras pessoas do caso, separados por `grupo` (`em_nome`, `saiu`, `outros`).
@@ -101,7 +101,7 @@ final class DossieCaso
      *     fatosDaLinha: list<array<string,mixed>>, matriculas: Collection, lacunas: list<array<string,mixed>>,
      *     semBloco: array<string,list<string>>}  `semBloco`: por documento, a fonte que falhou e nunca trouxe bloco.
      */
-    public function leitura(Investigacao $caso, bool $inteira = false): array
+    public function leitura(Investigacao $caso): array
     {
         $u = (int) $caso->user_id;
         $motivoTexto = trim((string) $caso->finalidade_lgpd);
@@ -168,17 +168,14 @@ final class DossieCaso
         }
         $atencao = $this->atencao($raiz, $blocos[$raiz['documento']] ?? [], $transferencias, $execucao, $matriculas);
         $fatosDaLinha = $this->fatosDaLinha($pessoas, $blocos, $transferencias, $execucao);
-        $linha = self::cortarLinha($fatosDaLinha);
         $lacunas = $this->lacunas($raiz, $familias, $blocos, $bens, null, $motivo, $falharam);
 
-        if (! $inteira) {
-            $respostas = self::cortar(array_map(fn ($r) => $r + ['cortes' => ['fato' => 34, 'detalhe' => 96]], $respostas));
-            $atencao = self::cortar(array_map(fn ($a) => Arr::except($a, ['titulo_resumo', 'detalhe_resumo']), $atencao));
-            $fatosDaLinha = array_map(fn ($e) => Arr::except($e, 'titulo_resumo'), $fatosDaLinha);
-            $bens['lista'] = self::cortar($bens['lista']);
-            // Dois fatos que só diferem depois do corte saem uma vez na folha.
-            $linha = self::cortarLinha(collect(self::cortar($fatosDaLinha))->unique(fn ($e) => $e['ordem'].$e['titulo'])->values()->all());
-        }
+        $respostas = self::cortar(array_map(fn ($r) => $r + ['cortes' => ['fato' => 34, 'detalhe' => 96]], $respostas));
+        $atencao = self::cortar(array_map(fn ($a) => Arr::except($a, ['titulo_resumo', 'detalhe_resumo']), $atencao));
+        $fatosDaLinha = array_map(fn ($e) => Arr::except($e, 'titulo_resumo'), $fatosDaLinha);
+        $bens['lista'] = self::cortar($bens['lista']);
+        // Dois fatos que só diferem depois do corte saem uma vez na folha.
+        $linha = self::cortarLinha(collect(self::cortar($fatosDaLinha))->unique(fn ($e) => $e['ordem'].$e['titulo'])->values()->all());
 
         return compact('motivo', 'motivoTexto', 'papelRaiz', 'familias', 'pessoas', 'blocos', 'bens', 'transferencias',
             'execucao', 'relacoes', 'respostas', 'atencao', 'linha', 'fatosDaLinha', 'matriculas', 'lacunas', 'semBloco') + ['raiz' => $pessoas[0]];

@@ -297,13 +297,7 @@
     height: 34px;
 }
 
-/* Uma coluna para os detalhes e as consultas, sem véu sobre o quadro. */
-.board.comGaveta {
-    display: grid;
-    min-height: 0;
-    gap: 0;
-    background: var(--bg);
-}
+/* A gaveta fica por cima do quadro, sem véu. O quadro não muda de tamanho: nada se mexe ao abrir e fechar. */
 @media (min-width: 761px) {
     /* A data cabe ao lado do número e deixa os dois selos juntos na linha de baixo. */
     [data-topic="telefones"] .qPreview:has(.date:nth-child(3)) {
@@ -315,14 +309,10 @@
         strong, .date { order: -1; }
         .date { margin-left: auto; padding-inline: 4px; }
     }
-    .board.comGaveta {
-        grid-template-columns: minmax(0, 1fr) min(464px, 46%);
-        grid-template-rows: minmax(0, 1fr);
-    }
     .board.comGaveta > dialog.gaveta[data-modo="preso"] {
-        width: calc(100% - 12px);
-        height: calc(100% - 24px);
-        margin-block: 12px;
+        z-index: 3;
+        inset: 12px 12px 12px auto;
+        width: min(452px, 46%);
         box-shadow: 0 18px 50px -18px rgb(16 38 66 / 30%), 0 2px 6px rgb(0 0 0 / 6%);
     }
 }
@@ -396,8 +386,8 @@
 /* A fonte restrita usa a mesma linha das outras: ícone, nome e, no lugar do preço, Pedir. */
 .qRow.odLinhaRestrita { display: flex; align-items: center; }
 .qRow.odLinhaRestrita > .grow { flex: 1; min-width: 0; }
-.qRow .qCadeado { display: inline-flex; vertical-align: -2px; }
-.qRow .qCadeado svg { width: 14px; height: 14px; color: var(--sub); }
+.qCadeado { display: inline-flex; }
+.qCadeado svg { width: 16px; height: 16px; }
 .qRow > svg { width: 16px; height: 16px; color: var(--icone); }
 .qRow strong { font-size: 14px; font-weight: 600; }
 .qRow strong span { color: var(--sub); margin-left: 4px; }
@@ -498,6 +488,7 @@
     white-space: nowrap;
 }
 .qOffer .qPrice { margin-top: auto; }
+.qPrice[data-fechada] { gap: 6px; color: var(--sub); background: var(--icone-fundo); }
 .qOffers h3 + p { margin: -4px 0 10px; font-size: 14px; color: var(--sub); }
 .qProgress { width: 100%; border-radius: 8px; background: var(--pale); overflow: hidden; }
 .qProgress i { display: block; width: 40%; height: 5px; border-radius: 8px; background: var(--blue); }
@@ -596,21 +587,17 @@
     #world .qOffer strong { font-size: 16px; }
     #world .qOffer small { white-space: normal; }
     #world .qOffer .qPrice { margin-top: 5px; min-height: 34px; }
-    .board.comGaveta {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: minmax(0, 1fr) 50dvh;
-        overflow: hidden;
-    }
+    /* A lista ganha o espaço da gaveta no fim, para o último cartão subir até a parte visível. */
+    .board.comGaveta #viewport { scroll-padding-bottom: calc(50dvh + 8px); }
+    .board.comGaveta #world { padding-bottom: calc(50dvh + 24px); }
     .board.comGaveta > dialog.gaveta[data-modo="preso"] {
-        grid-area: 2 / 1;
-        height: 100%;
+        inset: auto 0 0;
+        height: 50dvh;
         width: 100%;
-        margin: 0;
         border-radius: 16px 16px 0 0;
         box-shadow: 0 -10px 28px -12px #08122045;
     }
     /* O destino e a ação Trocar precisam caber antes da confirmação. */
-    .board.comGaveta:has(> .gaveta .alvoTela) { grid-template-rows: minmax(0, 1fr) auto; }
     .board.comGaveta > dialog.gaveta[data-modo="preso"]:has(.alvoTela) {
         height: auto;
         max-height: min(84dvh, var(--altura-alvo, 100dvh));

@@ -1059,12 +1059,11 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $semCaso = $get("$base/ficha/$titular");
     $caso = $post("$base/novo", ['nome' => 'Revisão de Contrato', 'documento' => $cpf, 'finalidade' => 'Análise de Risco']);
     $destino = "$base/caso/{$caso['id']}";
-    $this->putJson($destino, ['resumo' => true, 'layout' => ['nota' => 'Verificar contrato.'], 'revisao' => $caso['revisao']])->assertOk();
+    $this->putJson($destino, ['layout' => ['nota' => 'Verificar contrato.'], 'revisao' => $caso['revisao']])->assertOk();
     $comCaso = $get("$base/ficha/$titular");
-    $resumo = $get("$base/resumo/{$caso['id']}?leitura=1");
-    $ligacoes = $post("$base/resumo/{$caso['id']}/ligacoes");
-    $salvo = $this->putJson($destino, ['resumo' => true, 'layout' => ['nota' => 'Anotação de teste'], 'revisao' => $resumo['revisao']])->assertOk()->json();
-    $amostras['estados']['vazio'] = compact('pagina', 'semArquivo', 'final', 'download', 'semCaso', 'comCaso', 'resumo', 'ligacoes', 'salvo');
+    $caso = $post($destino);
+    $salvo = $this->putJson($destino, ['layout' => ['nota' => 'Anotação de teste'], 'revisao' => $caso['revisao']])->assertOk()->json();
+    $amostras['estados']['vazio'] = compact('pagina', 'semArquivo', 'final', 'download', 'semCaso', 'comCaso', 'caso', 'salvo');
 
     // A barra usa a porcentagem salva pelo executor, inclusive quando a
     // rede ainda não tem uma resposta da fonte.

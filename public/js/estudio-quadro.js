@@ -6,7 +6,7 @@ export function createBoard({
     $, all, setHeader, api, toast, esc, escapeHtml, displayText, fmt, icon, start, src, normalizeText,
     kind, label, nodeDocument, nodeDocumentLine, nodeIcon, contactActions, copyContact, catalogSheet, abrirResultado,
     mark, dateKey, familyEdge, identityFields, identityValue, identityBadges, badge, resultBadge, shortDate, shortSource,
-    render, goalFor, heading, tabsFor, setMode, consultarPessoa: abrirConsulta, ofertasQuadro, observarLotes,
+    render, goalFor, heading, tabsFor, setMode, consultarPessoa: abrirConsulta, ofertasQuadro, observarLotes, anotacaoDo,
 }) {
     let active, focusId, zoom, x, y, filter, coords = {}, saveChain = Promise.resolve();
     const compact = v => normalizeText(v).replace(/[\s().,/-]/g, "");
@@ -216,7 +216,7 @@ export function createBoard({
         const id = focusId, pid = active.pessoas[id], request = ++offersRequest;
         if (!pid) return;
         try {
-            const [f, cat] = await Promise.all([readPerson(id), api("/catalogo/" + pid + "?familias=1")]);
+            const [f, cat] = await Promise.all([readPerson(id), api("/catalogo/" + pid + "?familias=1&fechadas=1")]);
             await entrada;
             if (request !== offersRequest) return;
             if (active.solta) {
@@ -225,7 +225,7 @@ export function createBoard({
             }
             const antes = !$("#world .qOffer") && $("#world").style.transform;
             offers = ofertasQuadro(isCompany(nodeBy(id)) ? "PJ" : "PF", cat, f.dados?.historico || [], f.dados?.credito_reunido);
-            if (offers.some(o => o.menor || o.reunido || o.resultados.length || o.restritas?.length) || jobs.size || $("#world .qOffer")) draw();
+            if (offers.some(o => o.quantas || o.reunido || o.resultados.length) || jobs.size || $("#world .qOffer")) draw();
             if (antes !== false) chegar(antes);
             updatePersonOffers();
         } catch (error) {
@@ -236,26 +236,26 @@ export function createBoard({
     function familyCards() {
         const running = [...jobs.values()].filter(j => j.pessoaId === active.pessoas[focusId]);
         return offers.map(o => {
-            const list = running.filter(j => j.familia === o.chave);
+            const list = running.filter(j => j.categoria === o.chave);
             const job = list.find(j => !j.final) || list.at(-1);
             const busy = job && !job.final;
             const done = !busy && (job?.final || o.reunido || o.resultados.length > 0);
             return { ...o, busy, done, job };
-        }).filter(o => !topicsOf(o.chave).length && (o.menor || o.job || o.done || o.restritas?.length));
+        }).filter(o => !topicsOf(o.chave).length && (o.quantas || o.job || o.done));
     }
     function jobChanged(job) {
         if (!active || !Object.values(active.pessoas).includes(job.pessoaId)) return;
         if (job.final && !job.erro && job.pessoaId === active.pessoas[focusId] && filter === "faltam") filter = "tudo";
         if (job.erro) jobs.delete(job.id);
         else jobs.set(job.id, job);
-        if (job.pessoaId === active.pessoas[focusId] && offers.some(o => o.chave === job.familia)) {
+        if (job.pessoaId === active.pessoas[focusId] && offers.some(o => o.chave === job.categoria)) {
             draw();
             updatePersonOffers();
         }
         if (job.final) refreshCase();
     }
     function caseChanged({ type, detail }) {
-        if (!active || Number(detail?.caso?.id) !== Number(active.id)) return;
+        if (!active || !(detail?.casos || [detail?.caso?.id]).some(id => Number(id) === Number(active.id))) return;
         refreshCase(type === "estudio:alvo-adicionado" ? detail.pessoa.id : null);
     }
     async function refreshCase(addedId) {
@@ -267,8 +267,8 @@ export function createBoard({
             if (request !== refreshId) return;
             // O layout local inclui arrastes, marcas e notas que ainda podem
             // estar a caminho do servidor. Apenas sincronizar a rede do caso.
-            const { rede, pistas, pessoas, historico, fichas } = data;
-            Object.assign(a, { rede, pistas, pessoas, historico, fichas });
+            const { rede, pistas, pessoas, historico, fichas, outros_alvos } = data;
+            Object.assign(a, { rede, pistas, pessoas, historico, fichas, outros_alvos });
             indexNetwork(a);
             if (!nodes.has(focusId)) return focusOn(rede.raiz);
             if (addedId) filter = "tudo";
@@ -276,6 +276,7 @@ export function createBoard({
             if (addedId) reveal(cards.get(Object.keys(a.pessoas).find(id => a.pessoas[id] === addedId)));
             loadOffers();
             if (naFolha(".qPersonTopics")) personPanel();
+            if (naFolha("#qAlvos")) membrosDoCaso();
         } catch (err) {
             if (request === refreshId && err.name !== "AbortError") toast("Não foi possível atualizar o quadro. " + err.message, { estado: "falhou" });
         }
@@ -297,31 +298,27 @@ export function createBoard({
         return creditoEstudio.html(h.credito, { tamanho: "curta", valor, apoio: h.apoio || h.credito?.apoio,
             selo: seloValor(estado, estado === "ok" ? "Nada Consta" : estado === "nao" ? "Sem Resposta" : "Consta") });
     }
-    function acessos(o) {
-        return o.restritas?.map(f => `<div class="odLinhaRestrita"><b>${esc(f.nome)}</b>${window.acessoRestrito(f)}</div>`).join("") || "";
-    }
-    function offerCard(o, mostrarAcesso = true) {
-        if (!o.menor && !o.busy && !o.done) return `<div class="qOffer">${acessos(o)}</div>`;
+    // O que falta diz quanto custa, ou por que está fechado. O toque abre a categoria nos dois casos.
+    const cadeado = '<span class="qCadeado" role="img" aria-label="Restrita">' + window.iconeEstudio("cadeado") + "</span>";
+    const rotuloFalta = o => o.menor ? esc(o.menor.rotulo) : o.restrita ? cadeado + "Restrita" : "Ver";
+    function offerCard(o) {
         const state = o.busy ? "busy" : o.done ? "done" : "missing";
         const text = o.done ? resultLabel(o) : o.busy ? "Consultando" : o.resumo;
-        const price = o.done ? "Ver Resultado" : o.busy ? "Acompanhar" : "Consultar, " + o.menor.rotulo;
-        const conteudo = `${categoriasEstudio.icone(o.chave)}<strong>${o.titulo}</strong>
+        const price = o.done ? "Ver Resultado" : o.busy ? "Acompanhar" : o.menor ? "Consultar, " + rotuloFalta(o) : o.restrita ? rotuloFalta(o) : "Ver Consultas";
+        return `<button class="qOffer ${state}" data-offer="${o.chave}" ${o.done ? `data-topic="${o.chave}"` : ""}>${categoriasEstudio.icone(o.chave)}<strong>${o.titulo}</strong>
             ${(o.done && leituraCurta(o, text, price)) || `<small title="${esc(text)}">${esc(text)}</small>`}
-            ${o.busy ? '<span class="qProgress"><i></i></span>' : ""}`;
-        const atributos = `data-offer="${o.chave}" ${o.done ? `data-topic="${o.chave}"` : ""}`;
-        const acesso = mostrarAcesso ? acessos(o) : "";
-        if (acesso) return `<div class="qOffer ${state}">${conteudo}
-            <button type="button" class="odBotao" ${atributos}>${esc(price)}</button>${acesso}</div>`;
-        return `<button class="qOffer ${state}" ${atributos}>${conteudo}
-            ${o.done && o.reunido ? "" : `<span class="qPrice">${esc(price)}</span>`}</button>`;
+            ${o.busy ? '<span class="qProgress"><i></i></span>' : ""}
+            ${o.done && o.reunido ? "" : `<span class="qPrice"${!o.done && !o.busy && !o.menor ? " data-fechada" : ""}>${price}</span>`}</button>`;
     }
     function offerRow(o) {
-        const fechadas = (o.restritas || []).map(f => `<div class="qRow odLinhaRestrita odLinhaPedir">${categoriasEstudio.icone(o.chave)}
-            <span class="grow"><strong>${o.titulo}<span class="qCadeado" role="img" aria-label="Restrita">${window.iconeEstudio("cadeado")}</span></strong><small>${esc(f.nome)}</small></span>${window.acessoRestrito(f)}</div>`).join("");
-        if (!o.menor && !o.busy && !o.done) return fechadas;
         return `<button class="qRow" data-offer="${o.chave}">${categoriasEstudio.icone(o.chave)}
             <span class="grow"><strong>${o.titulo}</strong>${(o.done && leituraCurta(o, resultLabel(o))) || `<small>${esc(o.done ? resultLabel(o) : o.resumo)}</small>`}</span>
-            ${o.done ? icon("arrow") : `<span class="qPrice">${o.busy ? "Consultando" : esc(o.menor.rotulo)}</span>`}</button>${fechadas}`;
+            ${o.done ? icon("arrow") : `<span class="qPrice"${!o.busy && !o.menor ? " data-fechada" : ""}>${o.busy ? "Consultando" : rotuloFalta(o)}</span>`}</button>`;
+    }
+    // A mesma gaveta que Completar abre na Ficha: a categoria inteira, com as restritas e o Pedir Acesso.
+    function abrirCategoria(key) {
+        const tipo = isCompany(nodeBy(focusId)) ? "PJ" : "PF";
+        consultarPessoa((offers.find(o => o.chave === key) || ofertasQuadro(tipo, [], []).find(o => o.chave === key)).pedido);
     }
     // A ficha solta pode estar na gaveta por cima do quadro. Cada um só mexe na própria folha.
     const naFolha = seletor => $(`#sheet${active.solta ? ".solta" : ":not(.solta)"} ${seletor}`);
@@ -352,20 +349,112 @@ export function createBoard({
         if (o.done) return panel({
             title: o.titulo, subtitle: valueOf(nodeBy(focusId)), glyph: o.simbolo, card: topicId(key),
             body: o.resultados.map(h => outcome(h, {})).join(""),
+            footer: o.quantas ? `<button type="button" class="odBotao principal" data-family="${key}">${icon("plus")}Completar</button>` : "",
         });
-        // São dezenas de certidões: a gaveta abre com todas, sem escolher a mais barata por ninguém.
-        consultarPessoa(key === "certidoes" ? { familia: key, semMarcar: true } : { familia: key, fonte: o.menor.fonte });
+        abrirCategoria(key);
     }
     function cabecalho(id, titulo) {
         setHeader(titulo, {
             back: { label: "Casos", href: "#casos" },
-            actions: `${window.estudioAbasCaso(id, "quadro")}<button type="button" class="odBotao" id="notes" aria-label="Caderno" title="Caderno">${icon("doc")}<span class="studioWide">Caderno</span></button>
-            <button type="button" class="odBotao principal" id="add" aria-label="Nova investigação" title="Nova investigação">${icon("plus")}<span class="studioWide">Nova investigação</span></button>`,
+            actions: `<button type="button" class="odBotao" id="notes" aria-label="Caderno" title="Caderno">${icon("doc")}<span class="studioWide">Caderno</span></button>
+            <button type="button" class="odBotao principal" id="add" aria-label="Nova investigação" title="Nova investigação">${icon("plus")}<span class="studioWide">Nova investigação</span></button>${menuCaso(id)}`,
         });
+    }
+    // O que se faz com o caso inteiro. Na abertura, só o dossiê já tem endereço.
+    const situacoes = { andamento: "Em Andamento", concluido: "Concluído" };
+    function menuCaso(id) {
+        const a = active?.id === Number(id) ? active : null;
+        return acoesEstudio.montar(a ? tituloEstudio(a.nome) : "Caso " + Number(id), a ? [
+            { acao: "caderno", icone: "doc", titulo: "Caderno", apoio: "Anotações do caso" },
+            { acao: "pessoas", icone: "users", titulo: "Pessoas e Alvos", apoio: "Tudo que entrou no caso" },
+            { acao: "tarefa", icone: "check", titulo: "Próxima Ação", apoio: a.layout.tarefa || situacoes[a.layout.situacao] || situacoes.andamento },
+            a.membros && { acao: "responsavel", icone: "pessoa", titulo: "Definir Responsável", apoio: a.responsavel.nome },
+            document.body.dataset.dossie === "1" && { href: `/app/investigacao/${a.id}/dossie`, icone: "report", titulo: "Gerar Dossiê em PDF", apoio: "Arquivo para salvar ou enviar" },
+            a.arquivado ? { acao: "desarquivar", icone: "arquivo", titulo: "Desarquivar Caso", apoio: "Voltar para a lista de casos" }
+                : { acao: "arquivar", icone: "arquivo", titulo: "Arquivar Caso", apoio: "Sai da lista, nada é apagado" },
+        ] : []);
+    }
+    const menu = () => $("#studioActions .odAcoes");
+    function ligarMenu() {
+        menu().onclick = e => {
+            const acao = e.target.closest("[data-act]")?.dataset.act;
+            if (acao === "caderno") notes();
+            if (acao === "pessoas") membrosDoCaso();
+            if (acao === "tarefa") proximaAcao();
+            if (acao === "responsavel") definirResponsavel();
+            if (acao === "arquivar" || acao === "desarquivar") arquivar(acao === "arquivar").catch(falhou);
+        };
+    }
+    function atualizarMenu() {
+        menu().outerHTML = menuCaso(active.id);
+        ligarMenu();
+    }
+    const falhou = e => toast(e.message, { estado: "falhou" });
+    // Arquivar não apaga nada: o caso continua abrindo pelo link.
+    async function arquivar(sim, a = active, desfazendo = false) {
+        a.arquivado = (await api("/caso/" + a.id, { arquivado: sim }, "PATCH")).arquivado;
+        if (a === active) atualizarMenu();
+        if (!desfazendo) toast(sim ? "Caso arquivado" : "Caso desarquivado", { desfazer: () => arquivar(!sim, a, true).catch(falhou) });
+    }
+    function membrosDoCaso() {
+        const a = active;
+        const sheet = panel({ title: "Pessoas e Alvos", subtitle: clean(tituloEstudio(a.nome)), glyph: "equipe", back: null,
+            body: `<div class="qRows">${a.fichas.map(p => `<a class="qRow" href="#perfil/${Number(p.id)}">
+                <span class="grow"><strong>${esc(p.nome ? nomeEstudio(p.nome, p.documento) : fmt(p.documento))}</strong>${p.nome ? `<small>${esc(fmt(p.documento))}</small>` : ""}</span>${icon("arrow")}</a>`).join("")
+                || (a.outros_alvos.itens.length ? "" : '<p class="quiet">Nenhuma ficha salva ainda.</p>')}</div><div id="qAlvos"></div>` });
+        window.EstudioAlvos.listarGuardados(sheet.querySelector("#qAlvos"), a.outros_alvos, { caso: a.id });
+    }
+    // Uma escolha entre poucas, com o mesmo botão das outras telas do Estúdio.
+    const escolhas = (rotulo, itens, atual) => `<fieldset><legend>${rotulo}</legend><div class="mt" role="group">${itens.map(([valor, nome]) =>
+        `<button type="button" data-escolha="${esc(valor)}" aria-pressed="${String(valor) === String(atual)}">${esc(nome)}</button>`).join("")}</div></fieldset>`;
+    function formularioDoCaso({ corpo, salvar, ...painel }) {
+        const sheet = panel({ ...painel, subtitle: clean(tituloEstudio(active.nome)), back: null, body: `<div class="modoEstudio">${corpo}</div>`,
+            footer: '<button type="button" class="odBotao principal" id="salvarCaso">Salvar no Caso</button>' });
+        const botoes = sheet.querySelectorAll("[data-escolha]");
+        for (const botao of botoes) botao.onclick = () => {
+            for (const b of botoes) b.setAttribute("aria-pressed", String(b === botao));
+        };
+        const a = active;
+        $("#salvarCaso").onclick = async ({ currentTarget: botao }) => {
+            botao.disabled = true;
+            try {
+                await salvar(a, sheet.querySelector('[aria-pressed="true"]')?.dataset.escolha, sheet);
+                if (a !== active) return;
+                atualizarMenu();
+                if (sheet.isConnected) drawer.fechar();
+            } catch (e) {
+                falhou(e);
+                botao.disabled = false;
+            }
+        };
+    }
+    function proximaAcao() {
+        const { situacao, tarefa } = active.layout;
+        formularioDoCaso({ title: "Próxima Ação", glyph: "tarefa",
+            corpo: `${escolhas("Situação", Object.entries(situacoes), situacao === "concluido" ? situacao : "andamento")}
+                <label>Próxima Ação<textarea id="tarefaCaso" rows="4" maxlength="140" placeholder="O que falta fazer?">${esc(tarefa)}</textarea></label>`,
+            async salvar(a, escolhida, sheet) {
+                const antes = { tarefa: a.layout.tarefa, situacao: a.layout.situacao };
+                Object.assign(a.layout, { tarefa: sheet.querySelector("#tarefaCaso").value.trim(), situacao: escolhida });
+                // `persist` já avisou o motivo: a tela volta ao que está gravado.
+                if (!await persist()) {
+                    Object.assign(a.layout, antes);
+                    sheet.closest("dialog").querySelector("#salvarCaso").disabled = false;
+                    throw Error("Não foi possível salvar. Tente de novo.");
+                }
+            } });
+    }
+    function definirResponsavel() {
+        formularioDoCaso({ title: "Responsável", glyph: "equipe",
+            corpo: escolhas("Quem cuida do caso", active.membros.map(m => [m.id, m.nome]), active.responsavel.id),
+            async salvar(a, escolhida) {
+                const { responsavel, membros } = await api("/caso/" + a.id, { responsavel: Number(escolhida) }, "PATCH");
+                Object.assign(a, { responsavel, membros });
+                toast("Responsável: " + responsavel.nome);
+            } });
     }
     const moldura = (id, nome = "", mundo = "") =>
         `<div class="board" data-caso-atual="${Number(id)}" data-caso-nome="${esc(nome)}"><div class="space">
-            <div class="qAbas">${window.estudioAbasCaso(id, "quadro")}</div>
             <div class="qBar">
                 <div class="qFilters odPilulas" role="group" aria-label="Filtrar Quadro">
                     <button type="button" class="odPilula" data-filter="tudo">Tudo</button>
@@ -420,7 +509,7 @@ export function createBoard({
         el.innerHTML = moldura(id, "", `<svg aria-hidden="true">${ligacoes}</svg>
             <div class="qPerson root" data-id="" style="left:340px;top:188px"><span class="odAvatar qInitials" data-avatar="PJ">${icon("rede")}</span>
             <span>${barra(82)}${barra(138, 18)}${barra(116)}</span></div>${cartoes}`);
-        for (const c of [$("#notes"), $("#add"), el.querySelector(".qBar")]) c.inert = true;
+        for (const c of [$("#notes"), $("#add"), menu(), el.querySelector(".qBar")]) c.inert = true;
         $("#qMissingCount").style.visibility = "hidden";
         const mundo = el.querySelector("#world");
         mundo.setAttribute("aria-hidden", "true");
@@ -469,7 +558,8 @@ export function createBoard({
         const a = active;
         cabecalho(a.id, (a.rede.truncado ? "Parcial, " : "") + displayText(tituloEstudio(a.nome)));
         $("#add").onclick = () => start();
-        $("#notes").onclick = notes;
+        $("#notes").onclick = () => notes();
+        ligarMenu();
         $("#content").innerHTML = moldura(a.id, a.nome);
         $("#qOffersError").onclick = () => {
             $("#qOffersError").hidden = true;
@@ -496,6 +586,8 @@ export function createBoard({
         const input = picker.querySelector("input"), results = picker.querySelector("#nodeResults");
         document.addEventListener("estudio:alvo-adicionado", caseChanged);
         document.addEventListener("estudio:alvo-desfeito", caseChanged);
+        document.addEventListener("estudio:outros-alvos", caseChanged);
+        document.addEventListener("estudio:anotar-caso", anotarNoCaso);
         function addTarget(valor = "", voltar) {
             if (!voltar) drawer.dispensar();
             window.EstudioAlvos.abrir({ valor, caso: { id: a.id, nome: a.nome }, origem: $("#addCaseTarget"), voltar });
@@ -714,7 +806,7 @@ export function createBoard({
         if (offer) return openOffer(offer);
         if (family) {
             if (drawer.el.open && !drawer.el.querySelector(".qDetails")) drawer.dispensar();
-            return consultarPessoa({ familia: family });
+            return abrirCategoria(family);
         }
         if (clue) {
             reveal(button.closest("#world .qHint"));
@@ -835,12 +927,12 @@ export function createBoard({
             }
         }
         const families = familyCards();
-        const missing = families.filter(o => !o.done && (o.menor || o.busy));
+        const missing = families.filter(o => !o.done);
         $("#qMissingCount").textContent = missing.length;
         const visible = filter === "pistas" ? [] : filter === "faltam" ? missing : families;
         for (const o of visible) {
             const id = topicId(o.chave);
-            addCard(id, offerCard(o, filter !== "faltam"));
+            addCard(id, offerCard(o));
             link(focusId, id, o.busy ? "offer busy" : o.done ? "offer done" : "offer");
         }
         if (focused) selectCard(focused);
@@ -1390,6 +1482,22 @@ export function createBoard({
         return `<details class="changes"><summary>${icon("clock")}<span class="grow">Histórico do Caso</span>${badge(history.length, "gray")}${icon("arrow")}</summary>
         ${history.map((h) => `<div class="change"><small>${esc(shortDate(h.data))}, Deixou de aparecer</small>${esc(tituloEstudio(h.registro.de))}<span>${icon("link")}${esc(h.registro.rotulo)}</span>${esc(/^(?:mae|pai|parente|socio|empresa|familiar|administrador)/.test(h.tipo) ? tituloEstudio(h.registro.para) : h.registro.para)}</div>`).join("") || '<small class="quiet">Sem alterações anteriores.</small>'}</details>`;
     }
+    // "Registrar no Caso" abre o Caderno com o resultado no fim do texto. Só grava quando a pessoa salvar.
+    function anotarNoCaso(evento) {
+        const { id, pessoaId, texto } = evento.detail;
+        if (Number(id) !== Number(active?.id)) return;
+        evento.preventDefault();
+        anotar(pessoaId, texto);
+    }
+    function anotar(pessoaId, texto) {
+        if (!active.fichas.some(f => f.id === pessoaId)) return toast("A ficha não está mais neste caso.", { estado: "falhou" });
+        const nota = noteDraft ?? active.layout.nota ?? "";
+        const nova = nota.includes(texto) ? nota : [nota, texto].filter(Boolean).join("\n\n");
+        if (nova.length > 10000) return toast("Falta espaço nas anotações do caso.", { estado: "falhou" });
+        noteDraft = nova;
+        notes();
+        $("#note").setSelectionRange(nova.length, nova.length);
+    }
     function notes() {
         const a = active, id = focusId, pid = a.pessoas[id];
         const options = a.rede.nos.filter(n => a.pessoas[n.id] && n.id !== id);
@@ -1482,6 +1590,8 @@ export function createBoard({
         if (!active) return;
         document.removeEventListener("estudio:alvo-adicionado", caseChanged);
         document.removeEventListener("estudio:alvo-desfeito", caseChanged);
+        document.removeEventListener("estudio:outros-alvos", caseChanged);
+        document.removeEventListener("estudio:anotar-caso", anotarNoCaso);
         drawer.el.removeEventListener("gaveta:fechada", closed);
         drawer.fixar(null);
         noteDraft = undefined;
@@ -1531,6 +1641,8 @@ export function createBoard({
             indexNetwork(active);
             board(goal);
             entrar();
+            const anotacao = anotacaoDo(active.id);
+            if (anotacao) anotar(anotacao.pessoaId, anotacao.texto);
         },
     };
 }
