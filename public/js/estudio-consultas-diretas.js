@@ -177,7 +177,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     return `${grupo.antes || (primeiraOpcional ? "<h3>Pode Somar</h3>" : "")}
       <button type="button" class="op${classe}" data-familia="${esc(chave)}"
         aria-pressed="${marcada}" ${disponivel ? "" : "disabled"}>
-        <span class="marca">${arte}</span><span><b>${esc(nome)}</b><span class="apoio">${apoio}</span></span>
+        <span class="marca">${arte}</span><span><b>${esc(nome)}</b>${grupo.recomendada ? '<span class="recomenda">Recomendada</span>' : ""}<span class="apoio">${apoio}</span></span>
         <span class="pr">${salva ? "Já Tem" : ""}</span><span class="ck" aria-hidden="true">✓</span>
       </button>`;
   }

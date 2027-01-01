@@ -121,9 +121,19 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
         painel.fechar();
         await carregar(r.mensagem || "Alterações salvas.");
     });
+    // Com um pedido parado por falta de saldo, o menor valor pronto que o cobre já vem marcado.
+    function recomendado() {
+        const { custo } = window.pedidoGuardadoEstudio || {};
+        const falta = custo / 100 - Number(dados.saldo);
+        return falta > 0 ? valores.find(v => v >= falta && v >= dados.minimo) : undefined;
+    }
     function deposito(valor = "", troca = false) {
         const titulo = troca ? "Cartão Salvo" : "Depositar";
+        const cobre = troca ? undefined : recomendado();
+        valor ||= cobre || "";
         const form = gaveta(titulo, etapa(1) + campoValor("amount", "Valor em Reais", valor, dados.minimo) + atalhos(valor) +
+            (cobre ? '<p class="saldoRecomendado"><span class="recomenda">Recomendado</span><span>R$&nbsp;' + cobre.toLocaleString("pt-BR") + ' Cobre Sua Consulta de ' +
+                moedaEstudio.formatarCentavos(window.pedidoGuardadoEstudio.custo) + '</span></p>' : "") +
             '<div class="saldoDepois">' + par("Saldo Agora", dinheiro(dados.saldo)) + par("Saldo Depois", '<output></output>') + '</div>' +
             (troca ? '<p>Faça um depósito com o novo cartão para salvá-lo na conta.</p>' : "") +
             '<button class="odBotao principal">Continuar</button>', ({ amount }) => pagamento(amount, troca));

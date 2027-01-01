@@ -268,6 +268,7 @@ async function cenario(width, parte = "completar") {
         await linha("imoveisPR").scrollIntoViewIfNeeded();
         await capturar("02-cartorio-a-partir-de");
         await g.locator(".corpo").evaluate(c => { c.scrollTop = 0; });
+        assert.equal(await g.locator(".recomenda").count(), 0, "Sem o motivo do caso, nada é recomendado");
         await capturar("02-aberta");
 
         await atalho("Só na Cota").click();
@@ -375,7 +376,15 @@ async function cenario(width, parte = "completar") {
         assert.equal(await g.locator("#motivoCaso b").innerText(), "Cobrança de Dívida");
         assert.ok(await g.locator("#justificar").isHidden());
         assert.equal(await g.locator(".etapas li").count(), 3);
+        // Em cobrança, só a primeira pesquisa de imóveis é recomendada, e continua desmarcada.
+        const recomendada = g.locator(".op:has(.recomenda)");
+        assert.equal(await recomendada.count(), 1);
+        assert.match(await recomendada.innerText(), /^Imóveis em SP\s+Recomendada\s+Acha Bens para Cobrar/);
+        assert.equal(await recomendada.getAttribute("aria-pressed"), "false");
+        await recomendada.scrollIntoViewIfNeeded();
+        await capturar("07-recomendada");
         await g.locator("#trocarMotivo").click();
+        assert.ok(await g.locator(".recomenda").isHidden(), "Trocado o motivo, a recomendação sai");
         assert.equal(await g.locator(".etapas li").count(), 4);
         assert.equal(await enviar.innerText(), "Escolha o Motivo");
         assert.ok(await enviar.isDisabled());

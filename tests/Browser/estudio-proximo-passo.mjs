@@ -592,7 +592,11 @@ async function depositar(width) {
         await p.evaluate(() => { document.body.dataset.saldo = "4.10"; });
         await cartao.locator(".odBotao").click();
         await g.locator("#pixPedido").click();
-        await g.locator("input[name=amount]").fill("200");
+        // O menor valor pronto que cobre o pedido já vem marcado, com o motivo.
+        assert.equal(await g.locator("input[name=amount]").inputValue(), "200");
+        assert.equal(await g.locator('.odPilula[aria-pressed="true"]').getAttribute("data-valor"), "200");
+        assert.equal((await g.locator(".saldoRecomendado").innerText()).replace(/\s+/g, " "), "Recomendado R$ 200 Cobre Sua Consulta de R$ 7,80");
+        for (const tema of temas(["claro", "escuro"])) await capturar("10-recomendado", tema);
         await g.getByRole("button", { name: "Continuar", exact: true }).click();
         await g.getByRole("button", { name: /^Pagar/ }).click();
         const continuar = g.getByRole("button", { name: /^Continuar a Consulta/ });
