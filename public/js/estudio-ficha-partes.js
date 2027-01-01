@@ -76,7 +76,7 @@ function abrirItem(ctx, item, origem, voltar) {
     const principal = acoes.find(a => a.principal) ?? acoes[0];
     const campos = item.dados ?? [];
     const dados = campos.length ? `<dl class="fqCaixa">${campos.map(([nome, valor]) =>
-        `<div><dt>${esc(nome)}</dt><dd>${esc(informado(valor))}</dd></div>`).join("")}</dl>` : "";
+        `<div><dt>${esc(nome)}</dt><dd>${item.selo?.[1] === valor ? selo(...item.selo) : esc(informado(valor))}</dd></div>`).join("")}</dl>` : "";
     function acao(a) {
         const destaque = a === principal;
         return botao(destaque ? "fqPrincipal" : "fqLinha", `data-fq-acao="${acoes.indexOf(a)}"`,

@@ -1651,8 +1651,8 @@ export function createProfile({
                 // A falha de rede já avisou por conta própria.
                 if (!feito) { if (erro.textContent) toast(erro.textContent, { estado: "falhou" }); }
                 else {
-                    pintarCapa();
-                    ctx.avisoCurto(rotulo || "Anotado", async () => { if (await storeProfile(chave, anterior, false, true, feito.antes, erro)) pintarCapa(); });
+                    contatoMudou();
+                    ctx.avisoCurto(rotulo || "Anotado", async () => { if (await storeProfile(chave, anterior, false, true, feito.antes, erro)) contatoMudou(); });
                 }
                 return !!feito;
             },
@@ -1695,7 +1695,7 @@ export function createProfile({
             },
             async marcarContato(chave, marca, texto = estado.nota ?? "") {
                 const ok = await storeProfile(chave, marca, !!marca, false, texto);
-                if (ok && leitura) pintarCapa();
+                if (ok && leitura) contatoMudou();
                 return ok;
             },
             pecas: { esc, icon, iconeCategoria, compacta, selo: seloValor, marca: mark, dinheiro: valor => Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) },
@@ -1709,6 +1709,16 @@ export function createProfile({
             soltar.set(chave, limpar);
             passo.signal.addEventListener("abort", limpar);
         };
+        // A marca do contato muda a capa, o selo da linha e a ordem da lista.
+        function contatoMudou() {
+            pintarCapa();
+            const secao = $('.pfSection[data-categoria="localizar"]');
+            if (!secao?.querySelector(".pfTela")) return;
+            const foco = secao.querySelector(".pfTela").contains(document.activeElement) && document.activeElement.dataset;
+            desenharTela("localizar");
+            if (secao.checkVisibility()) ligarTela("localizar", secao.querySelector(".pfTela"));
+            if (foco) [...secao.querySelectorAll("[data-fp-falar], [data-fq-item]")].find(b => foco.fpFalar ? b.dataset.fpFalar === foco.fpFalar && b.dataset.fpTipo === foco.fpTipo : b.dataset.fqItem === foco.fqItem)?.focus({ preventScroll: true });
+        }
         if (leitura) passo.signal.addEventListener("abort", partes.ligar($("#pfMeses"), ctx, { get grupos() { return gruposDoTempo; } }));
         let selos = [];
         function pintarCapa() {
@@ -1721,16 +1731,18 @@ export function createProfile({
         }
         // Contatos e Vínculos contam o que a tela mostra. O servidor conta as consultas.
         const respostaCurta = chave => telas.capa.totais(ctx)[chave] || leitura.menu?.[chave]?.texto || SEM_CONSULTA;
+        // O estado do resumo tem sinal, não só cor.
+        const tomResumo = {}, comSinal = chave => (tomResumo[chave] ? icon(tomResumo[chave] === "at" ? "atencao" : "check") : "") + esc(respostaCurta(chave));
         if (leitura) {
             pintarCapa();
             for (const { chave, atencao } of ctx.categorias) {
                 const botao = $(`.pfMenu [data-pf-ir="${chave}"]`), apoio = botao.querySelector("small");
                 const daqui = porCategoria.get(chave);
-                apoio.textContent = respostaCurta(chave);
+                const tom = tomResumo[chave] = atencao ? "at" : daqui.length && daqui.every(h => estadoResultado(h) === "ok") ? "ok" : "";
+                apoio.innerHTML = comSinal(chave);
+                if (tom) apoio.dataset.tom = tom;
                 $(`.pfSection[data-categoria="${chave}"] .pfResposta`).textContent = apoio.textContent;
                 botao.toggleAttribute("data-vazia", apoio.textContent === SEM_CONSULTA);
-                if (atencao) apoio.dataset.tom = "at";
-                else if (daqui.length && daqui.every(h => estadoResultado(h) === "ok")) apoio.dataset.tom = "ok";
             }
         }
         if (leitura) resumo.innerHTML = results.size ? "" : pede;
@@ -1785,7 +1797,7 @@ export function createProfile({
             }
             if (resto.length) corpo.append(grupo(chave + "-todas", "Todas as Consultas", contar(total, "Consulta", "Consultas"), resto));
             corpo.insertAdjacentHTML("beforeend", `<button type="button" class="pfAssunto pfSegue" data-pf-ir="${seguinte || "resumo"}">${iconeCategoria(seguinte || "list")}
-                <span><b>${seguinte ? tituloCategoria(seguinte) : "Todos os Assuntos"}</b><small>${seguinte ? esc(respostaCurta(seguinte)) : "Você viu o último"}</small></span><em>${seguinte ? "Próximo" : "Voltar"}</em>${icon("arrow")}</button>`);
+                <span><b>${seguinte ? tituloCategoria(seguinte) : "Todos os Assuntos"}</b><small${tomResumo[seguinte] ? ` data-tom="${tomResumo[seguinte]}"` : ""}>${seguinte ? comSinal(seguinte) : "Você viu o último"}</small></span><em>${seguinte ? "Próximo" : "Voltar"}</em>${icon("arrow")}</button>`);
             desenharTela(chave);
         }
         // Desenha de novo quando o catálogo chega: só então se sabe o que falta e quanto custa.

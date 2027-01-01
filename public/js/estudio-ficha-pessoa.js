@@ -6,8 +6,8 @@ const tiposContato = {
     home: { titulo: "Endereço" },
 };
 const marcasContato = {
-    confirmado: ["ok", "Você confirmou"],
-    sem_resposta: ["nao", "Sem resposta"],
+    confirmado: ["ok", "Confirmado"],
+    sem_resposta: ["nao", "Sem Resposta"],
     descartado: ["at", "Descartado"],
 };
 const tela = conteudo => `<div class="fpTela">${conteudo}</div>`;
@@ -323,8 +323,9 @@ function ordenarContatos(contatos, marcas) {
         || b.fontes.size - a.fontes.size || (b.ordemData || "").localeCompare(a.ordemData || ""));
 }
 
-function apoioContato(c, status, esc) {
-    if (Object.hasOwn(marcasContato, status)) return `<small data-tom="${marcasContato[status][0]}">${marcasContato[status][1]}</small>`;
+function apoioContato(c, status, ctx) {
+    const { esc } = ctx.pecas;
+    if (Object.hasOwn(marcasContato, status)) return selo(ctx, ...marcasContato[status]);
     if (c.comuns.length) return `<small data-tom="at">Também de ${esc(texto(c.comuns[0]))}${c.comuns.length > 1 ? ` e mais ${c.comuns.length - 1}` : ""}</small>`;
     const apoio = [c.fontes.size > 0 && plural(c.fontes.size, "Fonte", "Fontes"), c.data].filter(Boolean).join(", ") || c.apoio;
     return apoio ? `<small>${esc(apoio)}</small>` : "";
@@ -406,7 +407,7 @@ function listaContatos(ctx, grupos) {
                 <span>${icon("pin")}${posicao < 2 ? "" : "Ver Imagem"}</span></button>` : "";
             return `<li class="fpContato ${c.tipo === "home" ? "fpEndereco" : ""}" data-fp-marca="${esc(status || "")}">
                 ${mapa}<button type="button" class="fpAbre" data-fq-item="${c.indice}" aria-haspopup="dialog"><b>${esc(rua)}</b>
-                ${resto.length ? `<small>${esc(resto.join(", "))}</small>` : ""}${apoioContato(c, status, esc)}</button>${atalhosContato(c, ctx)}</li>`;
+                ${resto.length ? `<small>${esc(resto.join(", "))}</small>` : ""}${apoioContato(c, status, ctx)}</button>${atalhosContato(c, ctx)}</li>`;
         });
         return `<section class="fpGrupo"><h3>${contatos.length === 1 ? tiposContato[id].titulo : titulo}</h3>
             <ul class="fpCaixa">${linhas.join("")}</ul>${n < contatos.length ? botao("Ver Mais " + (contatos.length - n), `data-fq-grupo="${id}"`) : ""}</section>`;

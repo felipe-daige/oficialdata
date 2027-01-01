@@ -1392,6 +1392,7 @@ body.dark #pfV4 {
 #pfV4 .pfAssunto small { display: block; overflow: hidden; color: var(--sub); font-size: 15px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
 #pfV4 .pfAssunto small[data-tom=at] { color: var(--atencao); font-weight: 600; }
 #pfV4 .pfAssunto small[data-tom=ok] { color: var(--ok); font-weight: 600; }
+#pfV4 .pfAssunto small svg { display: inline-block; width: 15px; height: 15px; margin-right: 5px; vertical-align: -2px; }
 #pfV4 .pfAssunto > svg { flex: none; width: 16px; height: 16px; color: var(--sub); }
 #pfV4 .pfAssunto[data-vazia] .odCategoria { filter: grayscale(1); opacity: .5; }
 #pfV4 .pfAssunto:hover { background: var(--icone-fundo); }

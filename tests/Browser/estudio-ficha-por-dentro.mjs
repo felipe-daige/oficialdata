@@ -203,6 +203,8 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
             medidas[`${width}`] ??= medida;
             assert.deepEqual(medida, medidas[`${width}`], `${onde}: a capa mudou de lugar`);
             assert.match(await page.locator("#pfConta").innerText(), /^\d+ de \d+ Consultas Feitas\s+Faltam \d+/, onde);
+            // O resumo com cor leva sinal: a cor sozinha não diz se está limpo ou pede atenção.
+            assert.deepEqual(await page.locator(".pfAssunto small[data-tom]").evaluateAll(els => els.filter(el => !el.querySelector("svg")).map(el => el.textContent)), [], onde);
             await foto("capa");
             await cabe("capa");
 
@@ -270,6 +272,7 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 await foto("grupo");
                 await painel.locator(".fqFiltro").fill("fiscal 33");
                 await painel.locator(".fqCaixa .fqLinha:visible").click();
+                assert.equal(await painel.locator("dd .odSelo").innerText(), "Negativa", onde);
                 await foto("item");
                 await painel.locator('[data-a="back"]').click();
                 assert.equal(await painel.locator(".fqFiltro").inputValue(), "fiscal 33", onde);
@@ -313,6 +316,8 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 await painel.getByRole("button", { name: "Não Atendeu", exact: true }).click();
                 await page.waitForFunction(() => document.querySelector("#pfNote").value.includes("Não Atendeu"));
                 assert.match(gravados.at(-1).nota, /Ligação, Não Atendeu: \(11\) 98888-1111$/, onde);
+                await secao("localizar").locator(".fpAbre .odSelo", { hasText: "Sem Resposta" }).waitFor();
+                await foto("contato-marcado");
                 await voltar();
                 await page.locator("[data-pf-anotar]:visible").first().click();
                 assert.equal(await painel.getByRole("button", { name: /Atendeu/ }).count(), 0, `${onde}: Anotar é só escrever`);

@@ -77,6 +77,7 @@
 .fpGrupo li + li { border-top: 1px solid var(--edge); }
 .fpTela small[data-tom=at] { color: var(--atencao); }
 .fpTela small[data-tom=ok] { color: var(--ok); font-weight: 600; }
+.fpAbre > .odSelo { justify-self: start; margin-block: -4px; }
 /* Contatos: uma linha por contato. O endereço tem o próprio cartão, com a imagem do lugar. */
 #pfV4 .fpContato { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 6px 10px 6px 14px; }
 #pfV4 .fpAbre { display: grid; flex: 1; align-content: center; justify-content: stretch; gap: 2px; min-width: 0; min-height: 46px; padding: 2px 0; border: 0; background: none; color: var(--ink); text-align: start; white-space: normal; overflow-wrap: anywhere; }
