@@ -106,11 +106,15 @@ export function seloCota(cota) {
 export const preencher = {
   nome: ["Não Sabe o CPF?", "Achamos CPF e nascimento pelo nome."],
   cpf: ["Só Tem o CPF?", "Achamos nome e nascimento pelo CPF."],
+  cnpj: ["Só Tem o CNPJ?", "Achamos a razão social na Receita."],
 };
+// O que a ficha já tem e o que falta, sempre à vista: [["CPF", true], ["Nome", false]].
+export const oQueFalta = dados => `<div class="fbTem" role="group" aria-label="Dados da Ficha">${dados.map(([rotulo, tem]) =>
+  `<span class="odChip ${tem ? "ok" : "atencao"}">${window.iconeEstudio(tem ? "check" : "atencao")}${tem ? rotulo : "Falta " + rotulo}</span>`).join("")}</div>`;
 export function blocoBusca(tipo, oferta, buscando) {
   const [titulo, apoio] = preencher[tipo];
   const restrita = oferta.estado === "restrita";
-  const selo = restrita ? `<span class="chipR">${window.iconeEstudio("cadeado")}Restrita</span>`
+  const selo = oferta.receita ? window.seloConsumo({ tipo: "gratis" }, { curto: true }) : restrita ? `<span class="chipR">${window.iconeEstudio("cadeado")}Restrita</span>`
     : oferta.na_cota && Number(oferta.preco) <= 0 ? seloCota() : window.seloConsumo({ tipo: "pago", valor: Number(oferta.preco) || 0 });
   return `<section class="buscaFicha${restrita ? " fechada" : ""}">
     <div class="topoB"><b>${titulo}</b>${selo}<small>${apoio}</small></div>

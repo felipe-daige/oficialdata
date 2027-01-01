@@ -23,7 +23,7 @@ body.dark:not(:has(#rail)) .gaveta:has(.alvoTela, .motivoPrimeiro) {
   --line: #3a4b66;
 }
 /* Cores próprias das gavetas de alvo, motivo e busca. */
-.gaveta:has(.alvoTela, .motivoPrimeiro), .alvoBusca, .fnPagina .alvoTela {
+.gaveta:has(.alvoTela, .motivoPrimeiro), .alvoBusca, .fnPagina .alvoTela, #pfBasico .alvoTela {
   --wash: #e8effb;
   --art: #1d3f78;
   --solidf: #f2a33a;
@@ -44,7 +44,7 @@ body.dark:not(:has(#rail)) .gaveta:has(.alvoTela, .motivoPrimeiro) {
   font: 400 14px/1.45 Archivo, sans-serif;
   letter-spacing: -.015em;
 }
-:is(.dark, [data-theme="dark"]) :is(.gaveta:has(.alvoTela, .motivoPrimeiro), .alvoBusca, .fnPagina .alvoTela) {
+:is(.dark, [data-theme="dark"]) :is(.gaveta:has(.alvoTela, .motivoPrimeiro), .alvoBusca, .fnPagina .alvoTela, #pfBasico .alvoTela) {
   --wash: #1c2a44;
   --art: #b9cdf0;
   --solidf: #f5b04e;
@@ -646,19 +646,31 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoTela .fichaNome .fnCpf .inp { margin: 4px 0 0; }
 @media (max-width: 600px) { .fichaNome .fnCpf > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fichaNome .fnCpf .odBotao { grid-column: 1 / -1; } }
 .fichaNome .fnCpf .odBotao { height: var(--od-altura); margin: 0; white-space: nowrap; }
+/* Na página, o básico é um cartão acima do Resumo. */
+#pfBasico .fbCaixa { margin: 0 0 12px; padding: 14px; border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); }
+#pfBasico .motivosConsulta { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+#pfBasico .motivosConsulta b { color: var(--ink); font-size: 16px; font-weight: 600; }
+#pfBasico .motivosConsulta .odOpcao { width: 100%; text-align: left; }
+#pfBasico .motivosConsulta .odOpcao[aria-pressed="true"] { background: var(--acao-suave, var(--pale)); }
 /* O básico que falta na ficha criada só com o CPF. */
-.alvoTela.fbCaixa { padding: 0; margin-top: 14px; }
+.gaveta .alvoTela.fbCaixa { padding: 0; margin-top: 14px; }
 .fbCaixa .fichaNome > h3 { margin: 0 0 2px; }
-.fbCaixa .fichaNome > .apoio { margin: 0 0 10px; color: var(--sub); font-size: 14px; }
+:is(.gaveta, #pfBasico) .fbCaixa .fichaNome > .apoio, #pfBasico .fichaNome > .apoio { margin: 0 0 10px; color: var(--sub); font-size: 14px; }
+.fbTem { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.fbTem .odChip { display: inline-flex; align-items: center; gap: 5px; }
+.alvoTela .fbTem .odChip svg { width: 15px; height: 15px; }
 .fichaNome .fnBasico > b { display: flex; align-items: center; gap: 6px; }
 .fichaNome .fnBasico > b svg { width: 18px; height: 18px; color: var(--ok); }
 .fichaNome .fnBasico > div { grid-template-columns: minmax(0, 1fr) 130px auto; }
+/* Com um campo só, o botão fecha a linha sem sobrar coluna vazia. */
+.fichaNome .fnBasico > div:has(> .odBotao:nth-child(2)) { grid-template-columns: minmax(0, 1fr) auto; }
 .fbCaixa .fnBasico + .buscaFicha { margin-top: 12px; }
 .fbAcoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
 @media (max-width: 600px) {
   .fichaNome .fnBasico > div { grid-template-columns: minmax(0, 1fr) auto; }
   .fichaNome .fnBasico .nome { grid-column: 1 / -1; }
   .fichaNome .fnBasico .odBotao { grid-column: auto; }
+  .fichaNome .fnBasico .nome + .odBotao { grid-column: 1 / -1; }
 }
 .fichaNome .rot.topo:first-child { margin-top: 0; }
 .fichaNome .fnFaltas { margin-top: 0; }

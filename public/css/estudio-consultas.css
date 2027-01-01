@@ -250,7 +250,6 @@
   border-radius: 0;
   background: transparent;
 }
-.gaveta #direct #options .op.odLinhaRestrita > :nth-child(2) { grid-column: 2; }
 .gaveta #direct #options .op:hover:enabled { background: var(--icone-fundo); }
 .gaveta #direct #options .op .marca { display: none; }
 .gaveta #direct #options .op .ck { order: -1; }
@@ -266,14 +265,9 @@
 .gaveta #direct .op .pr .seloConsumo { gap: 6px; padding-inline: 7px 10px; }
 /* O período fica a 4 px do contador, como no selo padrão. */
 .gaveta #direct .op .pr .seloConsumo > .seloPeriodo { margin-left: -2px; }
-/* Completar Ficha é estreita em toda largura: o selo longo e o par de selos descem para baixo do
-   nome em vez de apertá-lo. Nada quebra linha. */
-.gaveta #direct.passo .op:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .pr { grid-row: 2; grid-column: 2 / -1; justify-self: start; margin-top: -4px; }
-.gaveta #direct.passo .op:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .ck { grid-row: 1 / span 2; grid-column: 1; }
-@media (min-width: 761px) {
-  .gaveta #direct.passo:not(.completarFicha) .op:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .pr { grid-row: auto; grid-column: auto; justify-self: end; margin-top: 0; }
-  .gaveta #direct.passo:not(.completarFicha) .op:has(.pr:not([hidden]) :is(.seloLongo, .seloPar, .seloAcabou)) > .ck { grid-row: auto; }
-}
+/* O valor fica sempre na direita, na mesma coluna do círculo. O nome quebra linha se precisar. */
+.gaveta #direct .op > .pr { justify-self: end; text-align: right; }
+.gaveta #direct .op .pr .seloPar { display: flex; flex-flow: column; align-items: flex-end; gap: 4px; }
 /* No celular a linha mostra o que decide: o preço do par, "Grátis" sem o "Ilimitado" e o
    subtítulo curto. O texto inteiro segue na dica do selo. */
 @media (max-width: 760px) {
@@ -282,11 +276,16 @@
   .gaveta #direct #options .op:has(.apoioCurto) .apoioLongo { display: none; }
   .gaveta #direct #options .apoioCurto { display: inline; }
   .gaveta #direct #options .seloPar > .seloConsumo:not(:last-child),
+  .gaveta #direct #options .seloPeriodo,
   .gaveta #direct #options .seloIlimitado > :is(.seloDivisor, .seloApoio) { display: none; }
-  .gaveta #direct.passo #options .op:has(.pr:not([hidden]) .seloPar) > .pr { grid-row: auto; grid-column: auto; justify-self: end; margin-top: 0; }
-  .gaveta #direct.passo #options .op:has(.pr:not([hidden]) .seloPar) > .ck { grid-row: auto; }
-  .gaveta #direct.passo #options .op.opLonga:has(.pr:not([hidden]) .seloConsumo) > .pr { grid-row: 2; grid-column: 2 / -1; justify-self: start; margin-top: -4px; }
-  .gaveta #direct.passo #options .op.opLonga:has(.pr:not([hidden]) .seloConsumo) > .ck { grid-row: 1 / span 2; grid-column: 1; }
+}
+/* Só nas telas bem estreitas o selo longo usa duas linhas. */
+@media (max-width: 360px) {
+  .gaveta #direct.passo .op .pr .seloLongo { max-width: 116px; height: auto; padding-block: 4px; white-space: normal; line-height: 1.2; }
+}
+/* Em 320 px o contador fica só na dica do selo, e o nome não parte no meio da palavra. */
+@media (max-width: 360px) {
+  .gaveta #direct #options .seloConsumo > :is(.seloDivisor, .seloApoio) { display: none; }
 }
 .gaveta #direct.completarFicha .op[data-familia]:disabled .pr { color: var(--sub); font-weight: 600; }
 .gaveta #direct.completarFicha .noCartorio { margin-top: 8px; padding: 14px 10px 4px; border-top: 1px solid var(--edge); }
@@ -317,6 +316,8 @@
   grid-row: 1; grid-column: 4; margin: 0; justify-self: end; font-size: 14px;
 }
 .gaveta #direct.escolhaCreditoCompleto #options .op > .marca { grid-column: 2; }
+.gaveta #direct.escolhaCreditoCompleto #options .op.odLinhaRestrita { grid-template-columns: var(--marca) 48px minmax(0, 1fr) auto; }
+.gaveta #direct.escolhaCreditoCompleto #options .op.odLinhaRestrita > :not(.marca, .odCadeado, .odAcessoRestrito) { grid-column: 3; }
 .gaveta #direct.escolhaCreditoCompleto #options .op > span:nth-child(2) { display: block; grid-column: 3; min-width: 0; }
 .gaveta #direct.escolhaCreditoCompleto #options .op > span:nth-child(2) > :is(b, .apoio) {
   display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;

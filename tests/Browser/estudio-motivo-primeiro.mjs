@@ -92,6 +92,10 @@ async function cenario(width, falhaNacional = false) {
             }
             if (pathname === base + "/consultas/lote/" + parte.final.consulta_lote_id) return json(parte.andamento);
         }
+        // A ficha marca a primeira visita ao abrir.
+        if (req.method() === "PUT" && pathname === base + "/perfil/" + p.id && body?.visita) return json({ ok: true });
+        // O básico da ficha tem teste próprio: estudio-ficha-identidade.mjs.
+        if (/\/alvos\/\d+\/identidade$/.test(pathname)) return json({ falta: [] });
         erros.push(req.method() + " " + pathname);
         return route.abort();
     });
@@ -185,7 +189,8 @@ async function cenario(width, falhaNacional = false) {
             // Com cartório na seleção, a nota diz que o valor já inclui o que ele cobra.
             assert.equal(await g.locator(".precoNota").innerText(), "O Valor Inclui o que o Cartório Cobra");
             assert.match(await familia("bens").locator(".pr").innerText(), /R\$\s11,62/);
-            assert.equal(await familia("dividas").locator(".pr").innerText(), "Na Cota\n0/25\nno Mês");
+            // No celular o período fica só na dica do selo.
+            assert.equal(await familia("dividas").locator(".pr").innerText(), width <= 760 ? "Na Cota\n0/25" : "Na Cota\n0/25\nno Mês");
             await captura("02-pacote", tema);
             await fechar();
 

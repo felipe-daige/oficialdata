@@ -142,6 +142,23 @@ it('mantém a resposta do cadastro anterior e o nome da primeira ficha', functio
     $this->assertDatabaseCount('consulta_lotes', 0);
 });
 
+it('preenche pela Receita a razão social da ficha de empresa sem nome e avisa quando ela não responde', function (bool $responde) {
+    $id = DB::table('pessoas')->insertGetId(['user_id' => $this->admin->id, 'documento' => '11222333000181', 'nome' => null]);
+    $rota = "/app/investigacao/estudio/alvos/$id/identidade";
+    $this->urlEmpresa = 'https://minhareceita.org/11222333000181';
+    Http::fake([$this->urlEmpresa => $responde
+        ? Http::response(['cnpj' => '11222333000181', 'razao_social' => 'EMPRESA TESTE LTDA', 'qsa' => []]) : Http::response([], 503)]);
+
+    $resposta = $this->patchJson($rota, ['receita' => true]);
+    if ($responde) {
+        $resposta->assertOk()->assertJsonPath('nome', 'EMPRESA TESTE LTDA');
+        $this->getJson($rota)->assertOk()->assertExactJson(['falta' => []]);
+    } else {
+        $resposta->assertUnprocessable()->assertJsonPath('message', 'A Receita não respondeu agora. Tente de novo ou digite a razão social.');
+        $this->assertDatabaseHas('pessoas', ['id' => $id, 'nome' => null]);
+    }
+})->with([true, false]);
+
 it('só complementa o CNPJ novo e devolve o quadro societário sem criar sócios', function (string $entrada, string $cnpj) {
     $this->urlEmpresa = 'https://minhareceita.org/'.$cnpj;
     Http::fake([$this->urlEmpresa => Http::response([

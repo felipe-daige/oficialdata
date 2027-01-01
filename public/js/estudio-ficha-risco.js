@@ -548,18 +548,27 @@ const falta = {
     resposta(ctx) {
         const n = ctx.faltas?.filter(f => f.prioridade).length;
         return n ? (n === 1 ? "Uma resposta ainda pode mudar a conclusão." : `${n} respostas ainda podem mudar a conclusão.`)
-            : ctx.faltas?.length ? "O principal já foi consultado." : "Tudo consultado.";
+            : ctx.faltas?.length ? "O principal já foi consultado." : ctx.restritas?.length ? "Só restam consultas que pedem acesso." : "Tudo consultado.";
     },
     html(ctx) {
-        if (!ctx.faltas?.length) return `<div class="fr">${vazio("Não há consulta pendente nesta ficha.")}</div>`;
+        const restritas = ctx.restritas || [];
+        if (!ctx.faltas?.length && !restritas.length) return `<div class="fr">${vazio("Não há consulta pendente nesta ficha.")}</div>`;
         const { esc } = ctx.pecas, marca = marcadas(ctx);
         // Dentro da categoria vem primeiro o que pode mudar a conclusão (a lista já chega nessa ordem).
-        const grupo = (chave, itens) => itens.length ? `<section class="frGrupo"><label class="frFalta frCabeca"><input type="checkbox" class="odMarca" data-fr-grupo="${chave}">
-            ${window.categoriasEstudio.icone(chave)}<span><h3>${window.categoriasEstudio.titulo(chave)}</h3><small data-fr-quantas></small></span></label>${itens.map(f => `<label class="frFalta"><input type="checkbox" class="odMarca" data-fr-falta="${esc(f.chave)}" ${marca.has(f.chave) ? "checked" : ""}>
-            <span><b>${esc(f.pergunta)}</b><small>${esc(f.fonte)}</small></span>${seloCusto(ctx, f.custo)}</label>`).join("")}</section>` : "";
-        return `<div class="fr"><div class="frEscolher"><div class="frFiltros" role="group" aria-label="Seleção rápida">${Object.entries(ATALHOS).map(([k, [t]]) => `<button type="button" class="odPilula" data-fr-atalho="${k}">${t}</button>`).join("")}</div>
-            <div class="frConta" aria-live="polite">${contaFaltas(ctx)}</div></div>
-            ${window.categoriasEstudio.ordem.map(chave => grupo(chave, ctx.faltas.filter(f => f.categoria === chave))).join("")}</div>`;
+        const cabeca = (chave, itens) => {
+            const titulo = `${window.categoriasEstudio.icone(chave)}<span><h3>${window.categoriasEstudio.titulo(chave)}</h3><small data-fr-quantas>${itens.length ? "" : "Só com Acesso"}</small></span>`;
+            return itens.length ? `<label class="frFalta frCabeca"><input type="checkbox" class="odMarca" data-fr-grupo="${chave}">
+            ${titulo}</label>` : `<div class="frFalta frCabeca"><span></span>${titulo}</div>`;
+        };
+        // A restrita fica no mesmo desenho: o cadeado no lugar do círculo e Pedir no lugar do preço.
+        const fechada = f => `<div class="frFalta odLinhaRestrita odLinhaPedir"><span class="odCadeado" role="img" aria-label="Restrita">${ctx.pecas.icon("cadeado")}</span>
+            <span><b>${esc(f.pergunta)}</b><small>${esc(f.fonte)}</small></span>${window.acessoRestrito(f.oferta)}</div>`;
+        const grupo = (chave, itens, fechadas) => itens.length || fechadas.length ? `<section class="frGrupo">${cabeca(chave, itens)}${itens.map(f => `<label class="frFalta"><input type="checkbox" class="odMarca" data-fr-falta="${esc(f.chave)}" ${marca.has(f.chave) ? "checked" : ""}>
+            <span><b>${esc(f.pergunta)}</b><small>${esc(f.fonte)}</small></span>${seloCusto(ctx, f.custo)}</label>`).join("")}${fechadas.map(fechada).join("")}</section>` : "";
+        const escolher = ctx.faltas?.length ? `<div class="frEscolher"><div class="frFiltros" role="group" aria-label="Seleção rápida">${Object.entries(ATALHOS).map(([k, [t]]) => `<button type="button" class="odPilula" data-fr-atalho="${k}">${t}</button>`).join("")}</div>
+            <div class="frConta" aria-live="polite">${contaFaltas(ctx)}</div></div>` : "";
+        return `<div class="fr">${escolher}
+            ${window.categoriasEstudio.ordem.map(chave => grupo(chave, (ctx.faltas || []).filter(f => f.categoria === chave), restritas.filter(f => f.categoria === chave))).join("")}</div>`;
     },
     ligar(el, ctx) {
         if (!ctx.faltas?.length) return () => {};

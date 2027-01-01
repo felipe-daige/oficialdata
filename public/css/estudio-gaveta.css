@@ -122,7 +122,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .op:disabled { cursor: default; opacity: 1; color: var(--tinta-suave, var(--sub)); background: var(--fundo, var(--bg)); }
 .gaveta .op:active:enabled { transform: scale(.985); }
 /* A linha restrita não tem marcação: o texto fica com a largura que sobra do Pedir Acesso. */
-.gaveta .op.odLinhaRestrita { grid-template-columns: auto minmax(0,1fr) auto; }
+.gaveta .op.odLinhaRestrita { grid-template-columns: var(--marca, 34px) minmax(0,1fr) auto; }
 .gaveta .op.odLinhaRestrita > .odAcessoRestrito { justify-self: end; }
 .gaveta .op[aria-pressed="true"] { border-color: var(--link, var(--blue)); background: var(--acao-suave, var(--pale)); }
 .gaveta .op b { display: block; font-size: 16px; font-weight: 600; }
@@ -523,8 +523,7 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
   .gaveta .pe { padding: 12px 16px max(26px, env(safe-area-inset-bottom)); gap: 10px; }
   .gaveta .grande:not(.odBotao) { min-height: 44px; font-size: 16px; border-radius: 12px; }
   .gaveta .op { grid-template-columns: minmax(0,1fr) auto 34px; gap: 10px; padding: 10px 12px; }
-  .gaveta .op.odLinhaRestrita { grid-template-columns: minmax(0,1fr) auto; }
-  .gaveta .op > :first-child { display: none; }
+  .gaveta .op > :first-child:not(.odCadeado) { display: none; }
   .gaveta .op .pr { font-size: 14px; }
   .gaveta .mt { gap: 6px; }
   .gaveta .mt button:not(.odPilula) { min-height: 36px; padding: 0 7px; }

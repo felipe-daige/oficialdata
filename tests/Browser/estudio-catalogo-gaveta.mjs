@@ -93,7 +93,8 @@ try {
         assert.equal(await acesso.getAttribute("href"), "https://wa.me/5500012345678?text=Teste");
         assert.equal(await acesso.getAttribute("rel"), "noopener");
         assert.equal(await acesso.getAttribute("target"), "_blank");
-        assert.ok((await acesso.boundingBox()).height >= (width === 390 ? 48 : 44));
+        // O botão tem o tamanho do preço. A área de toque passa dele.
+        assert.ok(await acesso.evaluate(el => el.offsetHeight <= 36 && el.offsetHeight - 2 * parseFloat(getComputedStyle(el, "::after").top) >= 46));
         const linha = await restrita.boundingBox();
         const vizinha = await p.locator("#list button.service", { hasText: "Certidão Trabalhista" }).boundingBox();
         assert.equal(linha.width, vizinha.width);

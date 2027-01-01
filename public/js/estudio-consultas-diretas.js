@@ -156,13 +156,12 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
   function opcao(f, selecionada, subtitulo) {
     const logo = f.marca?.logo ? '<img alt="" src="' + esc(f.marca.logo) + '">' : "";
     const titulo = tituloEstudio(f.nome).replace(/\bE-Mail(s?)\b/g, "E-mail$1");
-    // Nome ou subtítulo longo: no celular o selo desce para baixo do texto, que não quebra linha.
-    const longa = texto(titulo).length > 24 || texto(subtitulo).length > 30 ? " opLonga" : "";
-    if (f.estado === "restrita") return `<div class="op odLinhaRestrita${longa}" data-fonte="${esc(f.chave)}">
+    if (f.estado === "restrita") return `<div class="op odLinhaRestrita odLinhaPedir" data-fonte="${esc(f.chave)}">
+      <span class="odCadeado" role="img" aria-label="Restrita">${window.iconeEstudio("cadeado")}</span>
       <span class="marca" aria-hidden="true">${logo || categoriasEstudio.icone(f.icone || "doc")}</span>
       <span><b>${esc(texto(titulo))}</b><span class="apoio">${esc(texto(subtitulo))}</span></span>
       ${window.acessoRestrito(f)}</div>`;
-    return `<button type="button" class="op${f.recomendada ? " recomendada" : ""}${longa}" data-fonte="${esc(f.chave)}"
+    return `<button type="button" class="op${f.recomendada ? " recomendada" : ""}" data-fonte="${esc(f.chave)}"
       aria-pressed="${selecionada}" ${f.disponivel ? "" : "disabled"}>
       <span class="marca" aria-hidden="true">${logo}</span>
       <span><b>${esc(texto(titulo))}</b>${f.recomendada ? '<span class="recomenda">Recomendada</span>' : ""}

@@ -1490,7 +1490,7 @@ body.dark #pfV4 {
     #pfV4[data-leitura] .pfMesa { padding-top: 12px; }
     #pfV4[data-leitura][data-vista=resumo] .pfMesa { position: relative; margin: -24px -8px 0; padding: 12px 8px 0; border-radius: 24px 24px 0 0; background: var(--bg); }
     #pfV4[data-leitura][data-vista=resumo] .pfQuadro { order: -1; margin-bottom: 10px; }
-    #pfV4[data-leitura][data-vista=resumo] .pfQuadro:is(:has(> .pfEsperaAssunto), :has(> .pfResumo:empty)) { display: none; }
+    #pfV4[data-leitura][data-vista=resumo] .pfQuadro:is(:has(> .pfEsperaAssunto), :has(> .pfResumo:empty):not(:has(.fbCaixa:not([hidden])))) { display: none; }
 
     #pfV4[data-leitura] .pfActions { --sub: light-dark(#45536a, #b4c0cf); --ink: light-dark(#0e1a2b, #e9eef5); color: var(--ink); }
     .tecladoAberto #pfV4[data-leitura] .pfActions { display: none; }

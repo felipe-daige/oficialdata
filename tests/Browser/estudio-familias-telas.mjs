@@ -158,6 +158,8 @@ async function testar(width, tema, familia, variante) {
             return json(final ? lote.final : lote.emCurso);
         }
         if (pathname === base + "/consultas/lote/" + id) return json(final ? lote.resultado : lote.andamento);
+        // O básico da ficha tem teste próprio: estudio-ficha-identidade.mjs.
+        if (/\/alvos\/\d+\/identidade$/.test(pathname)) return json({ falta: [] });
         erros.push("Rota inesperada " + pathname);
         return route.abort();
     });

@@ -84,7 +84,7 @@ const respostas = {
         consultas: [["matricula", "Matrícula Explicada"], ["iptu", "IPTU"], ["ccir", "CCIR"]].map(([chave, titulo]) => ({
             chave, icone: chave, titulo, apoio: "Campinas", estado: "pronta", selo: "Pronta", abrir: "#matricula/1" })),
         donos: [{ nome: pessoa.nome, parte: "100%", pessoa_id: 3 }] },
-    "/ficha/3": ficha, "/perfil/3": perfil, "/catalogo/3": [
+    "/ficha/3": ficha, "/perfil/3": perfil, "/alvos/3/identidade": { falta: [] }, "/catalogo/3": [
         ...dados.catalogoFicha.filter(f => f.chave !== "cadastro_pf"),
         fontes.find(f => f.chave === "cadastro_pf"),
         { chave: "cnd_estadual", nome: "CND Estadual" }, { chave: "cnd_municipal", nome: "CND Municipal" },
