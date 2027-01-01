@@ -2063,7 +2063,9 @@ export function createProfile({
         // Voltar do navegador sai do assunto. Entre fichas, quem troca a tela é a rota.
         const enderecoDaFicha = location.hash;
         if (leitura) window.addEventListener("popstate", ({ state }) => {
-            if (location.hash === enderecoDaFicha) navegar(state?.pfVista || "resumo");
+            const chave = state?.pfVista || "resumo";
+            // Fechar a gaveta também volta uma página. O assunto é o mesmo e a rolagem fica onde estava.
+            if (location.hash === enderecoDaFicha && chave !== vista) navegar(chave);
         }, { signal: passo.signal });
         // Uma lista curta no painel: cada linha leva a um lugar.
         function abrirLista(titulo, apoio, linhas, origem) {

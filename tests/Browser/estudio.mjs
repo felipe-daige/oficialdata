@@ -1824,7 +1824,7 @@ try {
             await irParaFicha(p, vista);
             const caixa = await p.locator("#pfCompletar").boundingBox();
             assert.ok(caixa && caixa.x >= 0 && caixa.x + caixa.width <= width, vista + " " + JSON.stringify(caixa));
-            if (width <= 860) assert.ok(caixa.y + caixa.height <= 900 && caixa.y > 800, "No celular, Completar Ficha fica na barra de baixo: " + vista);
+            if (width <= 860) assert.ok(caixa.y + caixa.height <= p.viewportSize().height && caixa.y > p.viewportSize().height - 100, "No celular, Completar Ficha fica na barra de baixo: " + vista + " " + JSON.stringify(caixa));
         }
         assert.deepEqual(errors, []);
         await p.close();
