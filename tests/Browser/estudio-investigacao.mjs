@@ -97,7 +97,8 @@ try {
     await page.locator(".qPerson.root").waitFor();
     assert.equal(boardLoads, 2);
     await page.click(".qPerson.root");
-    // A ficha ainda está bloqueada. Um cartão do grafo deve abrir sem ela.
+    // A ficha ainda está bloqueada. Um cartão do grafo deve abrir sem ela. A gaveta fica por cima dele.
+    await page.click('dialog.gaveta[open] [data-a="close"]');
     await page.click('[data-topic="imoveis"] .qOpen');
     await page.locator('[data-item="a"]').waitFor();
     await page.click(".qPerson.root");

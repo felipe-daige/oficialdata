@@ -41,6 +41,7 @@ dialog.gaveta[open][data-troca]:not(.sai), dialog.gaveta[open][data-troca]:not(.
 /* `clip`, e não `hidden`: o foco do título, com a gaveta ainda entrando pelo lado, rolava a tela inteira. */
 .comGaveta { position: relative; overflow: clip; }
 .comGaveta > .gaveta[data-modo="preso"] {
+  z-index: 3;
   position: absolute;
   inset: 0 0 0 auto;
   width: min(464px, 45%);

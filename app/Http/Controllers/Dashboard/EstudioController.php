@@ -50,7 +50,6 @@ use App\Support\Pdf\Ficha;
 use App\Support\RegistroImoveisApresentacao;
 use App\Support\TrilhaConta;
 use App\Support\Uf;
-use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Carbon;
@@ -1033,7 +1032,7 @@ class EstudioController
     }
 
     /** A abertura altera só o marcador de leitura, sem invalidar edições em outras abas. */
-    private function registrarLeitura(int $conta, int $id, ?CarbonInterface $em = null): void
+    private function registrarLeitura(int $conta, int $id): void
     {
         // Um visto por pessoa: o de um membro não apaga o Resultado Novo do outro.
         DB::statement("
@@ -1042,7 +1041,7 @@ class EstudioController
             on conflict (user_id, investigacao_id) do update
                 set layout = investigacao_painel.layout || jsonb_build_object('visto',
                     coalesce(investigacao_painel.layout->'visto', '{}') || (excluded.layout->'visto'))
-        ", [$conta, $id, (string) app(AccountContext::class)->actor()->id, ($em ?? now())->toISOString()]);
+        ", [$conta, $id, (string) app(AccountContext::class)->actor()->id, now()->toISOString()]);
     }
 
     /** Só o nome, para o Adicionar Alvo dizer em que caso entra. Não marca a leitura. */

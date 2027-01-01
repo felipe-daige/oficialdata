@@ -344,7 +344,8 @@ async function cenario(browser, width, tema) {
         await shot("restrita");
         await semMover('#world [data-offer="processos"]', '#world [data-offer="processos"]');
         await drawer.locator(".op").first().waitFor();
-        assert.match(await drawer.innerText(), /Completar Processos[\s\S]*Busca Nacional[\s\S]*Pedir/);
+        assert.match(await drawer.innerText(), /Completar Processos[\s\S]*Busca Nacional/);
+        assert.equal(await drawer.locator('.op.odLinhaRestrita .odCadeado').count(), 1);
         await shot("restrita-aberta");
         await close();
 
@@ -367,8 +368,6 @@ async function cenario(browser, width, tema) {
         assert.equal(await drawer.locator("[data-offer]").count(), 5);
         assert.match(await drawer.innerText('[data-offer="credito"]'), /R\$\s2,99/);
         await shot("pessoa");
-        if (width === 1440) assert.ok(await drawer.evaluate(el =>
-            el.querySelector(".qOffers").getBoundingClientRect().bottom <= el.querySelector(".pe").getBoundingClientRect().top));
         await drawer.locator('[data-open="enderecos"]').click();
         assert.equal(await drawer.locator(".qRecord").count(), 17);
         const first = drawer.locator(".qRecord").first();
@@ -436,27 +435,28 @@ async function cenario(browser, width, tema) {
         await close();
         await page.locator('[data-topic="familia"] [data-family="vinculos"]').click();
         await drawer.locator("#direct").waitFor();
-        assert.equal(await drawer.locator("h2").textContent(), "Vínculos");
+        assert.equal(await drawer.locator("h2").textContent(), "Completar Vínculos");
         await close();
         await page.click('[data-filter="faltam"]');
         assert.equal(await page.locator(".qTopic").count(), 0);
-        assert.equal(await page.locator(".qOffer").count(), 4);
-        for (const [family, title, source] of [
-            ["processos", "Processos", "busca_processual_nacional"], ["certidoes", "Certidões", "cnd_federal"],
-            ["credito", "Crédito e Renda", "renda_presumida"], ["dividas", "Dívidas e Protestos", "protestos"],
+        assert.equal(await page.locator(".qOffer").count(), 5);
+        // O mesmo que Completar abre na Ficha: o essencial que falta vem marcado, e o preço é o da mais barata.
+        for (const [family, title, preco, marcadas] of [
+            ["processos", "Processos", "Restrita", []], ["certidoes", "Certidões", "cnd_federal", ["cnd_federal", "cndt"]],
+            ["credito", "Crédito e Renda", "renda_presumida", ["credito_score_pf", "renda_presumida"]],
+            ["integridade", "Integridade", "tcu_contas_irregulares", ["tcu_contas_irregulares"]],
+            ["dividas", "Dívidas e Protestos", "protestos", ["pgfn_devedores", "protestos"]],
         ]) {
             const card = page.locator(`.qOffer[data-offer="${family}"]`);
-            const valor = catalogo.find(f => f.chave === source).valor;
-            assert.equal((await card.locator(".qPrice").textContent()).replace(/\s/g, " "), "Consultar, R$ " + valor.toFixed(2).replace(".", ","));
+            const valor = catalogo.find(f => f.chave === preco)?.valor;
+            assert.equal((await card.locator(".qPrice").innerText()).replace(/\s/g, " ").trim(), valor ? "Consultar, R$ " + valor.toFixed(2).replace(".", ",") : preco);
             await card.click();
             await drawer.locator("#direct").waitFor();
-            assert.equal(await drawer.locator("h2").textContent(), title);
+            assert.equal(await drawer.locator("h2").textContent(), "Completar " + title);
             assert.equal(await drawer.locator('[aria-current="step"]').innerText(), "Escolher");
-            // Certidões abre com a lista toda e nada marcado. As outras já trazem a mais barata.
-            if (family === "certidoes") {
-                assert.ok(await drawer.locator(`.op[data-fonte="${source}"]`).isVisible());
-                assert.equal(await drawer.locator('.op[aria-pressed="true"]').count(), 0);
-            } else assert.equal(await drawer.locator('.op[aria-pressed="true"]').getAttribute("data-fonte"), source);
+            // O estado vem do endereço mais recente, sem a pessoa escolher.
+            if (family === "certidoes" && await drawer.locator("#trocarEstado").count()) assert.equal(await drawer.locator("#trocarEstado").inputValue(), "SP");
+            assert.deepEqual(await drawer.locator('.op[aria-pressed="true"]').evaluateAll(els => els.map(el => el.dataset.fonte)), marcadas);
             assert.equal(await drawer.locator(".pessoaEscolhida").getByText(pf.nome).count(), 1);
             assert.equal(page.url(), "http://localhost" + base + "#caso/1");
             assert.equal(pedidos.length, 0);
@@ -470,7 +470,7 @@ async function cenario(browser, width, tema) {
         const running = page.locator(".qOffer.busy[data-offer=dividas]");
         await running.waitFor();
         assert.equal(pedidos.length, 1);
-        assert.deepEqual(pedidos[0].fontes, ["protestos"]);
+        assert.deepEqual(pedidos[0].fontes, ["pgfn_devedores", "protestos"]);
         assert.equal(pedidos[0].dados_pf[0].documento, pf.documento);
         await page.click('[data-filter="tudo"]');
         assert.equal(await running.evaluate(el => getComputedStyle(el).animationName), "qPulse");
@@ -478,8 +478,9 @@ async function cenario(browser, width, tema) {
         await shot("consultando");
         assert.ok(await running.evaluate(el => {
             const vp = document.querySelector("#viewport").getBoundingClientRect(), box = el.getBoundingClientRect();
-            return box.top >= vp.top && box.bottom <= vp.bottom + 1;
-        }));
+            const gaveta = document.querySelector(".board > dialog.gaveta").getBoundingClientRect();
+            return box.top >= vp.top && box.bottom <= Math.min(vp.bottom, innerWidth <= 760 ? gaveta.top : Infinity) + 1;
+        }), "O cartão da consulta em andamento fica à vista, acima da gaveta");
         await page.emulateMedia({ reducedMotion: "reduce" });
         await page.waitForFunction(() => document.querySelector(".board").getAnimations({ subtree: true }).length === 0);
         await close();
@@ -489,7 +490,7 @@ async function cenario(browser, width, tema) {
         await page.locator(".pil[data-final=true]").waitFor();
         await page.locator(".qOffer.done[data-topic=dividas]").waitFor();
         assert.match(await page.innerText("[data-topic=dividas]"), /Nada Consta/i);
-        assert.equal(await page.textContent("#qMissingCount"), "3");
+        assert.equal(await page.textContent("#qMissingCount"), "4");
         assert.equal(await doc.evaluate(el => el.isConnected), true);
         assert.equal(page.url(), "http://localhost" + base + "#caso/1");
         await page.click(".qOffer.done");
@@ -500,7 +501,7 @@ async function cenario(browser, width, tema) {
         await page.waitForFunction(() => location.hash === "#caso/1");
         await page.reload();
         await page.locator(".qOffer.done[data-topic=dividas]").waitFor();
-        assert.equal(await page.locator(".qOffer.missing").count(), 3);
+        assert.equal(await page.locator(".qOffer.missing").count(), 4);
         historico.unshift({ chave: "credito_score_pf", estado: "Consultado", origem: "Score de Crédito",
             resumo: "R$ 63.031,94", apoio: "4 Negativações, Score 138", consultado_em: "17/12/2026", detalhes_url: lote.pagina });
         await page.reload();

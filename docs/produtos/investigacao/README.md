@@ -602,7 +602,7 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
-- 01/01/2027 | Caso sem Resumo: a tela `#resumo/{id}`, as rotas dela, `LeituraDoCaso` e `RastroDoCaso` foram apagados, e o valor da dívida saiu junto (nenhum caso o usava). O quadro ganhou Mais Ações, restritas com ícone que abrem a gaveta, as consultas da Ficha em cada categoria e gaveta que não mexe a tela. Provas em `estudio-quadro.mjs`, `estudio-portas.mjs`, `estudio-casos.mjs` e `estudio-alvo-caso.mjs`.
+- 01/01/2027 | Caso sem Resumo: a tela `#resumo/{id}`, as rotas dela, `LeituraDoCaso` e `RastroDoCaso` foram apagados, e o valor da dívida saiu junto (nenhum caso o usava). O quadro ganhou Mais Ações, restritas com ícone que abrem a gaveta, as consultas da Ficha em cada categoria e gaveta que não mexe a tela. Ao abrir uma categoria pelo quadro, a gaveta lê o estado do endereço mais recente (`lerEstado`), porque a rede do caso não traz a região. Provas em `estudio-quadro.mjs`, `estudio-portas.mjs`, `estudio-casos.mjs` e `estudio-alvo-caso.mjs`.
 - 2026-12-30. A vitrine autenticada mostra as consultas sem liberação com **Restrita** e **Pedir Acesso**. O controle por fonte fica em **Admin › Fontes**, com decisão auditada em `comercial_parametros` e liberação individual na ficha do cliente.
 
 - 29/12/2026: Tarefas e Equipe abrem em uma gaveta só no Estúdio (criar, comentar, concluir; papel, acesso, limite, convite). O Histórico separa Em Andamento, Prontas e Sem Resposta e busca pelo número do pedido. O Perfil traz Seus Dados em gaveta. A Chave do Processo e os Processos Ligados ficam na aba Dados. Ainda abrem a tela antiga: certificado A1, grupos e limites do Monitoramento, renovação de certidões e contratação de Partes Vigiadas.

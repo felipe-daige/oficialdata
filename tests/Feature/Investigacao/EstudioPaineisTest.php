@@ -200,7 +200,7 @@ it('mantém a navegação e as ações de conta nos painéis do Estúdio', funct
     if ($rota === '/app/monitoramento') {
         $pagina->assertSeeInOrder(['estudio-navegacao.js', 'estudio-paineis.js']);
     } else {
-        $pagina->assertDontSee('estudio-paineis.js');
+        $pagina->assertDontSee('src="/js/estudio-paineis.js', false);
     }
     expect(substr_count($pagina->getContent(), '<h1>'))->toBe(1);
 })->with([
@@ -269,9 +269,10 @@ it('pagina tarefas da equipe com o filtro aplicado e abre o detalhe correto', fu
 it('abre o painel sem o motor e os estilos da investigação', function (string $rota) {
     $this->get($rota.'?estudio=1')->assertOk()
         ->assertSee('estudio-base.css')->assertSee('estudio-navegacao.js')
+        // O importmap cita todos os módulos sem carregar nenhum: o que conta é o `src`.
         // As folhas de Processos só ficam citadas em `data-processos`, para a prévia do menu.
-        ->assertDontSee('/js/estudio.js')->assertDontSee('href="/css/estudio.css', false)
-        ->assertDontSee('estudio-acervo.js')->assertDontSee('estudio-catalogo.js')
+        ->assertDontSee('src="/js/estudio.js', false)->assertDontSee('href="/css/estudio.css', false)
+        ->assertDontSee('src="/js/estudio-acervo.js', false)->assertDontSee('src="/js/estudio-catalogo.js', false)
         ->assertHeader('Cache-Control', 'no-store, private');
 })->with(['/app/arquivos', '/app/monitoramento', '/app/relatorios/historico', '/app/planos', '/app/perfil/equipe', '/app/tarefas']);
 

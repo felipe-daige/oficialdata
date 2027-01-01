@@ -203,6 +203,8 @@ async function testarEspera(opcoes, comPrazo) {
             assert.equal(await g.locator(".prazoCartorio").count(), 0);
             assert.doesNotMatch(await g.innerText(), /Até |Faltam|Prazo/);
         }
+        // Os selos entram com um salto de escala. A posição só vale com ele terminado.
+        await jornada.evaluate(el => Promise.all([...el.querySelectorAll(".seloCartorio")].flatMap(s => s.getAnimations()).map(a => a.finished)));
         assert.ok(await jornada.evaluate(el => {
             const selos = [...el.querySelectorAll(".seloCartorio")].map(no => no.getBoundingClientRect());
             return selos[0].right <= selos[1].left && selos[0].top >= el.querySelectorAll(".parada b")[3].getBoundingClientRect().bottom;

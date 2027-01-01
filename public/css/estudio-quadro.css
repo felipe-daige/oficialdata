@@ -19,6 +19,7 @@
     --q-shadow: 0 2px 10px #0002;
 }
 .board .space {
+    isolation: isolate;
     container-type: inline-size;
     flex: 1;
     position: relative;
@@ -310,7 +311,6 @@
         .date { margin-left: auto; padding-inline: 4px; }
     }
     .board.comGaveta > dialog.gaveta[data-modo="preso"] {
-        z-index: 3;
         inset: 12px 12px 12px auto;
         width: min(452px, 46%);
         box-shadow: 0 18px 50px -18px rgb(16 38 66 / 30%), 0 2px 6px rgb(0 0 0 / 6%);

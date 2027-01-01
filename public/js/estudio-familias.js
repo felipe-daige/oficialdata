@@ -425,7 +425,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   }
 
   function consultarPessoa({ pessoaId, casoId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
-    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome, precoSugerido, campos, creditoCompleto = false, fichaNaGaveta, semMarcar, assunto, atalhos }) {
+    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome, precoSugerido, campos, creditoCompleto = false, fichaNaGaveta, semMarcar, assunto, atalhos, lerEstado }) {
     if (listaFontes) {
       return gaveta.abrir({ titulo, selo: "lista", etapa: 0, corpo: listaFontes, origem });
     }
@@ -443,7 +443,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     return escolher({
       // Sem ficha, o documento basta: a consulta cria a ficha.
       p: { id: pessoaId, casoId, documento, nome, fichaNaGaveta }, chave: familia, fixa: true, uf: uf || campos?.uf, municipio, campos, titulo, rotulos, voltar, nova, motivo, motivoCaso, creditoCompleto, recorte: !!fontes && !creditoCompleto && !assunto, assunto, atalhos,
-      pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao, completar, desmarcadas, simbolo, precoSugerido, origem, semMarcar,
+      pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao, completar, desmarcadas, simbolo, precoSugerido, origem, semMarcar, lerEstado,
     });
   }
 
@@ -621,7 +621,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     try {
       // Ficha, catálogo, endereços e cadastro saem juntos. A prévia do cadastro
       // aceita só o id da ficha, e o documento vem da própria conta.
-      const locais = p.id && !pedidas?.size && (pacote || completar || (assunto ? !entrada.uf : ["processos", "dividas", "certidoes"].includes(chave)));
+      const locais = p.id && (entrada.lerEstado || !pedidas?.size && (pacote || completar || ["processos", "dividas", "certidoes"].includes(chave)));
       const ler = (leitura, fn) => p.id ? daPessoa(p.id, leitura, fn) : fn();
       const assets = document.getElementById("consultasAssets").dataset;
       if (lista) precarregar?.();
@@ -754,8 +754,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         restrita: !abertas.length && lista.some(f => f.estado === "restrita"),
         resultados: historico.filter(h => (atalhos.includes(h.chave) || daFonte(h.chave) === chave) && h.estado === "Consultado" && h.detalhes_url),
         menor: menorOferta(essencial.length ? essencial : abertas),
-        // Sem a região na rede do caso, as certidões por estado e município nascem desmarcadas.
-        pedido: pedido(chave, { faltam, fontes, semRegiao: { cnd_estadual: true, cnd_municipal: true } }),
+        // Sem a região na rede do caso, as certidões por estado e município nascem desmarcadas e a gaveta lê o estado.
+        pedido: { ...pedido(chave, { faltam, fontes, semRegiao: { cnd_estadual: true, cnd_municipal: true } }), lerEstado: true },
       };
     });
   }

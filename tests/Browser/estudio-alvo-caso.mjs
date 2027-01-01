@@ -225,6 +225,8 @@ async function cenario(browser, width, tema) {
       }
       return route.fulfill(resposta);
     }
+    // O básico da ficha tem teste próprio: estudio-ficha-identidade.mjs.
+    if (/\/alvos\/\d+\/identidade$/.test(path) && method === "GET") return json({ falta: [] });
     if (path === base + "/caso/48/pessoas" && body.pessoa === helena.id) {
       a.fichas.push(helena);
       return json(a);
