@@ -51,3 +51,4 @@ Andar, vaga, reforma e estado do apartamento não estão nos dados. A estimativa
 ## Log
 
 - 01/01/2027: primeira versão, com São Paulo, Belo Horizonte e Porto Alegre.
+- 01/01/2027: o PDF passou a mostrar o prédio consultado e a prefeitura da cidade dele. Antes trazia o CNPJ da conta e, em toda cidade, a marca de São Paulo.

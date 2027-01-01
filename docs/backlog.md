@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 01/01/2027 | [PDF do Quanto vale](produtos/quanto-vale.md#log) mostra o prédio e a prefeitura certa, sem o CNPJ da conta.
 - [x] 01/01/2027 | [Quanto vale: preço de apartamento pelas vendas do ITBI](produtos/quanto-vale.md) em São Paulo, Belo Horizonte e Porto Alegre, pela API da Ficha.
 - [x] 01/01/2027 | [Caso sem Resumo, restritas clicáveis, consultas da Ficha em cada categoria e gaveta que não mexe a tela](produtos/investigacao/README.md#log-de-progresso).
 - [x] 01/01/2027 | [Canário do Ibama](provedores/geo-publico/README.md) pede um registro: parou de acusar contrato alterado com a base no ar.
