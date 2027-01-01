@@ -668,10 +668,10 @@ async function cenario(width) {
     sim.lote = "localizar";
     await selecionar("goal:0");
     await enviar();
-    await gaveta.locator(".resumo").waitFor();
+    // A falha no detalhe do lote não impede a tela por pessoa, que tem leitura própria.
+    await gaveta.locator(".rpPessoa").waitFor();
     assert.equal(await gaveta.locator(".resultadoFamilia").count(), 0);
-    assert.equal(await gaveta.locator(".pe a").getAttribute("href"), "#consulta/" + dados.lotes.localizar.pagina.match(/lote\/(\d+)/)[1]);
-    assert.match(await gaveta.innerText(), /8 Resultados/);
+    assert.equal(await p.evaluate(() => location.hash), "#consulta/" + dados.lotes.localizar.pagina.match(/lote\/(\d+)/)[1]);
     await sair();
     await conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, conferir, pedidos, cotacoes });
     assert.equal(calls.some(c => c.path.includes("identidade")), false);

@@ -314,8 +314,10 @@ async function regras() {
         assert.deepEqual(cotacoes, []);
     });
     for (const mudou of [true, false]) {
+        const encadear = cobranca();
+        encadear.pessoa.motivo = "Cobrança de Dívida";
         const catalogo = d.catalogo.PF.filter(f => [...tribunais, imoveis[1]].includes(f.chave));
-        await testar(1440, { familia: "localizar", lote: d.lotes.localizar, casoId: 42, encadear: cobranca(), catalogo, mudou },
+        await testar(1440, { familia: "localizar", lote: d.lotes.localizar, casoId: 42, encadear, catalogo, mudou },
             async ({ cartao, g, pedidos, p }) => {
                 await cartao.locator(".odBotao").click();
                 await justificar(g);
@@ -325,7 +327,7 @@ async function regras() {
                 const consultar = cartao.locator(".odBotao");
                 const valor = d.precos[imoveis[1]].custo_total_reais;
                 assert.equal((await consultar.innerText()).replace(/\s/g, ""),
-                    valor === 0 ? "ConsultarpelaCota" : "Consultar," + preco(valor));
+                    valor === 0 ? "ConsultarGrátis" : "Consultar," + preco(valor));
                 await consultar.evaluate(b => { b.click(); b.click(); });
                 if (mudou) {
                     await g.locator("#sendOrder:enabled").waitFor();

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { componentes, conferirCor, conferirGaveta, escaparGaveta, justificar } from "./estudio-componentes.mjs";
-import { amostras } from "./estudio-amostras.mjs";
+import { amostras, porPessoa } from "./estudio-amostras.mjs";
 
 const base = "/app/investigacao/estudio";
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
@@ -114,6 +114,8 @@ async function cenario(browser, width, tema) {
             pedidos.push(req.postDataJSON());
             return json({ success: true, consulta_lote_id: lote.final.consulta_lote_id, redirect_url: lote.pagina });
         }
+        const daPessoa = porPessoa(pathname, lote);
+        if (daPessoa) return json(daPessoa);
         if (pathname === lote.pagina + "/status") {
             if (pendente) return json(lote.emCurso);
             if (!historico.length) historico.push({ chave: "protestos", estado: "Consultado", origem: "Protestos",
@@ -452,10 +454,11 @@ async function cenario(browser, width, tema) {
         assert.equal(await doc.evaluate(el => el.isConnected), true);
         assert.equal(page.url(), "http://localhost" + base + "#caso/1");
         await page.click(".qOffer.done");
-        await drawer.locator('[aria-current="step"]', { hasText: "Resultado" }).waitFor();
+        await page.locator(".gaveta[open] .rpPessoa").waitFor();
         assert.equal(pedidos.length, 1);
         assert.equal(leituras, before + 1);
         await close();
+        await page.waitForFunction(() => location.hash === "#caso/1");
         await page.reload();
         await page.locator(".qOffer.done[data-topic=dividas]").waitFor();
         assert.equal(await page.locator(".qOffer.missing").count(), 3);
