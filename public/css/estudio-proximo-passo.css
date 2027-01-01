@@ -12,7 +12,8 @@
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
-.gaveta .corpo > .proximoPasso { margin: 0 16px 14px; }
+.gaveta .corpo > .proximoPasso { margin: 0 20px 14px; }
+@media (max-width: 760px) { .gaveta .corpo > .proximoPasso { margin-inline: 16px; } }
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .iconeProximo {
   display: grid;
   place-items: center;

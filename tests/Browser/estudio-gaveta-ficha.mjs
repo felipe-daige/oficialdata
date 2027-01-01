@@ -301,7 +301,7 @@ async function cenario(width) {
         await fechar();
         await abrirCategoriaFicha(page, "localizar");
         await page.click('[data-check="quod"]');
-        await conferir(pf, [quod], "Cadastro Quod");
+        await conferir(pf, [quod], "Endereços e Telefones");
         assert.equal(await g.locator(".op").count(), 1);
         await captura("04-quod", tema);
         await fechar();
@@ -463,7 +463,7 @@ async function cenario(width) {
     assert.deepEqual(leituras.slice(anteriores).sort(), ["ficha", "perfil"]);
     await abrirCategoriaFicha(page, "localizar");
     await page.locator("[data-check=quod]").click();
-    await conferir(pf, [quod], "Cadastro Quod");
+    await conferir(pf, [quod], "Endereços e Telefones");
     assert.equal(pedidos.length, 0);
     assert.equal(cotacoes.length, cotadas);
     await fechar();
@@ -474,7 +474,7 @@ async function cenario(width) {
     await abrirCategoriaFicha(page, "localizar");
     assert.ok(await page.locator("#pfNote").isHidden());
     await page.click('[data-check="quod"]');
-    await conferir(pf, [quod], "Cadastro Quod");
+    await conferir(pf, [quod], "Endereços e Telefones");
     sim.valor = 7.25;
     const pedido = await cotar();
     assert.equal(pedido.finalidade_sensivel, "Análise de Risco");
