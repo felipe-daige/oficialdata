@@ -273,7 +273,7 @@ async function cenario(width, parte = "completar") {
         await atalho("Só na Cota").click();
         await marcadas("vinculos", "dividas", "credito");
         await pressionado("Só na Cota");
-        await cotado(completarCota, /^Consultar 5 Fontes pela Cota$/);
+        await cotado(completarCota, /^Consultar 5 Fontes$/);
         await editar();
         await capturar("03-so-na-cota");
 

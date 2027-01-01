@@ -86,6 +86,7 @@ async function testar({ width, tema, reduzir = false }, lotes, executar) {
                 return json(l.status === l.amostra.final ? l.amostra.resultado : l.amostra.andamento);
             }
         }
+        if (pathname === "/app/eventos-uso") return route.fulfill({ status: 204 });
         erros.push(req.method() + " " + pathname);
         return route.abort();
     });

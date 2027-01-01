@@ -181,6 +181,7 @@ async function testar(width, tema) {
             return json(detalhe(Number(lote[1])));
         }
         if (pathname === "/favicon.ico") return route.abort();
+        if (pathname === "/app/eventos-uso") return route.fulfill({ status: 204 });
         erros.push("Rota inesperada " + pathname);
         return route.abort();
     });

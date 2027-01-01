@@ -93,6 +93,7 @@ async function testar(width, tema) {
         const lote = pathname.match(/\/consultas\/lote\/(\d+)(?:\/(resultado|pessoa\/p:501))?$/);
         if (lote) return json(lote[2] === "resultado" ? resultado(Number(lote[1])) : detalhe);
         if (pathname === "/favicon.ico") return route.abort();
+        if (pathname === "/app/eventos-uso") return route.fulfill({ status: 204 });
         erros.push("Rota inesperada " + pathname);
         return route.abort();
     });

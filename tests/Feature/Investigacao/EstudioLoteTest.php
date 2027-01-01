@@ -389,6 +389,29 @@ it('só oferece uma leitura do PDF final da própria conta, inclusive na chave d
     $this->getJson($url)->assertOk()->assertJsonMissingPath('matricula');
 });
 
+it('devolve o endereço do cartório para pedir a certidão só enquanto a conta não a tem', function () {
+    Storage::fake('local');
+    $alvo = ['imovel_uf' => 'SP', 'imovel_municipio' => 'campinas', 'imovel_cartorio' => '2', 'imovel_matricula' => '45210'];
+    $fonte = 'registradores_matricula';
+    $lote = loteDoEstudio($this->admin, matriculaDoEstudio($this->admin) + ['_alvo_contexto' => $alvo], [$fonte]);
+    $url = ESTUDIO_LOTE."/consultas/lote/{$lote->id}";
+    $pedido = ['uf' => 'SP', 'municipio' => 'campinas', 'cartorio' => '2', 'matricula' => '45210'];
+    $this->getJson($url)->assertOk()->assertJsonPath('matricula.pedido', $pedido);
+
+    // Nem a certidão de outra matrícula nem a de outra conta contam como já pedida.
+    $certidao = ['registradores_certidao' => ['status_consulta' => 'EM_EMISSAO']];
+    loteDoEstudio($this->admin, $certidao + ['_alvo_contexto' => ['imovel_matricula' => '99'] + $alvo], ['registradores_certidao']);
+    loteDoEstudio(User::factory()->create(), $certidao + ['_alvo_contexto' => $alvo], ['registradores_certidao']);
+    $this->getJson($url)->assertJsonPath('matricula.pedido', $pedido);
+
+    loteDoEstudio($this->admin, $certidao + ['_alvo_contexto' => $alvo], ['registradores_certidao']);
+    $this->getJson($url)->assertJsonPath('matricula.pedido', null);
+
+    // Pedido antigo, sem o endereço completo, não oferece a certidão.
+    $lote->resultados()->first()->update(['resultado_dados' => matriculaDoEstudio($this->admin) + ['_alvo_contexto' => ['imovel_uf' => 'SP']]]);
+    $this->getJson($url)->assertJsonPath('matricula.pedido', null);
+});
+
 it('liga titulares apenas a fichas da conta pelo documento completo e não expõe os documentos', function () {
     Storage::fake('local');
     $cadastro = app(CadastroPessoaEstudio::class);

@@ -166,6 +166,7 @@ async function testar(width, tema, familia, variante) {
         if (pathname === base + "/consultas/lote/" + id) return json(final ? lote.resultado : lote.andamento);
         // O básico da ficha tem teste próprio: estudio-ficha-identidade.mjs.
         if (/\/alvos\/\d+\/identidade$/.test(pathname)) return json({ falta: [] });
+        if (pathname === "/app/eventos-uso") return route.fulfill({ status: 204 });
         erros.push("Rota inesperada " + pathname);
         return route.abort();
     });
