@@ -1110,10 +1110,10 @@ return [
                 'tjsp' => env('EPROC_CERTIDOES_TJSP_URL', 'https://certidoes.tjsp.jus.br'),
                 // TJMS (23/11/2026): cível, falências e inventários, que o SAJ retirou. Provado em PJ e PF.
                 'tjms' => env('EPROC_CERTIDOES_TJMS_URL', 'https://certidoes.tjms.jus.br'),
-                // ⚠️ TJSC responde os MESMOS caminhos (medido em 2026-09-12: mesma página, mesma
-                // rota `/identificarSolicitante`), mas nada dele foi exercido — entra quando houver
-                // um pedido real para conferir.
+                'tjsc' => 'https://certidoes.tjsc.jus.br',
             ],
+            // Contrato de download ainda sem medição. Só usar o fluxo comum após conferir as duas rotas.
+            'download_tjsc' => null,
             'timeout' => (int) env('EPROC_CERTIDOES_TIMEOUT', 45),
             'pausa_ms' => (int) env('EPROC_CERTIDOES_PAUSA_MS', 400),
             // O campo do Turnstile precisa EXISTIR no download; o portal não o valida ali (quem
@@ -3629,6 +3629,8 @@ return [
         'certidao_tjsp_civel_direta' => 'certidoes_judiciais',
         'certidao_tjsp_criminal_direta' => 'certidoes_judiciais',
         'certidao_tjsp_execucao_penal_direta' => 'certidoes_judiciais',
+        'certidao_tjsc_civel_1g' => 'certidoes_judiciais',
+        'certidao_tjsc_civel_2g' => 'certidoes_judiciais',
         'certidao_tjsc' => 'certidoes_judiciais',
         'certidao_tjes' => 'certidoes_judiciais',
         'certidao_tjes_civel_2g' => 'certidoes_judiciais',
@@ -3996,6 +3998,8 @@ return [
         'certidao_tjsp_civel_direta' => 'Certidão de Distribuição Cível: SAJ (TJSP)',
         'certidao_tjsp_criminal_direta' => 'Certidão de Distribuição Criminal: SAJ (TJSP)',
         'certidao_tjsp_execucao_penal_direta' => 'Certidão de Execução Criminal: SAJ (TJSP)',
+        'certidao_tjsc_civel_1g' => 'Certidão Cível 1º Grau (TJSC)',
+        'certidao_tjsc_civel_2g' => 'Certidão Cível 2º Grau (TJSC)',
         'certidao_tjsc' => 'Certidão TJSC',
         'certidao_tjes' => 'Certidão Negativa TJES (1ª instância)',
         'certidao_tjes_civel_2g' => 'Certidão Negativa Cível TJES (2ª instância)',
@@ -5207,6 +5211,8 @@ return [
         'certidao_tjsp_civel_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CIVEL', 1.00),
         'certidao_tjsp_criminal_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_CRIMINAL', 1.00),
         'certidao_tjsp_execucao_penal_direta' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_EXECUCAO_PENAL', 1.00),
+        'certidao_tjsc_civel_1g' => 1.00,
+        'certidao_tjsc_civel_2g' => 1.00,
         'certidao_tjsc' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSC', 1.00),
         'certidao_tjes' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJES', 1.00),
         'certidao_tjes_civel_2g' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJES_CIVEL_2G', 1.00),

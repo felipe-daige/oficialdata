@@ -203,6 +203,7 @@ return [
             'civel' => [
                 'MT' => ['certidao_tjmt_civel', 'certidao_tjmt_civel_2g'],
                 'DF' => ['certidao_tjdft_civel'],
+                'SC' => ['certidao_tjsc_civel_1g', 'certidao_tjsc_civel_2g'],
                 // ES (31/12/2026): 1ª e 2ª instância, com nome e nome da mãe (`ComposicaoImovel::DADOS_EXTRAS_KIT`).
                 'ES' => ['certidao_tjes', 'certidao_tjes_civel_2g'],
                 'PA' => ['certidao_tjpa_civel'],

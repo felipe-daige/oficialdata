@@ -274,3 +274,72 @@ test('TJMS importa sessão própria sem aceitar cookies TJSP ou TJSC', async () 
   const salvo = await carregarSessao('tjms', 'tjsp-eproc');
   assert.ok(salvo.cookies.every(c => c.domain === 'certidoes.tjms.jus.br'));
 });
+
+const terceiroSc = () => ({
+  'modelo[]': '1', 'instancia[]': '2', certidao_terceiros: 'true', tipo_pessoa: '2', tipo_pessoa_hidden: '2',
+  nome: 'Empresa Exemplo', cnpj: '63112970', finalidade: 'Conferência da escritura',
+  estado_endereco: 'SANTA CATARINA', municipio_endereco: 'São José', outros_dados_endereco: 'Rua B, 200',
+  declaracaoVeracidadeDados: 'on', declaracaoLGPD: 'on',
+});
+const formularioSc = '<a href="/logout">Sair</a><input name="_token" type="hidden" value="simulado">'
+  + '<form action="/processaCertidao"><select name="estado_endereco"><option value="42">SANTA CATARINA</option></select></form>';
+
+test('TJSC resolve o município na UF do alvo e envia só uma vez mesmo sem resposta', async () => {
+  await importarSessao({ tribunal: 'tjsc', cookies: [cookie('tjsc')] }, async () => resposta());
+  const chamadas = [];
+  let enviado;
+  await assert.rejects(protocolar({ tribunal: 'tjsc', campos: terceiroSc() }, async (url, opcoes) => {
+    const caminho = new URL(url).pathname;
+    chamadas.push(caminho);
+    if (caminho === '/pedidoCertidao') return resposta('simulado', { html: formularioSc });
+    if (caminho === '/municipios/42') return Response.json([{ nome: 'SAO JOSE', id: 923 }]);
+    enviado = new URLSearchParams(opcoes.body);
+    throw new Error('resposta perdida');
+  }), { recuperavel: false });
+  assert.deepEqual(chamadas, ['/pedidoCertidao', '/municipios/42', '/processaCertidao']);
+  assert.equal(enviado.get('municipio_endereco'), '923');
+  assert.equal(enviado.get('oldIdMunicipio'), '923');
+  assert.equal(enviado.get('certidao_terceiros'), 'true');
+  assert.equal(enviado.get('instancia[]'), '2');
+});
+
+test('TJSC transmite filiação, RG e nascimento informados no primeiro grau', async () => {
+  await importarSessao({ tribunal: 'tjsc', cookies: [cookie('tjsc')] }, async () => resposta());
+  const campos = { ...terceiroSc(), 'instancia[]': '1', tipo_pessoa: '1', tipo_pessoa_hidden: '1',
+    cpf: '52998224725', nome: 'Maria Exemplo', nome_mae: 'Ana Exemplo', nome_pai: 'José Exemplo',
+    rg: '12345', orgao_expedidor: 'SSP', data_nascimento: '10/02/1990', estado_civil: 'Solteiro',
+    nacionalidade_nao_tem: '1', endereco_nao_tem: '1' };
+  delete campos.cnpj;
+  delete campos.outros_dados_endereco;
+  const html = formularioSc.replace('</form>', '<select name="estado_civil"><option value="2">Solteiro(a)</option></select></form>');
+  let post;
+  await protocolar({ tribunal: 'tjsc', campos }, async (url, opcoes) => {
+    if (url.endsWith('/pedidoCertidao')) return resposta('simulado', { html });
+    if (url.endsWith('/municipios/42')) return Response.json([{ id: 921, nome: 'São José' }]);
+    post = new URLSearchParams(opcoes.body);
+    return resposta('simulado', { html: 'pedido em avaliação' });
+  });
+  assert.equal(post.get('estado_civil'), '2');
+  assert.equal(post.get('nome_pai'), 'José Exemplo');
+  assert.equal(post.get('rg'), '12345');
+  assert.equal(post.get('data_nascimento'), '10/02/1990');
+  assert.equal(post.get('nacionalidade_nao_tem'), '1');
+  for (const campo of ['rg', 'nome_pai', 'nome_mae', 'estado_civil', 'data_nascimento']) {
+    assert.equal(post.has(campo + '_nao_tem'), false);
+  }
+});
+
+test('TJSC recusa antes de enviar se o município for ambíguo ou faltar filiação', async () => {
+  await importarSessao({ tribunal: 'tjsc', cookies: [cookie('tjsc')] }, async () => resposta());
+  const pf = { ...terceiroSc(), tipo_pessoa: '1', tipo_pessoa_hidden: '1', nome_mae: 'Ana Exemplo',
+    rg_nao_tem: '1', data_nascimento_nao_tem: '1', nacionalidade_nao_tem: '1', estado_civil_nao_tem: '1' };
+  for (const campos of [terceiroSc(), pf, { ...pf, nome_pai: 'João Exemplo', nome_pai_nao_tem: '1' }]) {
+    const chamadas = [];
+    await assert.rejects(protocolar({ tribunal: 'tjsc', campos }, async (url) => {
+      chamadas.push(new URL(url).pathname);
+      if (chamadas.length === 1) return resposta('simulado', { html: formularioSc });
+      return Response.json([{ id: 4, nome: 'São José' }, { id: 5, nome: 'São José' }]);
+    }));
+    assert.deepEqual(chamadas, campos.tipo_pessoa === '1' ? ['/pedidoCertidao'] : ['/pedidoCertidao', '/municipios/42']);
+  }
+});

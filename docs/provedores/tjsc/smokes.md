@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-02
+atualizado: 2026-12-31
 owner: OficialData
 tags: [provedor, evidencias, tjsc]
 ---
@@ -84,3 +84,10 @@ Pedido em duas etapas, grau/tipo por configuração; nascimento, RG e filiação
 Contrato registra pedido e desfecho pendente históricos; prova PF específica da emissão/entrega final por modalidade não localizada nesta revisão. Não fazer nova emissão para testar credencial.
 
 Referências: `TjscPedidoCertidaoFonte`, [contrato de pedidos](../../verticais/advocacia/certidoes-govbr-eproc.md) e [ledger](smokes.md). Métodos de contrato/params e caminho efetivo inspecionados localmente; nenhum HTTP, CPF novo, protocolo, emissão, solver, gasto ou ativação. Provas citadas são históricas, não smokes novos.
+
+
+## 2026-12-31
+
+GET autenticado de `/pedidoCertidao` informado pelo responsável. O formulário mascarado confirma cível nos dois graus e pedido para outra pessoa, com confirmação de responsabilidade. A página exige veracidade sob as penas da lei e aceite da LGPD. Não aparece termo sobre robôs nessa página. [Campos e declarações](certidoes.md).
+
+A implementação usou só a cópia mascarada, fora do repositório. Nenhum protocolo, download ou gasto nesta tarefa. Não foram medidos a resposta do POST, o retorno de municípios, o PDF, o prazo real, o custo nem o uso comercial. Testes simulados escritos, sem execução.

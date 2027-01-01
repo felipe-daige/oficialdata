@@ -796,6 +796,8 @@ return [
         'certidao_trf3' => 'trf3',
         // Mesmo defeito de novo (ver nota abaixo): a marca `tjsc` já existia (usada pelas fontes
         // de PROCESSO), só faltava esta linha pra certidão herdar o mesmo logo.
+        'certidao_tjsc_civel_1g' => 'tjsc',
+        'certidao_tjsc_civel_2g' => 'tjsc',
         'certidao_tjsc' => 'tjsc',
         // Mesmo tribunal de `tjsp_primeiro_grau`, que já estava mapeado: a certidão ficava sem
         // marca no catálogo só porque a chave nunca entrou aqui.

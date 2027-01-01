@@ -1387,7 +1387,13 @@ $prazoTjmg = [
         .'automação não tem como concluir, e o valor volta para o seu saldo.',
 ];
 
+$tjscFonte = (bool) env('EPROC_CERTIDOES_TJSC_FONTE', false);
+$tjscProtocolo = (bool) env('EPROC_CERTIDOES_TJSC_PROTOCOLO', false);
+$civeisTjsc = $tjscFonte && $tjscProtocolo
+    ? ['certidao_tjsc_civel_1g', 'certidao_tjsc_civel_2g'] : [];
+
 return [
+    'tjsc_eproc' => ['fonte' => $tjscFonte, 'protocolo' => $tjscProtocolo],
     // Vertical advocacia — consulta à la carte por fonte (docs/verticais/advocacia/certidoes.md).
     // PREÇO DE VENDA por fonte, em R$ (≠ consultas.fontes.*, que é o CUSTO InfoSimples usado no
     // estorno). Default R$ 1,00/fonte (decisão 2026-07-21); ajuste guiado pelo header.price
@@ -1559,6 +1565,7 @@ return [
     // e o pedido de PF protocolado pela revenda já baixa pelo SAJ nosso.
     'fontes_pf_liberadas' => array_values(array_unique(array_merge(
         $fontesPfValidadas,
+        $civeisTjsc,
         array_values(array_filter(array_map(
             fn ($chave) => trim((string) $chave),
             explode(',', (string) env('ADVOCACIA_FONTES_PF_LIBERADAS', ''))
@@ -1592,6 +1599,7 @@ return [
 
     'fontes_publicas_liberadas' => array_values(array_unique(array_merge(
         $fontesPublicasValidadas,
+        $civeisTjsc,
         \App\Support\Consultas\FontesRetiradas::filtrar(array_diff($fontesPublicasAdicionais, ['certidao_tjpa_civel'])),
         env('ADVOCACIA_CERTIDAO_TJPA_CIVEL_HABILITADA', false) ? ['certidao_tjpa_civel'] : [],
     ))),
@@ -1760,6 +1768,8 @@ return [
     'requisitos_pf' => [
         // O formulário do TJES exige CPF + Primeiro Nome + Nome da Mãe (pai é opcional); sem o
         // nome da mãe a emissão volta no próprio formulário, depois de a banda do proxy ser gasta.
+        'certidao_tjsc_civel_1g' => ['nome', 'nome_mae', 'nome_pai'],
+        'certidao_tjsc_civel_2g' => ['nome', 'nome_mae', 'nome_pai'],
         'certidao_tjes' => ['nome', 'nome_mae'],
         'certidao_tjes_civel_2g' => ['nome', 'nome_mae'],
         'certidao_tjes_criminal_2g' => ['nome', 'nome_mae'],
@@ -2228,6 +2238,8 @@ return [
         'certidao_tjgo_criminal_2g_pj' => 'estadual',
         // TJES: certidão estadual de verdade (não é por comarca). O documento declara ter
         // consultado E-Jud, SIEP, PROJUDI e PJe-1G.
+        'certidao_tjsc_civel_1g' => 'estadual',
+        'certidao_tjsc_civel_2g' => 'estadual',
         'certidao_tjes' => 'estadual',
         'certidao_tjes_civel_2g' => 'estadual',
         'certidao_tjes_criminal_2g' => 'estadual',
@@ -7379,6 +7391,8 @@ return [
         'cnd_imovel_municipal' => 4.90,
         'situacao_fiscal_imovel' => 2.99,
         // TJES: mesmo preço único das demais certidões de tribunal (decisão de 2026-09-18).
+        'certidao_tjsc_civel_1g' => 1.00,
+        'certidao_tjsc_civel_2g' => 1.00,
         'certidao_tjes' => 1.00,
         'certidao_tjes_civel_2g' => 1.00,
         'certidao_tjes_criminal_2g' => 1.00,
@@ -7947,6 +7961,8 @@ return [
 
         // TJES: origem gratuita e SEM captcha. O custo é banda do proxy residencial, exigido pelo
         // 403 do balanceador — ordem de alguns centavos por emissão, abaixo do arredondamento.
+        'certidao_tjsc_civel_1g' => 0.00,
+        'certidao_tjsc_civel_2g' => 0.00,
         'certidao_tjes' => 0.00,
         'certidao_tjes_civel_2g' => 0.00,
         'certidao_tjes_criminal_2g' => 0.00,
@@ -10055,7 +10071,7 @@ return [
             // funciona". Não entrega — aquela é do **SAJ** e esta é do **eproc**, dois acervos que
             // não se enxergam e que o próprio TJSP manda somar desde 31/03/2025. As duas ficam lado
             // a lado de propósito, e o card diz por que (ver `especificidades`).
-            'fontes' => [...array_keys(\App\Services\Consultas\Tjgo\CertidoesAssistidas::MODALIDADES), 'certidao_tjgo_civel_1g_pf', 'certidao_tjgo_criminal_1g_pf', 'certidao_tjgo_civel_2g_pf', 'certidao_tjgo_criminal_2g_pf', 'certidao_tjgo_civel_2g_pj', 'certidao_tjgo_criminal_2g_pj', 'certidao_tjto_civel_1g', 'certidao_tjto_criminal_1g', 'certidao_tjto_falencia_1g', 'certidao_tjto_execucao_fiscal_1g', 'certidao_tjto_geral_1g', 'certidao_tjto_tutela_curatela_1g', 'certidao_tjto_civel_2g', 'certidao_tjto_criminal_2g', 'certidao_tjto_geral_2g', 'certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'certidao_trf_eleitoral', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial', 'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_criminal', 'certidao_tjrs_inelegibilidade_criminal', 'certidao_tjrs_inelegibilidade_civel', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_trf3_criminal', 'certidao_trf3_eleitoral', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsc', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_trf6_eleitoral', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal', 'certidao_tjmt_civel', 'certidao_tjmt_criminal', 'certidao_tjmt_civel_2g', 'certidao_tjmt_criminal_2g', 'certidao_tjmt_eleitoral_1g', 'certidao_tjmt_eleitoral_2g', 'certidao_tjes', 'certidao_tjes_civel_2g', 'certidao_tjes_criminal_2g', 'certidao_tjpa_civel'],
+            'fontes' => [...array_keys(\App\Services\Consultas\Tjgo\CertidoesAssistidas::MODALIDADES), 'certidao_tjgo_civel_1g_pf', 'certidao_tjgo_criminal_1g_pf', 'certidao_tjgo_civel_2g_pf', 'certidao_tjgo_criminal_2g_pf', 'certidao_tjgo_civel_2g_pj', 'certidao_tjgo_criminal_2g_pj', 'certidao_tjto_civel_1g', 'certidao_tjto_criminal_1g', 'certidao_tjto_falencia_1g', 'certidao_tjto_execucao_fiscal_1g', 'certidao_tjto_geral_1g', 'certidao_tjto_tutela_curatela_1g', 'certidao_tjto_civel_2g', 'certidao_tjto_criminal_2g', 'certidao_tjto_geral_2g', 'certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'certidao_trf_eleitoral', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial', 'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_criminal', 'certidao_tjrs_inelegibilidade_criminal', 'certidao_tjrs_inelegibilidade_civel', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_trf3_criminal', 'certidao_trf3_eleitoral', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsc', ...$civeisTjsc, 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_trf6_eleitoral', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal', 'certidao_tjmt_civel', 'certidao_tjmt_criminal', 'certidao_tjmt_civel_2g', 'certidao_tjmt_criminal_2g', 'certidao_tjmt_eleitoral_1g', 'certidao_tjmt_eleitoral_2g', 'certidao_tjes', 'certidao_tjes_civel_2g', 'certidao_tjes_criminal_2g', 'certidao_tjpa_civel'],
         ],
         'integridade' => [
             'label' => 'Integridade e sanções',

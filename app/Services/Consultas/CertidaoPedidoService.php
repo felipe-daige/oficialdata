@@ -21,6 +21,7 @@ use App\Services\Consultas\Contracts\FonteEntregaEmHorasUteis;
 use App\Services\Consultas\Contracts\FonteEtapa2FalhaTransitoria;
 use App\Services\Consultas\Contracts\FonteEtapa2Processando;
 use App\Services\Consultas\Contracts\FonteExigeCodigoNoPdf;
+use App\Services\Consultas\Fontes\Advocacia\TjscCivelEprocFonte;
 use App\Services\Consultas\Saude\EntregaPendencia;
 use App\Support\Documento;
 use Illuminate\Support\Facades\Cache;
@@ -359,6 +360,11 @@ class CertidaoPedidoService
         }
 
         $fonte = $this->registry->get($pedido->tipo);
+        // Fechar a venda não abandona protocolos do TJSC que já existem.
+        $grau = array_search($pedido->tipo, TjscCivelEprocFonte::CHAVES, true);
+        if ($fonte === null && $grau !== false) {
+            $fonte = new TjscCivelEprocFonte($grau);
+        }
         // Os pedidos já enviados à InfoSimples do PI continuam na segunda etapa quando o robô próprio abrir.
         if ($fonte instanceof \App\Services\Consultas\Fontes\CndEstadualFonte
             && ! $fonte instanceof FonteDuasEtapas
@@ -1119,6 +1125,9 @@ class CertidaoPedidoService
         }
 
         $prox = $this->agendar($fonte, $fonte->intervaloVerificacaoMinutos($pedido->tentativas));
+        if ($fonte instanceof TjscCivelEprocFonte) {
+            $prox = $prox->min($fonte->limiteConferenciaEm($pedido->solicitado_em ?? $pedido->created_at));
+        }
         $pedido->update(['proxima_verificacao_em' => $prox, 'erro' => $erro]);
         if ($fonte instanceof FonteConferenciaEmSegundos) {
             VerificarCertidaoPedidoJob::dispatch($pedido->id)->onQueue($pedido->filaParceiro())->delay($prox);

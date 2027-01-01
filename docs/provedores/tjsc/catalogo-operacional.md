@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-12-31
 owner: OficialData
 tags: [provedor, catalogo, tjsc]
 ---
@@ -17,8 +17,12 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
 |---|---|---|---|---|---|
 | [certidao_tjsc](../../../app/Services/Consultas/Fontes/Advocacia/TjscPedidoCertidaoFonte.php) | `infosimples` | Terceiro | não | não / não | — |
+| [certidao_tjsc_civel_1g](../../../app/Services/Consultas/Fontes/Advocacia/TjscCivelEprocFonte.php) | `eproc_certidoes` | Próprio, cível de 1º grau | não | não / não | [Contrato](certidoes.md) |
+| [certidao_tjsc_civel_2g](../../../app/Services/Consultas/Fontes/Advocacia/TjscCivelEprocFonte.php) | `eproc_certidoes` | Próprio, cível de 2º grau | não | não / não | [Contrato](certidoes.md) |
 | [tjsc_eproc_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjscEprocPrimeiroGrauFonte.php) | `eproc` | Próprio | sim | sim / sim | — |
 | [tjsc_eproc_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjscEprocSegundoGrauFonte.php) | `eproc` | Próprio | sim | sim / sim | — |
+
+Atualização local de 31/12/2026. As duas chaves cíveis próprias ficam fora do registro com as travas fechadas. [Condições de abertura](certidoes.md).
 
 ## Evidência e regras compartilhadas
 

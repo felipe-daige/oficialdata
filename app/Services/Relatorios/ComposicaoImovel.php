@@ -9,6 +9,7 @@ use App\Services\Consultas\Dto\TjpaCertidaoConsultaV1;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTjpaCivelFonte;
 use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjscCivelEprocFonte;
 use App\Support\Uf;
 use Carbon\CarbonImmutable;
 
@@ -75,6 +76,7 @@ class ComposicaoImovel
      */
     public const DADOS_EXTRAS_KIT = [
         'nome_mae' => 'nome da mãe',
+        'nome_pai' => 'nome do pai',
         'genero' => 'gênero',
         'rg' => 'RG',
         'cin_expedicao' => 'data de expedição da CIN',
@@ -87,7 +89,11 @@ class ComposicaoImovel
     ];
 
     /** Exigência que a fonte faz pelo alvo e não declara em `advocacia.requisitos_pf`: o TJBA imprime o endereço. */
-    private const EXIGIDOS_NO_KIT = ['certidao_tjba_civel' => ['municipio']];
+    private const EXIGIDOS_NO_KIT = [
+        'certidao_tjba_civel' => ['municipio'],
+        'certidao_tjsc_civel_1g' => ['municipio'],
+        'certidao_tjsc_civel_2g' => ['municipio'],
+    ];
 
     /** Estados civis aceitos no pedido do Kit. */
     public const ESTADOS_CIVIS_KIT = ['Solteiro', 'Casado', 'Separado judicialmente', 'Divorciado', 'Viúvo', 'União estável'];
@@ -437,6 +443,11 @@ class ComposicaoImovel
                 'acesa' => $this->escrituraAcesa($uf, 'PF'),
                 'acesa_com_dados' => $this->escrituraAcesa($uf, 'PF', $todos),
                 'pede' => $this->dadosExigidosEscritura($uf),
+                ...($uf === 'SC' && $tem['tj'] ? [
+                    'prazo_certidao_dias_uteis' => 5,
+                    'pede_uf_vendedor' => true,
+                    'pede_pj' => ['uf', 'municipio', 'outros_dados_endereco'],
+                ] : []),
                 'vem' => array_values(array_intersect_key(self::ROTULOS_ESCRITURA, array_filter($tem))),
                 'nao_vem_agora' => array_values(array_intersect_key(self::ROTULOS_ESCRITURA, array_filter($tem, fn (bool $v) => ! $v))),
             ];
@@ -456,10 +467,17 @@ class ComposicaoImovel
     private function civelEscritura(string $uf, string $tipoPessoa, array $dados = []): array
     {
         $uf = strtoupper($uf);
+        if ($uf === 'SC' && ! TjscCivelEprocFonte::liberada()) {
+            return [];
+        }
+
         $civel = array_values(array_unique(array_merge(
             $this->essencial->certidoesTj($uf, $tipoPessoa)['civel'] ?? [],
             $this->filtrar((array) config("relatorios.imovel.escritura.civel.{$uf}", []), $tipoPessoa),
         )));
+        if ($uf === 'SC' && array_diff(TjscCivelEprocFonte::CHAVES, $civel) !== []) {
+            return [];
+        }
         if ($tipoPessoa !== 'PF') {
             return $civel;
         }

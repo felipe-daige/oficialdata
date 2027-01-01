@@ -160,6 +160,51 @@ export const importarSessao = ({ tribunal = 'tjsp', cookies, porta } = {}, fetch
   return { ...(await conferirERenovar(tribunal, recebidos, fetchImpl)), importada: true };
 });
 
+// Os códigos pertencem ao portal que recebeu o pedido. Com opção ausente ou ambígua, parar antes do POST.
+export async function prepararTjsc(corpo, html, municipios) {
+  const recusar = () => {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'dados do pedido incompatíveis com o formulário do TJSC; nada foi enviado');
+  };
+  const normalizar = (valor) => String(valor).normalize('NFD').replace(/\p{M}/gu, '').trim().toUpperCase();
+  const codigo = (lista, nome) => {
+    if (!nome?.trim()) recusar();
+    const opcoes = lista.filter((item) => item?.nome && normalizar(item.nome) === normalizar(nome));
+    if (opcoes.length !== 1 || !/^[1-9]\d*$/.test(String(opcoes[0].id))) recusar();
+    return String(opcoes[0].id);
+  };
+  if (!/action="(?:https:\/\/certidoes\.tjsc\.jus\.br)?\/processaCertidao"/i.test(html)
+    || !corpo.has('declaracaoVeracidadeDados') || !corpo.has('declaracaoLGPD')
+    || corpo.get('certidao_terceiros') !== 'true' || corpo.get('modelo[]') !== '1'
+    || !['1', '2'].includes(corpo.get('instancia[]')) || !corpo.get('finalidade')?.trim()
+    || corpo.get('tipo_pessoa') !== corpo.get('tipo_pessoa_hidden')) recusar();
+  if (corpo.get('tipo_pessoa') === '1') {
+    for (const campo of ['rg', 'nacionalidade', 'estado_civil', 'data_nascimento', 'outros_dados_endereco']) {
+      const caixa = campo === 'outros_dados_endereco' ? 'endereco_nao_tem' : campo + '_nao_tem';
+      if (Boolean(corpo.get(campo)?.trim()) === corpo.has(caixa)) recusar();
+    }
+    if (corpo.has('rg') !== corpo.has('orgao_expedidor')) recusar();
+    if (!corpo.get('nome_mae')?.trim() || !corpo.get('nome_pai')?.trim()
+      || corpo.has('nome_mae_nao_tem') || corpo.has('nome_pai_nao_tem')) recusar();
+  } else if (corpo.get('tipo_pessoa') !== '2' || !corpo.get('outros_dados_endereco')?.trim() || corpo.has('endereco_nao_tem')) {
+    recusar();
+  }
+
+  for (const campo of ['estado_endereco', 'nacionalidade', 'estado_civil']) {
+    if (!corpo.has(campo)) continue;
+    const select = html.match(new RegExp('<select[^>]*name="' + campo + '"[^>]*>([\\s\\S]*?)</select>', 'i'))?.[1];
+    if (!select) recusar();
+    const opcoes = [...select.matchAll(/<option[^>]*value="(\d+)"[^>]*>([^<]*)<\/option>/gi)]
+      .map(([, id, nome]) => ({ id, nome: nome.replace(/\(a\)$/i, '') }));
+    const valor = corpo.get(campo);
+    corpo.set(campo, codigo(opcoes, campo === 'nacionalidade' && /^brasileiro$/i.test(valor) ? 'Brasileira' : valor));
+  }
+  if (!/^\d{2}$/.test(corpo.get('estado_endereco'))) recusar();
+  const lista = await municipios(corpo.get('estado_endereco'));
+  const id = codigo(Object.values(lista), corpo.get('municipio_endereco'));
+  corpo.set('municipio_endereco', id);
+  corpo.set('oldIdMunicipio', id);
+}
+
 /**
  * Protocola uma certidão de verdade — ato jurídico em nome do consultado, não é leitura.
  *
@@ -211,6 +256,18 @@ export const protocolar = ({ tribunal = 'tjsp', campos } = {}, fetchImpl = fetch
 
   // 2. Envio — POST clássico (confirmado 2026-09-22: sem AJAX, sem captcha neste formulário).
   const corpo = new URLSearchParams({ _token: token, ...campos });
+  if (tribunal === 'tjsc') {
+    await prepararTjsc(corpo, htmlFormulario, async (estado) => {
+      const resposta = await fetchImpl(`https://${host}/municipios/${estado}`, {
+        headers: { cookie: cabecalhoCookie(jar.cookies), accept: 'application/json' },
+        redirect: 'manual', signal: AbortSignal.timeout(10000),
+      });
+      if (!resposta.ok) {
+        throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'TJSC não confirmou o município; nada foi enviado');
+      }
+      return resposta.json();
+    });
+  }
   let respostaEnvio;
   let htmlEnvio;
   try {
