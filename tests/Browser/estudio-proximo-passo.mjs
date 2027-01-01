@@ -187,7 +187,7 @@ async function testar(width, sim, roteiro) {
     try {
         const perfil = sim.pacote || sim.perfil;
         await p.goto("http://localhost" + base + (perfil ? "#perfil/" + pf.id : "#inicio"));
-        await p.waitForSelector(perfil ? "#pfSummaryConsult" : ".goals", { state: perfil ? "attached" : "visible" });
+        await p.waitForSelector(perfil ? "#pfMenuConsulta" : ".goals", { state: perfil ? "attached" : "visible" });
         if (lote) {
             await p.locator(".pilulas .pil").click();
             await g.locator(".resultadoFamilia").waitFor();

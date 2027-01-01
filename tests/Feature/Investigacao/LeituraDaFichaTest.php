@@ -204,3 +204,149 @@ it('avisa sobre a venda só para o imóvel confirmado e com dívida ativa em abe
         ->assertJsonCount(2, 'dados.leitura.dividas.efeitos')
         ->assertJsonPath('dados.leitura.dividas.efeitos.1.texto', 'Se vender o apartamento agora, a União pode contestar a venda.');
 });
+
+function leituraDaPessoa(int $id): array
+{
+    return test()->getJson('/app/investigacao/estudio/ficha/'.$id)->assertOk()->json('dados.leitura');
+}
+
+it('mostra a certidão negativa vencida sem pedir atenção', function () {
+    $id = pessoaParaLeitura($this->titular);
+    foreach ([['cndt', 'Negativa', -5], ['crf_fgts', 'Negativa', 60], ['cnd_federal', 'Positiva', -3]] as [$tipo, $status, $dias]) {
+        Certidao::create(['user_id' => $this->titular->id, 'alvo_tipo' => 'participante', 'alvo_documento' => '52998224725',
+            'tipo' => $tipo, 'status' => $status, 'emitida_em' => today()->subDays(30), 'valida_ate' => today()->addDays($dias)]);
+    }
+    $leitura = leituraDaPessoa($id);
+    expect(array_column($leitura['certidoes'], 'situacao', 'chave'))->toBe(['cnd_federal' => 'positiva', 'cndt' => 'vencida', 'crf_fgts' => 'em_dia'])
+        ->and($leitura['menu']['certidoes'])->toBe(['texto' => '1 Positiva, 1 Vencida', 'atencao' => true]);
+
+    Certidao::where('tipo', 'cnd_federal')->delete();
+    expect(leituraDaPessoa($id)['menu']['certidoes'])->toBe(['texto' => '1 Vencida, 1 em Dia', 'atencao' => false]);
+});
+
+it('não compara o réu com o total quando a maioria não informa o lado', function () {
+    $id = pessoaParaLeitura($this->titular);
+    guardarParaLeitura($this->titular, 'tjsp_processos', ['tjsp_processos' => ['status' => 'Positiva', 'total_registros' => 1200,
+        'registros' => [['processo' => '10010001120268260001', 'parte_consultada' => 'Ré: Marina Prado']]]]);
+
+    $leitura = leituraDaPessoa($id);
+    expect($leitura['respostas']['processos'])->toBe('É parte ré em 1 processo. 1.199 processos não informam o lado.')
+        ->and($leitura['processos']['sem_lado'])->toBe(1199)->and($leitura['menu']['processos']['texto'])->toBe('Parte Ré em 1 Processo');
+});
+
+it('separa marcas e valores a receber dos imóveis, em textos curtos', function () {
+    $id = pessoaParaLeitura($this->titular);
+    $bem = fn (string $tipo, string $identificador, string $fonte, array $detalhes = []) => BemEncontrado::create([
+        'user_id' => $this->titular->id, 'alvo_tipo' => 'participante', 'alvo_documento' => '52998224725', 'tipo' => $tipo,
+        'identificador' => $identificador, 'descricao' => 'Texto comprido · da origem', 'fonte' => $fonte,
+        'confianca' => Bem::CONFIANCA_REGISTRO_OFICIAL, 'detalhes' => $detalhes]);
+    $bem(Bem::TIPO_CREDITO, '', 'bcb_valores_receber');
+    expect(leituraDaPessoa($id)['menu']['bens']['texto'])->toBe('Valores a Receber');
+    $bem(Bem::TIPO_MARCA, '900', 'inpi_marcas_titular', ['marca' => 'Marca Exemplo', 'classe' => '35']);
+    $bem(Bem::TIPO_IMOVEL_MATRICULADO, '1', 'pesquisa_previa_bens');
+
+    $leitura = leituraDaPessoa($id);
+    expect($leitura['menu']['bens']['texto'])->toBe('1 Imóvel e 1 Marca')->and($leitura['bens'])->toHaveCount(1)
+        ->and($leitura['respostas']['bens'])->toBe('1 imóvel encontrado.')
+        ->and(array_column($leitura['outros_bens'], 'rotulo'))->toBe(['1 Marca', 'Valores a Receber'])
+        ->and($leitura['outros_bens'][0]['itens'][0])->toMatchArray(['titulo' => 'Marca Exemplo', 'apoio' => 'Classe 35'])
+        ->and($leitura['outros_bens'][1]['itens'][0])->toMatchArray(['titulo' => 'Banco Central', 'apoio' => 'Valor Não Informado']);
+});
+
+it('resume cada assunto em uma frase curta e não chama de conferido o que tem uma fonte só', function () {
+    $id = pessoaParaLeitura($this->titular);
+    expect(array_unique(array_column(array_slice(leituraDaPessoa($id)['menu'], 1), 'texto')))->toBe(['Ainda Não Consultado']);
+
+    guardarParaLeitura($this->titular, 'cadastro_pf', ['cadastro_pf' => ['nome' => 'Marina Prado', 'situacao_cadastral' => 'REGULAR', 'falecido' => false]]);
+    guardarParaLeitura($this->titular, 'pgfn_devedores', ['pgfn_devedores' => ['status' => 'Positiva', 'registros' => [['valor_divida' => '2138,85']]]]);
+    guardarParaLeitura($this->titular, 'credito_score_pf', ['credito_score_pf' => ['score' => 187, 'score_faixa' => 'baixo']]);
+    guardarParaLeitura($this->titular, 'tjsp_processos', ['tjsp_processos' => ['status' => 'Negativa', 'nada_consta' => true, 'registros' => []]]);
+    $menu = array_map(fn ($m) => str_replace("\u{A0}", ' ', $m['texto']), leituraDaPessoa($id)['menu']);
+    expect($menu)->toMatchArray(['identidade' => 'CPF Regular', 'dividas' => 'R$ 2.138,85', 'credito' => 'Score 187, Baixo', 'processos' => 'Nada Consta']);
+
+    guardarParaLeitura($this->titular, 'investigativa_cpf', ['investigativa_cpf' => ['nome' => 'MARINA PRADO',
+        'parentes' => [['nome' => 'Lia Campos', 'cpf' => '11144477735', 'parentesco' => 'MAE']]]]);
+    $leitura = leituraDaPessoa($id);
+    expect($leitura['menu']['identidade']['texto'])->toBe('Dados Conferem')->and($leitura['menu']['vinculos']['texto'])->toBe('1 Pessoa')
+        ->and($leitura['vinculos']['nos']['pf_11144477735']['nome'])->toBe('Lia Campos');
+});
+
+it('não diz nada consta quando parte das fontes de dívida falhou', function () {
+    $id = pessoaParaLeitura($this->titular);
+    guardarParaLeitura($this->titular, 'pgfn_devedores', ['pgfn_devedores' => ['status' => 'Negativa', 'nada_consta' => true]]);
+    expect(leituraDaPessoa($id)['menu']['dividas']['texto'])->toBe('Nada Consta');
+    guardarParaLeitura($this->titular, 'cadin_nacional', ['_fontes_meta' => ['cadin_nacional' => ['status' => 'TIMEOUT']]]);
+    expect(leituraDaPessoa($id)['menu']['dividas']['texto'])->toBe('1 Fonte sem Resposta');
+});
+
+it('só afirma a falta de óbito depois de consulta de óbito', function () {
+    $id = pessoaParaLeitura($this->titular);
+    guardarParaLeitura($this->titular, 'cadastro_pf', ['cadastro_pf' => ['nome' => 'Marina Prado', 'situacao_cadastral' => 'REGULAR', 'falecido' => false]]);
+    $leitura = leituraDaPessoa($id);
+    expect($leitura['obito'])->toBeNull()->and($leitura['situacao_cpf'])->toMatchArray(['estado' => 'ok', 'rotulo' => 'CPF Regular'])
+        ->and($leitura['situacao_cpf']['url'])->toContain('fonte=cadastro_pf');
+
+    guardarParaLeitura($this->titular, 'obito', ['obito' => ['status' => 'Negativa', 'consta_obito' => false]]);
+    expect(leituraDaPessoa($id)['obito'])->toMatchArray(['estado' => 'ok', 'rotulo' => 'Sem Óbito Registrado']);
+
+    guardarParaLeitura($this->titular, 'obito', ['obito' => ['status' => 'Positiva', 'consta_obito' => true, 'data_obito' => '2024-03-14']]);
+    $leitura = leituraDaPessoa($id);
+    expect($leitura['obito'])->toMatchArray(['estado' => 'at', 'rotulo' => 'Óbito em 14/03/2024'])
+        ->and($leitura['menu']['identidade'])->toBe(['texto' => 'Óbito em 14/03/2024', 'atencao' => true]);
+});
+
+it('mostra a situação irregular do CPF e da empresa', function () {
+    $id = pessoaParaLeitura($this->titular);
+    guardarParaLeitura($this->titular, 'cadastro_pf', ['cadastro_pf' => ['situacao_cadastral' => 'PENDENTE DE REGULARIZAÇÃO', 'falecido' => false]]);
+    expect(leituraDaPessoa($id)['situacao_cpf'])->toMatchArray(['estado' => 'at', 'rotulo' => 'CPF Pendente de Regularização']);
+
+    $empresa = pessoaParaLeitura($this->titular, '19131243000197', 'Atlas Ltda');
+    guardarParaLeitura($this->titular, 'cadastro', ['razao_social' => 'Atlas Ltda', 'situacao_cadastral' => 'BAIXADA',
+        'qsa' => [['nome' => 'Marina Prado', 'cpf_cnpj' => '***982247**']]], '19131243000197');
+    $leitura = leituraDaPessoa($empresa);
+    expect($leitura['situacao_cpf'])->toMatchArray(['estado' => 'at', 'rotulo' => 'Empresa Baixada'])
+        ->and($leitura['menu']['vinculos']['texto'])->toBe('1 Sócio')->and($leitura['vinculos']['sem_documento'])->toBe(1);
+});
+
+it('guarda a escolha de um campo que diverge só entre os valores das fontes', function () {
+    $id = pessoaParaLeitura($this->titular);
+    guardarParaLeitura($this->titular, 'cadastro_pf', ['cadastro_pf' => ['nome' => 'Marina Prado', 'nome_mae' => 'Lúcia Prado', 'situacao_cadastral' => 'REGULAR']]);
+    guardarParaLeitura($this->titular, 'investigativa_cpf', ['investigativa_cpf' => ['nome' => 'Marina P. Prado', 'mae' => 'Lúcia Campos']]);
+    expect(leituraDaPessoa($id)['menu']['identidade'])->toBe(['texto' => '2 Dados Divergem', 'atencao' => true]);
+
+    $url = '/app/investigacao/estudio/perfil/'.$id;
+    $salvar = fn (int $revisao, array $escolhas) => $this->putJson($url, ['revisao' => $revisao, 'marcas' => [], 'campos_escolhidos' => $escolhas]);
+    $salvar(0, ['mae' => 'Outro Nome'])->assertUnprocessable();
+    $salvar(0, ['inventado' => 'Lúcia Campos'])->assertUnprocessable();
+    $salvar(0, ['mae' => 'Lúcia Campos'])->assertOk();
+    $leitura = leituraDaPessoa($id);
+    $mae = collect($leitura['identidade']['grupos'])->flatMap(fn ($g) => $g['campos'])->firstWhere('chave', 'mae');
+    expect($leitura['menu']['identidade']['texto'])->toBe('1 Dado Diverge')
+        ->and($mae)->toMatchArray(['diverge' => true, 'escolhido' => 'Lúcia Campos', 'conferir' => false]);
+
+    // O nome continua no lugar de sempre, e uma anotação não apaga as escolhas.
+    $salvar(1, ['nome' => 'Marina Prado'])->assertOk();
+    $this->putJson($url, ['revisao' => 2, 'marcas' => [], 'nota' => 'Ligar'])->assertOk();
+    $this->postJson($url)->assertJsonPath('estado.nome_escolhido', 'Marina Prado')->assertJsonPath('estado.campos_escolhidos', ['mae' => 'Lúcia Campos']);
+    expect(leituraDaPessoa($id)['menu']['identidade'])->toBe(['texto' => 'Dados Conferem', 'atencao' => false]);
+
+    $salvar(3, ['mae' => null])->assertOk();
+    expect(leituraDaPessoa($id)['menu']['identidade']['texto'])->toBe('1 Dado Diverge');
+});
+
+it('conta como divergência o que a pessoa digitou diferente da fonte', function () {
+    $id = pessoaParaLeitura($this->titular);
+    guardarParaLeitura($this->titular, 'cadastro_pf', ['cadastro_pf' => ['nome' => 'Marina Prado', 'nome_mae' => 'Lúcia Prado', 'situacao_cadastral' => 'REGULAR']]);
+    app(App\Services\Investigacao\IdentificacaoDaPessoa::class)->lembrar($this->titular->id, '52998224725', ['nome_mae' => 'Lúcia Campos']);
+    expect(leituraDaPessoa($id)['menu']['identidade']['texto'])->toBe('1 Dado Diverge');
+    $this->putJson('/app/investigacao/estudio/perfil/'.$id, ['revisao' => 0, 'marcas' => [], 'campos_escolhidos' => ['mae' => 'Lúcia Campos']])->assertOk();
+    expect(leituraDaPessoa($id)['menu']['identidade']['atencao'])->toBeFalse();
+});
+
+it('confirma, descarta e desfaz a pista de vínculo com a mesma marca dos contatos', function () {
+    $id = pessoaParaLeitura($this->titular);
+    $url = '/app/investigacao/estudio/perfil/'.$id;
+    $this->putJson($url, ['revisao' => 0, 'marcas' => ['pf_11144477735' => 'confirmado', 'masc_1234567890abcdef' => 'descartado']])->assertOk();
+    $this->postJson($url)->assertJsonPath('estado.marcas.pf_11144477735', 'confirmado')->assertJsonPath('estado.marcas.masc_1234567890abcdef', 'descartado');
+    $this->putJson($url, ['revisao' => 1, 'marcas' => ['pf_11144477735' => 'confirmado'], 'desfazer' => true])->assertOk()->assertJsonCount(1, 'tentativas');
+});

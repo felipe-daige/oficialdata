@@ -191,41 +191,42 @@ async function cenario(width, tema) {
     await print("comparar-fontes");
     await fecharGaveta();
 
-    // 2. Ficha: a aba Resumo abre o caso escolhido no seletor.
+    // 2. Ficha: cada caso da pessoa tem a própria linha de Resumo nas ações.
     const esqueleto = p.locator(".es-abertura");
-    segurarPerfil();
-    await ir("perfil/" + empresa.id);
-    await esqueleto.locator(".es-identidade[data-pronta]").waitFor({ state: "attached" });
-    assert.equal(await esqueleto.locator(".pfCaso").count(), 0);
-    liberarPerfil();
-    await esqueleto.waitFor({ state: "detached" });
-    await p.locator("#pfV4 h1").filter({ hasText: empresa.nome }).waitFor({ state: "attached" });
-    await print("empresa");
-    segurarPerfil();
-    await ir("perfil/" + marina.id);
-    await esqueleto.locator(".pfCaso[aria-hidden=true]").waitFor({ state: "attached" });
-    liberarPerfil();
-    const aba = p.locator("#pfV4 #pfResumo");
-    // No celular, o seletor aparece abaixo da capa do Resumo.
-    await p.locator("#pfV4 #pfCaso").waitFor({ state: "attached" });
-    assert.deepEqual((await p.locator("#pfV4 .odAbas > *").allInnerTexts()).map(t => t.trim()),
-        ["Ficha", "Resumo", "Quadro", "Histórico"]);
-    assert.equal(await aba.getAttribute("href"), "#resumo/1");
-    await p.selectOption("#pfCaso", "2");
-    assert.equal(await aba.getAttribute("href"), "#resumo/2");
-    assert.equal(await p.locator("#pfCasoConta").textContent(), "2 de 2 casos");
-    await alvo44("#pfV4 .odAbas > :visible, #pfCaso");
+    const acoes = p.locator(".odAcoes:has(#pfPrint)"), resumos = acoes.locator('a[href^="#resumo/"]');
+    const esperarFicha = async pessoa => {
+        await esqueleto.waitFor({ state: "detached" });
+        await p.locator("#pfV4 h1").filter({ hasText: pessoa.nome }).waitFor({ state: "attached" });
+    };
+    for (const pessoa of [empresa, marina]) {
+        segurarPerfil();
+        await ir("perfil/" + pessoa.id);
+        await esqueleto.locator(".es-identidade[data-pronta]").waitFor({ state: "attached" });
+        // A capa tem a mesma altura na espera e na ficha pronta, com um caso ou com dois.
+        assert.equal(await esqueleto.locator(".pfCaso, .odAbas").count(), 0);
+        const capa = () => p.locator("#pfV4 .pfCabecalho").evaluate(el => el.getBoundingClientRect().height);
+        const espera = await capa();
+        liberarPerfil();
+        await esperarFicha(pessoa);
+        assert.ok(Math.abs(await capa() - espera) <= 1, `Capa muda de altura: ${espera} e ${await capa()}`);
+        assert.equal(await p.locator("#pfV4 :is(.pfCaso, .odAbas, #pfResumo)").count(), 0);
+        if (pessoa === empresa) {
+            assert.deepEqual(await resumos.evaluateAll(as => as.map(a => a.getAttribute("href"))), ["#resumo/1"]);
+            await print("empresa");
+        }
+    }
+    const conferirResumos = async () => {
+        await acoes.locator("summary").click();
+        assert.deepEqual(await resumos.evaluateAll(as => as.map(a => a.getAttribute("href"))), ["#resumo/1", "#resumo/2"]);
+        for (const [i, caso] of listaCasos.entries()) assert.match(await resumos.nth(i).innerText(), new RegExp("Resumo do Caso\\s+" + caso.nome));
+        await alvo44(".odAcoesLista a, .odAcoesLista button");
+    };
+    await conferirResumos();
     await print("ficha");
     await p.reload();
-    await p.locator("#pfCaso").waitFor({ state: "attached" });
-    assert.equal(await p.inputValue("#pfCaso"), "2");
-    assert.equal(await aba.getAttribute("href"), "#resumo/2");
-    // No celular o Resumo do Caso fica nas ações da ficha.
-    if (await aba.isVisible()) await aba.click();
-    else {
-        await p.locator(".odAcoes:has(#pfMenuCaso) summary").click();
-        await p.locator("#pfMenuCaso").click();
-    }
+    await esperarFicha(marina);
+    await conferirResumos();
+    await resumos.nth(1).click();
     await noResumo(2);
 
     // 3. Pessoas: um caso abre direto, dois ou mais mostram a lista, nenhum diz "Sem caso".

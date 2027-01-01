@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { larguras, temas } from "./cenarios.mjs";
-import { componentes, irParaFicha as irPara } from "./estudio-componentes.mjs";
+import { componentes } from "./estudio-componentes.mjs";
 
 const base = "/app/investigacao/estudio";
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8")).replace(/{{.*?}}/g, "test");
@@ -21,7 +21,9 @@ const processo = { total: 2, re: 2, autora: 0, ativos: 1 };
 const leitura = {
     respostas: { resumo: "R$ 18.940,12 em dívidas registradas.", identidade: "Situação do CPF, regular.", dividas: "R$ 18.940,12 em dívidas registradas.",
         processos: "É parte ré em 2 de 2 processos.", certidoes: "1 certidão pede atenção.", integridade: "Nada consta nas listas consultadas." },
-    menu: { identidade: { texto: "CPF Regular" }, dividas: { texto: "R$ 18.940,12", atencao: true }, processos: { texto: "2 processos", atencao: true } },
+menu: { resumo: { texto: "R$ 18.940,12" }, identidade: { texto: "1 Dado Diverge", atencao: true }, localizar: { texto: "2 Telefones e 1 Endereço" }, vinculos: { texto: "4 Pessoas e Empresas" }, bens: { texto: "2 Imóveis" }, dividas: { texto: "R$ 18.940,12", atencao: true },
+        credito: { texto: "Score 412, Regular", atencao: true }, processos: { texto: "Ré em 2 Processos", atencao: true }, certidoes: { texto: "1 Positiva", atencao: true }, integridade: { texto: "Nada Consta" } },
+    situacao_cpf: { estado: "ok", rotulo: "CPF Regular", em: "30/12/2026", url: "/app/consulta/lote/1?fonte=cadastro_pf" }, obito: null,
     perguntas: { quem: { valor: "Marina Prado", apoio: "41 anos" }, deve: { valor: "R$ 18.940,12", apoio: "À União" } },
     passos: [{ categoria: "dividas", titulo: "Ver Dívidas", apoio: "Dívida ativa", acao: { tipo: "categoria", chave: "dividas" } }],
     identidade: { grupos: [{ titulo: "Registro", campos: [{ chave: "nome", rotulo: "Nome", valor: "Marina Prado", diverge: false, consultar: null,
@@ -84,6 +86,33 @@ const nos = [
     no("obra", "Obra Prima Engenharia Ltda", { tipo_pessoa: "PJ", vinculo: "socio" }), no("socio", "Paulo Neri", { tipo_pessoa: "PF", vinculo: "indicio" }),
 ];
 nos[3].previa = { token: "a".repeat(40), dados: null };
+const seq = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+const dois = n => String(n).padStart(2, "0");
+const nomes = ["Ana Lemos", "Bruno Sales", "Carla Nunes", "Davi Rocha", "Elisa Prado", "Fabio Teles", "Gilda Moura", "Heitor Luz"];
+const muitosNos = [...seq(14, i => no("t" + i, `(67) 9${8100 + i}-10${dois(i)}`, { tipo_informacao: "telefone" })), ...seq(5, i => no("m" + i, `contato${i}@exemplo.com`, { tipo_informacao: "email" })),
+    ...seq(9, i => no("e" + i, `Rua Modelo ${i + 1}, ${100 + i}, Centro, Dourados/MS`, { tipo_informacao: "localizacao" })),
+    ...seq(6, i => no("pf_0000000000" + i, nomes[i], { tipo_pessoa: "PF", vinculo: "parente" })), ...seq(18, i => no("pj_000000000001" + dois(i), `Empresa Modelo ${i + 1} Participações Ltda`, { tipo_pessoa: "PJ", vinculo: "socio" })),
+    ...seq(14, i => no("masc_" + i, nomes[i % 8] + " de Souza", { tipo_pessoa: "PF", vinculo: "indicio" }))];
+const muitasArestas = muitosNos.map(({ id, vinculo = "contato" }) => ({ de: "alvo", para: id, vinculo, hipotese: vinculo === "indicio", rotulo: { parente: "Irmão", socio: "Sócio", indicio: "Mesmo Endereço" }[vinculo] || "Contato", fonte: "cadastro_quod", fonte_rotulo: "Quod", visto_em: "11/2026" }));
+muitosNos[19].previa = { token: "a".repeat(40), dados: null };
+const ladoCheio = { total: 3200, re: 47, autora: 21, sem_lado: 3132, ativos: 31 };
+const cheia = { ...leitura, obito: { estado: "ok", rotulo: "Sem Óbito Registrado", em: "30/12/2026", url: "/app/consulta/lote/9?fonte=obito" },
+    menu: { ...leitura.menu, identidade: { texto: "2 Dados Divergem", atencao: true }, bens: { texto: "18 Imóveis" }, dividas: { texto: "R$ 2.138.917,85", atencao: true }, credito: { texto: "Score 187, Baixo", atencao: true }, processos: { texto: "Réu em 47 Processos", atencao: true }, certidoes: { texto: "6 Positivas, 71 Vencidas", atencao: true }, integridade: { texto: "1 Registro no CEIS", atencao: true } },
+    identidade: { grupos: [{ titulo: "Registro", campos: [["nome", "Nome", "Roberto de Almeida Vasconcelos"], ["nascimento", "Nascimento", "03/07/1961"], ["mae", "Mãe", "Helena de Almeida", "Helena A. Vasconcelos"], ["rg", "RG", "22.111.333-4"], ["estado_civil", "Estado Civil", "Divorciado", "Casado"], ["profissao", "Profissão", "Empresário"], ["escolaridade", "Escolaridade", "Superior"]].map(([chave, rotulo, valor, outro]) => ({ chave, rotulo, valor, diverge: !!outro, conferir: !!outro, escolhido: null, consultar: null,
+        valores: [{ valor, fontes: [fonte("cadastro_pf", "RFB", "Receita Federal", 1)] }, ...(outro ? [{ valor: outro, fontes: [fonte("investigativa_cpf", "CPF", "Consulta CPF", 6)] }] : [])] })) }] },
+    outros_bens: [{ tipo: "marca", total: 20, rotulo: "20 Marcas", itens: seq(20, i => ({ id: "marca" + i, titulo: "Marca Modelo " + (i + 1), apoio: "Registro em Vigor", em: "12/2026", url: null })) }],
+    bens: Object.fromEntries(seq(18, i => [200 + i, i % 3 ? { etapa: "achado", onus: [] } : { etapa: "dona", valor: 200000 + i * 1000, ano: 2010, penhora: i % 2 === 0, onus: [], lida_em: "02/12/2026" }])),
+    credito: { ...leitura.credito, score: 187, faixa: "Baixo", renda: 31400, negativacoes: 9 },
+    dividas: { ...leitura.dividas, total: 2138917.85, uniao: 2138917.85, itens: [...seq(23, i => ({ id: "u" + i, titulo: "Imposto de Renda", fonte: "pgfn_devedores", origem: "Dívida Ativa", valor: 92996.43, data: `20${10 + i % 14}-03`, situacao: "Ativa", soma: true, fora: null, url: "/app/consulta/lote/2?fonte=pgfn_devedores" })), ...seq(11, i => ({ id: "p" + i, titulo: `Protesto ${i + 1}`, fonte: "protestos", origem: "1º Tabelionato", valor: 1320, data: "2024-06", situacao: null, soma: false, fora: null, url: null }))] },
+    processos: { ...ladoCheio, valor_re_ativos: 312000, sem_uf: [], ufs: { MS: { estado: "tem", consultado_em: "30/12/2026", ...ladoCheio, tribunais: [{ chave: "tjms", nome: "TJMS", url: "/app/consulta/lote/3?fonte=tjms", ...ladoCheio }] }, MT: { estado: "tem", consultado_em: "30/12/2026", total: 113956, re: 0, autora: 0, ativos: 0, tribunais: [{ chave: "tjmt", nome: "TJMT", url: null, total: 113956, re: 0, autora: 0, ativos: 0 }] }, SP: { estado: "nada", consultado_em: "30/12/2026", total: 0, re: 0, autora: 0, ativos: 0, tribunais: [{ chave: "trf3", nome: "TRF3", total: 0, re: 0, autora: 0, ativos: 0 }] } } },
+    certidoes: [...seq(6, i => ({ chave: "cp" + i, titulo: `Certidão Estadual ${i + 1}`, orgao: "Sefaz", estado: "at", situacao: "positiva", rotulo: "Positiva", emitida_em: "30/12/2026" })), ...seq(38, i => ({ chave: "ce" + i, titulo: `Certidão Cível ${i + 1}`, orgao: "Tribunal", estado: "ok", situacao: "em_dia", rotulo: "Negativa", emitida_em: "20/12/2026", valida_ate: "18/06/2027", dias: 169, pdf: "/app/arquivos/1" })), ...seq(71, i => ({ chave: "cv" + i, titulo: `Certidão Fiscal ${i + 1}`, orgao: "Tribunal", estado: "ok", situacao: "vencida", rotulo: "Negativa", emitida_em: "20/05/2026", valida_ate: "18/08/2026", dias: -130, pdf: "/app/arquivos/1" })), ...seq(5, i => ({ chave: "cs" + i, titulo: `Certidão ${i + 1}`, orgao: "Tribunal", estado: "nao", situacao: "sem_resposta", rotulo: "Sem Resposta" }))],
+    integridade: { ...leitura.integridade, listas: [{ nome: "CEIS", orgao: "CGU", estado: "at", rotulo: "Consta", data: "30/12/2026" }, ...leitura.integridade.listas.slice(1)] },
+    historico: seq(247, i => ({ tipo: i % 3 ? "consulta" : "descoberta", icone: i % 3 ? "doc" : "rede", titulo: i % 3 ? "Dívida Ativa" : "Vínculo Encontrado", apoio: "Modelo " + i, autor: null, em: `${dois(1 + i % 28)}/${dois(12 - Math.floor(i / 62))}/2026`, url: i % 3 ? "/app/consulta/lote/2?fonte=pgfn_devedores" : null })) };
+const roberto = { id: 5, nome: "Roberto de Almeida Vasconcelos", documento: "11144477735", tipo_pessoa: "PF" };
+const falecida = { ...leitura, obito: { estado: "at", rotulo: "Óbito em 14/03/2024", em: "30/12/2026", url: "/app/consulta/lote/9?fonte=obito" }, situacao_cpf: { estado: "at", rotulo: "CPF Titular Falecido", em: "30/12/2026", url: null } };
+cenas.cheia = [roberto, historico, cheia];
+cenas.obito = [{ ...pf, id: 6, nome: "Zulmira Prado" }, historico, falecida];
+const bensCheios = seq(18, i => ({ bem_id: 200 + i, titulo: i % 2 ? `Apartamento ${20 + i}` : `Casa, matrícula ${9000 + i}`, tipo: "imovel_matriculado", situacao: "confirmado", matricula: String(9000 + i), endereco: `Rua Ipê, ${100 + i}` }));
 const satelite = { preview: "/satelite.svg" };
 const previa = { ponto: { precisao: "exata" }, satelite, fachada: null, fachada_ausente: null };
 const comFachada = { ...previa, fachada: { preview: "/satelite.svg", capturada_em_rotulo: "03/2024" } };
@@ -95,83 +124,11 @@ arestas.push({ de: "rita", para: "fone2", vinculo: "contato", rotulo: "Contato",
 const bens = [{ bem_id: 71, titulo: "Apartamento 82", tipo: "apartamento", situacao: "confirmado", matricula: "45.120", endereco: "Rua das Acácias, 120" },
     { bem_id: 72, titulo: "Matrícula 9.881", tipo: "imovel", situacao: "possivel", matricula: "9.881" }];
 
-async function usarContatosEVinculos(page, onde, gravados) {
-    await irPara(page, "localizar");
-    const contato = page.locator('[data-fp-contato="fone"]');
-    const ligar = contato.getByRole("link", { name: "Ligar para (11) 98888-1111" });
-    assert.equal(await ligar.getAttribute("href"), "tel:+5511988881111", onde);
-    assert.equal(await contato.getByRole("link", { name: /^WhatsApp/ }).getAttribute("href"), "https://wa.me/5511988881111", onde);
-    assert.match(await page.locator('[data-fp-contato="fone2"] .fpAbre').innerText(), /Também de Rita Lopes/, onde);
-    assert.ok(!await contato.locator(".fpFoi").isVisible(), onde);
-    await ligar.evaluate(a => { a.addEventListener("click", e => e.preventDefault(), { once: true }); a.click(); });
-    await contato.getByRole("button", { name: "Atendeu", exact: true }).click();
-    await contato.getByText("Você confirmou").waitFor();
-    assert.ok(gravados.length, onde);
-    await page.locator("[data-fp-mapa] img").waitFor();
-    assert.ok(await contato.locator(".fpAbre").evaluate(el => {
-        const estilo = getComputedStyle(el);
-        const [valor, apoio] = el.children;
-        return estilo.display === "grid" && estilo.borderTopWidth === "0px"
-            && valor.getBoundingClientRect().bottom <= apoio.getBoundingClientRect().top
-            && Math.abs(valor.getBoundingClientRect().left - apoio.getBoundingClientRect().left) <= 1
-            && el.scrollWidth <= el.clientWidth + 1;
-    }), `${onde}: contato em duas linhas alinhadas`);
-    assert.ok(await page.locator("[data-fp-mapa]").evaluate(el => {
-        const mapa = el.getBoundingClientRect(), cartao = el.closest(".fpCaixa").getBoundingClientRect();
-        return Math.abs(mapa.left - cartao.left) <= 1 && Math.abs(mapa.right - cartao.right) <= 1;
-    }), `${onde}: mapa de borda a borda`);
-    assert.equal(await page.evaluate(() => performance.getEntriesByType("resource").filter(r => r.name.includes("fachada=1")).length), 0, `${onde}: a fachada só vem no toque`);
-    await page.locator("[data-fp-mapa]").click();
-    await page.getByRole("dialog").getByText("Vista da Rua, foto de 03/2024").waitFor();
-    await page.keyboard.press("Escape");
-    await page.getByRole("dialog").waitFor({ state: "hidden" });
-
-    await irPara(page, "vinculos");
-    if (page.viewportSize().width <= 860) {
-        assert.ok(await page.getByRole("group", { name: "Filtrar os Vínculos" }).evaluate(el =>
-            getComputedStyle(el).flexWrap === "nowrap"
-            && [...el.children].every(b => b.offsetTop === el.firstElementChild.offsetTop)), onde);
-    }
-    const rita = page.locator('[data-fp-no="rita"]');
-    assert.match(await page.locator(".fpGrupo", { hasText: "Pistas para Conferir" }).innerText(), /Rita Lopes/, onde);
-    await rita.locator("[data-fp-elo]").click();
-    assert.equal(await rita.locator(".fpFio.fpPista").count(), 1, `${onde}: pista é fio tracejado`);
-    await page.locator('[data-fp-filtro="Família"]').click();
-    assert.deepEqual(await page.locator("[data-fp-no]:visible .fpAbre b").allInnerTexts(), ["Caio Prado"], onde);
-}
-
-async function usarNoCelular(page, onde) {
-    await irPara(page, "processos");
-    assert.ok(await page.locator(".frListaUf").isVisible() && !await page.locator(".frMapa").isVisible(), onde);
-    await page.locator('[data-fr-vista="mapa"]').click();
-    assert.ok(await page.locator(".frMapa").isVisible(), onde);
-    await page.locator("#studioActions .odAcoes summary").click();
-    await page.locator("#pfMenuSistema").click();
-    await page.locator("body.expanded #rail").waitFor();
-    await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Anotar", exact: true }).click();
-    assert.ok(await page.locator("#pfAnotacao").evaluate(el => el === document.activeElement), onde);
-    await page.locator("#studioHeading .studioBack").click();
-}
-
-// Marcar solta o pingo, que cai no botão e some. Um grupo solta vários.
-async function marcarComPingo(page, onde) {
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.evaluate(() => {
-        window.pingos = 0;
-        new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.className === "odPingo") window.pingos++; }))).observe(document.body, { childList: true });
-    });
-    await page.locator('[data-fr-atalho="nenhuma"]').click();
-    await page.locator('[data-fr-grupo="integridade"]').click();
-    await page.waitForFunction(() => window.pingos > 1 && !document.querySelector(".odPingo"));
-    assert.match(await page.locator(".frCabeca", { has: page.locator('[data-fr-grupo="integridade"]') }).innerText(), /(\d) de \1 Marcadas/, onde);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-}
-
-for (const [width, height] of larguras([[1366, 768], [390, 844], [320, 700]])) {
+const medidas = {};
+for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [320, 700]])) {
     const browser = await chromium.launch();
     try {
-        for (const tema of temas(["claro", "escuro"])) for (const [cena, [p, linhas, lida, digitados = []]] of Object.entries(cenas)) {
+        for (const tema of temas(["claro", "escuro"])) for (const [cena, [p, linhas, lida, digitados = []]] of Object.entries(cenas).filter(([c]) => !process.env.CENAS || process.env.CENAS.split(',').includes(c))) {
             const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" });
             page.setDefaultTimeout(10000);
             const mobile = width <= 860, onde = `${cena} ${width} ${tema}`;
@@ -184,7 +141,7 @@ for (const [width, height] of larguras([[1366, 768], [390, 844], [320, 700]])) {
                 if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
                 if (/^\/(js|css|images|binary_files)\//.test(pathname)) return route.fulfill({ path: "public" + pathname });
                 if (pathname === `${base}/ficha/${p.id}`)
-                    return route.fulfill({ json: { p, origens: [], casos: [], dados: { situacao: "Regular", historico: linhas, leitura: lida, informados: digitados, bens: lida?.bens ? bens : [] } } });
+                    return route.fulfill({ json: { p, origens: [], casos: [], dados: { situacao: "Regular", historico: linhas, leitura: lida, informados: digitados, bens: cena === "cheia" ? bensCheios : lida?.bens ? bens : [] } } });
                 if (pathname === "/satelite.svg") return route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320"><path fill="#5d7a52" d="M0 0h640v320H0z"/><path stroke="#c9c4b8" stroke-width="26" d="M0 210 640 120M230 0l70 320"/></svg>' });
                 if (pathname.includes("/localizacao/")) return route.fulfill({ json: pedido.url().includes("fachada=1") ? comFachada : previa });
                 if (pathname === `${base}/perfil/${p.id}` && pedido.method() === "PUT") {
@@ -192,8 +149,8 @@ for (const [width, height] of larguras([[1366, 768], [390, 844], [320, 700]])) {
                     return route.fulfill({ json: gravados.at(-1).visita ? {} : { revisao: ++revisao, tentativas: [] } });
                 }
                 if (pathname === `${base}/perfil/${p.id}`) return route.fulfill({ json: {
-                    rede: { raiz: "alvo", nos: [{ ...p, id: "alvo", rotulo: p.nome, estado: "raiz" }, ...(cena === "vazia" ? [] : nos)], arestas: cena === "vazia" ? [] : arestas }, pessoas: { alvo: p.id },
-                    estado: { nota: "Texto antigo" }, visita: "2026-12-01T12:00:00Z", revisao: 0 } });
+                    rede: { raiz: "alvo", nos: [{ ...p, id: "alvo", rotulo: p.nome, estado: "raiz" }, ...(cena === "vazia" ? [] : cena === "cheia" ? muitosNos : nos)], arestas: cena === "vazia" ? [] : cena === "cheia" ? muitasArestas : arestas }, pessoas: { alvo: p.id },
+                    estado: { nota: "Texto antigo" }, visita: cena === "cheia" ? "2026-12-27T12:00:00Z" : "2026-12-01T12:00:00Z", revisao: 0 } });
                 if (pathname.startsWith(base + "/catalogo/")) return route.fulfill({ json: catalogo });
                 return route.fulfill({ json: {} });
             });
@@ -204,155 +161,180 @@ for (const [width, height] of larguras([[1366, 768], [390, 844], [320, 700]])) {
             });
             await page.goto(`http://localhost${base}#perfil/${p.id}`);
             await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
-            assert.equal(modulos.length, 2, onde);
+
             assert.ok(modulos.every(url => url.searchParams.has("v")), `${onde}: os módulos importados têm versão`);
             await page.mouse.move(width / 2, height / 2);
             if (tema === "escuro") await page.locator("#theme").evaluate(b => b.click());
-            const conteudo = page.locator("#content"), quadro = page.locator(".pfQuadro");
+            const conteudo = page.locator("#content"), secao = chave => page.locator(`.pfSection[data-categoria="${chave}"]`), painel = page.getByRole("dialog");
+            const abrir = async chave => {
+                await page.locator(`.pfMenu [data-pf-ir="${chave}"]`).click();
+                if (categorias.includes(chave)) await secao(chave).locator(".pfResposta").waitFor();
+            };
+            const voltar = async () => { if (mobile) { await page.locator("#studioHeading .studioBack").click(); await page.locator(".pfAssuntos").first().waitFor(); } };
+            const fechar = async () => { await painel.getByRole("button", { name: "Fechar" }).click(); await painel.waitFor({ state: "hidden" }); };
             const cabe = async parte => {
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${onde} ${parte}: largura`);
                 assert.deepEqual(await conteudo.evaluate(el => {
                     const { right } = el.getBoundingClientRect();
-                    return [...el.querySelectorAll("#pfV4 *")].filter(n => n.checkVisibility() && !n.closest("svg, .odAbas, .odPilulas, .pfMenu > *, .frFiltros > *")
-                        && n.getBoundingClientRect().right > right + 1).map(n => n.tagName + "." + n.className + " " + n.getBoundingClientRect().right).slice(0, 5);
+                    return [...el.querySelectorAll("#pfV4 *")].filter(n => n.checkVisibility() && !n.closest("svg, .odPilulas")
+                        && n.getBoundingClientRect().right > right + 1).map(n => n.tagName + "." + n.className).slice(0, 5);
                 }), [], `${onde} ${parte}: sobra`);
+                assert.deepEqual(await conteudo.evaluate(el => [...el.querySelectorAll("#pfV4 *")].filter(n => n.checkVisibility() && !n.closest("svg, .pfPes") && !n.childElementCount
+                    && n.textContent.trim() && parseFloat(getComputedStyle(n).fontSize) < 14).map(n => n.textContent.trim().slice(0, 30)).slice(0, 5)), [], `${onde} ${parte}: letra menor que 14`);
                 if (!mobile) assert.ok(await conteudo.evaluate(el => el.scrollHeight <= el.clientHeight + 1), `${onde} ${parte}: a página rola`);
             };
-            const foto = parte => process.env.ESTUDIO_CAPTURAS
-                && page.screenshot({ path: `${process.env.ESTUDIO_CAPTURAS}/por-dentro-${cena}-${parte}-${width}-${tema}.png` });
-            if (lida) {
-                const cor = tema === "escuro" ? "rgb(19, 35, 58)" : "rgb(16, 38, 66)";
-                assert.equal(await page.locator(".vHero > .vFlex").evaluate(el => getComputedStyle(el).backgroundColor), cor, onde);
-            }
-            if (lida && mobile) {
-                const barra = page.locator(".pfActions");
-                assert.ok(await barra.evaluate(el => {
-                    const acoes = [...el.querySelectorAll(":scope > button")];
-                    return acoes.length === 3 && acoes.every(b => {
-                        const r = b.getBoundingClientRect();
-                        return r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth
-                            && b.scrollWidth <= b.clientWidth + 1;
-                    });
-                }), `${onde}: barra de baixo inteira`);
-            }
-            await foto("resumo");
-            await cabe("resumo");
+            const foto = parte => process.env.ESTUDIO_CAPTURAS && page.screenshot({ path: `${process.env.ESTUDIO_CAPTURAS}/${cena}-${parte}-${width}-${tema}.png` });
 
-            if (lida === vazia) {
-                await quadro.getByText("O Que Você Vai Fazer?").waitFor();
-                assert.equal(await page.locator("[data-pf-objetivo]").count(), 4);
-                await irPara(page, "identidade");
-                assert.equal(await quadro.locator("[data-fp-campo]").count(), digitados.length, onde);
-                if (digitados.length) {
-                    assert.equal(await quadro.locator(".fpGradeIdentidade h3").innerText(), "Informado por Você", onde);
-                    await quadro.locator("[data-fp-campo]").filter({ hasText: "Órgão Expedidor" }).click();
-                    assert.equal(await quadro.locator(".fpVariantes b").innerText(), "SSP <b>SP</b>", onde);
-                    assert.equal(await quadro.locator(".fpVariantes b b, [data-fp-valor] b").count(), 0, onde);
-                    await cabe("identidade");
-                }
-                await irPara(page, "resumo");
-                await page.locator('[data-pf-objetivo="0"]').click();
-                const gaveta = page.getByRole("dialog").filter({ hasText: "Alugar um Imóvel" });
-                await gaveta.waitFor();
-                assert.doesNotMatch(await gaveta.innerText(), /renda_presumida/, onde + ": fonte restrita fora do objetivo");
-            } else if (cena === "semLeitura") {
-                assert.equal(await page.locator("#pfV4[data-leitura], .pfTela, .pfRodape").count(), 0, onde);
+            if (cena === "semLeitura") {
+                assert.equal(await page.locator("#pfV4[data-leitura], .pfTela, .pfLista").count(), 0, onde);
                 await page.locator(mobile ? '.pfSection[data-categoria="dividas"] .odCatAbre' : '.pfMenu [data-pf-ir="dividas"]').click();
                 assert.ok(await page.locator('[data-linha="pgfn_devedores"]').first().isVisible(), onde);
-            } else {
-                const capa = page.locator(".vHero");
-                assert.match(await capa.locator(".pfFato").innerText(), /^R\$\s18\.940,12\s+Dívida com a União$/, onde);
-                assert.equal(await capa.locator(".pfMais").innerText(), "E mais 4 pontos de atenção", onde);
-                assert.equal(await capa.locator('.pfAnel circle:not([data-tom="falta"])').count(), 5, onde);
-                assert.equal(await capa.locator(".pfFalar a").first().getAttribute("href"), "tel:+5511988881111", onde);
-                for (const chave of categorias) {
-                    await irPara(page, chave);
-                    const secao = page.locator(`.pfSection[data-categoria="${chave}"]`);
-                    await secao.locator(".pfRodape").waitFor();
-                    if (chave === "identidade" && cena === "pessoa") {
-                        const pessoais = secao.locator(".fpGradeIdentidade section").filter({ hasText: "Dados Pessoais" });
-                        const painel = secao.locator("[data-fp-identidade]");
-                        for (const [rotulo, digitado, consulta, diverge] of [
-                            ["Mãe", "Lúcia-Prado", "LUCIA PRADO", false], ["Estado Civil", "Casada", "Solteira", true],
-                        ]) {
-                            const campo = pessoais.locator("[data-fp-campo]").filter({ hasText: rotulo });
-                            assert.equal(await campo.locator("[data-fp-valor]").textContent(), digitado, onde);
-                            assert.equal(await campo.getByText("Informado por Você").count(), Number(!diverge), onde);
-                            assert.equal(await campo.getByText("Diverge").count(), Number(diverge), onde);
-                            await campo.click();
-                            assert.deepEqual(await painel.locator(".fpVariantes b").allTextContents(), [digitado, consulta], onde);
-                            assert.equal(await painel.locator("li").first().innerText(), "Informado por Você", onde);
-                            assert.match(await painel.locator("li").last().innerText(), /Consulta CPF/, onde);
-                        }
-                        const avulsos = secao.locator(".fpGradeIdentidade section").filter({ has: page.getByText("RG", { exact: true }) });
-                        assert.equal(await avulsos.locator("h3").innerText(), "Informado por Você", onde);
-                        await avulsos.getByText("00123456").click();
-                        assert.equal(await painel.locator(".fpVariantes b").innerText(), "00123456", onde);
-                    }
-                    await cabe(chave);
-                    await foto(chave);
-                    if (lida.respostas[chave]) assert.equal(await secao.locator(".pfResposta").innerText(), lida.respostas[chave], onde);
-                    if (lida[chave]) assert.equal(await secao.locator(`[data-pf-grupo="${chave}-todas"][open]`).count(), 0, onde);
-                    if (!mobile) continue;
-                    assert.equal(await page.locator("#studioHeading .studioTitle").evaluate(el => el.firstChild.data), p.nome, onde);
-                    const acao = page.locator("#pfCompletar");
-                    if (await acao.getAttribute("aria-label")) {
-                        const titulo = await secao.locator(".pfTituloCategoria h2").innerText();
-                        assert.equal(await acao.getAttribute("aria-label"), "Completar " + titulo, onde);
-                        assert.equal(await acao.locator("span").first().innerText(), "Completar", onde);
-                    } else assert.match(await acao.innerText(), /^Completar Ficha/, onde);
-                    assert.ok(await acao.evaluate(b => b.scrollWidth <= b.clientWidth + 1), onde);
-                    assert.equal(await page.locator(".pfSection:visible").count(), 1, onde);
-                }
-                await usarContatosEVinculos(page, onde, gravados);
-                await foto("vinculos-aberto");
-                if (mobile) await usarNoCelular(page, onde);
-                await irPara(page, "dividas");
-                await page.getByRole("button", { name: "De Onde Veio: Dívida Ativa da União" }).click();
-                const origem = page.getByRole("dialog").filter({ hasText: "Consultado em" });
-                await origem.waitFor();
-                assert.match(await origem.innerText(), /30\/12\/2026/);
-                await page.keyboard.press("Escape");
-                await origem.waitFor({ state: "hidden" });
-                await page.locator('.pfSection[data-categoria="dividas"] .pfRodape [data-pf-ir="falta"]').click();
-                await page.locator("#pfTelaFalta .fr").waitFor();
-                assert.equal(await page.locator("#pfTelaFalta").getByText("renda_presumida").count(), 0);
-                await cabe("falta");
-                assert.ok(await page.getByRole("heading", { name: "Falta Consultar" }).isVisible(), onde);
-                assert.match(await page.locator("#pfRespostaFalta").innerText(), /consultad|conclusão/i, onde);
-                assert.equal(await page.locator("#pfTelaFalta .frFalta:not(.frCabeca) .odCategoria").count(), 0, onde);
-                await marcarComPingo(page, onde);
-                await foto("falta");
-                if (mobile) {
-                    const consultar = page.locator("#pfCompletar");
-                    await page.locator('[data-fr-atalho="tudo"]').click();
-                    assert.match(await consultar.innerText(), /^Consultar \d+\s*R\$/, onde);
-                    await page.locator('[data-fr-atalho="nenhuma"]').click();
-                    assert.ok(await consultar.isDisabled(), onde);
-                    await page.locator("#studioHeading .studioBack").click();
-                    assert.ok(await page.locator(".pfFato").isVisible(), `${onde}: a seta volta ao Resumo`);
-                }
+                assert.deepEqual(erros, [], onde);
+                await page.close();
+                continue;
             }
 
-            if (lida !== vazia) {
-                if (mobile && cena !== "semLeitura") await irPara(page, "historico");
-                else await page.locator('[data-view="3"]').click();
-                assert.ok(await page.locator("#pfNote").isVisible());
-                if (mobile && cena !== "semLeitura") assert.match(await page.locator("#pfCompletar").innerText(), /^Completar Ficha/, onde);
-                if (cena !== "semLeitura") {
-                    assert.equal(await page.locator("#pfTempo .pfNovo").count(), 1, onde);
-                    assert.ok(gravados.some(g => g.visita), `${onde}: guarda a visita`);
-                    await page.locator('[data-pf-filtro="descoberta"]').click();
-                    assert.equal(await page.locator("#pfTempo li").count(), 1);
-                    await page.locator('[data-pf-filtro=""]').click();
+            // A capa tem a mesma altura e as mesmas posições em toda ficha, com nome curto ou comprido.
+            const medida = await page.evaluate(() => {
+                const topo = document.querySelector(".vHero > .vFlex").getBoundingClientRect();
+                return [".pfAnel", ".vDocument", ".pfSelos", ".pfActions"].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top - topo.top)).concat(Math.round(topo.height));
+            });
+            medidas[`${width}`] ??= medida;
+            assert.deepEqual(medida, medidas[`${width}`], `${onde}: a capa mudou de lugar`);
+            assert.match(await page.locator("#pfConta").innerText(), /^\d+ de \d+ Consultas Feitas\s+Faltam \d+/, onde);
+            await foto("capa");
+            await cabe("capa");
+
+            if (lida === vazia) {
+                assert.equal(await page.locator("[data-pf-objetivo]").count(), 4, onde);
+                assert.match(await page.locator(".pfDestaque").innerText(), /O que você quer saber sobre Marina/, onde);
+                if (digitados.length) {
+                    await abrir("identidade");
+                    const campo = secao("identidade").locator("[data-fp-campo]").filter({ hasText: "Órgão Expedidor" });
+                    assert.match(await campo.innerText(), /SSP <b>SP<\/b>/, `${onde}: o texto digitado não vira marcação`);
+                    assert.match(await campo.innerText(), /Informado por Você/, onde);
+                    await cabe("identidade");
+                    await voltar();
                 }
-                await page.locator("#pfAnotacao").fill("Atendeu e pediu retorno");
-                await page.locator("#pfAnotar button").click();
-                await page.locator("#pfTempo").getByText("Atendeu e pediu retorno").waitFor();
-                assert.match(gravados.at(-1).nota, /^Texto antigo\n\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}: Atendeu e pediu retorno$/, onde);
-                assert.equal(await page.locator("#pfNote").inputValue(), gravados.at(-1).nota);
+                if (mobile || !digitados.length) {
+                    await page.locator('[data-pf-objetivo="0"]').click();
+                    const gaveta = painel.filter({ hasText: "Alugar um Imóvel" });
+                    await gaveta.waitFor();
+                    assert.doesNotMatch(await gaveta.innerText(), /renda_presumida/, `${onde}: fonte restrita fora do objetivo`);
+                }
+                assert.deepEqual(erros, [], onde);
+                await page.close();
+                console.log("Ficha por dentro", cena, width, tema, "OK");
+                continue;
+            }
+
+            if (cena === "obito") assert.match(await page.locator(".pfFato").innerText(), /^14\/03\/2024\s+Óbito Registrado$/, onde);
+            else assert.match(await page.locator(".pfFato").innerText(), /^R\$\s[\d.]+,\d{2}\s+Dívida com a União$/, onde);
+            assert.ok(!await page.locator("#pfV4").getByText(/\bVivo\b/).count(), onde);
+            if (!mobile) assert.ok(await page.locator(".pfPes").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), `${onde}: a lista cabe sem rolar`);
+
+            for (const chave of categorias) {
+                await abrir(chave);
+                if (chave !== "localizar" && chave !== "vinculos") assert.equal(await secao(chave).locator(".pfResposta").innerText(), lida.menu[chave].texto, onde);
+                assert.ok(await secao(chave).evaluate(el => el.scrollHeight < 2600), `${onde} ${chave}: comprida demais`);
+                await cabe(chave);
+                await foto(chave);
+                if (mobile) {
+                    assert.match(await page.locator("#studioHeading .studioTitle").innerText(), /\d{3}\.\d{3}|\d{2}\.\d{3}/, `${onde}: o documento aparece no topo`);
+                    const [conta, lupa] = await Promise.all(["#pfContaTopo", "#pfLupa"].map(s => page.locator(s).boundingBox()));
+                    assert.equal(conta.height, lupa.height, `${onde}: contador e lupa da mesma altura`);
+                }
+                await voltar();
+            }
+
+            // Marcar uma consulta muda o que o botão azul faz, nunca o tamanho dele.
+            await abrir("dividas");
+            const azul = page.locator("#pfCompletar"), marca = secao("dividas").locator("[data-fq-marca]").first();
+            const antes = await azul.boundingBox();
+            await marca.click();
+            assert.equal(await marca.getAttribute("aria-pressed"), "true", onde);
+            assert.match(await azul.innerText(), /^Consultar 1\s+R\$\s3,00$/, onde);
+            await foto("marcada");
+            const depois = await azul.boundingBox();
+            assert.deepEqual([depois.width, depois.height], [antes.width, antes.height], `${onde}: o botão mudou de tamanho`);
+            await marca.click();
+            assert.match(await azul.innerText(), /^Completar Ficha/, onde);
+            await voltar();
+
+            if (cena === "cheia") {
+                // Muitos registros abrem em grupo, com filtro, doze por vez. Voltar mantém o filtro.
+                await abrir("certidoes");
+                await secao("certidoes").locator(".fqLinha").filter({ hasText: "Vencidas" }).click();
+                await painel.locator("input[type=search], .fqFiltro").first().waitFor();
+                assert.equal(await painel.locator(".fqCaixa .fqLinha:visible").count(), 12, onde);
+                await foto("grupo");
+                await painel.locator(".fqFiltro").fill("fiscal 33");
+                await painel.locator(".fqCaixa .fqLinha:visible").click();
+                await foto("item");
+                await painel.locator('[data-a="back"]').click();
+                assert.equal(await painel.locator(".fqFiltro").inputValue(), "fiscal 33", onde);
+                await fechar();
+                await voltar();
+                // A escolha entre duas versões vai para o servidor.
+                await abrir("identidade");
+                await secao("identidade").locator(".fqLinha").filter({ hasText: "Mãe" }).click();
+                await painel.locator(".fpVariantes").waitFor();
+                await foto("diverge");
+                await painel.getByRole("button", { name: "Esta É a Certa" }).last().click();
+                await painel.waitFor({ state: "hidden" });
+                assert.deepEqual(gravados.find(g => g.campos_escolhidos)?.campos_escolhidos, { mae: "Helena A. Vasconcelos" }, onde);
+                await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
+                if (mobile && !await page.locator(".pfAssuntos").first().isVisible()) await voltar();
+                await abrir("bens");
+                assert.equal(await secao("bens").locator(".fpBem:visible").count(), 4, onde);
+                await secao("bens").getByRole("button", { name: "Ver Mais 14" }).click();
+                assert.equal(await secao("bens").locator(".fpBem:visible").count(), 18, onde);
+                await voltar();
+                await abrir("historico");
+                assert.equal(await page.locator("#pfTempo li").count(), 6, onde);
+                assert.ok(await page.locator("#pfMeses .fqLinha").count() >= 2, `${onde}: o resto fica por mês`);
                 await foto("historico");
-                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${onde}: Histórico`);
+                await cabe("historico");
+                await page.locator("#pfMeses .fqLinha").first().click();
+                await painel.locator(".fqFiltro").waitFor();
+                await fechar();
+                await voltar();
+            }
+
+            if (cena === "pessoa") {
+                // Depois do toque em Ligar, um toque guarda como foi.
+                await abrir("localizar");
+                const ligar = secao("localizar").locator('[data-fp-tipo="Ligação"]').first();
+                assert.equal(await ligar.getAttribute("href"), "tel:+5511988881111", onde);
+                assert.equal(await secao("localizar").locator('[data-fp-tipo="WhatsApp"]').first().getAttribute("href"), "https://wa.me/5511988881111", onde);
+                await ligar.evaluate(a => { a.addEventListener("click", e => e.preventDefault(), { once: true }); a.click(); });
+                await painel.getByRole("button", { name: "Não Atendeu", exact: true }).waitFor();
+                await foto("como-foi");
+                await painel.getByRole("button", { name: "Não Atendeu", exact: true }).click();
+                await page.waitForFunction(() => document.querySelector("#pfNote").value.includes("Não Atendeu"));
+                assert.match(gravados.at(-1).nota, /Ligação, Não Atendeu: \(11\) 98888-1111$/, onde);
+                await voltar();
+                await page.locator("[data-pf-anotar]:visible").first().click();
+                assert.equal(await painel.getByRole("button", { name: /Atendeu/ }).count(), 0, `${onde}: Anotar é só escrever`);
+                await painel.locator("textarea").fill("Pediu retorno na segunda");
+                await foto("anotar");
+                await painel.getByRole("button", { name: "Salvar" }).click();
+                await painel.waitFor({ state: "hidden" });
+                assert.match(gravados.at(-1).nota, /Pediu retorno na segunda$/, onde);
+                // Uma busca só, na ficha e no que dá para consultar, sem ligar para acento.
+                await page.locator("[data-pf-buscar]").click();
+                await painel.locator("input").fill("divida uniao");
+                await painel.getByText("Dívida", { exact: false }).first().waitFor();
+                await foto("busca");
+                await painel.locator("input").fill("protesto");
+                await painel.getByText("Dá para Consultar").waitFor();
+                await fechar();
+                await page.locator("#pfNovas").click();
+                await painel.getByText("O Que Mudou").waitFor();
+                await foto("novidades");
+                await fechar();
+                assert.ok(!await page.locator("#pfNovas").isVisible(), `${onde}: vista, a novidade some`);
+                assert.ok(gravados.some(g => g.visita), `${onde}: guarda a visita`);
             }
             assert.deepEqual(erros, [], onde);
             await page.close();
