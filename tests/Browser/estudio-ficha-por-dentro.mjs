@@ -44,8 +44,8 @@ menu: { resumo: { texto: "R$ 18.940,12" }, identidade: { texto: "1 Dado Diverge"
     certidoes: [{ chave: "cnd_federal", titulo: "CND Federal", orgao: "Receita Federal", estado: "at", rotulo: "Positiva", emitida_em: "30/12/2026" },
         { chave: "cndt", titulo: "Débitos Trabalhistas", orgao: "TST", estado: "ok", rotulo: "Negativa", emitida_em: "20/12/2026", valida_ate: "18/06/2027", dias: 169, prazo: 180, pdf: "/app/arquivos/1" },
         { chave: "certidao_tjsp_civel", titulo: "Certidão Cível do TJSP", orgao: "TJSP", estado: "nao", rotulo: "Sem Resposta" }],
-    integridade: { listas: [{ nome: "CEIS", orgao: "CGU", estado: "ok", rotulo: "Nada Consta", data: "30/12/2026" },
-        { nome: "CNEP", orgao: "CGU", estado: "ok", rotulo: "Nada Consta", data: "30/12/2026" }, { nome: "Inidôneos", orgao: "TCU", estado: "ok", rotulo: "Nada Consta", data: "30/12/2026" }],
+    integridade: { listas: [{ nome: "CEIS", orgao: "CGU", estado: "ok", rotulo: "Nada Consta", data: "30/12/2026", url: "/app/consulta/lote/2?fonte=ceis" },
+        { nome: "CNEP", orgao: "CGU", estado: "ok", rotulo: "Nada Consta", data: "30/12/2026", url: "/app/consulta/lote/2?fonte=cnep" }, { nome: "Inidôneos", orgao: "TCU", estado: "ok", rotulo: "Nada Consta", data: "30/12/2026", url: "/app/consulta/lote/2?fonte=certidao_tcu" }],
         empresas: [{ nome: "Prado Comércio", documento: "11222333000181", verificada: false, perfil: 4 }] },
     historico: [
         { tipo: "consulta", icone: "doc", titulo: "Dívida Ativa", apoio: "R$ 18.940,12", autor: null, em: "30/12/2026", url: "/app/consulta/lote/2?fonte=pgfn_devedores" },
@@ -57,8 +57,9 @@ const vazia = { respostas: {}, menu: {}, perguntas: {}, passos: [], identidade: 
     processos: null, certidoes: null, integridade: null, historico: null, fontes: null };
 const chaves = ["cadastro_pf", "cadastro", "protestos", "pgfn_devedores", "cnd_federal", "cndt", "busca_processual_nacional", "participacao_societaria",
     "credito_score_pf", "credito_score_pj", "renda_presumida", "investigativa_cpf", "improbidade", "ceis", "cnep"];
-const logos = { pgfn_devedores: "pgfn.png", protestos: "cenprot.png", cadastro_pf: "receita-federal.svg", cadastro_quod: "quod-estudio.png", inpi_marcas: "inpi.svg",
+const logos = { pgfn_devedores: "pgfn.png", protestos: "cenprot.png", cadastro_pf: "receita-federal.svg", cadastro_quod: "quod-estudio.png", inpi_marcas: "inpi.svg", credito_score_pf: "boavista.svg", credito_score_pj: "boavista.svg", ceis: "govbr.png", cnep: "govbr.png", certidao_tcu: "tcu.png", tjsp_primeiro_grau: "tjsp.png",
     cnd_federal: "receita-federal.svg", cndt: "tst.png", certidao_tjsp_civel: "tjsp.png", certidao_tjba_falencia: "tjba.png" };
+const marcas = Object.fromEntries(Object.entries(logos).map(([chave, logo]) => [chave, { nome: chave, logo: "/images/orgaos/" + logo }]));
 const catalogo = chaves.map(chave => ({ chave, nome: chave, ...(logos[chave] && { marca: { nome: chave, logo: "/images/orgaos/" + logos[chave] } }), estado: chave === "renda_presumida" ? "restrita" : "disponivel", valor: 3, preco_label: "R$ 3,00" }));
 const categorias = ["identidade", "localizar", "vinculos", "bens", "dividas", "credito", "processos", "certidoes", "integridade"];
 const informados = [
@@ -109,7 +110,7 @@ const cheia = { ...leitura, obito: { estado: "ok", rotulo: "Sem Óbito Registrad
     processos: { ...ladoCheio, valor_re_ativos: 312000, sem_uf: [], ufs: { MS: { estado: "tem", consultado_em: "30/12/2026", ...ladoCheio, tribunais: [{ chave: "tjms", nome: "TJMS", url: "/app/consulta/lote/3?fonte=tjms", ...ladoCheio }] }, MT: { estado: "tem", consultado_em: "30/12/2026", total: 113956, re: 0, autora: 0, ativos: 0, tribunais: [{ chave: "tjmt", nome: "TJMT", url: null, total: 113956, re: 0, autora: 0, ativos: 0 }] }, SP: { estado: "nada", consultado_em: "30/12/2026", total: 0, re: 0, autora: 0, ativos: 0, tribunais: [{ chave: "trf3", nome: "TRF3", total: 0, re: 0, autora: 0, ativos: 0 }] } } },
     certidoes: [{ ...leitura.certidoes[0], situacao: "positiva" }, { chave: "certidao_tjba_falencia", titulo: "Certidão de Recuperação Judicial, Falência e Concordata (TJBA)", orgao: "TJBA", estado: "at", situacao: "positiva", rotulo: "Positiva", emitida_em: "30/12/2026" },
         ...seq(4, i => ({ chave: "cp" + i, titulo: `Certidão Estadual ${i + 1}`, orgao: "Sefaz", estado: "at", situacao: "positiva", rotulo: "Positiva", emitida_em: "30/12/2026" })), ...seq(38, i => ({ chave: "ce" + i, titulo: `Certidão Cível ${i + 1}`, orgao: "Tribunal", estado: "ok", situacao: "em_dia", rotulo: "Negativa", emitida_em: "20/12/2026", valida_ate: "18/06/2027", dias: 169, pdf: "/app/arquivos/1" })), ...seq(71, i => ({ chave: "cv" + i, titulo: `Certidão Fiscal ${i + 1}`, orgao: "Tribunal", estado: "ok", situacao: "vencida", rotulo: "Negativa", emitida_em: "20/05/2026", valida_ate: "18/08/2026", dias: -130, pdf: "/app/arquivos/1" })), ...seq(5, i => ({ chave: "cs" + i, titulo: `Certidão ${i + 1}`, orgao: "Tribunal", estado: "nao", situacao: "sem_resposta", rotulo: "Sem Resposta" }))],
-    integridade: { ...leitura.integridade, listas: [{ nome: "CEIS", orgao: "CGU", estado: "at", rotulo: "Consta", data: "30/12/2026" }, ...leitura.integridade.listas.slice(1)] },
+    integridade: { ...leitura.integridade, listas: [{ nome: "CEIS", orgao: "CGU", estado: "at", rotulo: "Consta", data: "30/12/2026", url: "/app/consulta/lote/2?fonte=ceis" }, ...leitura.integridade.listas.slice(1)] },
     historico: seq(247, i => ({ tipo: i % 3 ? "consulta" : "descoberta", icone: i % 3 ? "doc" : "rede", titulo: i % 3 ? "Dívida Ativa" : "Vínculo Encontrado", apoio: "Modelo " + i, autor: null, em: `${dois(1 + i % 28)}/${dois(12 - Math.floor(i / 62))}/2026`, url: i % 3 ? "/app/consulta/lote/2?fonte=pgfn_devedores" : null })) };
 const roberto = { id: 5, nome: "Roberto de Almeida Vasconcelos", documento: "11144477735", tipo_pessoa: "PF" };
 const falecida = { ...leitura, obito: { estado: "at", rotulo: "Óbito em 14/03/2024", em: "30/12/2026", url: "/app/consulta/lote/9?fonte=obito" }, situacao_cpf: { estado: "at", rotulo: "CPF Titular Falecido", em: "30/12/2026", url: null } };
@@ -144,7 +145,7 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
                 if (/^\/(js|css|images|binary_files)\//.test(pathname)) return route.fulfill({ path: "public" + pathname });
                 if (pathname === `${base}/ficha/${p.id}`)
-                    return route.fulfill({ json: { p, origens: [], casos: [], dados: { situacao: "Regular", historico: linhas, leitura: lida, informados: digitados, bens: cena === "cheia" ? bensCheios : lida?.bens ? bens : [] } } });
+                    return route.fulfill({ json: { p, marcas, origens: [], casos: [], dados: { situacao: "Regular", historico: linhas, leitura: lida, informados: digitados, bens: cena === "cheia" ? bensCheios : lida?.bens ? bens : [] } } });
                 if (pathname === "/satelite.svg") return route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320"><path fill="#5d7a52" d="M0 0h640v320H0z"/><path stroke="#c9c4b8" stroke-width="26" d="M0 210 640 120M230 0l70 320"/></svg>' });
                 if (pathname.includes("/localizacao/")) return route.fulfill({ json: pedido.url().includes("fachada=1") ? comFachada : previa });
                 if (pathname === `${base}/perfil/${p.id}` && pedido.method() === "PUT") {
@@ -273,6 +274,11 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
             assert.ok(await falta.evaluate(el => !el.closest("details") && el.getBoundingClientRect().bottom < innerHeight), `${onde}: à vista sem rolar`);
             assert.equal(await secao("dividas").locator("[data-fq-marca]").count(), 0, onde);
             assert.ok(await secao("dividas").locator('.fqQuadro .odLogo img[src*="pgfn"]').count(), `${onde}: a logo oficial na linha`);
+            // Toda linha de resultado da ficha tem a logo do órgão ou o ícone da categoria.
+            assert.equal(await page.locator(".fqQuadro .fqLinha").evaluateAll(l => l.filter(e => !e.querySelector(".odLogo, .odCategoria")).length), 0, `${onde}: linha sem figura`);
+            for (const [chave, marca] of [["credito", "boavista"], ["integridade", "govbr"], ["integridade", "tcu"]])
+                assert.ok(await secao(chave).locator(`.fqQuadro .fqLinha .odLogo img[src*="${marca}"]`).count(), `${onde}: falta a logo ${marca}`);
+            assert.ok(await page.locator('#pfTempo .odLogo img[src*="pgfn"]').count(), `${onde}: histórico com a logo do órgão`);
             await falta.click();
             await painel.filter({ hasText: "Completar Dívidas e Protestos" }).waitFor();
             await foto("marcada");

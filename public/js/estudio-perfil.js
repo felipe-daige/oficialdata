@@ -1160,6 +1160,14 @@ export function createProfile({
             sem_resposta: "Sem resposta",
         };
         let log = estado.tentativas || [];
+        let catalogoPorChave;
+        // A logo oficial da fonte. Quem não traz a chave diz a fonte no endereço do resultado.
+        function logoOficial(item) {
+            const chave = item.fonte && /^\w+$/.test(item.fonte) ? item.fonte : item.chave || String(item.id ?? "").match(/^r:(\w+)$/)?.[1]
+                || String(item.url || "").match(/[?&]fonte=(\w+)/)?.[1];
+            const marca = item.logo ? { logo: item.logo, nome: item.titulo } : chave && (brandFor(chave) || catalogoPorChave?.get(chave)?.marca);
+            return marca?.logo ? `<span class="odLogo">${mark(marca)}</span>` : "";
+        }
         function displayMarks() {
             const last = log[0];
             for (const item of all(".pfContact")) {
@@ -1297,7 +1305,7 @@ export function createProfile({
                 $('.pfPes [data-pf-ir="historico"] small').textContent = itens.length ? contar(itens.length, "Acontecimento", "Acontecimentos") : "Nada Registrado";
             }
             const mostrar = itens.filter(i => !filtroTempo || i.tipo === filtroTempo), longo = !!leitura && mostrar.length > 12;
-            $("#pfTempo").innerHTML = mostrar.slice(0, longo ? 6 : mostrar.length).map(i => `<li>${iconeCategoria(i.icone || "doc")}
+            $("#pfTempo").innerHTML = mostrar.slice(0, longo ? 6 : mostrar.length).map(i => `<li>${logoOficial(i) || iconeCategoria(i.icone || "doc")}
                 <div><b>${i.url ? `<a class="odLink" href="${escapeHtml(i.url)}">${esc(i.titulo)}</a>` : esc(i.titulo)}${novo(i) ? '<span class="pfNovo">Novo</span>' : ""}</b>
                 ${i.apoio || i.autor ? `<small>${esc([i.apoio, i.autor && "Por " + String(i.autor).replace(/^por /i, "")].filter(Boolean).join(". "))}</small>` : ""}</div>
                 <small>${esc(i.em)}</small></li>`).join("") || "<li><p>Nada registrado ainda.</p></li>";
@@ -1409,7 +1417,7 @@ export function createProfile({
         const busca = $("#pfBuscaResultados");
         const extras = $(".pfOffers");
         let antesDaBusca = restore?.antesDaBusca;
-        let catalogoPorChave, catalogoInteiro = [];
+        let catalogoInteiro = [];
         const mover = new Map();
         const moverPara = (item, destino) => {
             const marca = document.createComment("");
@@ -1594,13 +1602,7 @@ export function createProfile({
                 return fontes.length && fontes.every(Boolean) ? precoDe(fontes) : "";
             },
             textoCusto: ({ tipo, valor }) => tipo === "gratis" ? "Grátis" : tipo === "cota" ? (valor || 1) + " na Cota" : valor == null ? "Ver Preço" : ctx.pecas.dinheiro(valor),
-            // A logo oficial da fonte. Quem não traz a chave diz a fonte no endereço do resultado.
-            logo(item) {
-                const chave = item.fonte && /^\w+$/.test(item.fonte) ? item.fonte : item.chave || String(item.id ?? "").match(/^r:(\w+)$/)?.[1]
-                    || String(item.url || "").match(/[?&]fonte=(\w+)/)?.[1];
-                const marca = chave && (brandFor(chave) || catalogoPorChave?.get(chave)?.marca);
-                return marca?.logo ? `<span class="odLogo">${mark(marca)}</span>` : "";
-            },
+            logo: logoOficial,
             nomeCurto: c => nomeDaLinha(c.titulo, brandFor(c.chave)?.nome || c.orgao || "", c.chave || ""),
             completarAssunto: (chave, origem) => completarAssunto(chave, origem),
             faltaNoAssunto: chave => fontesDaCategoria(chave).filter(f => !window.consultaRecenteEstudio(completed.get(f.chave)?.consultado_em)
@@ -2074,7 +2076,7 @@ export function createProfile({
         function abrirLista(titulo, apoio, linhas, origem) {
             const corpo = document.createElement("div");
             corpo.className = "fqPainel";
-            corpo.innerHTML = `<div class="fqCaixa">${linhas.map((l, i) => `<button type="button" class="fqLinha" data-i="${i}">${iconeCategoria(l.icone)}
+            corpo.innerHTML = `<div class="fqCaixa">${linhas.map((l, i) => `<button type="button" class="fqLinha" data-i="${i}">${l.logo || iconeCategoria(l.icone)}
                 <span class="fqTexto"><b>${esc(l.titulo)}</b><small>${esc(l.apoio || "")}</small></span>${icon("arrow")}</button>`).join("")}</div>`;
             corpo.onclick = ({ target }) => {
                 const b = target.closest("[data-i]");
@@ -2085,7 +2087,7 @@ export function createProfile({
         const sairPara = chave => () => { EstudioGaveta.fechar(); irPara(chave); };
         function abrirNovidades(origem) {
             const novos = itensDoTempo().filter(novo);
-            abrirLista("O Que Mudou", "Desde " + agora(new Date(data.visita)).slice(0, 10), novos.map(i => ({ icone: i.icone || "doc", titulo: i.titulo,
+            abrirLista("O Que Mudou", "Desde " + agora(new Date(data.visita)).slice(0, 10), novos.map(i => ({ icone: i.icone || "doc", logo: logoOficial(i), titulo: i.titulo,
                 apoio: [i.apoio, i.em].filter(Boolean).join(", "), fazer: b => i.url ? ctx.abrirResultado(i.url, b) : sairPara("historico")() })), origem);
             marcarVisita();
         }
@@ -2336,6 +2338,8 @@ export function createProfile({
         function updatePresets(catalog) {
             const byKey = new Map(catalog?.map((c) => [c.chave, c]));
             catalogoPorChave = catalog ? byKey : null;
+            // O histórico nasce antes do catálogo, que traz as logos.
+            if (leitura) desenharTempo();
             catalogoInteiro = catalog?.inteiro || catalog || [];
             updateCategorias(byKey);
             if (catalog && leitura) montarFaltas(byKey);

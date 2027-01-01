@@ -603,7 +603,7 @@ function quadroBens(ctx) {
         const { id, titulo, itens: registros } = grupo;
         const buscaTipo = { marca: /marca|inpi/, credito: /receber|bcb/, veiculo: /veiculo|placa/ }[id];
         const indice = itens.findIndex(i => buscaTipo?.test(busca(i.titulo)));
-        const item = { ...itens[indice], id, titulo: id === "credito" ? "Valores a Receber" : id === "marca" ? "Marcas" : "Veículos",
+        const item = { ...itens[indice], id, titulo: id === "credito" ? "Valores a Receber" : id === "marca" ? "Marcas" : "Veículos", ...(id === "marca" && { logo: "/images/orgaos/inpi.svg" }),
             tom: "in", rotulo: registros.length ? plural(registros.length, "Registro", "Registros") : titulo, abre: "outro-" + id };
         if (indice >= 0) itens[indice] = item;
         else itens.push(item);

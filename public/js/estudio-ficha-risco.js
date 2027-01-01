@@ -320,6 +320,9 @@ function justica(t) {
     return "Outros Tribunais";
 }
 
+// A Justiça que tem uma marca só leva a marca dela, mesmo reunindo vários tribunais.
+const LOGO_JUSTICA = { "Justiça Federal": "justica-federal.svg", "Justiça do Trabalho": "justica-trabalho.svg" };
+
 function gruposPorLado(ctx, tribunais) {
     const nomes = palavrasLado(ctx);
     return [["re", "Como " + nomes.re, "at"], ["autora", "Como " + nomes.autora, "in"], ["sem_lado", "Lado Não Informado", "nao"]]
@@ -404,7 +407,8 @@ const processos = assunto("processos", (ctx, { abre }) => {
             : sem ? "Sem Resposta" : limpo ? "Sem Processos" : "Não Informado";
         if (total) abre[id] = origem => porLado(ctx, titulo, tribunais, origem);
         else if (tribunais.length === 1 && tribunais[0].url && ctx.abrirResultado) abre[id] = origem => ctx.abrirResultado?.(tribunais[0].url, origem);
-        linhas.push({ id, titulo, tom, rotulo, abre: abre[id] && id, ...(tribunais.length === 1 && { fonte: tribunais[0].chave }) });
+        linhas.push({ id, titulo, tom, rotulo, abre: abre[id] && id,
+            ...(LOGO_JUSTICA[titulo] ? { logo: "/images/orgaos/" + LOGO_JUSTICA[titulo] } : tribunais.length === 1 && { fonte: tribunais[0].chave, url: tribunais[0].url }) });
     }
     const nomes = palavrasLado(ctx), { esc, icon, dinheiro } = ctx.pecas;
     // Aqui o número é de processos. Dentro do lado vem a conta de cada tribunal.

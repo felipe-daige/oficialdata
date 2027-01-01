@@ -10,11 +10,8 @@ const preco = (ctx, valor) => valor == null || valor === "" ? "" :
     `<span class="fqPreco">${ctx.pecas.esc(typeof valor === "number" ? ctx.pecas.dinheiro(valor) : valor)}</span>`;
 const atributo = (esc, valor) => esc(String(valor)).replace(/"/g, "&quot;");
 
-// O quadradinho oficial do órgão. Se nenhuma linha tem logo, a coluna não existe; se só algumas têm, as outras levam o ícone.
-function logos(ctx, itens, categoria) {
-    const achados = itens.map(item => ctx.logo?.(item) || "");
-    return achados.some(Boolean) ? achados.map(logo => logo || ctx.pecas.iconeCategoria?.(categoria || "doc") || "") : achados;
-}
+// Toda linha tem figura: a logo oficial do órgão ou, sem ela, o ícone da categoria.
+const logos = (ctx, itens, categoria) => itens.map(item => ctx.logo?.(item) || ctx.pecas.iconeCategoria?.(categoria || "doc") || "");
 
 function quadro(ctx, chave, itens = ctx.quadros?.[chave] ?? [], lista = "") {
     const { esc, icon } = ctx.pecas;
@@ -33,7 +30,7 @@ function quadro(ctx, chave, itens = ctx.quadros?.[chave] ?? [], lista = "") {
 function secoes(ctx, chave, lista) {
     const { esc, icon } = ctx.pecas;
     return lista.map(({ titulo, total, itens, todas, pe = "" }) => {
-        const marcas = itens.map(item => ctx.logo?.(item) || ctx.pecas.iconeCategoria?.(chave) || "");
+        const marcas = logos(ctx, itens, chave);
         return `<section class="fqGrupo"><h3>${esc(titulo)}<span>${esc(total)}</span></h3><div class="fqCaixa">${itens.map((item, i) =>
             linha(ctx, { ...item, ...item.curto }, `data-fq-abre="${atributo(esc, item.id)}" aria-haspopup="dialog"`, marcas[i])).join("")
             + (todas ? botao("fqLink", `data-fq-abre="${atributo(esc, todas)}" aria-haspopup="dialog"`, `Ver Todas as ${esc(total)}` + icone("arrow", icon)) : "")}</div>${pe}</section>`;
@@ -44,7 +41,7 @@ function secoes(ctx, chave, lista) {
 function falta(ctx, chave, faltas, abertas) {
     const { esc, icon } = ctx.pecas;
     const nomes = faltas.map(f => f.nome);
-    const marcas = [...new Set(faltas.map(f => ctx.logo?.(f) || ""))].filter(Boolean).slice(0, 3);
+    const marcas = [...new Map(faltas.map(f => ctx.logo?.(f) || "").filter(Boolean).map(l => [l.match(/src="([^"]+)"/)?.[1] ?? l, l])).values()].slice(0, 3);
     return botao("fqFalta", `data-fq-falta="${atributo(esc, chave)}" aria-haspopup="dialog"`,
         `<span class="fqLogos" aria-hidden="true">${marcas.join("") || ctx.pecas.iconeCategoria(chave)}</span>`
         + texto(esc, `Falta Consultar ${faltas.length}`, nomes.slice(0, 3).join(", ") + (nomes.length > 3 ? ` e mais ${nomes.length - 3}` : ""))
@@ -123,7 +120,8 @@ function abrirGrupo(ctx, grupo, origem, { massa } = {}) {
     const aviso = corpo.querySelector("[role=status]");
     const pe = bloco(botao("fqPrincipal", "disabled", ""), "fqPe");
     const confirmar = pe.firstElementChild;
-    const marcas = logos(ctx, itens);
+    // Na gaveta de pessoas ou de meses não há órgão: sem nenhuma logo, a lista fica só com o texto.
+    const marcas = itens.some(item => ctx.logo?.(item)) ? logos(ctx, itens) : itens.map(() => "");
     let varios = false, vistos = 12, indices = [];
 
     function apoio() {
