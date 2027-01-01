@@ -184,6 +184,8 @@ a.frTribunal:hover { background: var(--icone-fundo); }
 .frCabeca .odCategoria { width: 34px; height: 34px; margin: 0; }
 .frFalta :is(b, small) { display: block; overflow-wrap: anywhere; }
 .frFalta:not(.frCabeca) > :last-child { justify-self: center; }
+.frFalta.odLinhaRestrita, div.frCabeca { cursor: default; }
+#pfV4 .frFalta.odLinhaRestrita b { font-size: 14px; }
 
 /* Quadro médio: o menu da ficha ao lado aperta as colunas fixas. */
 @container (max-width: 860px) {

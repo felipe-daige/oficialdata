@@ -65,7 +65,7 @@ it('não troca o nome gravado nem a data que já veio de fonte', function () {
     expect($pf['birthdate'])->toBe('1975-02-03')->and($pf)->not->toHaveKey('nascimento');
 });
 
-it('recusa entrada vazia, data impossível e ficha de empresa', function () {
+it('recusa entrada vazia e data impossível, e na empresa aceita só a razão social digitada', function () {
     $id = ($this->ficha)();
     $this->patchJson(IDF_ALVOS."/$id/identidade", [])->assertUnprocessable()->assertJsonValidationErrors('nome');
     $this->patchJson(IDF_ALVOS."/$id/identidade", ['nome' => 'Marina Teles', 'nascimento' => '31/02/1975'])
@@ -73,8 +73,11 @@ it('recusa entrada vazia, data impossível e ficha de empresa', function () {
     expect(DB::table('pessoas')->where('id', $id)->value('nome'))->toBeNull();
 
     $pj = ($this->ficha)('11222333000181');
+    $this->getJson(IDF_ALVOS."/$pj/identidade")->assertOk()->assertJsonPath('falta', ['nome'])
+        ->assertJsonPath('busca', ['disponivel' => true, 'preco' => 0, 'na_cota' => false, 'receita' => true]);
+    $this->patchJson(IDF_ALVOS."/$pj/identidade", ['nascimento' => '03/02/1975'])->assertUnprocessable();
+    $this->patchJson(IDF_ALVOS."/$pj/identidade", ['nome' => 'Atlas Comércio LTDA'])->assertOk()->assertJsonPath('nome', 'Atlas Comércio LTDA');
     $this->getJson(IDF_ALVOS."/$pj/identidade")->assertOk()->assertExactJson(['falta' => []]);
-    $this->patchJson(IDF_ALVOS."/$pj/identidade", ['nome' => 'Atlas'])->assertUnprocessable();
 });
 
 it('não lê nem grava a ficha de outra conta', function () {

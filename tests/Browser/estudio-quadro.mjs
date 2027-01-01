@@ -394,7 +394,11 @@ async function cenario(browser, width, tema) {
             await drawer.locator("#direct").waitFor();
             assert.equal(await drawer.locator("h2").textContent(), title);
             assert.equal(await drawer.locator('[aria-current="step"]').innerText(), "Escolher");
-            assert.equal(await drawer.locator('.op[aria-pressed="true"]').getAttribute("data-fonte"), source);
+            // Certidões abre com a lista toda e nada marcado. As outras já trazem a mais barata.
+            if (family === "certidoes") {
+                assert.ok(await drawer.locator(`.op[data-fonte="${source}"]`).isVisible());
+                assert.equal(await drawer.locator('.op[aria-pressed="true"]').count(), 0);
+            } else assert.equal(await drawer.locator('.op[aria-pressed="true"]').getAttribute("data-fonte"), source);
             assert.equal(await drawer.locator(".pessoaEscolhida").getByText(pf.nome).count(), 1);
             assert.equal(page.url(), "http://localhost" + base + "#caso/1");
             assert.equal(pedidos.length, 0);

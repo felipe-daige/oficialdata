@@ -149,6 +149,8 @@ async function cenario(width, tema) {
         if (path.startsWith("/perfil/")) return json(dados.perfil[id]);
         if (path.startsWith("/catalogo/")) return json(dados.catalogoFicha);
         if (pathname === base + "/consultas/alvos") return json(req.postDataJSON().previa ? dados.alvos : dados.confirmada);
+        // O básico da ficha tem teste próprio: estudio-ficha-identidade.mjs.
+        if (/\/alvos\/\d+\/identidade$/.test(pathname)) return json({ falta: [] });
         erros.push("Rota inesperada " + req.method() + " " + pathname);
         return r.abort();
     });

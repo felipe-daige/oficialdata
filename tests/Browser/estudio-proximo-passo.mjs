@@ -164,6 +164,8 @@ async function testar(width, sim, roteiro) {
         }
         if (lote && pathname === lote.pagina + "/status") return json(sim.status || lote.final);
         if (lote && pathname === base + "/consultas/lote/" + lote.final.consulta_lote_id) return json(sim.detalhe || lote.resultado);
+        // O básico da ficha tem teste próprio: estudio-ficha-identidade.mjs.
+        if (/\/alvos\/\d+\/identidade$/.test(pathname)) return json({ falta: [] });
         erros.push(req.method() + " " + pathname + " " + (corpo?.fontes || ""));
         return r.abort();
     });

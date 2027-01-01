@@ -306,13 +306,19 @@ final class EstudioAlvoController
     }
 
     /**
-     * O básico que falta numa ficha de CPF já criada e a busca que o preenche. Não cobra nem chama fonte.
+     * O básico que falta numa ficha já criada e a busca que o preenche. Não cobra nem chama fonte.
+     * Na empresa falta só a razão social, e a busca é a leitura grátis da Receita.
      * Sem a busca de identidade aberta para a conta, oferece o cadastro do Quod, que também devolve
      * nome e nascimento e roda pela gaveta de Consultas.
      */
-    public function identidadeDaFicha(Request $request, DescobrirIdentidadePorCpf $identidade, CatalogoFontesAvulsas $catalogo, int $pessoa): JsonResponse
+    public function identidadeDaFicha(Request $request, DescobrirIdentidadePorCpf $identidade, CatalogoFontesAvulsas $catalogo, FichaCadastralPublica $publica, int $pessoa): JsonResponse
     {
         $ficha = $this->fichaDaConta($this->estudio->conta(), $pessoa);
+        if (Cnpj::valido($ficha->documento) && trim((string) $ficha->nome) === '') {
+            $liberada = $this->pricing->gratuitaEstudioLiberada($request->user(), $ficha->documento) || $publica->emCache($ficha->documento);
+
+            return $this->json(['falta' => ['nome'], 'busca' => ['disponivel' => $liberada, 'preco' => 0, 'na_cota' => false, 'receita' => true]]);
+        }
         if (! Cpf::valido($ficha->documento)) {
             return $this->json(['falta' => []]);
         }
@@ -347,7 +353,18 @@ final class EstudioAlvoController
     {
         $conta = $this->estudio->conta();
         $ficha = $this->fichaDaConta($conta, $pessoa);
-        abort_unless(Cpf::valido($ficha->documento), 422, 'Só a ficha de CPF recebe nome e nascimento por aqui.');
+        $empresa = Cnpj::valido($ficha->documento);
+        abort_unless($empresa || Cpf::valido($ficha->documento), 422, 'Esta ficha não recebe nome por aqui.');
+        if ($empresa && $request->boolean('receita')) {
+            if (trim((string) $ficha->nome) === '') {
+                $lida = $this->empresa->executar($request->user(), $conta, $pessoa, $ficha->documento);
+                $ficha = $this->fichaDaConta($conta, $pessoa);
+                abort_if(trim((string) $ficha->nome) === '', 422, str_contains($lida['aviso'] ?? '', 'ficha foi criada')
+                    ? 'A Receita não respondeu agora. Tente de novo ou digite a razão social.' : ($lida['aviso'] ?? 'Digite a razão social.'));
+            }
+
+            return $this->json((array) $ficha);
+        }
         $dados = $request->validate([
             'nome' => ['nullable', 'required_without:nascimento', 'string', 'max:120', 'regex:/\pL{2}/u'],
             'nascimento' => 'nullable|string|max:10',
@@ -356,7 +373,11 @@ final class EstudioAlvoController
             'nome.regex' => 'Confira o nome. Use letras.',
         ]);
 
-        $identidade = $this->identidade($request, $conta, $ficha->documento, $dados);
+        if ($empresa) {
+            unset($dados['nascimento']);
+            abort_if(trim((string) ($dados['nome'] ?? '')) === '', 422, 'Digite a razão social.');
+        }
+        $identidade = $empresa ? [] : $this->identidade($request, $conta, $ficha->documento, $dados);
         $nome = $acervo->nomeInformado($ficha->documento, $dados['nome'] ?? null);
         if ($nome !== null) {
             DB::table('pessoas')->where(['user_id' => $conta, 'id' => $pessoa])

@@ -1,6 +1,7 @@
 // Carregado na primeira abertura de uma ficha.
 import { fichaPessoa } from "./estudio-ficha-pessoa.js";
 import { fichaRisco } from "./estudio-ficha-risco.js";
+import { completarBasico } from "./estudio-ficha-identidade.js";
 
 const telas = { ...fichaPessoa, ...fichaRisco };
 // Preserve o texto original para a cópia e para as chaves de agrupamento.
@@ -944,6 +945,7 @@ export function createProfile({
         <div data-page="0"><div class="pfMesa">${menuFicha(resumoCategoria, pendentes.size, !!leitura)}
         <div class="pfQuadro" role="region" aria-label="Conteúdo da ficha" tabindex="0">
         ${rede.truncado ? '<div class="notice">Dados parciais nesta ficha.</div>' : ""}
+        <div id="pfBasico"><div data-basico hidden></div></div>
         <div class="pfResumo" id="pfVisResumo"></div>
         ${body}
         <button class="odAba" id="pfFaltaCelular" type="button" data-pf-ir="falta" aria-controls="pfFaltaPainel" aria-expanded="false">${contaFalta(pendentes.size)}Falta Consultar${icon("arrow")}</button>
@@ -1102,6 +1104,7 @@ export function createProfile({
             caso: $("#pfCaso")?.value,
             draft: note.value !== (estado.nota ?? "") ? note.value : undefined,
             revision,
+            basico: { nome: $("#fbNome")?.value, nasc: $("#fbNasc")?.value },
             term: find.value,
             vista, quadro: $(".pfQuadro").scrollTop, antesDaBusca,
             grupos: new Map(all("details[data-pf-grupo]").map(d => [d.dataset.pfGrupo, d.open])),
@@ -1819,6 +1822,8 @@ export function createProfile({
                 categoriasEstudio.abrir(section, ativa);
                 if (ativa && !categorias.hidden) ligarTela(vista, section.querySelector(".pfTela"));
             }
+            const basico = $("#pfBasico");
+            if (basico) basico.hidden = resumo.hidden;
             if (!resumo.hidden) ligarTela("resumo", resumo);
             $("#pfFaltaCelular").hidden = procurando || !lista || vista === "extras";
             $("#pfFaltaCelular").setAttribute("aria-expanded", String(vista === "falta"));
@@ -2091,6 +2096,12 @@ export function createProfile({
         }
         function montarFaltas(byKey) {
             const vistas = new Set();
+            ctx.restritas = [...faltas].flatMap(([categoria, itens]) => itens.flatMap(([chave, titulo, orgao]) => {
+                const c = byKey.get(chave);
+                if (c?.estado !== "restrita" || !c.pedir_acesso_url || !pendentes.has(chave) || vistas.has(chave)) return [];
+                vistas.add(chave);
+                return { chave, categoria, oferta: c, pergunta: PERGUNTAS[chave] || tituloEstudio(titulo), fonte: [titulo, orgao].filter(Boolean).join(", ") };
+            }));
             ctx.faltas = [...faltas].flatMap(([categoria, itens]) => itens.flatMap(([chave, titulo, orgao]) => {
                 const c = byKey.get(chave);
                 if (!c || c.estado === "restrita" || !pendentes.has(chave) || vistas.has(chave)) return [];
@@ -2210,8 +2221,8 @@ export function createProfile({
             $(".pfOffers").dataset.loaded = "1";
             offers.innerHTML = [...topics].sort(([a], [b]) => ordem.indexOf(a) - ordem.indexOf(b)).map(([title, items]) => {
                 const links = items.map((c) => c.estado === "restrita"
-                    ? `<div class="pfOffer odLinhaRestrita" data-assunto="${esc(c.grupo || "")}">${mark(c.marca)}
-                      <span class="grow">${esc(tituloEstudio(c.nome))}</span>${window.acessoRestrito(c)}</div>`
+                    ? `<div class="pfOffer odLinhaRestrita odLinhaPedir" data-assunto="${esc(c.grupo || "")}">${mark(c.marca)}
+                      <span class="grow">${info(tituloEstudio(c.nome), c.marca?.nome || c.esfera)}</span>${window.acessoRestrito(c)}</div>`
                     : `<button type="button" class="pfOffer" title="${esc(tituloEstudio(c.nome))}" data-consultar="${esc(c.chave)}" data-assunto="${esc(c.grupo || "")}" aria-haspopup="dialog">${mark(c.marca)}<span class="grow">${info(tituloEstudio(c.nome), c.marca?.nome || c.esfera)}${c.preco_label ? `<small class="offerAmount">${offerAmount(c)}</small>` : ""}</span>${icon("arrow")}</button>`
                 ).join("");
                 return `<details class="pfTopic"><summary>${iconeCategoria(title)}<strong>${tituloCategoria(title)}</strong><b></b>${icon("arrow")}</summary>${links}<button class="plain" type="button"></button></details>`;
@@ -2317,6 +2328,15 @@ export function createProfile({
             if (restore.focus) $(restore.focus)?.focus({ preventScroll: true });
         }
         else mostrarVista();
+        // O que nenhuma fonte trouxe e ninguém digitou: a ficha pede no Resumo.
+        const basico = $("[data-basico]");
+        const temNascimento = identity.some(v => v.label === "Nascimento") || d.informados?.some(v => v.campo === "nascimento") ||
+            leitura?.identidade?.grupos?.some(g => g.campos?.some(c => c.chave === "nascimento" && c.valor));
+        const faltaBasico = [!/\p{L}/u.test(estado.nome_escolhido || p.nome || d.resumo?.nome || "") && "nome", !pj && !temNascimento && "nascimento"].filter(Boolean);
+        if (basico && faltaBasico.length) completarBasico(basico, {
+            id: p.id, documento: p.documento, pj, falta: faltaBasico, rascunho: restore?.basico,
+            consultar: fonte => consultarPessoa({ fonte }), aoSalvar: () => reload?.(),
+        });
         // Mantém a ficha utilizável enquanto as leituras chegam. Capture a posição
         // só ao substituir o conteúdo e descarte respostas de uma ficha já fechada.
         reload = async () => {

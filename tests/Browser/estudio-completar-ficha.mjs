@@ -88,6 +88,8 @@ async function cenario(width, parte = "completar") {
             const uf = searchParams.get("uf");
             if (searchParams.get("cartorio") === (uf === "SP" ? "2" : "1")) return json(d.onr[uf].preco);
         }
+        // O básico da ficha tem teste próprio: estudio-ficha-identidade.mjs.
+        if (/\/alvos\/\d+\/identidade$/.test(pathname)) return json({ falta: [] });
         erros.push(req.method() + " " + pathname);
         return route.abort();
     });

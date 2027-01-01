@@ -174,7 +174,7 @@ async function linhaMarcadaNaoEspreme() {
         await letraDoSistema(page);
         await page.setContent(`<base href="http://localhost/"><dialog class="gaveta" data-tamanho="largo" data-modo="flutuante" open><div class="corpo">
             <form class="passo escolhaFamilia" id="direct"><div id="options">
-            <button type="button" class="op opLonga" aria-pressed="true"><span class="marca"></span>
+            <button type="button" class="op" aria-pressed="true"><span class="marca"></span>
             <span><b>TJSP / e-SAJ: Processos do 1º Grau</b><span class="apoio">Tribunal de Justiça do Estado de São Paulo (TJSP)</span></span>
             <span class="pr" hidden>R$ 1,00</span><span class="ck" aria-hidden="true">✓</span></button></div></form></div></dialog>`);
         // A largura do nome depende da letra do sistema. Sem ela o navegador mede com Arial, mais larga.

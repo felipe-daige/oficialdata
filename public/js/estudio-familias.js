@@ -64,6 +64,14 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     ["protestos", "Protestos", "Cartórios do Brasil"]];
   const renda = ["renda_presumida", "Renda Presumida", "Estimativa de renda"];
   const { daFonte, definicao } = window.familiasEstudio;
+  const siglas = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
+  // Sem `ufs` no catálogo, a chave diz o estado: certidao_tjsp, certidao_mpsp. O TRF6 só atende Minas. Nacional devolve null.
+  function estadosDaCertidao({ chave, ufs }) {
+    if (ufs?.length) return ufs;
+    if (chave.startsWith("certidao_trf6")) return ["MG"];
+    const uf = chave.match(/^certidao_(?:tj|mp)([a-z]{2})(?:_|$)/)?.[1].toUpperCase();
+    return siglas.includes(uf) ? [uf] : null;
+  }
   const familias = {
     localizar: {
       ...definicao("localizar"), rotulo: "Localizar", pergunta: "Que contatos procurar?",
@@ -124,7 +132,14 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     certidoes: {
       ...definicao("certidoes"), rotulo: "Emitir Certidões", pergunta: "Quais certidões emitir?",
       iniciais: ["cnd_federal", "cndt"],
-      opcoes: ({ catalogo, uf, manual }) => {
+      opcoes: ({ catalogo, uf, manual, todas }) => {
+        // Aberta pela categoria: as nacionais sempre e as do estado escolhido. As de município e estado esperam o estado.
+        if (todas) {
+          const regiao = f => /^cnd_(estadual(_propria)?|municipal)$/.test(f.chave) ? f.ufs || [uf] : estadosDaCertidao(f);
+          const outras = catalogo.filter(f => (f.categoria === "judicial" || /^cnd_(estadual(_propria)?|municipal)$/.test(f.chave)) &&
+            (!regiao(f) || (uf && regiao(f).includes(uf)))).sort((a, b) => Number(!regiao(a)) - Number(!regiao(b)));
+          return [["cnd_federal", "Federal", "Receita Federal e PGFN"], ["cndt", "Trabalhista", "CNDT"], ...outras.map(f => [f.chave, f.nome, f.esfera])];
+        }
         const locais = manual || uf ? catalogo.filter(f =>
           (manual && (f.categoria === "judicial" || /^certidao_(tj|trf)|^cnd_municipal$/.test(f.chave))) ||
           (f.categoria === "judicial" && f.ufs?.includes(uf)) ||
@@ -343,7 +358,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   }
 
   function consultarPessoa({ pessoaId, casoId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
-    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome, precoSugerido, campos, creditoCompleto = false, fichaNaGaveta }) {
+    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome, precoSugerido, campos, creditoCompleto = false, fichaNaGaveta, semMarcar }) {
     if (listaFontes) {
       return gaveta.abrir({ titulo, selo: "lista", etapa: 0, corpo: listaFontes, origem });
     }
@@ -361,7 +376,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     return escolher({
       // Sem ficha, o documento basta: a consulta cria a ficha.
       p: { id: pessoaId, casoId, documento, nome, fichaNaGaveta }, chave: familia, fixa: true, uf: uf || campos?.uf, municipio, campos, titulo, rotulos, voltar, nova, motivo, motivoCaso, creditoCompleto, recorte: !!fontes && !creditoCompleto,
-      pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao, completar, desmarcadas, simbolo, precoSugerido, origem,
+      pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao, completar, desmarcadas, simbolo, precoSugerido, origem, semMarcar,
     });
   }
 
@@ -586,6 +601,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       };
       const info = {
         ...comuns, chave, def, creditoCompleto, voltar, motivo, descoberta, manual: chave === "processos" && !!pedidas?.size,
+        todas: chave === "certidoes" && !!entrada.fixa && !pedidas?.size,
         destaque: typeof destaque === "function" ? destaque(tipo) : destaque,
       };
       // Só a busca por detentor vale para toda a ficha. O histórico por fonte
@@ -680,7 +696,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     let jaTem = "";
     itens.forEach((f, i) => {
       const h = salvas.get(f.chave);
-      f.marcada = f.disponivel && (pedidas?.size ? pedidas.has(f.chave) && !info.desmarcadas?.includes(f.chave) :
+      f.marcada = f.disponivel && (info.mantidas ? info.mantidas.has(f.chave) : info.semMarcar ? false : pedidas?.size ? pedidas.has(f.chave) && !info.desmarcadas?.includes(f.chave) :
         !h && !info.manual && i < 6 && (destaque ? f.chave === destaque : def.iniciais.includes(f.chave)));
       if (!h) return;
       const data = h.data ? "Consultado em " + h.data + ". " : "";
@@ -857,7 +873,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     const atalhos = [["Tudo que Falta", g => g.falta], [semGasto, g => g.falta && gratis(g)], ["Nenhum", () => false]];
     for (const g of grupos) Object.assign(g, { marcada: g.disponivel && !g.cartorio && g.falta, arte: icon(g.simbolo) });
     const motivoCaso = info.motivoCaso;
-    const acesso = [...restritas.values()].map(f => `<div class="op odLinhaRestrita"><span class="marca" aria-hidden="true">${icon("cadeado")}</span><b>${esc(f.nome)}</b>${window.acessoRestrito(f)}</div>`).join("");
+    const acesso = [...restritas.values()].map(f => `<div class="op odLinhaRestrita odLinhaPedir"><span class="odCadeado" role="img" aria-label="Restrita">${icon("cadeado")}</span><b>${esc(f.nome)}</b>${window.acessoRestrito(f)}</div>`).join("");
     let form, botoes, atualizar;
     function sincronizar() {
       const cartorio = grupos.find((g, i) => g.cartorio && botoes[i].ariaPressed === "true");
@@ -972,7 +988,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         itensDaFamilia({ ...info, recorte: false }).filter(f => f.disponivel).length === 1) {
       contextoConfirmado = info.confirmarSugestao;
     }
-    const limite = Math.max(6, info.pedidas?.size || 0);
+    const limite = info.todas ? itens.length : Math.max(6, info.pedidas?.size || 0);
     const contexto = pedidoDaPessoa(info, itens);
     // Os preços avulsos do Imóvel Rural chegam com a gaveta já aberta.
     if (chave === "rural") contexto.precos = precosRurais(contexto, info.parcela);
@@ -986,7 +1002,9 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       ${ufs.map(u => `<option ${u === uf ? "selected" : ""}>${esc(u)}</option>`).join("")}</select>` : "";
     const cabecalho = processos && !semEstado && (!manual || avulsos >= 0) ? `<div class="tribunaisEstado">
       <div><h3>${manual ? esc(info.titulo || "Tribunais Avulsos") : "Tribunais de " + esc(uf)}</h3>
-      ${manual ? "" : `<span class="apoio">${uf === ufs[0] ? "Pelo endereço mais recente da ficha" : "Por outro endereço da ficha"}</span>`}</div>${troca}</div>` : "";
+      ${manual ? "" : `<span class="apoio">${uf === ufs[0] ? "Pelo endereço mais recente da ficha" : "Por outro endereço da ficha"}</span>`}</div>${troca}</div>` : info.todas ? `<div class="tribunaisEstado"><label for="trocarEstado"><b>Estado</b>
+      <span class="apoio">${uf ? uf === ufs[0] ? "Pelo endereço mais recente da ficha" : "Certidões nacionais e de " + esc(uf) : "Escolha para ver as do estado"}</span></label>
+      <select id="trocarEstado">${uf ? "" : '<option value="">Escolher</option>'}${siglas.map(u => `<option ${u === uf ? "selected" : ""}>${u}</option>`).join("")}</select></div>` : "";
     const vazio = !itens.length && !semEstado;
     const { motivoCaso } = info;
     const identificacao = motivoCaso ? `<div class="motivoCaso motivoPrimeiro" id="motivoCaso">
@@ -1028,7 +1046,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
           botao.onclick = () => consultarPessoa({ pessoaId: p.id, casoId: p.casoId, fichaNaGaveta: p.fichaNaGaveta, fonte, resultado: salvas.get(fonte).url });
         }
         if (cabecalho) {
-          const ref = botoes[avulsos] || obter("pergunta");
+          const ref = info.todas ? botoes[0] || obter("pergunta") : botoes[avulsos] || obter("pergunta");
           ref.before(fragmento(cabecalho));
         }
         if (obter("nomeCadastro")) obter("nomeCadastro").value = info.nomeDigitado || "";
@@ -1036,7 +1054,9 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
           ...info, confirmarSugestao: null, motivoCaso: obter("motivoCaso")?.hidden ? null : motivoCaso,
           motivo: motivo(), nomeDigitado: obter("nomeCadastro")?.value, ...mudancas,
         }, form);
-        if (obter("trocarEstado")) obter("trocarEstado").onchange = e => mudar({ uf: e.target.value });
+        if (obter("trocarEstado")) obter("trocarEstado").onchange = e => mudar({ uf: e.target.value,
+          // Trocar o estado nas Certidões não desfaz o que já foi marcado.
+          ...(info.todas && { mantidas: new Set(itens.filter((f, i) => botoes[i]?.ariaPressed === "true").map(f => f.chave)) }) });
         if (obter("manual")) obter("manual").onclick = () => mudar({ manual: true });
         if (obter("maisFontes")) {
           botoes.slice(limite).forEach(b => b.hidden = true);

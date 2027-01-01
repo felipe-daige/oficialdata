@@ -316,7 +316,7 @@ export function createBoard({
             ${o.done && o.reunido ? "" : `<span class="qPrice">${esc(price)}</span>`}</button>`;
     }
     function offerRow(o) {
-        const fechadas = (o.restritas || []).map(f => `<div class="qRow odLinhaRestrita">${categoriasEstudio.icone(o.chave)}
+        const fechadas = (o.restritas || []).map(f => `<div class="qRow odLinhaRestrita odLinhaPedir">${categoriasEstudio.icone(o.chave)}
             <span class="grow"><strong>${o.titulo}<span class="qCadeado" role="img" aria-label="Restrita">${window.iconeEstudio("cadeado")}</span></strong><small>${esc(f.nome)}</small></span>${window.acessoRestrito(f)}</div>`).join("");
         if (!o.menor && !o.busy && !o.done) return fechadas;
         return `<button class="qRow" data-offer="${o.chave}">${categoriasEstudio.icone(o.chave)}
@@ -353,7 +353,8 @@ export function createBoard({
             title: o.titulo, subtitle: valueOf(nodeBy(focusId)), glyph: o.simbolo, card: topicId(key),
             body: o.resultados.map(h => outcome(h, {})).join(""),
         });
-        consultarPessoa({ familia: key, fonte: o.menor.fonte });
+        // São dezenas de certidões: a gaveta abre com todas, sem escolher a mais barata por ninguém.
+        consultarPessoa(key === "certidoes" ? { familia: key, semMarcar: true } : { familia: key, fonte: o.menor.fonte });
     }
     function cabecalho(id, titulo) {
         setHeader(titulo, {
@@ -1078,7 +1079,7 @@ export function createBoard({
             sheet.innerHTML = `${doc ? `<small id="sub">${esc(doc)}${age ? `<span>${esc(age)} anos</span>` : ""}</small>` : ""}
                 <div id="tags">${badges}${clues ? `<button class="qChip amber" id="hits" data-hints>${icon("link")}${clues} ${clues === 1 ? "Pista" : "Pistas"}</button>` : ""}</div>
                 ${active.rede.truncado ? '<p class="notice">Quadro parcial. Consulte o acervo para ver outros resultados.</p>' : ""}
-                ${solta && !pj ? '<div data-basico hidden></div>' : ""}
+                <div data-basico hidden></div>
                 <h3>${solta ? "Já na Ficha" : "Já no Quadro"}</h3><div class="qRows qPersonTopics"></div><div class="qOffers"></div>
                 ${n.raiz_provisoria ? `<button type="button" class="odBotao principal" data-identificar>Informar ${n.tipo_pessoa === "PJ" ? "CNPJ" : "CPF"}</button>` : ""}
                 ${f ? `<div class="qLinks">
@@ -1091,11 +1092,12 @@ export function createBoard({
             if (name || !temNome) drawer.el.querySelector("h2").textContent = name ? clean(nomeEstudio(name, n.documento || n.id)) : conhecido;
             drawer.chegar();
             const basico = sheet.querySelector("[data-basico]");
-            const falta = [!/\p{L}/u.test(name || "") && "nome", !fields.some(v => v.label === "Nascimento") &&
+            const falta = [!/\p{L}/u.test(name || "") && "nome", !pj && !fields.some(v => v.label === "Nascimento") &&
                 !data.informados?.some(v => v.campo === "nascimento") && "nascimento"].filter(Boolean);
-            if (basico && f && falta.length) completarBasico(basico, { id: f.p.id, documento: n.documento, falta,
+            if (basico && f && falta.length) completarBasico(basico, { id: f.p.id, documento: n.documento, pj, falta,
                 consultar: fonte => consultarPessoa({ fonte }),
-                aoSalvar: p => document.dispatchEvent(new CustomEvent("estudio:ver-ficha", { detail: { ...solta, nome: p.nome ? nomeEstudio(p.nome, p.documento) : solta.nome } })),
+                // No quadro, o nome também muda nos cartões.
+                aoSalvar: p => !solta ? refreshCase() : document.dispatchEvent(new CustomEvent("estudio:ver-ficha", { detail: { ...solta, nome: p.nome ? nomeEstudio(p.nome, p.documento) : solta.nome } })),
             });
         } catch (err) {
             failure(sheet, err, personPanel);
