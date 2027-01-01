@@ -1,5 +1,5 @@
 @php
-    $titulo = 'Checagem de '.$quantidade.($quantidade === 1 ? ' Empresa' : ' Empresas');
+    $titulo = 'KYC e KYB de '.$quantidade.($quantidade === 1 ? ' Empresa' : ' Empresas');
     $reais = \App\Support\Dinheiro::brl(...);
     $endereco = fn (array $empresa) => route('app.consulta.kyc.resultado', ['lote' => $lote->id, 'empresa' => $empresa['chave']]);
     $contadores = [
@@ -104,7 +104,7 @@
                         @endforeach
                     </ul>
                 @else
-                    <div class="empty"><h3>Preparando a Checagem</h3></div>
+                    <div class="empty"><h3>Preparando o Resultado</h3></div>
                 @endif
             </section>
         </div>

@@ -364,18 +364,6 @@
                 var r = await contexto.req(raiz.dataset.urlCotar, { method: 'POST', body: { fonte: fonte, alvo_ref: tipo === 'telefone' ? null : $('ce-associacao').value, dados: d, finalidade_sensivel: $('ce-finalidade').value.trim() } });
                 if (seq !== sequencia || !modal.isConnected) return;
                 travar(false);
-                // Pix da primeira consulta: conta sem depósito paga ali mesmo e a cotação refaz sozinha
-                // (a confirmação "Solicitar por" continua explícita — ato registral não estorna).
-                if (r.success && r.saldo_suficiente === false && Number(r.pix_primeira_consulta_reais) > 0 && window.PixPrimeiraConsulta) {
-                    var valorPix = Number(r.pix_primeira_consulta_reais);
-                    status('Primeira consulta, sem depósito mínimo: pague ' + brl(valorPix) + ' no Pix.');
-                    acao.textContent = 'Pagar ' + brl(valorPix) + ' no Pix';
-                    acao.onclick = function (ev) {
-                        ev.preventDefault(); acao.onclick = null;
-                        window.PixPrimeiraConsulta.abrir(valorPix, function () { if (modal.open) form.requestSubmit(); });
-                    };
-                    return;
-                }
                 acao.onclick = null;
                 // Sem saldo, o valor aparece assim mesmo, com quanto falta (Luan, 08/12/2026: "não exibe
                 // o valor"). Conferir não cobra; quem não tem saldo precisa do preço para decidir depositar.

@@ -6,6 +6,8 @@ tags: [backlog]
 ---
 
 - [ ] Até 28/02/2027 | [Impostos da NFS-e: CBS no lugar de PIS e COFINS](produtos/admin/notas-fiscais.md#log). A emissão para em 01/03/2027 até atualizar.
+- [x] 31/12/2026 | Testes dos relatórios rurais não leem mais as contas liberadas do `.env` (`phpunit.xml` e `phpunit-api.xml`).
+- [x] 31/12/2026 | [`/v1/relatorios/opcoes` lê o catálogo uma vez por mapa](plataforma/api/relatorios.md#log): levava mais de 2 minutos.
 - [x] 31/12/2026 | [Máscara pelo tipo escolhido em Adicionar Alvo e teclado do iPhone com gaveta sobre página longa](produtos/investigacao/README.md#minha-conta).
 - [x] 31/12/2026 | [Vínculo opcional a um caso em Adicionar Alvo e contador do motivo fora dos atalhos](produtos/investigacao/README.md#log-de-progresso).
 - [x] 30/12/2026 | [Bloco grande de preencher a ficha em Adicionar Alvo e novo botão de Pedir Acesso](produtos/investigacao/README.md#log-de-progresso).
@@ -2121,6 +2123,7 @@ tags: [backlog]
 
 ## Concluído (referência rápida)
 
+- [x] 31/12/2026. Kit da escritura pede os dados que o TJ exige e passa a atender SP, AL, BA, ES, GO e RS. [Relatórios na API](plataforma/api/relatorios.md#kit-da-escritura-07122026)
 - [x] 31/12/2026. Esperas de Imóvel, Matrícula, Cálculos, Alertas e Relatórios iguais à tela pronta. [Investigação](produtos/investigacao/README.md)
 - [x] 31/12/2026. Ficha leve do Estúdio com navegação por categoria, busca, cruzamentos e vista preservada. [Ficha da Pessoa](produtos/investigacao/README.md#ficha-da-pessoa)
 
@@ -2847,3 +2850,5 @@ tags: [backlog]
 - [x] 27/12/2026 | Estúdio. Ficha da Pessoa no Padrão do Sistema.
 
 - [x] 27/12/2026 | Estúdio. Pessoas com a faixa Sua Empresa e o filtro de novidades.
+
+- [x] 31/12/2026 | Pessoas. RG, filiação e estado civil salvos por conta na ficha e já preenchidos na próxima consulta. Falta a tela Identidade mostrar `dados.informados`.

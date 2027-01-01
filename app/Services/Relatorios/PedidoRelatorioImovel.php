@@ -11,6 +11,7 @@ use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\CibImovelFonte;
 use App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte;
 use App\Services\Consultas\Providers\SicarWfsProvider;
+use App\Services\Consultas\SajCertidoes\NacionalidadesTjal;
 use App\Services\SaldoService;
 use App\Support\Consultas\ExigeDeposito;
 use App\Support\Documento;
@@ -18,6 +19,7 @@ use App\Support\EscopoConsulta;
 use App\Support\Relatorios\AgendaVigia;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Abertura e dinheiro do R2 — compra de imóvel (docs/produtos/relatorios/r2-compra-imovel.md §2-§4).
@@ -107,7 +109,7 @@ class PedidoRelatorioImovel
                 'nome' => trim((string) ($v['nome'] ?? '')),
                 'nascimento' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($v['nascimento'] ?? '')) ? (string) $v['nascimento'] : null,
                 'uf' => in_array(strtoupper((string) ($v['uf'] ?? '')), ComposicaoEssencial::UFS, true) ? strtoupper((string) $v['uf']) : null,
-            ];
+            ] + ($modo === 'escritura' && strlen($doc) === 11 ? self::dadosExtrasKit((array) $v) : []);
         }
         $vendedores = array_values($vendedores);
         if ($vendedores === []) {
@@ -151,10 +153,16 @@ class PedidoRelatorioImovel
         }
         $vigia = $modo === 'vigia' ? $this->dadosVigia($dados, $imovel['uf']) : null;
         if ($modo === 'escritura') {
-            if (! $this->composicao->escrituraAcesa($imovel['uf'], 'PF')) {
+            $exige = $this->composicao->dadosExigidosEscritura($imovel['uf']);
+            if ($exige['obrigatorios'] === [] && $exige['alternativos'] === [] && ! $this->composicao->escrituraAcesa($imovel['uf'], 'PF')) {
                 throw new \RuntimeException(self::ESTADO_FORA_ESCRITURA);
             }
             foreach ($vendedores as $v) {
+                // Antes do débito: a cível deste TJ não sai sem estes dados, e a recusa dele é cobrada.
+                $falta = $v['tipo_pessoa'] === 'PF' ? $this->composicao->dadosFaltandoEscritura($imovel['uf'], $v) : [];
+                if ($falta !== []) {
+                    throw new \RuntimeException("Para o kit em {$imovel['uf']}, informe também de cada vendedor pessoa física: ".implode(', ', $falta).'.');
+                }
                 if ($v['tipo_pessoa'] === 'PJ' && ! $this->composicao->escrituraAcesa($imovel['uf'], 'PJ')) {
                     throw new \RuntimeException(self::PJ_FORA_ESCRITURA);
                 }
@@ -592,6 +600,55 @@ class PedidoRelatorioImovel
             'nome_mae' => '',
             'data_inicio_atividade' => '',
         ], $extra);
+    }
+
+    /**
+     * Os dados a mais do vendedor do kit, para o alvo das certidões DELE. Fica fora do `alvoPessoa` porque o
+     * lote do inteiro teor, do IPTU e do CIB também usa o vendedor e guardaria RG e filiação sem precisar.
+     *
+     * @param  array<string, mixed>  $vendedor
+     * @return array<string, string>
+     */
+    public static function alvoDadosKit(array $vendedor, string $ufImovel): array
+    {
+        $dados = array_filter(array_intersect_key($vendedor, ComposicaoImovel::DADOS_EXTRAS_KIT), 'filled');
+        // A cidade é a de onde a pessoa mora, não um recorte da consulta: vai como endereço, com a UF de lá.
+        if (isset($dados['municipio'])) {
+            $dados['endereco_domicilio'] = $dados['municipio'].'/'.strtoupper((string) (($vendedor['uf'] ?? null) ?: $ufImovel));
+            unset($dados['municipio']);
+        }
+
+        return $dados;
+    }
+
+    /**
+     * Dados a mais do vendedor CPF do kit, na grafia que os tribunais aceitam. Valor que não serve fica de
+     * fora: a conferência por UF diz o que falta antes de cobrar. O RG vai só com números, como no resto do site.
+     *
+     * @param  array<string, mixed>  $v
+     * @return array<string, string>
+     */
+    private static function dadosExtrasKit(array $v): array
+    {
+        $texto = fn (string $campo) => trim(preg_replace('/\s+/u', ' ', (string) ($v[$campo] ?? '')) ?? '');
+        $genero = strtoupper($texto('genero'));
+        $ufRg = strtoupper($texto('uf_rg'));
+        $rg = preg_replace('/\D/', '', $texto('rg'));
+
+        return array_filter([
+            'nome_mae' => mb_substr($texto('nome_mae'), 0, 200),
+            'genero' => in_array($genero, ['M', 'F'], true) ? $genero : '',
+            // Zeros ou o próprio CPF não são RG: o TJSP descarta o pedido que traz o CPF nesse campo.
+            'rg' => ltrim($rg, '0') !== '' && $rg !== Documento::normalizar((string) ($v['documento'] ?? '')) ? mb_substr($rg, 0, 20) : '',
+            'cin_expedicao' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $texto('cin_expedicao')) ? $texto('cin_expedicao') : '',
+            'orgao_expedidor' => mb_strtoupper(mb_substr($texto('orgao_expedidor'), 0, 20)),
+            'uf_rg' => in_array($ufRg, ComposicaoEssencial::UFS, true) ? $ufRg : '',
+            // Só a que a tabela do TJAL conhece: fora dela a certidão não sai, e o cliente saberia depois de pagar.
+            'nacionalidade' => isset((NacionalidadesTjal::CODIGOS + ['brasileiro' => '1'])[mb_strtolower(Str::ascii($texto('nacionalidade')))])
+                ? $texto('nacionalidade') : '',
+            'estado_civil' => in_array($texto('estado_civil'), ComposicaoImovel::ESTADOS_CIVIS_KIT, true) ? $texto('estado_civil') : '',
+            'municipio' => mb_substr($texto('municipio'), 0, 100),
+        ], fn (string $x) => $x !== '');
     }
 
     /** Devolve parte do valor, uma vez por motivo, sem atrapalhar o estorno total posterior. */

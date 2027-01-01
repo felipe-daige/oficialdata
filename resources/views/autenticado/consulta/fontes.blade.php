@@ -1459,5 +1459,4 @@
      Não voltar com a chamada inline aqui — ela roda ANTES do <script src> async terminar de
      carregar, então só funcionava por acidente na 2ª visita. --}}
 <script src="{{ asset('js/consulta-barra.js') }}?v={{ filemtime(public_path('js/consulta-barra.js')) }}" data-spa-init="initConsultaBarra"></script>
-<script src="{{ asset('js/pix-primeira-consulta.js') }}?v={{ filemtime(public_path('js/pix-primeira-consulta.js')) }}"></script>
 <script src="/js/consulta-fontes.js?v={{ $consultaFontesJsVersion }}"></script>

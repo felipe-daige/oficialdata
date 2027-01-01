@@ -212,6 +212,8 @@ export function consultar(ui, alvo, destino, vigente) {
       return;
     }
     const fonte = encontrar(chave) || (tipo === "imovel" && encontrar("registradores_certidao"));
+    if (!fonte && tipo === "imovel" && dados?.itens.some(item => item.chave === chave && item.deposito))
+      return window.conhecerConsulta("matricula", { estado: "deposito" }, { gaveta: ui.g });
     if (!fonte) {
       if (dados) {
         const manutencao = dados.itens.some(f => f.chave === chave && f.estado === "manutencao");

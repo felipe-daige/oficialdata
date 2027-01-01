@@ -160,13 +160,13 @@ it('Meus Pedidos junta relatórios e Checagens de Empresa, com busca e situaçã
     $url = '/app/relatorios/historico?estudio=1';
 
     $this->actingAs($admin)->get($url)->assertOk()
-        ->assertSeeInOrder(['Checagem de Empresa', 'Novo', 'Por Empresa', "R$\u{A0}2,90", 'Pronto em', 'Até 5 Min', 'data-checagem'], false)
-        ->assertSeeInOrder(['Sol Varejo ME', 'Sem Apontamentos', 'Checagem de 2 Empresas', 'Com Apontamentos',
+        ->assertSeeInOrder(['KYC e KYB', 'Novo', 'Por Empresa', "R$\u{A0}2,90", 'Pronto em', 'Até 5 Min', 'data-checagem'], false)
+        ->assertSeeInOrder(['Sol Varejo ME', 'Sem Apontamentos', 'KYC e KYB de 2 Empresas', 'Com Apontamentos',
             'Mariana Costa Prado', 'Alto Risco', 'Bruno Teixeira Lima', 'Pronto'])
         ->assertSee(route('app.consulta.kyc.resultado', ['lote' => $varias->id]), false)
         ->assertDontSee('Norte Pagamentos');
     $this->get($url.'&situacao=apontamentos')->assertOk()
-        ->assertViewHas('pedidos', fn ($p) => array_column($p, 'nome') === ['Checagem de 2 Empresas', 'Mariana Costa Prado']);
+        ->assertViewHas('pedidos', fn ($p) => array_column($p, 'nome') === ['KYC e KYB de 2 Empresas', 'Mariana Costa Prado']);
     $this->get($url.'&busca=11.444.777/0001-61')->assertOk()
         ->assertViewHas('pedidos', fn ($p) => array_column($p, 'href') === [route('app.consulta.kyc.resultado', ['lote' => $varias->id])]);
     $this->get($url.'&busca=sol varejo')->assertOk()

@@ -113,6 +113,27 @@ it('preço é a soma do Gratuito, sem cartório, com piso no custo', function ()
         ->and($p['por_chave'])->toBe(['a' => 4.9, 'b' => 4.9, 'c' => 4.9, 'd' => 4.9]);
 });
 
+it('o mapa lê as fontes no ar uma vez, e fora dele a leitura é sempre nova', function () {
+    $leituras = 0;
+    $noAr = chavesPessoaTodas();
+    // Catálogo próprio: no do `beforeEach` a expectativa antiga responderia primeiro.
+    $cat = Mockery::mock(CatalogoFontesAvulsas::class, [app(FonteRegistry::class)])->makePartial();
+    app()->instance(CatalogoFontesAvulsas::class, $cat);
+    $cat->shouldReceive('precoGratuitoDe')->andReturn(4.90);
+    $cat->shouldReceive('chavesDisponiveis')->andReturnUsing(function () use (&$leituras, &$noAr) {
+        $leituras++;
+
+        return $noAr;
+    });
+    $api = app(DocumentosPessoaApi::class);
+    $api->mapa();
+    // Uma do mapa, e as das composições que ele usa, que guardam a delas.
+    expect($leituras)->toBeGreaterThan(0)->toBeLessThanOrEqual(5);
+
+    $noAr = array_values(array_diff($noAr, ['cndt']));
+    expect($api->chaves('certidao-trabalhista', 'PF', 'SP'))->toBe([]);
+});
+
 it('o mapa publica o preço por estado e tipo, e null onde não vende', function () {
     $mapa = app(DocumentosPessoaApi::class)->mapa();
     expect(array_keys($mapa))->toBe(DocumentosPessoaApi::DOCS)

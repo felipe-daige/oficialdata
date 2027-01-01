@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { larguras, temas } from "./cenarios.mjs";
-import { componentes } from "./estudio-componentes.mjs";
+import { abrirFaltasFicha, componentes, irParaFicha } from "./estudio-componentes.mjs";
 
 const base = "/app/investigacao/estudio";
 const pessoa = { id: 3, nome: "Marina Prado", documento: "52998224725", tipo_pessoa: "PF" };
@@ -21,7 +21,7 @@ for (const [i, estado, label] of [[0, "irregular", "Irregular"], [4, "regular", 
     Object.assign(historico[i], { estado: "Sem informação", indicador: { estado, label } });
 }
 const f = { p: pessoa, origens: [], casos: [], dados: {
-    situacao: "Regular", historico, cruzamentos: { identidade: [
+    situacao: "Regular", historico, leitura: { respostas: {}, passos: [] }, cruzamentos: { identidade: [
         { campo: "nome", divergencia: true, valores: [
             { valor: pessoa.nome, fontes: ["investigativa_cpf"] }, { valor: outra.nome, fontes: ["cadastro_quod"] },
         ] },
@@ -61,10 +61,9 @@ for (const [width, height] of larguras([[1366, 768], [1440, 900], [1024, 768], [
             });
             await page.goto("http://localhost" + base + "#perfil/3");
             await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached", timeout: 8000 });
-            if (tema === "escuro") await page.locator("#theme").click();
+            if (tema === "escuro") await page.locator("#theme").evaluate(el => el.click());
             const quadro = page.locator(".pfQuadro");
             const conteudo = page.locator("#content");
-            const abrirCategoria = chave => page.locator(mobile ? `.pfSection[data-categoria="${chave}"] .odCatAbre` : `.pfMenu [data-pf-ir="${chave}"]`).click();
             const seloInteiro = el => {
                 const s = el.querySelector(":scope > span");
                 const range = document.createRange();
@@ -80,6 +79,8 @@ for (const [width, height] of larguras([[1366, 768], [1440, 900], [1024, 768], [
                 assert.equal(await page.locator('.pfMenu [aria-current="page"]').innerText(), "Resumo");
             } else {
                 assert.equal(await page.locator(".pfSection[data-aberta]").count(), 0);
+                assert.ok(await page.locator("#pfMenu").isHidden());
+                assert.ok(await page.getByRole("button", { name: "Categorias", exact: true }).isVisible());
                 assert.ok(await page.locator("#pfCompletar").evaluate(el => getComputedStyle(el.parentElement).position === "fixed"));
             }
             assert.ok(await quadro.getByText("Processos Encontrados").isVisible());
@@ -98,7 +99,9 @@ for (const [width, height] of larguras([[1366, 768], [1440, 900], [1024, 768], [
             await page.getByText("Nenhuma Consulta Feita", { exact: true }).waitFor();
             await page.goBack();
             await quadro.getByText("Processos Encontrados").waitFor();
-            await abrirCategoria("processos");
+            await irParaFicha(page, "processos");
+            const todas = page.locator('[data-pf-grupo="processos-todas"]:not([open]) > summary');
+            if (await todas.count()) await todas.click();
             const processos = page.locator('.pfSection[data-categoria="processos"]');
             await processos.getByText("Trabalho", { exact: true }).first().waitFor();
             const grupo = processos.locator('details[data-pf-grupo="processos-0"]');
@@ -116,13 +119,14 @@ for (const [width, height] of larguras([[1366, 768], [1440, 900], [1024, 768], [
                 assert.equal(await linha.locator(".odSelo").getAttribute("data-estado"), estado);
                 assert.equal(await processos.locator(`.pfSemItens [data-linha="${chave(i)}"]`).count(), 0);
             }
+            if (mobile) await page.locator("#pfLupa").click();
             const busca = page.locator("#pfFind");
             await busca.fill("consulta trabalhista 140");
             await page.locator("#pfBuscaResultados .pfLinha[data-linha=" + chave(139) + "]:visible").waitFor();
             await busca.fill("");
             assert.equal(await grupo.locator("summary").getAttribute("aria-expanded"), "true");
             assert.ok(await processos.isVisible());
-            await (mobile ? page.locator("#pfFaltaCelular") : page.locator('.pfMenu [data-pf-ir="falta"]')).click();
+            await abrirFaltasFicha(page);
             const grupos = page.locator("#pfFaltas details");
             assert.ok(await grupos.count() > 1);
             assert.equal(await grupos.count(), await page.locator("#pfFaltas details[open]").count());

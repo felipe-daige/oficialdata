@@ -92,14 +92,20 @@ async function testar(browser, width, tema) {
     assert.equal(await page.locator("body.dark").count(), Number(tema === "escuro"));
     const cards = page.locator(".relCard");
     assert.deepEqual(await cards.locator("h3").allInnerTexts(),
-        ["Checagem de Empresa", "Conhecer Empresa", "Conhecer Pessoa", "Essencial", "Completo", "Busca de Bens", "Compra de Imóvel", "Inquilino"]);
+        ["KYC e KYB", "Conhecer Empresa", "Conhecer Pessoa", "Essencial", "Completo", "Busca de Bens", "Compra de Imóvel", "Inquilino"]);
     for (const nome of ["Conhecer Empresa", "Conhecer Pessoa"]) {
         const card = cards.filter({ has: page.getByRole("heading", { name: nome, exact: true }) });
-        const acesso = card.getByRole("link", { name: "Pedir Acesso a " + nome });
         assert.match(await card.innerText(), /Restrita/);
         assert.doesNotMatch(await card.innerText(), /R\$/);
+        await card.getByRole("button", { name: "Ver Mais sobre " + nome }).click();
+        const gaveta = page.locator("dialog.gaveta[open]");
+        const acesso = gaveta.getByRole("link", { name: "Pedir Acesso a " + nome });
+        await acesso.waitFor();
+        await print("restrita-" + nome.split(" ")[1].toLowerCase());
         assert.equal(await acesso.getAttribute("target"), "_blank");
         assert.equal(await acesso.getAttribute("rel"), "noopener");
+        await gaveta.getByRole("button", { name: "Fechar Painel" }).click();
+        await gaveta.waitFor({ state: "hidden" });
     }
     const checagem = cards.first();
     if (!celular) assert.match(await checagem.innerText(), /Novo/);
@@ -118,25 +124,25 @@ async function testar(browser, width, tema) {
     await page.locator(".relBusca input[name=busca]").fill("lima distribuidora");
     await Promise.all([page.waitForURL(/busca=lima/), page.locator(".relBusca input[name=busca]").press("Enter")]);
     assert.equal(await pedidos.count(), 1);
-    assert.match(await pedidos.innerText(), /Checagem de 3 Empresas/);
+    assert.match(await pedidos.innerText(), /KYC e KYB de 3 Empresas/);
     await page.locator(".relBusca input[name=busca]").fill("ninguém com esse nome");
     await Promise.all([page.waitForURL(/busca=ningu/), page.locator(".relBusca input[name=busca]").press("Enter")]);
     await page.getByText("Nenhum Pedido Encontrado", { exact: true }).waitFor();
 
     // A Checagem abre na gaveta, sem sair da tela.
     await page.goto(url);
-    const pedir = page.getByRole("link", { name: "Pedir Checagem de Empresa" });
+    const pedir = page.getByRole("link", { name: "Pedir KYC e KYB" });
     await pedir.click();
     const gaveta = page.locator("dialog.gaveta[open]");
     await gaveta.locator(".chkGaveta").waitFor();
-    assert.equal(await gaveta.locator(".gt h2").innerText(), "Checagem de Empresa");
+    assert.equal(await gaveta.locator(".gt h2").innerText(), "KYC e KYB");
     const botao = gaveta.locator(".pe button.primary, .pe button").last();
     assert.match(await botao.innerText(), /Cole ao Menos um CNPJ/);
     await gaveta.locator("#chkCnpj").fill("11.222.333/0001-81; 11444777000161");
     await gaveta.locator("#chkCnpj").press("Enter");
     await gaveta.locator(".chkEmpresas li").nth(1).waitFor();
     await gaveta.getByText("HORIZONTE LOGISTICA LTDA", { exact: true }).waitFor();
-    await page.waitForFunction(() => /^Checar 2 Empresas, R\$\s5,80$/.test(document.querySelector("dialog.gaveta[open] .pe button:last-of-type")?.innerText.trim()));
+    await page.waitForFunction(() => /^Consultar 2 Empresas, R\$\s5,80$/.test(document.querySelector("dialog.gaveta[open] .pe button:last-of-type")?.innerText.trim()));
     assert.equal(previas, 2);
     assert.match(await gaveta.innerText(), /Processos em 38 Tribunais/);
     assert.match(await gaveta.innerText(), /Pronto em Até 5 Minutos ou o Valor Volta/);
@@ -146,7 +152,7 @@ async function testar(browser, width, tema) {
     if (!celular) assert.ok(medidas.largura <= 560, JSON.stringify(medidas));
     await print("gaveta");
     await gaveta.locator(".chkEmpresas li").first().locator("[data-tirar]").click();
-    await page.waitForFunction(() => /^Checar 1 Empresa, R\$\s2,90$/.test(document.querySelector("dialog.gaveta[open] .pe button:last-of-type")?.innerText.trim()));
+    await page.waitForFunction(() => /^Consultar 1 Empresa, R\$\s2,90$/.test(document.querySelector("dialog.gaveta[open] .pe button:last-of-type")?.innerText.trim()));
     await Promise.all([page.waitForURL(/\/app\/consultas\/kyc-empresa\/\d+$/), botao.dblclick()]);
     assert.equal(execucoes, 1);
     await page.locator(".chkConteudo").waitFor();
@@ -157,7 +163,7 @@ async function testar(browser, width, tema) {
     // O lote pronto: contagem, lista e o detalhe da empresa.
     await page.getByRole("link", { name: "Voltar para Relatórios" }).click();
     await page.waitForURL(/historico\?estudio=1/);
-    await Promise.all([page.waitForURL(/kyc-empresa\/\d+$/), pedidos.filter({ hasText: "Checagem de 3 Empresas" }).click()]);
+    await Promise.all([page.waitForURL(/kyc-empresa\/\d+$/), pedidos.filter({ hasText: "KYC e KYB de 3 Empresas" }).click()]);
     const contadores = page.locator(".chkContador");
     assert.deepEqual((await contadores.allTextContents()).map(t => t.replace(/\s+/g, " ").trim()),
         ["Com Apontamentos 1", "Sem Apontamentos 1", "Incompleta, Valor Devolvido 1", "Checando Agora 0"]);
@@ -178,7 +184,7 @@ async function testar(browser, width, tema) {
 
     // O lote em curso: a empresa ainda checando e os blocos que faltam.
     await page.goto(url);
-    await Promise.all([page.waitForURL(/kyc-empresa\/\d+$/), pedidos.filter({ hasText: "Checagem de 2 Empresas" }).click()]);
+    await Promise.all([page.waitForURL(/kyc-empresa\/\d+$/), pedidos.filter({ hasText: "KYC e KYB de 2 Empresas" }).click()]);
     await page.locator(".chkItem").filter({ hasText: "Vale Agro" }).click();
     await detalhe.getByText("Vale Agro Participacoes SA").waitFor();
     assert.match(await detalhe.innerText(), /Consultando/);
@@ -260,7 +266,7 @@ async function testarPaginaConhecer(browser, width, tema) {
     const cards = page.locator(".conCard"), linhas = page.locator(".conLinha");
     const medir = lista => lista.evaluateAll(els => [...new Set(els.map(el => { const r = el.getBoundingClientRect(); return Math.round(r.width) + "x" + Math.round(r.height); }))]);
     assert.deepEqual(await visiveis(cards), ["Conhecer Empresa", "Conhecer Pessoa", "Encontrar Bens", "Conhecer Imóvel"]);
-    assert.deepEqual(await visiveis(linhas), ["Contratar Fornecedor", "Aprovar Inquilino", "Cobrar Devedor", "Checagem de Empresa"]);
+    assert.deepEqual(await visiveis(linhas), ["Contratar Fornecedor", "Aprovar Inquilino", "Cobrar Devedor", "KYC e KYB"]);
     for (const [lista, altura] of [[cards, celular ? 104 : 184], [linhas, 66]]) {
         const medidas = await medir(lista);
         assert.equal(medidas.length, 1, medidas.join());
@@ -326,7 +332,7 @@ async function testarPaginaConhecer(browser, width, tema) {
     assert.match(await linhas.filter({ hasText: "Aprovar Inquilino" }).getAttribute("href"), /\/app\/relatorios\?tipo=inquilino&estudio=1$/);
     assert.match(await cards.nth(2).getAttribute("href"), /tipo=bens/);
     assert.equal(await page.locator(".conBreve").locator("a, button, [tabindex], [onclick]").count(), 0);
-    await linhas.filter({ hasText: "Checagem de Empresa" }).click();
+    await linhas.filter({ hasText: "KYC e KYB" }).click();
     await gaveta.locator(".chkGaveta").waitFor();
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("dialog[open]"));

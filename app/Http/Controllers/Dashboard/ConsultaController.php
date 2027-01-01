@@ -1339,6 +1339,7 @@ class ConsultaController extends Controller
                     array_merge($alvoPrefill ? [$alvoPrefill] : [], $alvosPorRef),
                     fn (array $alvo) => $alvo['tipoPessoa'] === 'PF',
                 ), 'documento'),
+                (int) $user->accountOwner()->id,
             );
             // "Consultar novamente" do lote (`?reconsulta=`): os dados com que ele saiu voltam como
             // sugestão editável, por baixo da identidade durável (a mais recente vence).
@@ -2213,12 +2214,6 @@ class ConsultaController extends Controller
             'franquia_valor_coberto_reais' => $franquiaValorCoberto,
             'saldo_disponivel_reais' => $this->saldoService->getBalance($user),
             'saldo_suficiente' => $this->saldoService->hasEnough($user, $custoTotal),
-            // Pix da primeira consulta (20/11/2026): conta que nunca depositou paga no Pix o que falta
-            // para ESTE lote (piso R$ 5) em vez do depósito mínimo. Null = segue a recarga normal.
-            // Valor estimado ("a partir de") não vira cobrança: o Pix precisa do número exato.
-            'pix_primeira_consulta_reais' => $estimado ? null : $this->pricingCatalogService->valorPixPrimeiraConsulta(
-                $user, (float) $custoTotal, (float) $this->saldoService->getBalance($user)
-            ),
             // Sem saldo a tela ainda mostra o preço e quanto falta (Luan, 08/12/2026: "não exibe o
             // valor"). Recarga mínima e quem pode recarregar: só o dono põe saldo na conta.
             'recarga_minima_reais' => $this->pricingCatalogService->getMinimumDeposit(),
@@ -3201,7 +3196,7 @@ class ConsultaController extends Controller
 
         return response()->json([
             'success' => true,
-            'dados_pf' => (object) $perfilPf->identidadeConhecida($documento),
+            'dados_pf' => (object) $perfilPf->identidadesConhecidas([$documento], (int) Auth::user()->accountOwner()->id)[$documento]['dados_pf'],
             // Flag p/ o painel decidir se oferece a verificação do nome oficial (cadastro_pf) junto
             // do antecedentes: já conhecido → reutiliza de graça; null → 1ª vez, paga a verificação.
             'nome_oficial_conhecido' => $perfilPf->nomeOficialConhecido($documento) !== null,
@@ -3231,6 +3226,14 @@ class ConsultaController extends Controller
             // o traduz para o código do portal, que muda de tribunal para tribunal.
             'nacionalidade' => 'nullable|string|max:60',
             'estado_civil' => 'nullable|string|max:40',
+            // Documento de identidade: vai para a ficha da pessoa nesta conta, nunca para o perfil por CPF.
+            'genero' => 'nullable|string|in:MASCULINO,FEMININO',
+            'rg' => 'nullable|string|max:20',
+            'rg_digito' => 'nullable|string|max:2',
+            'rg_expedicao' => ['nullable', 'string', \App\Support\DataInformada::regra('Data de expedição do RG')],
+            'cin_expedicao' => ['nullable', 'string', \App\Support\DataInformada::regra('Data de expedição da CIN')],
+            'orgao_expedidor' => 'nullable|string|max:20',
+            'uf_rg' => ['nullable', 'string', \App\Support\Uf::regra('UF do RG')],
             // `size:2` aceitava "XX". A UF vai para a origem (recorte territorial do MPT, PRT),
             // e uma sigla inexistente vira chamada FATURADA sem resultado.
             'uf_nascimento' => ['nullable', 'string', \App\Support\Uf::regra()],
@@ -3244,7 +3247,7 @@ class ConsultaController extends Controller
         ]);
 
         $documento = Documento::normalizar((string) $validated['documento']);
-        $campos = ['nome', 'birthdate', 'nome_mae', 'nome_pai', 'uf_nascimento', 'uf', 'titulo_eleitoral', 'nacionalidade', 'estado_civil'];
+        $campos = ['nome', 'birthdate', 'uf', ...array_keys(\App\Services\Investigacao\IdentificacaoDaPessoa::CAMPOS)];
         $temAlgo = collect($campos)->contains(fn ($k) => trim((string) ($validated[$k] ?? '')) !== '');
 
         if (strlen($documento) !== 11 || ! $temAlgo) {
@@ -3273,7 +3276,7 @@ class ConsultaController extends Controller
                 : (string) $alvo->nome;
         }
 
-        app(\App\Services\PrivCpfDataService::class)->lembrarIdentidade($documento, $validated);
+        app(\App\Services\PrivCpfDataService::class)->lembrarIdentidade($documento, $validated, (int) Auth::user()->accountOwner()->id);
 
         return response()->json([
             'success' => true,
@@ -3766,6 +3769,7 @@ class ConsultaController extends Controller
         // Nascimento", pedindo na origem exatamente o dado que a tela, com razão, não pediu.
         $identidadesPf = $perfilPf->identidadesConhecidas(
             $participantes->pluck('documento')->concat($clientes->pluck('documento'))->all(),
+            (int) Auth::user()->accountOwner()->id,
         );
         // Municípios ESCOLHIDOS que não existem na UF (lista do IBGE). Recolhidos dentro do
         // `$montarAlvo` e recusados logo depois, antes de qualquer cobrança.
@@ -3886,16 +3890,16 @@ class ConsultaController extends Controller
                 // com a lacuna, e é assim que tem de ser — default ali afirmaria algo falso.
                 'nacionalidade' => trim($daIdentidade('nacionalidade')),
                 'estado_civil' => trim($daIdentidade('estado_civil')),
-                // Documento de identidade do atestado da SSP-SP: é a única fonte PF que não parte
-                // do CPF. Fica no alvo do lote e NÃO no perfil durável do CPF — RG de terceiro
-                // guardado é exposição sem ganho (minimização, LGPD art. 6º III).
+                // Documento de identidade. Desde 31/12/2026 (Felipe) fica guardado na ficha da pessoa,
+                // cifrado e só na conta de quem digitou ({@see IdentificacaoDaPessoa}), e a tela já abre com
+                // ele. Nunca no perfil por CPF, que é comum a todas as contas. Aqui vale só o que veio no
+                // POST: o RG não entra no lote de uma consulta que não o pediu.
                 'genero' => strtoupper(trim((string) ($dadosPf['genero'] ?? ''))),
                 'rg' => preg_replace('/\D/', '', (string) ($dadosPf['rg'] ?? '')),
                 // 🔴 Acompanha o RG e faltava: as 11 certidões do TJRS e as 9 do TJBA exigem o
                 // órgão expedidor, e sem esta linha elas ficavam INDISPONÍVEL para TODO CPF — o
                 // campo nem existia na tela, nem na validação, nem aqui. A origem do TJRS exige de
-                // verdade (medido em 2026-09-21: sem ele, recusa nos dois graus). Fica no alvo do
-                // lote e não no perfil durável, pela mesma razão do RG (minimização).
+                // verdade (medido em 2026-09-21: sem ele, recusa nos dois graus).
                 'orgao_expedidor' => trim((string) ($dadosPf['orgao_expedidor'] ?? '')),
                 'uf_rg' => strtoupper(trim((string) ($dadosPf['uf_rg'] ?? ''))),
                 'rg_digito' => preg_replace('/\D/', '', (string) ($dadosPf['rg_digito'] ?? '')),
@@ -3994,7 +3998,7 @@ class ConsultaController extends Controller
         // Roda ANTES da matriz: o que o usuário digitou não pode se perder porque o lote foi recusado.
         $perfilPf = app(\App\Services\PrivCpfDataService::class);
         foreach ($alvos->where('tipo_pessoa', 'PF') as $alvoPf) {
-            $perfilPf->lembrarIdentidade((string) ($alvoPf['documento'] ?? ''), $alvoPf);
+            $perfilPf->lembrarIdentidade((string) ($alvoPf['documento'] ?? ''), $alvoPf, (int) Auth::user()->accountOwner()->id);
         }
 
         if ($municipiosInvalidos !== []) {

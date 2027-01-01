@@ -184,7 +184,7 @@ class PedidoFichaService
             }
 
             // O Asaas não cobra Pix abaixo do mínimo; a diferença fica no saldo do assinante.
-            $pagamento = $this->deposito->execute($user, max($pix, PricingCatalogService::MINIMO_PRIMEIRA_CONSULTA),
+            $pagamento = $this->deposito->execute($user, max($pix, PricingCatalogService::MINIMO_PIX),
                 // Conta sem documento: o de quem pede o documento avulso (o relatório segue pedindo o da conta).
                 $conta === null ? $dados['comprador']['documento'] : ($user->cnpj ?: $user->cpf ?: data_get($pedidoR2, 'solicitante.documento')), 'pix',
                 descricao: MarcaFicha::NOME.': '.(ProdutosFicha::nomeDe($produto) ?? $produto), pedidoExato: true);
@@ -301,7 +301,7 @@ class PedidoFichaService
 
                 return $p->refresh();
             }
-            $pagamento = $this->deposito->execute($dono, max($pix, PricingCatalogService::MINIMO_PRIMEIRA_CONSULTA),
+            $pagamento = $this->deposito->execute($dono, max($pix, PricingCatalogService::MINIMO_PIX),
                 (string) ($dono->cnpj ?: $dono->cpf ?: data_get($p->dados, 'solicitante.documento')), 'pix',
                 descricao: MarcaFicha::NOME.': '.(ProdutosFicha::nomeDe($p->produto) ?? $p->produto), pedidoExato: true);
             $p->update(['status' => FichaPedido::AGUARDANDO_PAGAMENTO, 'pagamento_id' => $pagamento->id]);

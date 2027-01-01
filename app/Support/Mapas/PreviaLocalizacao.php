@@ -107,11 +107,11 @@ class PreviaLocalizacao
 
     /**
      * Passo preguiçoso: aqui a rede é permitida. Devolve `null` quando o token expirou — a tela
-     * recarrega o grafo e recebe um novo.
+     * recarrega o grafo e recebe um novo. Sem `$fachada`, só o satélite é emitido e contado.
      *
      * @return array<string,mixed>|null
      */
-    public function resolverPorToken(string $token): ?array
+    public function resolverPorToken(string $token, bool $fachada = true): ?array
     {
         if (! $this->habilitada()) {
             return null;
@@ -123,7 +123,7 @@ class PreviaLocalizacao
             return null;
         }
 
-        return $this->construir($endereco, somenteCache: false);
+        return $this->construir($endereco, somenteCache: false, fachada: $fachada);
     }
 
     /**
@@ -154,7 +154,7 @@ class PreviaLocalizacao
      * @param  array<string,mixed>  $endereco
      * @return array<string,mixed>|null
      */
-    private function construir(array $endereco, bool $somenteCache): ?array
+    private function construir(array $endereco, bool $somenteCache, bool $fachada = true): ?array
     {
         $coordenada = $this->geocodificador->resolver($endereco, $somenteCache);
 
@@ -190,7 +190,7 @@ class PreviaLocalizacao
             'mapa_url' => 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($ponto),
         ];
 
-        if (! (bool) config('mapas.fachada_ativa')) {
+        if (! $fachada || ! (bool) config('mapas.fachada_ativa')) {
             return $previa;
         }
 

@@ -51,6 +51,35 @@
         return cota?.cheia && cota.limite > 0 ? window.seloParConsumo(daCota(), preco) : preco;
     };
 
+    /**
+     * O pingo da marca sai do círculo marcado e cai no botão que soma a escolha. Marcar um grupo
+     * solta até seis, em sequência. O popover põe o pingo por cima da gaveta, que é um dialog.
+     */
+    window.pingoEstudio = function (origem, destino, quantos = 1) {
+        if (!origem || !destino || quantos < 1 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const de = origem.getBoundingClientRect(), x = de.x + de.width / 2, y = de.y + de.height / 2;
+        for (let n = 0; n < Math.min(quantos, 6); n++) setTimeout(() => {
+            const para = destino.getBoundingClientRect();
+            if (!para.width) return;
+            const pingo = document.createElement("i"), inicio = x + (n && (n % 2 ? 5 : -5));
+            const dx = para.x + para.width / 2 - inicio, dy = para.y + para.height / 2 - y;
+            pingo.className = "odPingo";
+            pingo.popover = "manual";
+            pingo.style.left = inicio + "px";
+            pingo.style.top = y + "px";
+            document.body.append(pingo);
+            pingo.showPopover();
+            pingo.animate([
+                { transform: "scale(.4)" },
+                { transform: `translate(${dx * .35}px, ${dy * .35 - 70}px) scale(1.5)`, offset: .4 },
+                { transform: `translate(${dx}px, ${dy}px) scale(.7)` },
+            ], { duration: 520, easing: "cubic-bezier(.45, .05, .55, .95)" }).onfinish = () => {
+                pingo.remove();
+                destino.animate([{ scale: 1 }, { scale: 1.05 }, { scale: 1 }], { duration: 260 });
+            };
+        }, n * 75);
+    };
+
     const nomes = {
         consultas: "Consultas", localizacao: "Localizações", credito: "Crédito", especiais: "Especiais",
         cartorio: "Cartório", certidoes: "Certidões", protesto_divida: "CADIN Nacional", processos: "Vagas",

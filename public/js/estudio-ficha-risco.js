@@ -1,0 +1,422 @@
+// As categorias de risco da ficha por dentro: dívidas, crédito, processos, certidões, integridade e o que falta.
+// O que a fonte não informou (null) fica de fora ou aparece como "Não Informado". Nunca vira "nada consta".
+const selo = (estado, texto) => window.seloResultado({ estado, texto });
+const mil = valor => Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 1 });
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+// A escolha da pessoa sobrevive à atualização automática da ficha e zera ao trocar de ficha.
+let memoria = {};
+function escolhas(ctx) {
+    const id = ctx.pessoa?.id ?? ctx.nome;
+    if (memoria.id !== id) memoria = { id, lado: "total", vista: "lista" };
+    return memoria;
+}
+
+// Abre o resultado na gaveta. Ctrl, Shift e botão do meio seguem o link normal.
+function ouvir(el, ctx, eventos) {
+    const fim = new AbortController();
+    el.addEventListener("click", evento => {
+        const link = evento.target.closest("a[data-fr-url]");
+        if (link && !(evento.ctrlKey || evento.metaKey || evento.shiftKey)) {
+            evento.preventDefault();
+            return ctx.abrirResultado(link.getAttribute("href"), link);
+        }
+        const botao = evento.target.closest("button[data-fr-ir]");
+        if (botao) return ctx.irPara(botao.dataset.frIr);
+        eventos.click?.(evento);
+    }, { signal: fim.signal });
+    for (const tipo of ["input", "change"])
+        if (eventos[tipo]) el.addEventListener(tipo, eventos[tipo], { signal: fim.signal });
+    return () => fim.abort();
+}
+
+const vazio = texto => `<p class="frVazio">${texto}</p>`;
+
+/* Dívidas e Protestos */
+const mesAno = data => data ? data.split("-").reverse().join("/") : "Sem Data";
+// Só entra no gráfico o que tem data. Uma dívida só não forma degrau.
+function comData(dividas) {
+    const somadas = dividas.itens.filter(x => x.soma);
+    const fonte = x => x.fonte ?? x.origem;
+    if (new Set(somadas.map(fonte)).size !== 1) return [];
+    const datadas = dividas.itens.filter(x => x.data && x.valor != null && (x.soma || x.fora && fonte(x) === fonte(somadas[0])))
+        .sort((a, b) => a.data.localeCompare(b.data));
+    return datadas.filter(x => x.soma).length > 1 && datadas.some(x => x.soma && x.valor > 0) ? datadas : [];
+}
+
+function grafico(svg, dividas, marcada, esc) {
+    const largura = svg.clientWidth;
+    if (!largura) return;
+    const itens = comData(dividas), altura = svg.clientHeight, base = altura - 24, topo = 26, fim = largura - 8;
+    const total = itens.reduce((soma, x) => soma + (x.soma ? x.valor : 0), 0);
+    const primeiro = Number(itens[0].data.slice(0, 4));
+    const ultimo = Math.max(new Date().getFullYear(), Number(itens.at(-1).data.slice(0, 4))) + 1;
+    const x = data => { const [ano, mes] = data.split("-"); return 8 + (Number(ano) + (mes - 1) / 12 - primeiro) / (ultimo - primeiro) * (largura - 16); };
+    const y = valor => base - valor / total * (base - topo);
+    let soma = 0, linha = "", faixa = "", pontos = "";
+    for (const item of itens) {
+        const px = x(item.data), antes = soma, on = String(item.id) === marcada;
+        if (item.soma) soma += item.valor;
+        linha += linha ? `H${px}V${y(soma)}` : `M${px} ${base}V${y(soma)}`;
+        if (on && item.soma) faixa = `<rect class="frFaixa" x="${px}" y="${y(soma)}" width="${Math.max(0, fim - px)}" height="${y(antes) - y(soma)}"/>`;
+        pontos += `<g data-fr-ponto="${esc(item.id)}"><circle class="frAlvo" cx="${px}" cy="${y(soma)}" r="14"/>
+            <circle class="frPonto${item.soma ? "" : " fora"}${on ? " on" : ""}" cx="${px}" cy="${y(soma)}" r="${on ? 6.5 : 5}"/></g>`;
+    }
+    const passo = Math.ceil((ultimo - primeiro) / Math.max(1, Math.floor(largura / 56)));
+    let anos = "";
+    for (let ano = primeiro; ano < ultimo; ano += passo) anos += `<text x="${x(ano + "-01")}" y="${altura - 4}">${ano}</text>`;
+    const inicio = x(itens[0].data), segundo = x(itens[1].data);
+    const rotulo = itens[0].soma && segundo - inicio > 90 && fim - inicio > 190
+        ? `<text class="frValor" x="${inicio + 2}" y="${y(itens[0].valor) - 11}">${mil(itens[0].valor)}</text>` : "";
+    svg.setAttribute("viewBox", `0 0 ${largura} ${altura}`);
+    svg.innerHTML = `<path class="frBase" d="M0 ${base}H${largura}"/>${anos}<path class="frArea" d="${linha}H${fim}V${base}Z"/>${faixa}
+        <path class="frDegrau" d="${linha}H${fim}"/>${pontos}${rotulo}<text class="frValor" x="${fim}" y="${y(total) - 11}" text-anchor="end">${mil(total)}</text>`;
+}
+
+const dividas = {
+    html(ctx) {
+        const { esc, icon, dinheiro } = ctx.pecas, dados = ctx.leitura?.dividas;
+        if (!dados) return "";
+        const datadas = comData(dados), marcada = escolhas(ctx).divida ??= String(datadas[0]?.id ?? "");
+        const semGrafico = dados.itens.some(x => x.soma && !datadas.includes(x));
+        const linhas = dados.itens.map(x => {
+            const nota = x.fora === "repetido" ? `<em>Pode Ser Repetido</em>` : esc(x.situacao || (x.fora === "pago" ? "Pago" : ""));
+            const texto = `<span><b>${esc(x.titulo)}</b><small>${esc([x.origem, mesAno(x.data)].filter(Boolean).join(", "))}</small></span>
+                <strong>${x.valor == null ? "Valor Não Informado" : esc(dinheiro(x.valor))}${nota ? `<small>${nota}</small>` : ""}</strong>`;
+            const classe = "frDivida" + (x.soma ? "" : " fora");
+            if (!datadas.length) return x.url ? `<a class="${classe}" href="${esc(x.url)}" data-fr-url>${texto}${icon("arrow")}</a>` : `<div class="${classe}">${texto}</div>`;
+            return `<div class="${classe} frEscolha"><button type="button" data-fr-divida="${esc(x.id)}" aria-pressed="${String(x.id) === marcada}">${texto}</button>${
+                x.url ? `<a href="${esc(x.url)}" data-fr-url aria-label="Ver ${esc(x.titulo)}">${icon("arrow")}</a>` : ""}</div>`;
+        }).join("");
+        const total = datadas.reduce((soma, x) => soma + (x.soma ? x.valor : 0), 0);
+        const efeitos = (dados.efeitos || []).map(x => `<li${x.bom ? ' class="bom"' : ""}>${icon(x.bom ? "check" : "atencao")}<span>${esc(x.texto)}</span>${
+            x.categoria ? `<button type="button" class="odLink" data-fr-ir="${esc(x.categoria)}">${esc(window.categoriasEstudio.titulo(x.categoria))}</button>` : ""}</li>`).join("");
+        return `<div class="fr"><div class="frDividas${datadas.length ? "" : " so"}">${datadas.length ? `<div class="frGrafico"><header><b>Como a Dívida Cresceu</b><small>Só em aberto${semGrafico ? " e com data" : ""}</small></header>
+            <svg role="img" aria-label="${esc(`A dívida em aberto com data soma ${dinheiro(total)}, desde ${mesAno(datadas[0].data)}`)}"></svg></div>` : ""}
+            <div class="frLista">${linhas}</div></div>${efeitos ? `<section class="frMuda"><h3>O Que Isso Muda</h3><ul>${efeitos}</ul></section>` : ""}</div>`;
+    },
+    ligar(el, ctx) {
+        const svg = el.querySelector(".frGrafico svg"), estado = escolhas(ctx);
+        const pintar = () => grafico(svg, ctx.leitura.dividas, estado.divida, ctx.pecas.esc);
+        const marcar = id => {
+            estado.divida = id;
+            for (const botao of el.querySelectorAll("[data-fr-divida]")) botao.setAttribute("aria-pressed", botao.dataset.frDivida === estado.divida);
+            pintar();
+        };
+        const largura = svg && new ResizeObserver(pintar);
+        largura?.observe(svg);
+        const soltar = ouvir(el, ctx, { click(evento) {
+            const ponto = evento.target.closest("[data-fr-ponto]"), botao = evento.target.closest("[data-fr-divida]");
+            if (ponto) marcar(ponto.dataset.frPonto);
+            else if (botao) marcar(botao.dataset.frDivida);
+        } });
+        return () => { largura?.disconnect(); soltar(); };
+    },
+};
+
+/* Crédito e Renda */
+// O limite usual de 30% é regra de aluguel e parcela de pessoa. Não vale para faturamento de empresa.
+const testaRenda = ctx => !ctx.pj && ctx.leitura.credito.renda > 0;
+function faixaTeste(renda) {
+    const passo = renda >= 4000 ? 50 : 10, corta = fracao => Math.max(passo, Math.floor(renda * fracao / passo) * passo);
+    return { passo, minimo: corta(.05), maximo: corta(.75), inicial: corta(.3) };
+}
+const nomeFaixa = faixa => String(faixa || "").replace(/^score\s+/i, "");
+
+function testes(ctx, valor) {
+    const { esc, icon, dinheiro } = ctx.pecas, c = ctx.leitura.credito;
+    const parte = valor / c.renda, cabe = parte <= .3, sem = c.negativacoes == null;
+    const linhas = [
+        [cabe ? "ok" : "at", `${Math.ceil(parte * 100 - 1e-9)}% da Renda`, "Limite usual: 30%"],
+        c.score == null ? ["nao", "Score", "Não Informado"] : [c.atencao ? "at" : "ok", "Score " + c.score, nomeFaixa(c.faixa)],
+        sem ? ["nao", "Negativação", "Não Informada"] : c.negativacoes ? ["at", plural(c.negativacoes, "Negativação", "Negativações"), c.negativado == null ? "" : dinheiro(c.negativado)] : ["ok", "Sem Negativação", "Nada Consta"],
+    ];
+    const e = itens => new Intl.ListFormat("pt-BR").format(itens);
+    const contra = [c.score != null && c.atencao && "o score", c.negativacoes > 0 && "a negativação"].filter(Boolean);
+    const falta = [c.score == null && "o score", sem && "a negativação"].filter(Boolean);
+    const resposta = !cabe ? ["at", "Acima da Renda", `O valor passa de 30% da renda${contra.length ? `, e ${e(contra)} também ${contra.length > 1 ? "pesam" : "pesa"} contra` : ""}.`]
+        : contra.length ? ["at", "Só com Garantia", `O valor cabe na renda, mas ${e(contra)} ${contra.length > 1 ? "pedem" : "pede"} garantia.`]
+        : falta.length ? ["nao", "Falta Conferir", `O valor cabe na renda. Ainda falta conferir ${e(falta)}.`]
+        : c.divida_uniao > 0 ? ["at", "Com Ressalva", "O valor cabe na renda, mas há dívida com a União."]
+        : ["ok", "Cabe na Renda", "O valor cabe na renda, sem alerta no score e sem negativação."];
+    return `<ul class="frTestes">${linhas.map(([estado, titulo, apoio]) => `<li data-estado="${estado}">${icon({ ok: "check", at: "atencao", nao: "ended" }[estado])}
+        <span><b>${esc(titulo)}</b>${apoio ? `<small>${esc(apoio)}</small>` : ""}</span></li>`).join("")}</ul>
+        <div class="frResposta" role="status">${selo(resposta[0], resposta[1])}<span>${esc(resposta[2])}</span></div>`;
+}
+
+const credito = {
+    html(ctx) {
+        const { esc, dinheiro } = ctx.pecas, c = ctx.leitura?.credito;
+        if (!c) return "";
+        let medidor = "", teste = "";
+        if (c.score != null) {
+            const maximo = c.maximo || 1000, parte = Math.min(1, Math.max(0, c.score / maximo));
+            medidor = `<div class="frMedidor" data-tom="${c.atencao ? "at" : "ok"}"><svg viewBox="0 0 200 104" aria-hidden="true"><path d="M20 96a80 80 0 0 1 160 0"/>
+                ${parte ? `<path class="cheio" pathLength="100" stroke-dasharray="${parte * 100} 200" d="M20 96a80 80 0 0 1 160 0"/>` : ""}</svg><strong>${esc(c.score)}</strong>
+                <small>${esc(`de ${maximo.toLocaleString("pt-BR")}${c.biro ? ", " + c.biro : ""}`)}</small>${c.faixa ? selo(c.atencao ? "at" : "ok", "Score " + nomeFaixa(c.faixa)) : ""}</div>`;
+        }
+        if (testaRenda(ctx)) {
+            const f = faixaTeste(c.renda), valor = escolhas(ctx).parcela ??= f.inicial;
+            teste = `<div class="frTeste"><label for="frParcela"><span>Testar Aluguel ou Parcela</span><output for="frParcela">${esc(dinheiro(valor))}</output></label>
+                <input type="range" id="frParcela" min="${f.minimo}" max="${f.maximo}" step="${f.passo}" value="${valor}" aria-valuetext="${esc(dinheiro(valor))}">
+                <div class="frMarca" aria-hidden="true"><span style="left:${(c.renda * .3 - f.minimo) / (f.maximo - f.minimo) * 100}%">30% da renda</span></div>
+                <div data-fr-testes>${testes(ctx, valor)}</div></div>`;
+        }
+        const meses = c.renda > 0 && c.divida_uniao > 0 && !ctx.pj ? c.divida_uniao / c.renda : null;
+        const dado = (rotulo, valor, apoio) => `<div><small>${rotulo}</small><b>${esc(valor)}</b>${apoio ? `<small>${esc(apoio)}</small>` : ""}</div>`;
+        const dados = [
+            dado(ctx.pj ? "Faturamento Presumido" : "Renda Presumida", c.renda == null ? "Não Informado" : dinheiro(c.renda), c.renda == null ? "" : c.renda_origem),
+            dado("Negativação", c.negativacoes == null ? "Não Informada" : !c.negativacoes ? "Nada Consta" : c.negativado != null ? dinheiro(c.negativado) : plural(c.negativacoes, "Negativação", "Negativações"),
+                c.negativacoes ? [c.negativado != null && plural(c.negativacoes, "Registro", "Registros"), c.desde && "desde " + c.desde].filter(Boolean).join(", ") : ""),
+            dado("Dívida com a União", c.divida_uniao == null ? "Não Informada" : !c.divida_uniao ? "Nada Consta"
+                : meses >= 1 ? `${meses.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} ${meses < 1.05 ? "mês" : "meses"} de renda` : dinheiro(c.divida_uniao), meses >= 1 ? dinheiro(c.divida_uniao) : meses ? "Menos de 1 mês de renda" : ""),
+        ].join("");
+        return `<div class="fr">${medidor || teste ? `<div class="frCredito${medidor && teste ? "" : " so"}">${medidor}${teste}</div>` : ""}<div class="frDados">${dados}</div></div>`;
+    },
+    ligar(el, ctx) {
+        return ouvir(el, ctx, { input(evento) {
+            if (evento.target.id !== "frParcela") return;
+            const valor = escolhas(ctx).parcela = Number(evento.target.value), texto = ctx.pecas.dinheiro(valor);
+            evento.target.setAttribute("aria-valuetext", texto);
+            el.querySelector(".frTeste output").textContent = texto;
+            el.querySelector("[data-fr-testes]").innerHTML = testes(ctx, valor);
+        } });
+    },
+};
+
+/* Processos */
+const MAPA = { RR: [1, 3], AP: [1, 5], AM: [2, 2], PA: [2, 3], MA: [2, 4], CE: [2, 5], RN: [2, 6], AC: [3, 1], RO: [3, 2], TO: [3, 3], PI: [3, 4], PB: [3, 5], PE: [3, 6],
+    MT: [4, 2], GO: [4, 3], BA: [4, 4], SE: [4, 5], AL: [4, 6], MS: [5, 2], DF: [5, 3], MG: [5, 4], ES: [5, 5], SP: [6, 3], RJ: [6, 4], PR: [7, 3], SC: [7, 4], RS: [8, 3] };
+
+function palavrasLado(ctx) {
+    const feminino = ctx.pj ? true : ctx.feminino;
+    return feminino == null ? { re: "Parte Ré", autora: "Parte Autora" } : feminino ? { re: "Ré", autora: "Autora" } : { re: "Réu", autora: "Autor" };
+}
+
+function apoioLado(t, nomes) {
+    const sem = t.total - t.re - t.autora;
+    return !t.total ? "Nenhum processo" : !(t.re + t.autora) ? "O tribunal não informa o lado"
+        : [t.re && `${nomes.re} em ${t.re}`, t.autora && `${nomes.autora} em ${t.autora}`, sem > 0 && `${sem} sem lado informado`].filter(Boolean).join(", ");
+}
+function linhaTribunal(ctx, t, lado) {
+    const { esc, icon } = ctx.pecas, apoio = apoioLado(t, palavrasLado(ctx));
+    const corpo = `<span><b>${esc(t.nome)}</b><small>${apoio}</small></span><b>${esc(t[lado])}</b>`;
+    return t.url ? `<a class="frTribunal" href="${esc(t.url)}" data-fr-url>${corpo}${icon("arrow")}</a>` : `<div class="frTribunal">${corpo}</div>`;
+}
+
+function telaProcessos(ctx) {
+    const { esc, icon, dinheiro } = ctx.pecas, p = ctx.leitura.processos, estado = escolhas(ctx), { lado } = estado, nomes = palavrasLado(ctx);
+    const uf = u => p.ufs?.[u] || { estado: "nao" };
+    const siglas = Object.keys(MAPA), peso = { tem: 3, sem: 2, nada: 1, nao: 0 };
+    estado.uf ??= [...siglas].sort((a, b) => peso[uf(b).estado] - peso[uf(a).estado] || (uf(b).total || 0) - (uf(a).total || 0))[0];
+    const atual = uf(estado.uf), n = atual[lado] || 0;
+    const dito = u => { const x = uf(u); return x.estado === "tem" ? plural(x[lado], "processo", "processos") : { nada: "nada consta", sem: "sem resposta", nao: "não consultado" }[x.estado]; };
+    const filtros = [["total", "Todos"], ["re", nomes.re], ["autora", nomes.autora], ["ativos", "Ativos"]]
+        .map(([k, t]) => `<button type="button" class="odPilula" data-fr-lado="${k}" aria-pressed="${k === lado}">${t} <span class="num">${p[k] ?? 0}</span></button>`).join("");
+    const quadros = siglas.map(u => {
+        const x = uf(u), conta = x[lado] || 0;
+        return `<button type="button" class="frUf" data-fr-uf="${u}" data-estado="${x.estado}" ${x.estado === "tem" ? `data-peso="${conta > 7 ? "muito" : conta ? "algum" : "zero"}"` : ""}
+            style="grid-area:${MAPA[u].join("/")}" aria-pressed="${u === estado.uf}" aria-label="${u}, ${dito(u)}">${x.estado === "tem" ? `<b>${conta}</b>` : ""}${u}</button>`;
+    }).join("");
+    const quando = atual.consultado_em ? " em " + esc(atual.consultado_em) : "";
+    const consultar = texto => `<button type="button" class="odBotao principal" data-fr-consultar="${estado.uf}">${icon("busca")}${texto}</button>`;
+    const painel = {
+        tem: () => (atual.tribunais || []).map(t => linhaTribunal(ctx, t, lado)).join("") + (quando ? `<p class="apoio">Consultado${quando}.</p>` : ""),
+        nada: () => `<p>Tribunal consultado${quando}, sem processo no ${ctx.pj ? "CNPJ" : "CPF"}.</p>`,
+        sem: () => `${(atual.tribunais || []).filter(t => t.url).map(t => linhaTribunal(ctx, t, lado)).join("")}<p>Um tribunal não respondeu${quando}.</p><p>${consultar("Tentar de Novo")}</p>`,
+        nao: () => `<p>Ninguém consultou este estado ainda.</p><p>${consultar("Consultar " + estado.uf)}</p>`,
+    }[atual.estado]();
+    const marca = { tem: () => selo(n ? "at" : "achou", plural(n, "Processo", "Processos")), nada: () => selo("ok", "Nada Consta"), sem: () => selo("nao", "Sem Resposta"), nao: () => selo("falta", "Não Consultado") }[atual.estado]();
+    const faltam = siglas.filter(u => uf(u).estado === "nao").length;
+    const nacionais = p.sem_uf || [];
+    // No celular os tribunais vêm em lista, com processo primeiro. O mapa fica a um toque.
+    const linhaLista = (sigla, nome, apoio, fim, url) => {
+        const corpo = `<span class="frSimbolo">${sigla}</span><span><b>${esc(nome)}</b>${apoio ? `<small>${esc(apoio)}</small>` : ""}</span>${fim}`;
+        return url ? `<a class="frLinhaUf" href="${esc(url)}" data-fr-url>${corpo}</a>` : `<div class="frLinhaUf">${corpo}</div>`;
+    };
+    const seloLado = t => selo(t[lado] ? "at" : t.total ? "achou" : "ok", t.total ? plural(t[lado], "Processo", "Processos") : "Nada Consta");
+    const lista = [...siglas].filter(u => uf(u).estado !== "nao").sort((a, b) => peso[uf(b).estado] - peso[uf(a).estado] || (uf(b)[lado] || 0) - (uf(a)[lado] || 0)).map(u => {
+        const x = uf(u);
+        if (x.estado === "nada") return linhaLista(u, x.tribunais?.length === 1 ? x.tribunais[0].nome : u, x.consultado_em, selo("ok", "Nada Consta"), x.tribunais?.[0]?.url);
+        const linhas = (x.tribunais || []).filter(t => t.total).map(t => linhaLista(u, t.nome, apoioLado(t, nomes), seloLado(t), t.url)).join("");
+        return linhas + (x.estado === "sem" ? linhaLista(u, u, "Um tribunal não respondeu", `<button type="button" class="odBotao" data-fr-consultar="${u}" aria-label="Tentar de Novo, ${u}">${icon("renovar")}Tentar de Novo</button>`) : "");
+    }).join("") + nacionais.map(t => linhaLista(icon("processo"), t.nome, apoioLado(t, nomes), seloLado(t), t.url)).join("");
+    const abas = [["lista", "Lista"], ["mapa", "Mapa"]].map(([k, t]) => `<button type="button" data-fr-vista="${k}" aria-pressed="${k === estado.vista}">${t}</button>`).join("");
+    return `<div class="fichaTroca" role="group" aria-label="Formato dos Processos">${abas}</div><div class="frFiltros" role="group" aria-label="Filtrar processos">${filtros}</div>
+        <div class="frListaUf">${lista}${faltam ? `<button type="button" class="frLinhaUf" data-fr-ir="falta"><span><b>${faltam === 1 ? "Falta 1 Estado" : `Faltam ${faltam} Estados`}</b><small>Veja o que ainda dá para consultar</small></span>${icon("arrow")}</button>` : ""}
+            ${p.valor_re_ativos != null ? `<p class="apoio">Causas em andamento em que é ${nomes.re.toLowerCase()}: ${esc(dinheiro(p.valor_re_ativos))}.</p>` : ""}</div>
+        <div class="frProcessos"><div class="frMapa" role="group" aria-label="Processos por estado">${quadros}</div>
+        <div class="frLado"><section class="frPainel" aria-live="polite"><header><b>${estado.uf}</b>${marca}</header>${painel}</section>
+        ${nacionais.length ? `<section class="frPainel"><header><b>Tribunais Nacionais</b></header>${nacionais.map(t => linhaTribunal(ctx, t, lado)).join("")}</section>` : ""}
+        ${p.valor_re_ativos != null ? `<p class="apoio">Causas em andamento em que é ${nomes.re.toLowerCase()}: ${esc(dinheiro(p.valor_re_ativos))}.</p>` : ""}</div>
+        <ul class="frLegenda"><li data-estado="tem">Tem Processo</li><li data-estado="nada">Nada Consta</li><li data-estado="sem">Sem Resposta</li><li data-estado="nao">Não Consultado${faltam ? ", " + plural(faltam, "Estado", "Estados") : ""}</li></ul></div>`;
+}
+
+const processos = {
+    html: ctx => ctx.leitura?.processos ? `<div class="fr" data-fr-processos data-vista="${escolhas(ctx).vista}">${telaProcessos(ctx)}</div>` : "",
+    ligar(el, ctx) {
+        const tela = el.querySelector("[data-fr-processos]"), estado = escolhas(ctx);
+        const pintar = foco => { tela.innerHTML = telaProcessos(ctx); tela.querySelector(foco).focus({ preventScroll: true }); };
+        return ouvir(el, ctx, { click(evento) {
+            const { frLado, frUf, frConsultar, frVista } = evento.target.closest("button")?.dataset || {};
+            if (frVista) { tela.dataset.vista = estado.vista = frVista; pintar(`[data-fr-vista="${frVista}"]`); }
+            else if (frLado) { estado.lado = frLado; pintar(`[data-fr-lado="${frLado}"]`); }
+            else if (frUf) { estado.uf = frUf; pintar(`[data-fr-uf="${frUf}"]`); }
+            else if (frConsultar) ctx.consultar({ familia: "processos", uf: frConsultar }, evento.target.closest("button"));
+        } });
+    },
+};
+
+/* Certidões */
+const certidoes = {
+    html(ctx) {
+        const { esc, icon } = ctx.pecas, lista = ctx.leitura?.certidoes;
+        if (!lista?.length) return "";
+        return `<div class="fr"><ul class="frCertidoes">${lista.map(c => {
+            const sem = c.estado === "nao", titulo = c.url ? `<a href="${esc(c.url)}" data-fr-url>${esc(c.titulo)}</a>` : esc(c.titulo);
+            const quando = c.emitida_em && `${sem ? "tentada" : "emitida"} em ${c.emitida_em}`;
+            const daUniao = c.estado === "at" && /^cnd_federal/.test(c.chave || "") && ctx.leitura.dividas?.uniao > 0;
+            let validade = "";
+            if (c.valida_ate) {
+                const texto = c.dias < 0 ? "Venceu em " + c.valida_ate : c.dias === 0 ? "Vence Hoje" : "Vence em " + c.valida_ate;
+                const barra = c.prazo > 0 && c.dias != null ? `<i data-tom="${c.dias < 30 ? "at" : "ok"}" style="--parte:${Math.min(100, Math.max(0, c.dias / c.prazo * 100))}%" aria-hidden="true"></i>` : "";
+                validade = `${barra}<small>${esc(texto)}</small>`;
+            } else if (daUniao) validade = "<small>Há dívida com a União</small>";
+            else if (["ok", "at"].includes(c.estado)) validade = "<small>Validade Não Informada</small>";
+            const acao = (daUniao ? '<button type="button" class="odBotao" data-fr-ir="dividas">Ver a Dívida</button>' : "") + (sem ? `<button type="button" class="odBotao" data-fr-tentar="${esc(c.chave)}" data-uf="${esc(c.uf || "")}" data-municipio="${esc(c.municipio || "")}" aria-label="Tentar de Novo, ${esc(c.titulo)}">${icon("renovar")}Tentar de Novo</button>`
+                : c.pdf ? `<a class="odBotao" href="${esc(c.pdf)}" target="_blank" rel="noopener" aria-label="PDF, ${esc(c.titulo)}">${icon("download")}PDF</a>` : "");
+            return `<li><span class="frSimbolo">${icon("doc")}</span><span class="frTexto"><b>${titulo}</b><small>${esc([c.orgao, quando].filter(Boolean).join(", "))}</small></span>
+                ${selo(c.estado, c.rotulo)}<span class="frValidade">${validade}</span><span class="frAcao">${acao}</span></li>`;
+        }).join("")}</ul></div>`;
+    },
+    ligar: (el, ctx) => ouvir(el, ctx, { click(evento) {
+        const botao = evento.target.closest("[data-fr-tentar]");
+        if (!botao) return;
+        const { frTentar: fonte, uf, municipio } = botao.dataset;
+        ctx.consultar({ familia: "certidoes", fonte, ...(uf && { uf }), ...(municipio && { municipio }) }, botao);
+    } }),
+};
+
+/* Integridade */
+const CARIMBO = `<svg class="frCarimbo" viewBox="0 0 120 120" aria-hidden="true"><path class="borda" d="m60 5 10 8 13-3 6 12 13 3v14l10 9-5 12 5 12-10 9v14l-13 3-6 12-13-3-10 8-10-8-13 3-6-12-13-3V81L8 72l5-12-5-12 10-9V25l13-3 6-12 13 3Z"/>
+    <circle cx="60" cy="60" r="33"/><path class="certo" d="m44 61 11 11 22-24"/></svg>`;
+const integridade = {
+    html(ctx) {
+        const { esc, icon } = ctx.pecas, dados = ctx.leitura?.integridade;
+        if (!dados) return "";
+        const listas = dados.listas || [], limpo = listas.length > 0 && listas.every(x => x.estado === "ok");
+        const ordem = x => ["at", "achou", "nao", "vai", "ok"].indexOf(x.estado);
+        const linhas = [...listas].sort((a, b) => ordem(a) - ordem(b)).map(x => {
+            const corpo = `${limpo ? icon("check") : ""}<span><b>${esc(x.nome)}</b><small>${esc([x.orgao, x.data].filter(Boolean).join(", "))}</small></span>${limpo ? "" : selo(x.estado, x.rotulo)}`;
+            return `<li>${x.url ? `<a href="${esc(x.url)}" data-fr-url>${corpo}</a>` : `<div>${corpo}</div>`}</li>`;
+        }).join("");
+        const faltam = (dados.empresas || []).filter(x => !x.verificada), mostra = faltam.slice(0, 3);
+        const empresas = !faltam.length ? "" : `<section class="frEmpresas"><header>${window.categoriasEstudio.icone("vinculos")}<span><b>${faltam.length === 1 ? "1 Empresa Ligada Ainda Não Foi Verificada" : faltam.length + " Empresas Ligadas Ainda Não Foram Verificadas"}</b>
+            <small>Uma punição pode estar no CNPJ.</small></span></header><ul>${mostra.map(x => `<li><span><b>${esc(x.nome)}</b>${x.documento ? `<small>${esc(FichaMascaras.formatar("documento", x.documento))}</small>` : ""}</span>
+            ${x.perfil ? `<button type="button" class="odBotao" data-fr-empresa="${esc(x.perfil)}" aria-label="Verificar ${esc(x.nome)}">${icon("busca")}Verificar</button>` : `<button type="button" class="odBotao" data-fr-ir="vinculos">Ver Vínculos</button>`}</li>`).join("")}</ul>
+            ${faltam.length > 3 ? `<button type="button" class="odLink" data-fr-ir="vinculos">Mais ${faltam.length - 3} em Vínculos</button>` : ""}</section>`;
+        return `<div class="fr">${listas.length ? `<div class="frIntegridade${limpo ? " limpo" : ""}">${limpo ? CARIMBO : ""}<ul class="frCadastros">${linhas}</ul></div>` : ""}${empresas}</div>`;
+    },
+    ligar(el, ctx) {
+        // No celular o carimbo fica pequeno, ao lado da frase.
+        if (el.querySelector(".frIntegridade.limpo")) el.closest(".pfSection").querySelector(".pfTituloCategoria").insertAdjacentHTML("afterbegin", CARIMBO);
+        return ouvir(el, ctx, { click(evento) {
+            const botao = evento.target.closest("[data-fr-empresa]");
+            if (botao) ctx.abrirPerfil(botao.dataset.frEmpresa);
+        } });
+    },
+};
+
+/* Falta Consultar */
+const usoCota = f => f.custo.tipo === "cota" ? f.custo.valor || 1 : 0;
+const ATALHOS = { gratis: ["Só Grátis", ["gratis"]], cota: ["Na Cota", ["gratis", "cota"]], tudo: ["Tudo", ["gratis", "cota", "preco"]], nenhuma: ["Nenhuma", []] };
+// "Na Cota" para onde a cota do dia acaba: o resto sairia pago.
+function doAtalho({ faltas, cota }, nome) {
+    let livre = cota && nome === "cota" ? cota.total - cota.usadas : Infinity;
+    return faltas.filter(f => ATALHOS[nome][1].includes(f.custo.tipo) && (!usoCota(f) || (livre -= usoCota(f)) >= 0)).map(f => f.chave);
+}
+// Começa pelo que não custa à parte. Consulta que saiu da lista sai também da escolha.
+function marcadas(ctx) {
+    const estado = escolhas(ctx), chaves = new Set(ctx.faltas.map(f => f.chave));
+    return estado.faltas = new Set([...(estado.faltas || doAtalho(ctx, "cota"))].filter(k => chaves.has(k)));
+}
+
+function contaFaltas(ctx) {
+    const { esc, icon, dinheiro } = ctx.pecas, marca = marcadas(ctx), escolhidas = ctx.faltas.filter(f => marca.has(f.chave));
+    const pagas = escolhidas.filter(f => f.custo.tipo === "preco"), semPreco = pagas.some(f => f.custo.valor == null);
+    const total = pagas.reduce((soma, f) => soma + (f.custo.valor || 0), 0), usa = escolhidas.reduce((soma, f) => soma + usoCota(f), 0);
+    const preco = total ? dinheiro(total) + (semPreco ? " ou mais" : "") : semPreco ? "Preço na Próxima Etapa" : "";
+    const { cota } = ctx, sobra = cota && cota.total - cota.usadas - usa;
+    const barra = cota?.total > 0 ? `<span class="frBarra" aria-hidden="true"><i style="width:${Math.min(100, cota.usadas / cota.total * 100)}%"></i><i style="width:${Math.min(100, usa / cota.total * 100)}%"></i></span>
+        <span>${!usa ? `Não usa a cota, sobram ${Math.max(0, sobra)} hoje` : sobra < 0 ? `Usa ${usa} da cota, passa em ${-sobra}. O preço aparece antes de consultar` : `Usa ${usa} da cota, sobram ${sobra} hoje`}</span>` : "";
+    return `<div class="frCota">${barra}</div><button type="button" class="odBotao principal" data-fr-consultar ${marca.size ? "" : "disabled"}>${icon("busca")}<span>${marca.size ? "Consultar " + marca.size : "Escolha as Consultas"}</span>${preco ? `<span class="odBotaoPreco">${esc(preco)}</span>` : ""}</button>`;
+}
+
+function seloCusto(ctx, { tipo, valor }) {
+    if (tipo === "gratis") return selo("ok", "Grátis");
+    if (tipo === "cota") return window.seloConsumo(ctx.cota ? { tipo, usado: ctx.cota.usadas, limite: ctx.cota.total, peso: valor || 1 } : { tipo }, { curto: true, periodo: false });
+    return valor == null ? selo("nao", "Ver Preço") : window.seloConsumo({ tipo: "pago", valor });
+}
+
+const falta = {
+    // O cabeçalho da categoria usa esta frase, porque ela depende do catálogo e não de `leitura`.
+    resposta(ctx) {
+        const n = ctx.faltas?.filter(f => f.prioridade).length;
+        return n ? (n === 1 ? "Uma resposta ainda pode mudar a conclusão." : `${n} respostas ainda podem mudar a conclusão.`)
+            : ctx.faltas?.length ? "O principal já foi consultado." : "Tudo consultado.";
+    },
+    html(ctx) {
+        if (!ctx.faltas?.length) return `<div class="fr">${vazio("Não há consulta pendente nesta ficha.")}</div>`;
+        const { esc } = ctx.pecas, marca = marcadas(ctx);
+        // Dentro da categoria vem primeiro o que pode mudar a conclusão (a lista já chega nessa ordem).
+        const grupo = (chave, itens) => itens.length ? `<section class="frGrupo"><label class="frFalta frCabeca"><input type="checkbox" class="odMarca" data-fr-grupo="${chave}">
+            ${window.categoriasEstudio.icone(chave)}<span><h3>${window.categoriasEstudio.titulo(chave)}</h3><small data-fr-quantas></small></span></label>${itens.map(f => `<label class="frFalta"><input type="checkbox" class="odMarca" data-fr-falta="${esc(f.chave)}" ${marca.has(f.chave) ? "checked" : ""}>
+            <span><b>${esc(f.pergunta)}</b><small>${esc(f.fonte)}</small></span>${seloCusto(ctx, f.custo)}</label>`).join("")}</section>` : "";
+        return `<div class="fr"><div class="frEscolher"><div class="frFiltros" role="group" aria-label="Seleção rápida">${Object.entries(ATALHOS).map(([k, [t]]) => `<button type="button" class="odPilula" data-fr-atalho="${k}">${t}</button>`).join("")}</div>
+            <div class="frConta" aria-live="polite">${contaFaltas(ctx)}</div></div>
+            ${window.categoriasEstudio.ordem.map(chave => grupo(chave, ctx.faltas.filter(f => f.categoria === chave))).join("")}</div>`;
+    },
+    ligar(el, ctx) {
+        if (!ctx.faltas?.length) return () => {};
+        const doGrupo = chave => ctx.faltas.filter(f => f.categoria === chave).map(f => f.chave);
+        // O pingo sai do que foi tocado e cai no Consultar que está à vista: o da tela ou o da barra do celular.
+        const mudar = (origem, escolha) => {
+            const antes = marcadas(ctx).size;
+            escolhas(ctx).faltas = new Set(escolha);
+            conta();
+            window.pingoEstudio(origem, [el.querySelector("[data-fr-consultar]"), ctx.botaoPrincipal()].find(b => b?.checkVisibility()), marcadas(ctx).size - antes);
+        };
+        const conta = () => {
+            const marca = marcadas(ctx);
+            el.querySelector(".frConta").innerHTML = contaFaltas(ctx);
+            for (const caixa of el.querySelectorAll("[data-fr-falta]")) caixa.checked = marca.has(caixa.dataset.frFalta);
+            for (const todas of el.querySelectorAll("[data-fr-grupo]")) {
+                const itens = doGrupo(todas.dataset.frGrupo), n = itens.filter(k => marca.has(k)).length;
+                todas.checked = n === itens.length;
+                todas.indeterminate = n > 0 && !todas.checked;
+                todas.parentElement.querySelector("[data-fr-quantas]").textContent = `${n} de ${itens.length} ${itens.length === 1 ? "Marcada" : "Marcadas"}`;
+            }
+            // Sem consulta de um tipo, dois atalhos dão a mesma escolha: só o primeiro acende.
+            const igual = k => { const alvo = doAtalho(ctx, k); return alvo.length === marca.size && alvo.every(c => marca.has(c)); };
+            ctx.aoEscolher();
+            const ativo = marca.size ? Object.keys(ATALHOS).find(igual) : "nenhuma";
+            for (const botao of el.querySelectorAll("[data-fr-atalho]")) botao.setAttribute("aria-pressed", botao.dataset.frAtalho === ativo);
+        };
+        conta();
+        return ouvir(el, ctx, {
+            click(evento) {
+                const atalho = evento.target.closest("[data-fr-atalho]"), consultar = evento.target.closest("[data-fr-consultar]");
+                if (atalho) mudar(atalho, doAtalho(ctx, atalho.dataset.frAtalho));
+                else if (consultar) ctx.consultarVarias([...marcadas(ctx)], consultar.checkVisibility() ? consultar : ctx.botaoPrincipal());
+            },
+            change({ target }) {
+                const chaves = target.dataset.frGrupo ? doGrupo(target.dataset.frGrupo) : target.dataset.frFalta ? [target.dataset.frFalta] : [];
+                if (!chaves.length) return;
+                const resto = [...marcadas(ctx)].filter(k => !chaves.includes(k));
+                mudar(target, target.checked ? [...resto, ...chaves] : resto);
+            },
+        });
+    },
+};
+
+export const fichaRisco = { dividas, credito, processos, certidoes, integridade, falta };

@@ -100,7 +100,7 @@ class FontesRelatoriosParceiro
             $fontes = [];
             foreach (self::TIPOS as $tipo) {
                 foreach (ComposicaoEssencial::UFS as $uf) {
-                    array_push($fontes, ...array_merge(...array_values($imovel->pessoa($modo, $tipo, $uf))));
+                    array_push($fontes, ...array_merge(...array_values($imovel->pessoa($modo, $tipo, $uf, null, ComposicaoImovel::dadosCompletosKit()))));
                 }
             }
             $fontes = match ($modo) {

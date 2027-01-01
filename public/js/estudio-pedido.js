@@ -28,7 +28,7 @@ window.rodapePedidoEstudio = function ({
   } else if (!previa && !impedimento && insuficiente) {
     const falta = formatarCentavos(custo - saldoAtual);
     aviso = { titulo: "Faltam " + falta, detalhe: "Seu saldo é " + formatarCentavos(saldoAtual) };
-    principal = link("/app/investigacao/estudio#conta/saldo/depositar", "Pagar " + falta + " com Pix");
+    principal = link("/app/investigacao/estudio#conta/saldo/depositar", "Fazer um Depósito");
     principal.classList.add("pixPedido");
     secundaria = alternativa?.() || secundaria;
   } else if (!previa && !impedimento && excedente) {
