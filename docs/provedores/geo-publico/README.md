@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-24
+atualizado: 2027-01-01
 owner: OficialData
 tags: [provedor, geo-publico, ambiental, rural]
 ---
@@ -205,3 +205,4 @@ só existe na memória da consulta para agrupar e nunca vai ao bloco, à ficha o
 - [x] 24/12/2026: polígono pela cópia do CAR no Ibama, SIGEF, CNUC, assentamentos, quilombolas e supressão; paginação ArcGIS por `objectid`.
 - [x] 24/12/2026: prova real em produção nos dois CARs de Jaborandi/BA e fonte liberada.
 - [x] 24/12/2026: crédito rural do Sicor pelo Monitor do MapBiomas, provado nos dois CARs com o código da worktree.
+- [x] 01/01/2027: o canário do Ibama pede um registro. O servidor deixou de listar `fields` em resposta vazia e o vigia acusava contrato alterado com as camadas inteiras. Mapa real de um CAR da BA gerado no mesmo dia pela cópia do Ibama, com o SICAR em manutenção (R$ 0).
