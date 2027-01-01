@@ -372,7 +372,7 @@ body:has(#relatorios-container [data-estudio-alvos]) .alvoUnica :is(.odOpcaoIcon
   font: 600 14px/1.45 Archivo, sans-serif;
   white-space: nowrap;
 }
-html:has(.alvoBusca[open]) { overflow: hidden; }
+html:has(.alvoBusca[open]) { overflow: hidden; scrollbar-gutter: var(--com-barra, auto); }
 dialog.alvoBusca {
   position: fixed;
   inset: calc(var(--studio-height, 64px) + 8px) var(--busca-direita, 12px) auto auto;

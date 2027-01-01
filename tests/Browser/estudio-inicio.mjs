@@ -92,9 +92,9 @@ try {
                     return json(cenario);
                 }
                 if (pathname === base + "/sincronizar") return json({ mais: false, apos: 0, alterado: false });
-                const resumo = pathname.match(/\/resumo\/(\d+)(\/ligacoes)?$/);
-                if (resumo?.[2]) return json({ rede: { raiz: "raiz", nos: [], arestas: [] }, pistas: [], pessoas: {}, fichas: [] });
-                if (resumo) return json({ id: Number(resumo[1]), nome: "Caso", layout: {}, revisao: 0, fichas: [] });
+                const caso = pathname.match(/\/caso\/(\d+)$/);
+                if (caso) return json({ id: Number(caso[1]), nome: "Caso", layout: {}, revisao: 0, fichas: [], pessoas: {}, pistas: [], historico: [],
+                    outros_alvos: { itens: [], mais: false }, rede: { raiz: "raiz", nos: [{ id: "raiz", rotulo: "Caso", tipo_pessoa: "PF", estado: "raiz" }], arestas: [] } });
                 if (pathname === base + "/lista") return json({ pessoas: [
                     { id: 1, nome: "Marina Teles Andrade", documento: "52998224725", papel: "Alvo", fonte: "Busca direta", casos: 1 },
                 ], paginas: 1 });
@@ -364,11 +364,11 @@ try {
             // Voltar a e Continuar abrem o caso. Com algo digitado, Voltar a dá lugar à leitura da busca.
             await p.fill("#target", "");
             await p.locator(".inicioPilula").first().click();
-            await p.waitForURL(u => u.hash === "#resumo/11");
+            await p.waitForURL(u => u.hash === "#caso/11");
             if (!celular) {
                 await abrir();
                 await p.locator("#recent .inicioLinha").nth(1).click();
-                await p.waitForURL(u => u.hash === "#resumo/12");
+                await p.waitForURL(u => u.hash === "#caso/12");
             }
 
             // Sem casos nem mudanças, a linha de Voltar a some e as listas convidam a começar.
@@ -427,7 +427,7 @@ try {
             await foto("4-falha");
             await p.locator("[data-act=retry]").click();
             await p.locator("#recent .inicioLinha").first().waitFor({ state: "attached" });
-            assert.equal(await p.locator(".inicioPilula").first().getAttribute("href"), "#resumo/11");
+            assert.equal(await p.locator(".inicioPilula").first().getAttribute("href"), "#caso/11");
 
             assert.deepEqual(erros, []);
             await p.close();

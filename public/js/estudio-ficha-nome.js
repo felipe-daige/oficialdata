@@ -10,7 +10,7 @@ const mascara = valor => valor.replace(/\D/g, "").slice(0, 11)
   .replace(/^(\d{3})(\d)/, "$1.$2").replace(/^(\d{3}\.\d{3})(\d)/, "$1.$2").replace(/^(\d{3}\.\d{3}\.\d{3})(\d)/, "$1-$2");
 const mascaraData = valor => valor.replace(/\D/g, "").slice(0, 8).replace(/^(\d{2})(\d)/, "$1/$2").replace(/^(\d{2}\/\d{2})(\d)/, "$1/$2");
 const etiquetas = ficha => `${seloSemCpf()}${ficha.caso_id
-  ? `<a class="fnCaso" href="${base}#resumo/${Number(ficha.caso_id)}">${icone("folder")}<span>${esc(nome(ficha.caso_nome) || "Caso " + ficha.caso_id)}</span></a>` : ""}`;
+  ? `<a class="fnCaso" href="${base}#caso/${Number(ficha.caso_id)}">${icone("folder")}<span>${esc(nome(ficha.caso_nome) || "Caso " + ficha.caso_id)}</span></a>` : ""}`;
 const faltas = () => `<div class="dados fnFaltas">${categoriasEstudio.ordem.filter(c => c !== "identidade").map(c =>
   `<div class="dado">${categoriasEstudio.icone(c)}<b>${categoriasEstudio.titulo(c)}</b><span class="chipR">${window.iconeEstudio("cadeado")}Falta o CPF</span></div>`).join("")}</div>`;
 

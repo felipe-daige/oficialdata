@@ -85,7 +85,6 @@ window.estudioAcervo = function ({
         { key: "rural", nome: "Ver Imóvel Rural", title: "Imóvel Rural", icon: "rural", hint: "SIGEF, CAR, CCIR e CIB" },
     ];
     const previa = ["Pesquisa Prévia", "Buscar por CPF ou CNPJ"];
-    const states = { andamento: "Em Andamento", concluido: "Concluído" };
     const action = (key, label, cls = "link", attrs = "") =>
         `<button type="button" data-act="${key}" class="${cls}" ${attrs}>${label}</button>`;
     const link = (href, label, cls = "link", attrs = "") =>
@@ -126,7 +125,6 @@ window.estudioAcervo = function ({
     let epoch = 0,
         synced = false,
         syncing = null,
-        caseData = null,
         dialogState = null,
         peopleRequest = 0,
         delay;
@@ -134,15 +132,16 @@ window.estudioAcervo = function ({
         peoplePage = 1,
         peopleType = "",
         peopleQuery = "";
-    let registro;
+    let anotacao = null;
     const consultas = window.estudioConsultas({
         api, icon, esc, toast, root, fmt, queryPeople, invalidar,
         objetivos: consultasAvulsas,
         novoCaso: (query, voltar) => start(query, null, voltar),
         registrarNoCaso(id, pessoaId, texto) {
-            if (activeRoute === "resumo" && caseData?.id === id) return anotarConsulta(pessoaId, texto);
-            registro = { id, pessoaId, texto };
-            location.hash = "#resumo/" + id;
+            anotacao = { id, pessoaId, texto };
+            // O Quadro aberto recebe na hora. Fora dele, a anotação espera o caso abrir.
+            if (!document.dispatchEvent(new CustomEvent("estudio:anotar-caso", { detail: anotacao, cancelable: true }))) anotacao = null;
+            else location.hash = "#caso/" + id;
         },
     });
     const casos = window.estudioCasos({
@@ -150,7 +149,6 @@ window.estudioAcervo = function ({
         primeiroCaso: inicioInvestigacao,
         iniciais: identidadeEstudio.iniciais,
     });
-    const resumo = window.estudioResumo({ api, esc, icon, toast, membros: renderMembers, atual: () => caseData, consultas });
     window.estudioAcervo.alvos = {
         consultarPessoa: consultas.consultarPessoa,
         direta: consultas.open,
@@ -168,7 +166,6 @@ window.estudioAcervo = function ({
         closePanel();
         root.hidden = true;
         root.innerHTML = "";
-        caseData = null;
     }
     function chrome() {
         return '<div class="wrap page" id="workspace"></div>';
@@ -368,9 +365,9 @@ window.estudioAcervo = function ({
         const nome = esc(personName(p));
         if (!lista.length) return `<span class="pessoaSemCaso">${icon("folder")}Sem caso</span>`;
         if (lista.length === 1)
-            return link("#resumo/" + Number(lista[0].id), icon("folder") + "1 Caso", "pessoaCaso", `aria-label="Ver Resumo de ${nome}"`);
+            return link("#caso/" + Number(lista[0].id), icon("folder") + "1 Caso", "pessoaCaso", `aria-label="Abrir Caso de ${nome}"`);
         return `<details class="pessoaCasos"><summary class="pessoaCaso" aria-label="${lista.length} Casos de ${nome}">${icon("folder")}${lista.length} Casos</summary>
-            <div>${lista.map(c => link("#resumo/" + Number(c.id), esc(tituloEstudio(c.nome || "Caso " + c.id)), "")).join("")}</div></details>`;
+            <div>${lista.map(c => link("#caso/" + Number(c.id), esc(tituloEstudio(c.nome || "Caso " + c.id)), "")).join("")}</div></details>`;
     }
     const chevron = () => icon("arrow");
     const { quando } = dataEstudio;
@@ -532,31 +529,15 @@ window.estudioAcervo = function ({
             });
         }
     }
-    async function show(name, id) {
+    async function show(name) {
         const turn = epoch;
-        const anotacao = registro;
-        registro = null;
-        activeRoute =
-            name === "resumo" && /^\d+$/.test(id) ? name : sections.includes(name) ? name : "inicio";
+        activeRoute = sections.includes(name) ? name : "inicio";
         root.hidden = false;
         root.innerHTML = chrome();
         root.append(gaveta.el);
         const main = $("#workspace");
         window.scrollTo(0, 0);
         try {
-            if (activeRoute === "resumo") {
-                setHeader("Caso " + Number(id), { back: { label: "Casos", href: "#casos" }, pageTitle: false });
-                resumo.abertura(main, id);
-                return await esqueletoEstudio.aguardar(main, api("/resumo/" + id + "?leitura=1"), {
-                    nome: "Caso", atual: () => turn === epoch,
-                    pronto(data) {
-                        caseData = data;
-                        resumo.desenhar(main);
-                        if (anotacao?.id === data.id) anotarConsulta(anotacao.pessoaId, anotacao.texto);
-                        if (!data.rede) loadLinks(data);
-                    },
-                });
-            }
             if (activeRoute === "consultas") {
                 catalogHeader();
                 main.className = "catalogHost";
@@ -588,112 +569,6 @@ window.estudioAcervo = function ({
                         botao: action("retry", "Tentar de Novo", "odBotao principal"), cartao: true });
         }
     }
-    function renderMembers(c) {
-        const caixa = $("#casePeople");
-        const lista = c.fichas.map(p => profileLink(p)).join("");
-        caixa.innerHTML = lista || (c.outros_alvos?.itens.length ? "" :
-            empty(c.rede ? "Nenhuma ficha vinculada." : "Atualizando fichas…"));
-        const alvos = document.createElement("div");
-        caixa.append(alvos);
-        window.EstudioAlvos.listarGuardados(alvos, c.outros_alvos, { caso: c.id });
-    }
-    function refreshMembers({ detail }) {
-        const ids = detail?.casos || [Number(detail?.caso?.id)];
-        if (!caseData || !ids.includes(Number(caseData.id))) return;
-        // Ignorar respostas anteriores e atualizar uma única vez ao colar uma lista.
-        const c = caseData = { ...caseData };
-        queueMicrotask(() => {
-            if (c === caseData) loadLinks(c);
-        });
-    }
-    document.addEventListener("estudio:alvo-adicionado", refreshMembers);
-    document.addEventListener("estudio:alvo-desfeito", refreshMembers);
-    document.addEventListener("estudio:outros-alvos", refreshMembers);
-    // Pistas e pessoas do caso. O caso sem CPF ou CNPJ não tem a seção de Pistas.
-    async function loadLinks(c) {
-        $("#caseLinks")?.setAttribute("aria-busy", "true");
-        $("#rsmLigacoesFalha")?.replaceChildren();
-        let conhecidas = c.fichas;
-        try {
-            const data = await api("/resumo/" + c.id + "/ligacoes", {});
-            if (caseData !== c) return;
-            const fichas = JSON.stringify(c.fichas) !== JSON.stringify(data.fichas);
-            const changed = fichas || JSON.stringify(c.outros_alvos) !== JSON.stringify(data.outros_alvos);
-            conhecidas = data.fichas;
-            const guardar = () => Object.assign(c, { rede: data.rede, pistas: data.pistas, pessoas: data.pessoas,
-                fichas: data.fichas, outros_alvos: data.outros_alvos });
-            // Pessoa nova muda a leitura: o caso sem CPF ou CNPJ pode passar a ter uma.
-            if (fichas && activeRoute === "resumo") {
-                const { leitura } = await api("/resumo/" + c.id + "?leitura=1");
-                if (caseData !== c) return;
-                // A abertura já gravou a visita, então esta leitura volta sem Novo. Os marcadores da primeira valem.
-                const novos = new Set([...(c.leitura?.perguntas || []), ...(c.leitura?.mais_perguntas || [])]
-                    .filter((p) => p.novo).map((p) => p.familia));
-                for (const p of leitura ? [...leitura.perguntas, ...leitura.mais_perguntas] : []) p.novo ||= novos.has(p.familia);
-                // Só agora: se a releitura falha, "Tentar de Novo" ainda enxerga a ficha nova.
-                guardar();
-                c.leitura = leitura;
-                return resumo.desenhar();
-            }
-            guardar();
-            if (changed || !data.fichas.length) renderMembers(c);
-            resumo.atualizarLigacoes(c);
-        } catch (error) {
-            if (caseData !== c) return;
-            if (!conhecidas.length && !c.outros_alvos?.itens.length) $("#casePeople").innerHTML = empty("Nenhuma ficha salva ainda.");
-            // Caso sem CPF ou CNPJ não tem a seção de Pistas: a falha aparece na conclusão.
-            const caixa = $("#caseLinks") || $("#rsmLigacoesFalha");
-            if (caixa) caixa.innerHTML = empty(error.message) + action("retryLinks", "Tentar de Novo");
-        } finally {
-            if (caseData === c) $("#caseLinks")?.removeAttribute("aria-busy");
-        }
-    }
-    // Arquivar não apaga nada: o caso continua abrindo por aqui e pelo link.
-    async function arquivarCaso(arquivado, c = caseData, desfazendo = false) {
-        const r = await api("/caso/" + c.id, { arquivado }, "PATCH");
-        c.arquivado = r.arquivado;
-        if (caseData !== c || activeRoute !== "resumo") return;
-        resumo.desenhar();
-        resumo.atualizarRastro(c.id);
-        $(".rsmTopo summary").focus({ preventScroll: true });
-        if (!desfazendo) toast(arquivado ? "Caso arquivado" : "Caso desarquivado", { desfazer: () => arquivarCaso(!arquivado, c, true).catch((e) => toast(e.message, { estado: "falhou" })) });
-    }
-    function definirResponsavel() {
-        const d = openPanel("responsavel"), c = caseData;
-        const corpo = document.createElement("div");
-        corpo.className = "modoEstudio";
-        corpo.innerHTML = `<fieldset><legend>Responsável</legend><div class="mt" id="responsavelCaso">
-            ${c.membros.map((m) => `<button type="button" data-membro="${Number(m.id)}" aria-pressed="${m.id === c.responsavel?.id}">${esc(m.nome)}</button>`).join("")}
-            </div></fieldset><div role="alert" class="derr"></div>`;
-        const botoes = corpo.querySelectorAll("[data-membro]");
-        for (const botao of botoes) botao.onclick = () => {
-            for (const item of botoes) item.setAttribute("aria-pressed", String(item === botao));
-        };
-        corpo.append(estudioModos.contexto(tituloEstudio(c.nome)));
-        const salvar = estudioModos.botao("Salvar no Caso");
-        salvar.dataset.act = "salvarResponsavel";
-        d.el.classList.remove("drawer");
-        gaveta.abrir({
-            titulo: "Responsável", apoio: "Definir", selo: "equipe", tamanho: "menor", corpo, pe: salvar,
-            origem: $(".rsmTopo summary"),
-        });
-        corpo.querySelector("[aria-pressed=true]")?.focus({ preventScroll: true });
-    }
-    async function salvarResponsavel(d) {
-        const c = caseData, corpo = $("#responsavelCaso").closest(".modoEstudio");
-        corpo.inert = true;
-        try {
-            const r = await api("/caso/" + c.id, { responsavel: Number($("#responsavelCaso [aria-pressed=true]").dataset.membro) }, "PATCH");
-            if (caseData !== c) return;
-            Object.assign(c, { responsavel: r.responsavel, membros: r.membros });
-            if (d === dialogState) closePanel();
-            resumo.desenhar();
-            resumo.atualizarRastro(c.id);
-            toast("Responsável: " + r.responsavel.nome);
-        } finally {
-            corpo.inert = false;
-        }
-    }
     function closePanel() {
         gaveta.dispensar();
     }
@@ -719,68 +594,8 @@ window.estudioAcervo = function ({
         d.el.classList.add("drawer");
         gaveta.abrir({
             titulo: title, apoio: d.mode === "property" ? previa[1] : "",
-            corpo, pe, selo: intro ? arte(intro) : d.mode === "clue" ? "vinculos" : d.mode === "fees" ? "matricula" : "identidade", tamanho: steps ? "largo" : "menor", voltar,
+            corpo, pe, selo: intro ? arte(intro) : d.mode === "fees" ? "matricula" : "identidade", tamanho: steps ? "largo" : "menor", voltar,
         });
-    }
-    function anotarConsulta(pessoaId, texto) {
-        if (!caseData.fichas.some(f => f.id === pessoaId)) return toast("A ficha não está mais neste caso.", { estado: "falhou" });
-        const nota = caseData.layout.nota || "";
-        const nova = nota.includes(texto) ? nota : [nota, texto].filter(Boolean).join("\n\n");
-        if (nova.length > 10000) return toast("Falta espaço nas anotações do caso.", { estado: "falhou" });
-        // O editor conserva a revisão do resumo e só grava quando a pessoa salvar.
-        edit("note");
-        $("#memo").value = nova;
-        $("#memo").setSelectionRange(nova.length, nova.length);
-    }
-    function edit(mode) {
-        const d = openPanel(mode), c = caseData, note = mode === "note";
-        const corpo = document.createElement("div");
-        corpo.className = "modoEstudio";
-        corpo.innerHTML = `${note ? "" : `<fieldset><legend>Situação</legend><div class="mt" id="stateCase">
-            ${Object.entries(states).map(([key, v]) =>
-                `<button type="button" data-state="${key}" aria-pressed="${key === (c.layout.situacao || "andamento")}">${v}</button>`
-            ).join("")}</div></fieldset>`}
-            <label>${note ? "Anotação" : "Próxima Ação"}<textarea id="memo" rows="4" maxlength="${note ? 10000 : 140}"
-                placeholder="${note ? "O que você verificou?" : "O que falta fazer?"}"></textarea></label>
-            <div role="alert" class="derr"></div>`;
-        const memo = corpo.querySelector("#memo");
-        memo.value = (note ? c.layout.nota : c.layout.tarefa) || "";
-        const botoes = corpo.querySelectorAll("[data-state]");
-        for (const botao of botoes) botao.onclick = () => {
-            for (const item of botoes) item.setAttribute("aria-pressed", String(item === botao));
-        };
-        corpo.append(estudioModos.contexto(tituloEstudio(c.nome)));
-        const salvar = estudioModos.botao("Salvar no Caso");
-        salvar.dataset.act = "commit";
-        d.el.classList.remove("drawer");
-        gaveta.abrir({
-            titulo: note ? "Anotações" : "Próxima Ação", apoio: "Registrar",
-            selo: note ? "papel" : "tarefa", tamanho: "menor", corpo, pe: salvar,
-            origem: $(`[data-act="${mode}"]`),
-        });
-        memo.focus({ preventScroll: true });
-    }
-    async function commit(d) {
-        const c = caseData, layout = {}, memo = $("#memo");
-        if (d.mode === "note") layout.nota = memo.value;
-        else {
-            layout.tarefa = memo.value.trim();
-            layout.situacao = $("#stateCase [aria-pressed=true]").dataset.state;
-        }
-        const corpo = memo.closest(".modoEstudio");
-        corpo.inert = true;
-        try {
-            const r = await api("/caso/" + c.id, { layout, revisao: c.revisao, resumo: true }, "PUT");
-            if (caseData !== c) return;
-            Object.assign(c.layout, layout);
-            c.revisao = r.revisao;
-            const aberto = d === dialogState;
-            if (aberto) closePanel();
-            resumo.desenhar();
-            if (aberto) $(`[data-act="${d.mode}"]`)?.focus({ preventScroll: true });
-        } finally {
-            corpo.inert = false;
-        }
     }
     let fees;
     async function propertyPanel() {
@@ -823,15 +638,14 @@ window.estudioAcervo = function ({
                 dialogState = anterior;
                 renderFees(anterior);
             } : null,
-            query: mode === "attach" ? "" : $("#target")?.value.trim() || "",
+            query: $("#target")?.value.trim() || "",
         });
         pickPerson(d);
     }
     function flowPanel(d, content, foot) {
-        const title = d.mode === "attach" ? "Adicionar ao Caso" : previa[0];
         panel(
             d,
-            title,
+            previa[0],
             content,
             foot,
             ink[d.g] || "",
@@ -882,19 +696,17 @@ window.estudioAcervo = function ({
         let stop = 0;
         box.inert = false;
         box.replaceChildren();
-        const taken = new Set((caseData?.fichas || []).map((p) => p.id));
         while (stop < d.rows.length) {
-            const p = d.rows[stop],
-                included = d.mode === "attach" && taken.has(p.id);
+            const p = d.rows[stop];
             box.insertAdjacentHTML(
                 "beforeend",
                 action(
                     "pick:" + stop,
                     avatar(p) +
                         pair(personName(p), personLabel(p)) +
-                        (included ? "Já incluída" : icon("arrow")),
+                        icon("arrow"),
                     "line",
-                    'data-pick-id="' + Number(p.id) + '"' + (included ? " disabled" : ""),
+                    'data-pick-id="' + Number(p.id) + '"',
                 ),
             );
             stop++;
@@ -912,14 +724,6 @@ window.estudioAcervo = function ({
     const keyMatches = (d, key) => d.mode === "property" && key === "pesquisa_previa_bens";
     async function pick(d, i) {
         const p = d.rows[i];
-        if (d.mode === "attach") {
-            const c = caseData;
-            await api("/caso/" + c.id + "/pessoas", { pessoa: p.id });
-            if (c !== caseData) return;
-            if (d === dialogState) closePanel();
-            loadLinks(c);
-            return;
-        }
         d.p = p;
         d.step = 1;
         flowPanel(d, target(d) + esqueletoEstudio.naGaveta("Catálogo"), action("swap", "Voltar"));
@@ -1068,35 +872,6 @@ window.estudioAcervo = function ({
             case "property":
                 choose("property", 1);
                 break;
-            case "task":
-            case "note":
-                edit(name);
-                break;
-            case "commit":
-                await commit(d);
-                break;
-            case "arquivar":
-            case "desarquivar":
-                await arquivarCaso(name === "arquivar");
-                break;
-            case "responsavel":
-                definirResponsavel();
-                break;
-            case "salvarResponsavel":
-                await salvarResponsavel(d);
-                break;
-            case "retryLinks":
-                await loadLinks(caseData);
-                break;
-            case "clue":
-                resumo.compararFontes(caseData, i);
-                break;
-            case "addCaseTarget":
-                window.EstudioAlvos.abrir({ caso: { id: caseData.id, nome: caseData.nome }, origem: $('[data-act="addCaseTarget"]') });
-                break;
-            case "attach":
-                choose("attach");
-                break;
             case "swap":
                 d.p = null;
                 pickPerson(d);
@@ -1131,7 +906,7 @@ window.estudioAcervo = function ({
                 break;
             case "retry":
                 leave();
-                await show(activeRoute, location.hash.split("/")[1]);
+                await show(activeRoute);
                 break;
         }
     }
@@ -1180,7 +955,7 @@ window.estudioAcervo = function ({
         if (acao === "goal") return consultas.familias.buscar(consultasAvulsas[indice].key, $("#target").value.trim());
         const d = dialogState;
         if (d) d.el.querySelector(".derr").textContent = "";
-        if (d || !["task", "note", "fees", "new", "clue", "attach", "responsavel"].includes(acao)) btn.disabled = true;
+        if (d || !["fees", "new"].includes(acao)) btn.disabled = true;
         try {
             await dispatch(btn.dataset.act, d);
         } catch (err) {
@@ -1263,9 +1038,6 @@ window.estudioAcervo = function ({
             if (e.key === "Enter" && !e.repeat && alvo.matches("tr[data-caso]")) {
                 e.preventDefault();
                 location.hash = "#caso/" + Number(alvo.dataset.caso);
-            } else if (e.key.toLowerCase() === "r" && !e.repeat && linha) {
-                e.preventDefault();
-                location.hash = "#resumo/" + Number(linha.dataset.caso);
             } else if (e.key.toLowerCase() === "n" && !e.repeat) {
                 e.preventDefault();
                 openNew();
@@ -1297,7 +1069,14 @@ window.estudioAcervo = function ({
         }
     };
     return {
-        show, leave, catalogHeader, consultarPessoa: consultas.consultarPessoa,
+        show, leave, catalogHeader,
+        // O Quadro que acabou de abrir leva a anotação que esperava por ele.
+        anotacaoDo(id) {
+            const dele = anotacao?.id === Number(id) ? anotacao : null;
+            anotacao = null;
+            return dele;
+        },
+        consultarPessoa: consultas.consultarPessoa,
         ofertasQuadro: consultas.familias.ofertasQuadro, observarLotes: consultas.observarLotes,
         proximoPasso: consultas.proximoPasso, verConsulta: consultas.verConsulta,
         paginaResultado: consultas.paginaResultado, sairDaPagina: consultas.sairDaPagina,

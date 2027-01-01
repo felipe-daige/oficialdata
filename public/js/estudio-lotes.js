@@ -10,9 +10,9 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   // O quadro só acompanha os mesmos lotes da pílula. Não inicia outro polling
   // nem grava o documento, as fontes recebidas ou o resultado no navegador.
   function aviso(lote) {
-    const { id, pessoaId, familia, url, dados } = lote;
+    const { id, pessoaId, familia, assunto, url, dados } = lote;
     if (!pessoaId || !familia || lote.descobrir || lote.historico) return;
-    return { id, pessoaId, familia, url, final: dados.final, erro: dados.erro,
+    return { id, pessoaId, familia, categoria: assunto || familia, url, final: dados.final, erro: dados.erro,
       situacao: dados.situacao, quantidade: dados.quantidade, fontes: dados.fontes };
   }
   function estados(lote, progresso) {
@@ -303,7 +303,7 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   function salvar(lote) {
     // Sem documentos, motivo, resposta da fonte ou chave de cobrança.
     const { id, titulo, fontes, inicio, simbolo, familia, familiaTela, pessoaId, casoId, nacional, descobrir } = lote;
-    const extra = familia ? { familia, fixa: lote.fixa, nacional, descobrir, proximaLeitura: lote.proximaLeitura } : {};
+    const extra = familia ? { familia, assunto: lote.assunto, fixa: lote.fixa, nacional, descobrir, proximaLeitura: lote.proximaLeitura } : {};
     if (lote.pacote) Object.assign(extra, { pacote: lote.pacote, nacionalId: lote.nacionalId, completar: lote.completar });
     if (lote.origemBens) extra.origemBens = true;
     if (lote.avisoRural) extra.avisoRural = lote.avisoRural;

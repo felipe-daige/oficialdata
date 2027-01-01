@@ -27,8 +27,9 @@
 body.adm {
     min-height: 100dvh;
 }
-body.adm:has(dialog[open]) {
+html:has(body.adm dialog[open]) {
     overflow: hidden;
+    scrollbar-gutter: var(--com-barra, auto);
 }
 .adm .adm-svg {
     stroke-width: 2;

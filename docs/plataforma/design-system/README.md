@@ -107,7 +107,7 @@ Em 320 px o topo fica como no desenho do celular: a busca global e a ação secu
 
 ## Linhas de Dado, Cartões e Chips do Estúdio
 
-- [x] Em 27/12/2026, o Resumo do Caso passou a usar os três formatos de `public/css/estudio-base.css`.
+- [x] Os três formatos ficam em `public/css/estudio-base.css`. Nasceram no Resumo do Caso, tela apagada em 01/01/2027, e valem para as outras.
 
 | Formato | Acima de 720 px | Até 720 px |
 |---|---|---|
@@ -115,7 +115,7 @@ Em 320 px o topo fica como no desenho do celular: a busca global e a ação secu
 | Cartão lado a lado (`.odCartao`) | Números com 88 px e valores em dinheiro com R$ e centavos. Na linha do tempo, os cartões compartilham as faixas de data, título e fonte. Colunas de mesma largura. | A Linha do Tempo passa para uma coluna e usa 72 px por fato, com uma linha para o título. |
 | Chip (`.odChip`, `.odGradeChips`) | 44 px de altura em colunas iguais de pelo menos 220 px (270 px no Resumo com o selo Novo), limitadas à largura disponível. | Uma coluna quando só cabe um chip. |
 
-- [x] Em 27/12/2026, o Resumo do Caso adotou a regra **sem reticência e sem bolinha dentro do card, com texto escrito para caber**. A regra inclui os chips e a gaveta.
+- [x] Desde 27/12/2026 vale a regra **sem reticência e sem bolinha dentro do card, com texto escrito para caber**. A regra inclui os chips e a gaveta.
 
 Escreva a prévia em Title Case com informações completas. Use até 30 caracteres para o fato e o título da Conclusão, 38 para o detalhe, 22 para a origem e 32 para o título da Linha do Tempo em até duas linhas. No Rastro, use primeiro nome e sobrenome quando couberem em 16 caracteres. No celular o título da Linha do Tempo ocupa uma linha. Confira os limites em pixels com a fonte carregada.
 

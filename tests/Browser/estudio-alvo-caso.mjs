@@ -178,12 +178,9 @@ async function cenario(browser, width, tema) {
         // O grafo ilustrativo é fixo. A lista de fichas vem da leitura real do caso.
         a.fichas = [a.fichas[0], ...JSON.parse(quadro.body).fichas.filter(f => !f.raiz)];
       }
-      return json(a);
-    }
-    if (path === base + "/resumo/48" || path === base + "/resumo/48/ligacoes") {
-      const lista = await servidor.pedir("GET", base + "/alvos/guardados?caso_id=48", {});
-      assert.equal(lista.status, 200, lista.body);
-      return json({ ...a, outros_alvos: JSON.parse(lista.body) });
+      const guardados = await servidor.pedir("GET", base + "/alvos/guardados?caso_id=48", {});
+      assert.equal(guardados.status, 200, guardados.body);
+      return json({ ...a, outros_alvos: JSON.parse(guardados.body) });
     }
     if (path === base + "/consultas" && params.get("modo") === "atalhos")
       return json({ itens: [{ chave: "confirmacao_veicular", disponivel: true, valor: 3.9 }] });
@@ -228,6 +225,8 @@ async function cenario(browser, width, tema) {
       }
       return route.fulfill(resposta);
     }
+    // O básico da ficha tem teste próprio: estudio-ficha-identidade.mjs.
+    if (/\/alvos\/\d+\/identidade$/.test(path) && method === "GET") return json({ falta: [] });
     if (path === base + "/caso/48/pessoas" && body.pessoa === helena.id) {
       a.fichas.push(helena);
       return json(a);
@@ -347,53 +346,56 @@ async function cenario(browser, width, tema) {
       pessoa: helena, caso, criada: false, ligada: true });
     await fechar();
     assert.equal(paginas, 1);
-    await p.locator('.rsmAbas a[href^="#resumo"]:visible').click();
-    await p.click('[data-rsm="pessoas"]');
-    await p.locator("#casePeople").getByText(helena.nome).waitFor();
-    await foto("resumo");
-    // No Resumo o botão do painel de pessoas; o caso sem documento repete o rótulo na conclusão.
-    const adicionarNoResumo = p.locator("#rsmPessoas").getByRole("button", { name: "Adicionar ao Caso" });
-    await adicionarNoResumo.click();
-    await campo.fill("abc-1234");
-    await continuar();
-    await g.locator("[data-atalho]").filter({ hasText: "Descobrir Dono e Modelo" }).waitFor();
-    await g.locator('[data-campo="modelo"]').fill("Veículo de Entrega");
-    await g.getByRole("button", { name: "Guardar Veículo no Caso", exact: true }).click();
-    const linhaAlvo = p.locator("#casePeople [data-alvo]").filter({ hasText: "ABC-1234" });
-    await linhaAlvo.waitFor();
-    assert.match(await linhaAlvo.innerText(), /Veículo de Entrega/);
+    // Pessoas e Alvos, no menu do caso, guarda também o que ainda não tem CPF ou CNPJ.
+    const verAlvos = async () => {
+      await p.locator("#studioActions .odAcoes > summary").click();
+      await p.locator("#studioActions [data-act=pessoas]").click();
+      await g.getByRole("heading", { name: "Pessoas e Alvos" }).waitFor();
+    };
+    const guardarVeiculo = async valor => {
+      await adicionar.click();
+      await campo.fill(valor);
+      await continuar();
+      await g.locator("[data-atalho]").filter({ hasText: "Descobrir Dono e Modelo" }).waitFor();
+      await g.locator('[data-campo="modelo"]').fill("Veículo de Entrega");
+      await g.getByRole("button", { name: "Guardar Veículo no Caso", exact: true }).click();
+      await g.getByRole("button", { name: "Desfazer" }).waitFor();
+    };
+    const linhaAlvo = g.locator("#qAlvos [data-alvo]").filter({ hasText: "ABC-1234" });
+    await verAlvos();
+    await g.getByText(helena.nome).waitFor();
+    await fechar();
+    await guardarVeiculo("abc-1234");
+    const desfeito = p.waitForResponse(r => r.request().method() === "DELETE");
     await g.getByRole("button", { name: "Desfazer" }).click();
+    await desfeito;
+    if (await g.count()) await fechar();
+    await verAlvos();
     await linhaAlvo.waitFor({ state: "detached" });
     await fechar();
-    await adicionarNoResumo.click();
-    await campo.fill("ABC1234");
-    await continuar();
-    await g.locator('[data-campo="modelo"]').fill("Veículo de Entrega");
-    await g.getByRole("button", { name: "Guardar Veículo no Caso", exact: true }).click();
-    await linhaAlvo.waitFor();
+    await guardarVeiculo("ABC1234");
     await fechar();
-    await linhaAlvo.scrollIntoViewIfNeeded();
+    await verAlvos();
+    await linhaAlvo.waitFor();
+    assert.match(await linhaAlvo.innerText(), /Veículo de Entrega/);
     await foto("outros-alvos");
     await linhaAlvo.click();
     await g.getByRole("button", { name: "Consultar Veículo" }).waitFor();
     assert.ok(await g.locator("[data-desfazer]").count() === 0);
     await fechar();
-    await adicionarNoResumo.click();
+    await adicionar.click();
     await campo.fill("11144477735");
     await continuar();
     await g.locator('[data-campo="nome"]').fill("Caio Prado");
     await principal.click();
-    await p.locator("#casePeople").getByText("Caio Prado").waitFor();
-    assert.equal(await linhaAlvo.count(), 1, "O alvo permanece junto às pessoas ao atualizar as ligações");
-    await fechar();
-    await p.locator('.rsmAbas a[href^="#caso/"]:visible').click();
     await p.locator(".qPerson").filter({ hasText: "Caio Prado" }).waitFor();
+    await fechar();
     assert.equal(await p.locator(".qPerson.root").count(), 1);
     assert.equal(await p.locator(".qPerson").count(), 4);
     assert.equal(paginas, 1);
     assert.deepEqual(erros, []);
     assert.ok(!chamadas.some(c => /pagar|executar/.test(c.path)));
-    console.log(width, tema, "Caso e Resumo OK");
+    console.log(width, tema, "Caso OK");
     const url = "http://localhost/app/relatorios";
     const doc = p.locator("#rel-documento");
     const novo = p.locator("#rel-adicionar-novo");

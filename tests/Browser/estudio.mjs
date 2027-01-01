@@ -1,5 +1,5 @@
 import { larguras } from "./cenarios.mjs";
-import { abrirCategoriaFicha, abrirFaltasFicha, abrirOfertasFicha, componentes, conferirCor, paginaCasos, conferirGaveta, escaparGaveta, irParaFicha, leituraMinima } from "./estudio-componentes.mjs";
+import { abrirCategoriaFicha, abrirFaltasFicha, abrirOfertasFicha, componentes, conferirCor, paginaCasos, conferirGaveta, escaparGaveta, irParaFicha } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -317,11 +317,11 @@ try {
                     json: { revisao: stored.revisao + 1, tentativas: log },
                 });
             }
-            if (path.endsWith("/caso/42") || path.endsWith("/resumo/42") || path.endsWith("/resumo/42/ligacoes")) {
+            if (path.endsWith("/caso/42")) {
                 const seed = { id: "placa_demo", rotulo: "ABC1D23", estado: "incompleto", nivel: 0, raiz_provisoria: true, documento: null, tipo_pessoa: "PF", sub: "Placa sem titular conhecido" };
                 return route.fulfill({ json: {
                     ...responses.lista.casos[1], rede: { raiz: seed.id, nos: [seed], arestas: [] },
-                    pessoas: [], fichas: [], pistas: [], historico: [], layout: {}, revisao: 0,
+                    pessoas: [], fichas: [], pistas: [], historico: [], layout: {}, revisao: 0, outros_alvos: { itens: [], mais: false },
                 } });
             }
             // O CPF exato de quem já tem ficha volta com ficha_exata, e Enter abre a ficha.
@@ -359,11 +359,6 @@ try {
                 return route.fulfill({ json: { itens: [], paginas: 1 } });
             if (path.endsWith("/lista") && searchParams.get("modo") === "casos")
                 return route.fulfill({ json: paginaCasos(responses.lista.casos, searchParams) });
-            if (path.endsWith("/resumo/1"))
-                return route.fulfill({ json: { id: 1, nome: caso.nome, layout: {}, revisao: 0, fichas: [responses.ficha.p],
-                    leitura: leituraMinima(responses.ficha.p) } });
-            if (path.endsWith("/resumo/1/ligacoes"))
-                return route.fulfill({ json: { ...responses.caso, fichas: [responses.ficha.p] } });
             if (path.endsWith("/estudio/inicio")) {
                 const recentes = responses.lista.casos.slice(0, 3).map(c => ({ ...c, estado: "Em Andamento" }));
                 return route.fulfill({ json: { casos: recentes, voltar: recentes, mudancas: [], atalhos: {} } });
@@ -544,58 +539,10 @@ try {
                 await escaparGaveta(p, p.locator('[data-act="fees:0"]'));
                 await p.click("#recent a");
             } else {
-                const resumo = await p.locator("#recent a").first().getAttribute("href");
-                await p.evaluate(h => { location.hash = h; }, resumo);
+                const caso = await p.locator("#recent a").first().getAttribute("href");
+                await p.evaluate(h => { location.hash = h; }, caso);
             }
-            await p.waitForSelector("#rsmTitulo");
-            await p.click('[data-rsm="pessoas"]');
-            assert.ok(await p.locator(".paths .stack .sub").first().evaluate(oneLine));
-            // No celular as três últimas seções começam dobradas.
-            const dobradas = p.locator('.rsmDobrar[aria-expanded="false"]');
-            while (await dobradas.count()) await dobradas.first().click();
-            await capture("resumo-" + theme);
-            await act("clue:0");
-            // Comparar Fontes abre a prova de cada apoio na mesma gaveta: ela nasce larga, sem etapas.
-            const comparar = p.locator("dialog.gaveta[open]");
-            await comparar.locator(".gt h2").getByText("Comparar Fontes", { exact: true }).waitFor();
-            assert.equal(await p.locator("dialog[open]").count(), 1);
-            assert.equal(await comparar.getAttribute("data-tamanho"), "largo");
-            await escaparGaveta(p, p.locator('[data-act="clue:0"]'));
-            await act("attach");
-            await p.waitForSelector("#pickList [data-pick-id]");
-            await conferirGaveta(p, "Adicionar ao Caso");
-            await p.fill("#findPerson", "Marina");
-            await escaparGaveta(p, p.locator("[data-act=attach]"));
-            const edicoes = [];
-            const salvarCaso = route => {
-                assert.equal(route.request().method(), "PUT");
-                edicoes.push(route.request().postDataJSON());
-                return route.fulfill({ json: { revisao: edicoes.length } });
-            };
-            await p.route("**/estudio/caso/1", salvarCaso);
-            for (const [modo, titulo, texto] of [["note", "Anotações", "Conferi as fontes"], ["task", "Próxima Ação", "Ligar novamente"]]) {
-                const origem = p.locator(`[data-act="${modo}"]`);
-                await origem.click();
-                const registro = await conferirGaveta(p, titulo, "Salvar no Caso");
-                assert.equal(await registro.locator(".kick").innerText(), "Registrar");
-                assert.deepEqual(await registro.locator("dt").allInnerTexts(), ["Quando", "Caso"]);
-                assert.equal(await registro.locator("dd").last().innerText(), await p.innerText("#rsmTitulo"));
-                assert.equal(await registro.locator("#memo").getAttribute("maxlength"), modo === "note" ? "10000" : "140");
-                await escaparGaveta(p, origem);
-                await origem.click();
-                await p.fill("#memo", texto);
-                if (modo === "task") await registro.locator('[data-state="concluido"]').click();
-                await registro.locator("[data-act=commit]").click();
-                await p.waitForSelector(`[data-act="${modo}"]:focus`);
-                assert.equal(await p.locator("dialog[open]").count(), 0);
-                assert.deepEqual(edicoes.at(-1), { resumo: true, revisao: edicoes.length - 1,
-                    layout: modo === "note" ? { nota: texto } : { tarefa: texto, situacao: "concluido" } });
-                await origem.click();
-                assert.equal(await p.inputValue("#memo"), texto);
-                if (modo === "task") assert.ok(await registro.locator('[data-state="concluido"][aria-pressed="true"]').isVisible());
-                await escaparGaveta(p, origem);
-            }
-            await p.unroute("**/estudio/caso/1", salvarCaso);
+            await p.waitForSelector("button.qPerson.root");
             await navigateRail("casos");
             await linhasCasos.first().waitFor();
             assert.equal(await p.innerText("#studioHeading h1"), "Casos");
@@ -633,7 +580,6 @@ try {
                 assert.equal(await linha.locator(":disabled, .casoMenu, .casoPasso").count(), 0);
                 await abrirPrevia(c.id);
                 const previa = previaDe(c.id);
-                assert.equal(await previa.locator(".casoVerResumo").getAttribute("href"), "#resumo/" + c.id);
                 assert.equal(await previa.locator(".casoVerFicha").getAttribute("href"), ficha);
                 assert.equal(await previa.locator(".casoVerFicha").getAttribute("aria-disabled"), ficha ? null : "true");
                 assert.equal(await previa.locator(".casoQuadro").getAttribute("href"), "#caso/" + c.id);
@@ -797,19 +743,11 @@ try {
             assert.ok(await p.locator('#pfV4 summary[aria-label="Mais Ações"]').isVisible());
             assert.equal(await p.getAttribute("#routes .selected", "href"), "#pessoas");
             await p.goBack();
-            // O Resumo saiu da lista: abre pelo endereço, como o Quadro faz.
-            await p.evaluate(() => { location.hash = "#resumo/42"; });
-            await p.waitForSelector("#rsmTitulo");
-            assert.equal(await p.locator(".qPerson.root").count(), 0);
-            assert.equal(await p.innerText("#studioHeading .studioTitle"), "Caso 42");
-            assert.equal(await p.getAttribute('.rsmAbas a:not([aria-current])', "href"), "#caso/42");
-            await p.click('#studioHeading [href="#casos"]');
             await verQuadro(42);
             // A abertura do Quadro (80f3aba6f) desenha um .qPerson.root de espera; o cartão real é o botão.
             await p.waitForSelector("button.qPerson.root");
             assert.match(await p.innerText(".qPerson.root"), /ABC1D23/);
             assert.equal(await p.locator(".qPerson.root .odAvatar").count(), 0);
-            assert.equal(await p.locator(".rsmAbas:visible a:not([aria-current])").getAttribute("href"), "#resumo/42");
             assert.ok(await p.locator(".qFilters [data-filter]").evaluateAll(items =>
                 items.length >= 2 && items.every(item => item.scrollWidth <= item.clientWidth)));
             await capture("quadro-" + theme);
@@ -1103,7 +1041,12 @@ try {
         await check("pista");
         assert.equal(await p.locator('.qRow[data-person="info_28"] .qInitials').textContent(), "HT");
         assert.equal(await p.locator(".qRows [href='#caso/42']").count(), 1);
-        await p.click("#notes");
+        // No celular o Caderno fica no menu do caso.
+        if (await p.isVisible("#notes")) await p.click("#notes");
+        else {
+            await p.click("#studioActions .odAcoes > summary");
+            await p.click("#studioActions [data-act=caderno]");
+        }
         await p.click(".changes summary");
         await p.waitForSelector(".change");
         await p.click(".newLink summary");

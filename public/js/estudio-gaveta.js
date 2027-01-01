@@ -13,7 +13,7 @@
     const tituloId = el.getAttribute("aria-labelledby") || "tituloGaveta" + ++sequencia;
     el.setAttribute("aria-labelledby", tituloId);
     const buscar = (seletor) => el.querySelector(seletor);
-    let devolverFoco, destino, coluna, saida, arrasto, iniciouFora;
+    let devolverFoco, destino, coluna, saida, arrasto, iniciouFora, trocando = false;
     function origemAtual() {
       let gatilho = el.getRootNode().activeElement || document.activeElement;
       while (gatilho?.shadowRoot?.activeElement) gatilho = gatilho.shadowRoot.activeElement;
@@ -106,6 +106,8 @@
           coluna.append(el);
         } else if (!el.isConnected) document.body.append(el);
         el.dataset.modo = modo;
+        // Quem troca de conteúdo fecha e abre no mesmo instante: a gaveta já está no lugar, sem deslizar de novo.
+        el.toggleAttribute("data-troca", trocando);
       }
       if (!continua) el.innerHTML = `
         <div class="alca" aria-hidden="true"></div>
@@ -206,6 +208,8 @@
       if (!el.open) return;
       el.close();
       limpar();
+      trocando = true;
+      queueMicrotask(() => { trocando = false; });
     }
     function fixar(host) {
       if (destino === host) return;

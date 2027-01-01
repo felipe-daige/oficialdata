@@ -191,7 +191,7 @@ try {
         vizinho.focus();
         const ok = !g.el.matches(":modal") && document.activeElement === vizinho &&
             !g.el.querySelector(".etapas").offsetWidth && !g.el.querySelector(".pe").offsetHeight &&
-            vizinho.offsetWidth < container.offsetWidth && vizinho.getBoundingClientRect().right <= g.el.getBoundingClientRect().left;
+            vizinho.offsetWidth === antes && getComputedStyle(g.el).position === "absolute";
         const fim = new Promise(resolve => container.addEventListener("gaveta:fechada", resolve, { once: true }));
         g.fechar();
         await fim;

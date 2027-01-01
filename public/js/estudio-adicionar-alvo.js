@@ -982,8 +982,8 @@ function abrir({
   function irParaCaso(dadosCaso, doc) {
     ui.g.fechar();
     if (abrirCaso) return abrirCaso(dadosCaso, doc);
-    if (location.pathname === base) location.hash = "#resumo/" + Number(dadosCaso.id);
-    else location.href = base + "#resumo/" + Number(dadosCaso.id);
+    if (location.pathname === base) location.hash = "#caso/" + Number(dadosCaso.id);
+    else location.href = base + "#caso/" + Number(dadosCaso.id);
   }
 
   function pronto(r) {

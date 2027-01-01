@@ -56,8 +56,6 @@ class TrilhaConta
 
     public const CASO_RESPONSAVEL = 'caso_responsavel';
 
-    public const CASO_VALOR_DIVIDA = 'caso_valor_divida';
-
     public const ACOES_DO_CASO = [
         self::CASO_CRIADO => 'Caso Criado',
         self::CASO_PESSOA_ENTROU => 'Entrou no Caso',
@@ -67,7 +65,6 @@ class TrilhaConta
         self::CASO_ARQUIVADO => 'Caso Arquivado',
         self::CASO_DESARQUIVADO => 'Caso Desarquivado',
         self::CASO_RESPONSAVEL => 'Responsável Definido',
-        self::CASO_VALOR_DIVIDA => 'Valor da Dívida Alterado',
     ];
 
     public static function registrarCaso(int $conta, int $casoId, string $acao, array $detalhes = []): void
