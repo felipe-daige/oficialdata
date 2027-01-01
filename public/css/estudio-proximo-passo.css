@@ -28,14 +28,17 @@
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .rotuloProximo { font-weight: 600; color: var(--icone-bloco); }
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso b { font-size: 18px; line-height: 1.25; }
-:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > :is(.mostraProximo, .cotaProximo, .odBotao, .tudoProximo) { grid-column: 1 / -1; }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > :is(.mostraProximo, .cotaProximo, .odBotao, .linksProximo) { grid-column: 1 / -1; }
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .mostraProximo { margin: 0; padding-top: 14px; border-top: 1px solid var(--edge); }
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .mostraProximo dt { color: var(--sub); }
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .mostraProximo dd { margin: 2px 0 0; font-size: 16px; line-height: 1.4; }
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .cotaProximo { justify-self: center; }
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > .odBotao { width: 100%; min-height: 50px; height: auto; white-space: normal; }
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > .odBotao:disabled { opacity: .65; cursor: wait; }
-:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .tudoProximo { justify-self: center; min-height: 44px; margin-block: -8px; }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .linksProximo { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; margin-block: -8px; }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .linksProximo button { min-height: 44px; }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .naoProximo { color: var(--sub); }
+.pfProximo:empty { display: none; }
 .gaveta .detalheProximo, .gaveta .detalheProximo dl { display: grid; gap: 14px; }
 .gaveta .detalheProximo { padding: 16px; }
 .gaveta .corpo .acoesVazio { margin-top: 14px; }
@@ -44,7 +47,7 @@
 #pfV4 .pfProximo .proximoPasso { position: static; max-height: none; overflow: visible; }
 
 /* Na linha de Crédito, a base que falta ocupa uma linha só. */
-:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoLinha { display: flex; gap: 12px; padding: 10px 10px 10px 12px; background: var(--bg); }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoLinha { display: flex; flex-wrap: wrap; gap: 12px; padding: 10px 10px 10px 12px; background: var(--bg); }
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoLinha b { font-size: 16px; }
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoLinha .iconeProximo { width: 36px; height: 36px; }
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoLinha > button {
@@ -62,3 +65,4 @@
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoLinha > button:disabled { opacity: .65; cursor: wait; }
 :is(.gaveta, .rpPagina) .proximoLinha[data-credito-protestos] { margin-top: 12px; padding: 12px 16px; border: 1px solid var(--edge); background: var(--icone-fundo); }
 .proximoLinha[data-credito-protestos] .iconeProximo { display: none; }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoLinha .linksProximo { flex: 1 0 100%; margin-block: -10px; }

@@ -139,7 +139,7 @@ async function conferir(width, height) {
     if (tema === "escuro") await page.click("#theme");
     assert.equal(await page.evaluate(() => document.body.classList.contains("dark")), tema === "escuro");
     await abrir("localizar", { [quod]: { cota: diaria } }, { custo: 0, eixo: "consultas" });
-    await verificar("na-cota", tema, "Consultar pela Cota", ["Gasto Agora", "R$ 0,00"], "Consultas Depois Desta 1 de 8 Usadas");
+    await verificar("na-cota", tema, "Consultar", ["Gasto Agora", "R$ 0,00"], "Consultas Depois Desta 1 de 8 Usadas");
     // A faixa do topo saiu: cada linha leva o selo com a cota dela, e a barra do rodapé, a da escolha.
     assert.equal(await g.locator("#faixaConsumo").count(), 0);
     assert.equal(await linhaPreco(quod), "Na Cota 0/8");
@@ -267,7 +267,7 @@ async function conferir(width, height) {
     assert.equal(await linhaPreco("participacao_societaria"), width === 390 ? "Grátis" : "Grátis Ilimitado");
     assert.equal(await g.locator('[data-fonte="participacao_societaria"] .pr .seloConsumo path').count(), 1, "Ícone do infinito");
     assert.equal(await linhaPreco("investigativa_cpf"), "Na Cota 0/8");
-    await verificar("assinante", tema, "Consultar as 2 pela Cota", ["Consultas", "2 Escolhidas", "Gasto Agora", "R$ 0,00"],
+    await verificar("assinante", tema, "Consultar as 2", ["Consultas", "2 Escolhidas", "Gasto Agora", "R$ 0,00"],
       "Consultas Depois Desta 1 de 8 Usadas");
     await fechar();
 

@@ -83,6 +83,7 @@ async function testar({ width, tema, reduzir }, lote, info, executar) {
             mock.leituras++;
             return json(mock.pronta ? mat.pronta : mat.pedido);
         }
+        if (pathname === "/app/eventos-uso") return route.fulfill({ status: 204 });
         erros.push(req.method() + " " + pathname);
         return route.abort();
     });
@@ -234,7 +235,7 @@ async function testarRural(opcoes) {
         await conferir("rural-escolher");
         await justificar(g, "Análise de Risco");
         await enviar.waitFor();
-        assert.equal(await enviar.innerText(), "Consultar pela Cota");
+        assert.equal(await enviar.innerText(), "Consultar");
         assert.deepEqual((await g.locator(".pe .precoDados dd").allInnerTexts()).map(t => t.replace(/\s/g, " ")), ["R$ 0,00"]);
         assert.deepEqual(mock.cotacoes.at(-1).fontes, ["sigef_parcelas"]);
         await editar();

@@ -538,7 +538,7 @@ async function cenario(browser, width, tema) {
     const socios = p.locator("#rel-socios-modal");
     const socio = socios.locator("#rel-socios-escolha");
     await socio.selectOption("ana");
-    assert.equal(await socios.locator(".precoPrincipal").innerText(), "Buscar CPF pela Cota");
+    assert.equal(await socios.locator(".precoPrincipal").innerText(), "Buscar CPF");
     await socio.selectOption("jose");
     assert.equal(await socios.locator(".rodapePreco").count(), 0);
     await socio.selectOption("ana");

@@ -1414,7 +1414,9 @@ class EstudioController
         $casos = $this->casosDaPessoa($u)->where('ip.pessoa_id', $id)
             ->orderByDesc('ip.raiz')->orderByDesc('i.updated_at')->orderByDesc('i.id')->get(['i.id', 'i.nome']);
 
-        return response()->json(compact('p', 'origens', 'dados', 'marcas', 'casos', 'procedencia'))->header('Cache-Control', 'private, no-store');
+        $acompanhada = ! empty(app(LigadosDaPessoa::class)->monitoradas()[$p->documento]['desde']);
+
+        return response()->json(compact('p', 'origens', 'dados', 'marcas', 'casos', 'procedencia', 'acompanhada'))->header('Cache-Control', 'private, no-store');
     }
 
     /** A ficha em PDF: o mesmo perfil e o mesmo histórico da tela, com os comprovantes anexados. */

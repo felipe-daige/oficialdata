@@ -264,12 +264,12 @@ try {
         assert.deepEqual(await rodape.locator("dt, dd").allTextContents(), ["Gasto Agora", "R$\u00a00,00"]);
         assert.equal(await rodape.locator(".precoConsumoTopo").innerText(), "Especiais Depois Desta\n28 de 150 Usadas");
         assert.equal(await rodape.locator(".precoNota").count(), 0);
-        assert.equal(await rodape.locator(".precoPrincipal").innerText(), "Adicionar ao Pedido pela Cota");
+        assert.equal(await rodape.locator(".precoPrincipal").innerText(), "Adicionar ao Pedido");
         await page.locator('#drawer .dtop [data-a="close"]').click();
         await quota.click();
         assert.match(await page.locator("#cart").textContent(), /Na Cota/);
         await page.locator('[data-a="chosen"]:visible').first().click();
-        assert.equal(await rodape.locator(".precoPrincipal").innerText(), "Escolher Ficha pela Cota");
+        assert.equal(await rodape.locator(".precoPrincipal").innerText(), "Escolher Ficha");
         assert.equal(await rodape.locator(".precoConsumoTopo").innerText(), "Consultas Depois Desta\n175 de 175 Usadas");
         await rodape.locator(".precoAlternativa").click();
         await page.locator("#drawer").waitFor({ state: "hidden" });

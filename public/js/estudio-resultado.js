@@ -355,6 +355,7 @@
           <sc-if value="{{c.verFontes}}"><button type="button" class="rpTodos" data-fontes-de="{{c.chave}}">{{c.verFontes}}<span data-icone="baixo" aria-hidden="true"></span></button></sc-if>
           <div class="rpProximo" data-manter></div>
         </div>` })}</sc-for></div>
+      <div class="rpProximo" data-geral data-manter></div>
       <p class="rpPe" data-situacao="{{pe.situacao}}" role="status"><span data-icone="{{pe.icone}}" aria-hidden="true"></span>{{pe.texto}}</p>`;
     }
     aoMontar(el) {
@@ -1109,7 +1110,9 @@
       const categoria = ["matricula", "rural"].includes(familia) ? "bens" : familia;
       const secao = estado.vista.querySelector(`.odCat[data-categoria="${categoria}"]`);
       const dentro = caixa.querySelector("[data-credito-passo-card]") && secao?.querySelector("[data-credito-passo]");
-      const lugar = dentro || secao?.querySelector(".rpProximo") || estado.vista.querySelector(".rpProximo");
+      // O aviso fala da pessoa, não de uma categoria. Ele fica depois de todas.
+      const geral = familia === "avisar" && estado.vista.querySelector(".rpProximo[data-geral]");
+      const lugar = geral || dentro || secao?.querySelector(".rpProximo") || estado.vista.querySelector(".rpProximo");
       if (lugar && caixa.parentNode !== lugar) lugar.append(caixa);
       return caixa;
     }

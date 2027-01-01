@@ -185,6 +185,7 @@ Evento do cliente em `spa:navegou` e na saída da aba, com tela e duração, res
 | `custo_calculado_sem_executar` | derivado, por **sessão** | A desistência no preço |
 | `fonte_marcada` / `fonte_desmarcada` | seleção de fontes | O que a pessoa queria antes de desistir |
 | `tela_vista` | cliente, `spa:navegou` | Jornada real sob SPA |
+| `sugestao_vista`, `sugestao_tocada`, `sugestao_dispensada`, `sugestao_convertida` | cliente, `estudio-proximo-passo.js` | Quais sugestões do Estúdio viram consulta. O contexto traz `sugestao` e `alvo` (`p:` id da ficha, `r:` id do resultado), nunca documento. A dispensada também esconde a sugestão por 30 dias |
 | `visitante_colado` | cadastro | Liga a visita deslogada à pessoa |
 
 A Alice de 04/11 é o caso de aceitação: hoje sabemos que ela calculou o custo às 14:41 e saiu, e

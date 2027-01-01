@@ -298,6 +298,7 @@ async function cenario(width) {
             if (sim.erroDetalhe) return route.abort();
             return json(sim.pendente ? lote.andamento : lote.resultado);
         }
+        if (path === "/app/eventos-uso") return route.fulfill({ status: 204 });
         erros.push("Rota inesperada " + path);
         return route.abort();
     });

@@ -47,8 +47,16 @@ final class MatriculaLoteEstudio
             ->filter(fn ($doc) => Documento::valido($doc) && Documento::normalizar($doc) === $doc);
         $fichas = $documentos->isEmpty() ? [] : $this->cadastro->existentes($usuario, $documentos->all());
 
+        // O endereço do cartório confirmado no pedido. Com ele, a certidão sai sem perguntar de novo.
+        $alvo = $resultado->resultado_dados['_alvo_contexto'] ?? [];
+        $pedido = [
+            'uf' => $alvo['imovel_uf'] ?? null, 'municipio' => $alvo['imovel_municipio'] ?? null,
+            'cartorio' => $alvo['imovel_cartorio'] ?? null, 'matricula' => $alvo['imovel_matricula'] ?? null,
+        ];
+
         return [
             'resultado_id' => $resultado->id,
+            'pedido' => in_array(null, $pedido, true) || $this->certidaoPedida($usuario, $alvo) ? null : $pedido,
             'pessoa_id' => DB::table('pessoa_origens')->where([
                 'user_id' => $usuario, 'tipo' => 'resultado', 'referencia' => (string) $resultado->id,
             ])->whereNull('investigacao_id')->value('pessoa_id'),
@@ -72,5 +80,19 @@ final class MatriculaLoteEstudio
                 'explicacao' => LaudoImovel::orientacaoOnus($o['tipo'] ?? '')[0],
             ], $dados['onus_vigentes'] ?? []),
         ];
+    }
+
+    /** O inteiro teor do mesmo registro já entregue ou em emissão na conta. */
+    private function certidaoPedida(int $usuario, array $alvo): bool
+    {
+        $consulta = ConsultaResultado::whereHas('lote', fn ($q) => $q->where('user_id', $usuario))
+            ->where('status', ConsultaResultado::STATUS_SUCESSO)
+            ->whereNotNull('resultado_dados->registradores_certidao')
+            ->whereNull('resultado_dados->_fontes_erro->registradores_certidao');
+        foreach (['imovel_matricula', 'imovel_cartorio', 'imovel_municipio', 'imovel_uf'] as $campo) {
+            $consulta->where('resultado_dados->_alvo_contexto->'.$campo, (string) $alvo[$campo]);
+        }
+
+        return $consulta->exists();
     }
 }

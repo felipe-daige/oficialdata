@@ -293,7 +293,7 @@ A descoberta TJSP usa quatro datas opcionais em `vigilancias_parte`, `inicio_vig
 
 | Tabela | Linhas | Model | Nota |
 |---|---:|---|---|
-| `eventos_uso` | 13 (2026-11-05) | `EventoUso` | O rastro de uso, append-only (`criado_em`, sem `updated_at`). `user_id` nulo = visita anterior ao cadastro, ligada depois pelo `visitante_id`. Gravada por `RegistrarEventoUso`, que nunca lança. 🔴 `contexto` jamais recebe CPF/CNPJ |
+| `eventos_uso` | 13 (2026-11-05) | `EventoUso` | O rastro de uso, append-only (`criado_em`, sem `updated_at`). `user_id` nulo = visita anterior ao cadastro, ligada depois pelo `visitante_id`. Gravada por `RegistrarEventoUso`, que nunca lança. Guarda também as sugestões do Estúdio (`sugestao_*`), e a dispensada vale 30 dias. 🔴 `contexto` jamais recebe CPF/CNPJ |
 | `usuario_estados` | 60 (2026-11-05) | `UsuarioEstado` | Uma linha por ENTRADA em estado (`saiu_em` nulo = aberto). `prioridade` mora aqui, não no parecer: envelhece sozinha |
 | `pareceres_uso` | 1 (2026-11-05) | `ParecerUso` | Parecer do analista e seu desfecho (`decisao`, `creditado_em`, `gasto_em_14d`). Sem `prioridade`: a fila ordena por join com o estado aberto. As migrations de WhatsApp, usuários e dossiês criam, respectivamente, `eventos_uso`, `usuario_estados` e `pareceres_uso` |
 | `assistente_conversas` | 0 (2026-11-08) | `AssistenteConversa` | Conversa do assistente, privada do ATOR (`ator_id`, quem fala); `user_id` é o dono, quem paga. Ler sempre por `doAtor()`. `encerrada_em` nulo = aberta. `nonce` fecha a chave do token de confirmação de prévia (saiu da sessão para o turno rodar na fila sem id de sessão no payload). Ver [`assistente-ia`](../produtos/assistente-ia/README.md). Nasce na mesma migration de `eventos_uso` |

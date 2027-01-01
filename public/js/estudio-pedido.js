@@ -43,13 +43,11 @@ window.rodapePedidoEstudio = function ({
     if (prazo) campos.push({ rotulo: "Prazo", valor: prazo });
     else if (escolhidas > 1) campos.push({ rotulo: "Consultas", valor: escolhidas + " Escolhidas" });
     campos.push({ rotulo: "Gasto Agora", valor: cotado ? formatarCentavos(custo) : "Depende dos Dados" });
-    if (incluido && uso > 0) rotulo += " pela Cota";
   } else {
     // A cota que este pedido usa vai na barra fina, com as usadas depois dele.
     if (temCota && (uso > 0 || !cotado || incluido)) consumo = window.consumoDepoisEstudio?.({ cota, uso });
     if (incluido || !cotado) {
       campos.push({ rotulo: "Valor", valor: incluido ? "Na Cota" : "Depende dos Dados", incluido });
-      if (incluido) rotulo += " pela Cota";
     } else {
       campos.push({ rotulo: "Saldo Depois", valor: Number.isFinite(saldoAtual) && !insuficiente
         ? formatarCentavos(saldoAtual - custo) : "A Confirmar" });
