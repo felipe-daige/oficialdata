@@ -119,6 +119,8 @@ async function cenario(browser, width, tema) {
                 consultado_em: "21/12/2026", resultado_rotulo: "Nada encontrado", detalhes_url: lote.pagina });
             return json(lote.final);
         }
+        // O básico da ficha tem teste próprio: estudio-ficha-identidade.mjs.
+        if (/\/alvos\/\d+\/identidade$/.test(pathname) && req.method() === "GET") return json({ falta: [] });
         erros.push("Rota inesperada " + req.method() + " " + pathname);
         return route.abort();
     });

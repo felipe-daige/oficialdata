@@ -1036,7 +1036,8 @@ function abrir({
     g.el.querySelector("h2").focus({ preventScroll: true });
     const abrirOCaso = () => irParaCaso(r.dadosCaso || r.caso, r.documento);
     const temCaso = (r.dadosCaso && modo !== "caso") || outroCaso(r);
-    if (!r.semDocumento) ui.pe("Ver Ficha", () => verFicha(r, r.caso?.id), temCaso ? secundario("Abrir o Caso", abrirOCaso) : undefined);
+    // Só com o CPF a ficha abre pedindo o básico, e o botão já diz isso.
+    if (!r.semDocumento) ui.pe(r.tipo === "cpf" && !r.nome && !temCaso ? "Preencher Nome e Nascimento" : "Ver Ficha", () => verFicha(r, r.caso?.id), temCaso ? secundario("Abrir o Caso", abrirOCaso) : undefined);
     else if (temCaso) ui.pe("Abrir o Caso", abrirOCaso);
     else ui.pe(r.tipo === "nome" ? "Ver Ficha" : d.ver, () => abrirGuardado(r.salvo, { caso: r.caso }));
   }

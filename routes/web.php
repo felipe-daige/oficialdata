@@ -1073,6 +1073,8 @@ Route::middleware([
                         });
                         Route::post('lote/conferir', 'conferir')->middleware('throttle:30,1,estudio-conferir')->name('lote.conferir');
                         Route::post('lote', 'lote')->middleware('throttle:10,1,estudio-lote')->name('lote');
+                        Route::get('{pessoa}/identidade', 'identidadeDaFicha')->whereNumber('pessoa')->middleware('throttle:60,1,estudio-identidade')->name('identidade');
+                        Route::patch('{pessoa}/identidade', 'completarIdentidade')->whereNumber('pessoa')->middleware('throttle:30,1,estudio-alvo')->name('identidade.salvar');
                         Route::delete('{pessoa}', 'desfazer')->whereNumber('pessoa')->middleware('throttle:60,1,estudio-desfazer')->name('desfazer');
                     });
                 Route::get('consultas', 'consultas')->name('consultas');

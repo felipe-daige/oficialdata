@@ -38,6 +38,12 @@ class IdentificacaoDaPessoa
         'titulo_eleitoral' => 'Título eleitoral',
     ];
 
+    /**
+     * O nascimento digitado na ficha. Fica fora de `CAMPOS` porque a consulta usa `birthdate`, do perfil do CPF,
+     * onde a data da Receita corrige a digitada.
+     */
+    public const SO_DA_FICHA = ['nascimento' => 'Nascimento'];
+
     /** Os rótulos que a tela de consulta oferece (`campos-consulta.js`). */
     private const ESTADOS_CIVIS = ['Solteiro', 'Casado', 'União Estável', 'Divorciado', 'Separado judicialmente', 'Viúvo', 'Concubino', 'Amasiado'];
 
@@ -77,10 +83,10 @@ class IdentificacaoDaPessoa
     {
         $informado = $this->conhecidas($conta, [$cpf])[Documento::normalizar($cpf)]['informado'] ?? [];
         $itens = [];
-        foreach (self::CAMPOS as $campo => $label) {
+        foreach (self::SO_DA_FICHA + self::CAMPOS as $campo => $label) {
             if (isset($informado[$campo])) {
                 $itens[] = ['campo' => $campo, 'label' => $label, 'valor' => match (true) {
-                    in_array($campo, ['rg_expedicao', 'cin_expedicao'], true) => implode('/', array_reverse(explode('-', $informado[$campo]))),
+                    in_array($campo, ['nascimento', 'rg_expedicao', 'cin_expedicao'], true) => implode('/', array_reverse(explode('-', $informado[$campo]))),
                     $campo === 'genero' => mb_convert_case($informado[$campo], MB_CASE_TITLE),
                     default => $informado[$campo],
                 }];
@@ -127,11 +133,11 @@ class IdentificacaoDaPessoa
     private static function limpar(array $dados): array
     {
         $novos = [];
-        foreach (array_keys(self::CAMPOS) as $campo) {
+        foreach (array_keys(self::SO_DA_FICHA + self::CAMPOS) as $campo) {
             $valor = is_scalar($dados[$campo] ?? null) ? trim((string) $dados[$campo]) : '';
             $valor = $valor === '' ? '' : match ($campo) {
                 'rg', 'rg_digito', 'titulo_eleitoral' => (string) preg_replace('/\D/', '', $valor),
-                'rg_expedicao', 'cin_expedicao' => (string) DataInformada::normalizar($valor),
+                'nascimento', 'rg_expedicao', 'cin_expedicao' => (string) DataInformada::normalizar($valor),
                 'uf_rg', 'uf_nascimento' => Uf::valida($valor) ? (string) Uf::normalizar($valor) : '',
                 'genero' => match (mb_strtoupper(mb_substr($valor, 0, 1))) {
                     'M' => 'MASCULINO', 'F' => 'FEMININO', default => '',
