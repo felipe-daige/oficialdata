@@ -88,7 +88,8 @@ async function conferir(width) {
     await passo("tres-eixos", ["Consultas20/75", "Especiais31/150", "Crédito3/30"]);
     await marcar(4);
     await passo("com-preco", []);
-    assert.match(texto(await barra.textContent()), /R\$ 2,00/);
+    assert.equal(texto(await barra.getByRole("button", { name: /Consultar 5/ }).innerText()), "Consultar 5, R$ 2,00");
+    assert.equal(texto(await barra.textContent()).match(/R\$ 2,00/g).length, 1);
     assert.deepEqual(erros, []);
     await page.close();
 }

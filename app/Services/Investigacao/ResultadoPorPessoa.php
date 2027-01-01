@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Cartorio\LeituraMatricula;
 use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
+use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
 use App\Services\Consultas\FonteRegistry;
 use App\Support\AccountContext;
@@ -19,9 +20,11 @@ use App\Support\Pdf\Ficha;
 use App\Support\Pdf\ListaComprovante;
 use App\Support\Pdf\ResultadoFonte;
 use App\Support\Pdf\TextoComprovante;
+use App\Support\Reports\LaudoPessoa;
 use App\Support\TelefoneBr;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -161,7 +164,8 @@ final class ResultadoPorPessoa
             }
         }
 
-        [$achados, $reu, $bens, $todosBens] = $this->achados($lidas, $resultados);
+        $nome = $chave[0] === 'r' ? null : $this->nome($cadastro, $resultados, $pj);
+        [$achados, $reu, $bens, $todosBens, $processos] = $this->achados($lidas, $resultados, $nome ?? '');
         $estados = array_map(fn ($l) => $l['r']['estado'], $lidas);
         $estadosContados = array_count_values($estados);
         $andamento = $estadosContados['Em Andamento'] ?? 0;
@@ -179,11 +183,16 @@ final class ResultadoPorPessoa
             in_array('Em Andamento', $estados, true) => 'andamento',
             default => 'limpo',
         };
-        $nome = $chave[0] === 'r' ? null : $this->nome($cadastro, $resultados, $pj);
+        $sexo = collect($lidas)->firstWhere('chave', 'investigativa_cpf');
+        $sexo = ($sexo['h']['estado'] ?? null) === 'Consultado' ? ($sexo['r']['bloco']['sexo'] ?? null) : null;
 
         return [
             'chave' => $chave, 'pessoa_id' => $chave[0] === 'p' ? (int) substr($chave, 2) : null, 'documento' => $documento, 'pj' => $pj,
             'nome' => $nome, 'rotulo' => $chave[0] === 'r' ? $this->rotulo($resultados->first()) : null,
+            'sexo' => $pj ? null : match (Str::slug(is_scalar($sexo) ? (string) $sexo : '')) {
+                'f', 'feminino' => 'f', 'm', 'masculino' => 'm', default => null,
+            },
+            'processos' => (object) $processos,
             'nivel' => $nivel, 'veredito' => $this->veredito($achados, $reu, count($lidas), $respondidas, $bens),
             'cobertura' => ['respondidas' => $respondidas, 'andamento' => $andamento, 'fora' => $fora, 'sem_emissao' => $semEmissao],
             'dividas' => $dividas,
@@ -192,7 +201,7 @@ final class ResultadoPorPessoa
                 'imoveis' => count(array_filter($todosBens, fn ($bem) => $bem['assunto'] === 'imoveis')),
                 'veiculos' => count(array_filter($todosBens, fn ($bem) => $bem['assunto'] === 'veiculos'))],
             'bens' => array_values($bens),
-            'achados' => array_map(fn ($a) => Arr::except($a, '_parte'), $achados), 'assuntos' => $this->assuntos($lidas, $pj),
+            'achados' => array_map(fn ($a) => Arr::except($a, '_parte'), $achados), 'assuntos' => $this->assuntos($lidas, $pj, $lote->user_id),
             'contagem' => ['fontes' => count($lidas), 'achados' => array_sum(array_map(fn ($a) => $a['mais'] ?? 1, $achados)),
                 'sem_resposta' => $semResposta],
         ];
@@ -202,11 +211,11 @@ final class ResultadoPorPessoa
      * Os achados na ordem de leitura e quantos processos têm a pessoa como ré. `_parte` diz de que
      * parte do veredito o achado é; sai antes da resposta.
      *
-     * @return array{0: list<array>, 1: int, 2: array<string, array>, 3: array<string, array>}
+     * @return array{0: list<array>, 1: int, 2: array<string, array>, 3: array<string, array>, 4: array<string, array>}
      */
-    private function achados(array $lidas, Collection $resultados): array
+    private function achados(array $lidas, Collection $resultados, string $nome): array
     {
-        $achados = $processos = $lidos = $bens = $todosBens = [];
+        $achados = $processos = $papeis = $ativos = $lidos = $bens = $todosBens = [];
         foreach ($lidas as ['chave' => $chave, 'h' => $h, 'r' => $r, 'assunto' => $assunto]) {
             if (in_array($r['estado'], [...self::SEM_RESPOSTA, 'Não Encontrado'], true)) {
                 continue;
@@ -226,15 +235,39 @@ final class ResultadoPorPessoa
             }
             $itens = ResultadoFonte::itens($chave, $r['bloco']);
             if (ResultadoFonte::processual($chave, $itens[0] ?? [])) {
-                foreach (array_filter($itens, ResultadoFonte::reu(...)) as $item) {
+                $fonte = app(FonteRegistry::class)->get($chave);
+                $recurso = ($fonte instanceof FonteProcessual && $fonte->grausAtendidos() === [2])
+                    || preg_match('/segundo_grau|_g2$|_(stj|tst|tse|stf)$|^(stj|tst|tse|stf)_/', $chave) === 1;
+                foreach ($itens as $item) {
                     $campo = fn (string ...$campos) => array_values(array_filter(array_map(fn ($c) => TextoComprovante::valor($c, $item[$c] ?? ''), $campos)))[0] ?? '';
-                    $processos[] = ['assunto' => 'processos', 'titulo' => $campo('classe', 'assunto') ?: 'Processo',
+                    $numero = $campo('processo', 'numero', 'numero_processo', 'numero_cnj', 'cnj');
+                    $digitos = preg_replace('/\D/', '', $numero);
+                    // Só o CNJ identifica o mesmo processo entre fontes.
+                    $id = strlen($digitos) === 20 ? $digitos : $chave.':'.$numero;
+                    $consultada = $item['parte_consultada'] ?? '';
+                    if (is_string($consultada) && ! str_contains($consultada, ':')) {
+                        $rotulo = ($item['parte_consultada_polo'] ?? null) ?: $consultada ?: ResultadoFonte::papel($item);
+                        if (is_string($rotulo) && $rotulo !== '') {
+                            $item['parte_consultada'] = $rotulo.':';
+                        }
+                    }
+                    $papel = LaudoPessoa::papel($item, $nome, $recurso || (int) ($item['grau'] ?? 0) > 1);
+                    if ($numero !== '' && $papel !== null) {
+                        $papeis[$id][$papel] = true;
+                    }
+                    if ($numero !== '' && ResultadoFonte::ativo($item)) {
+                        $ativos[$id] = true;
+                    }
+                    if ($papel !== 'cobrada') {
+                        continue;
+                    }
+                    $processos[$numero === '' ? $id.':'.count($processos) : $id] ??= ['assunto' => 'processos', 'titulo' => $campo('classe', 'assunto') ?: 'Processo',
                         'frase' => implode(', ', array_filter([$campo('tribunal') ?: strtoupper(Str::before($chave, '_')), $campo('orgao_julgador', 'orgao', 'vara')])),
                         'selo' => 'Parte ré', 'tom' => 'alerta',
                         'onde' => $campo('orgao_julgador', 'orgao', 'vara', 'tribunal'),
                         'quando' => TextoComprovante::data($campo('distribuicao', 'data_distribuicao', 'data_ajuizamento')),
                         'data' => TextoComprovante::data($campo('data_distribuicao', 'distribuicao', 'data_ajuizamento')),
-                        'ref' => $campo('numero_cnj', 'cnj', 'numero') ?: null, '_parte' => 'reu'] + $base;
+                        'ref' => $numero ?: null, '_parte' => 'reu'] + $base;
                 }
             } elseif (in_array($assunto, ['imoveis', 'veiculos'], true)) {
                 foreach ($this->itensDeBem($r['bloco'], $itens) as $item) {
@@ -280,6 +313,16 @@ final class ResultadoPorPessoa
                 }
             }
         }
+        // Só projeta o que a origem disse. A própria lista consolidada inclui também autos sem detalhe.
+        $leitura = [];
+        foreach ($papeis + $ativos as $id => $_) {
+            $lados = $papeis[$id] ?? [];
+            $leitura[$id] = ['papel' => count($lados) === 1 ? array_key_first($lados) : null, 'ativo' => isset($ativos[$id])];
+            if (count($lados) > 1) {
+                unset($processos[$id]);
+            }
+        }
+        $processos = array_values($processos);
         $reu = count($processos);
         if ($reu > self::PROCESSOS_MAX) {
             $resto = $reu - self::PROCESSOS_MAX;
@@ -295,7 +338,7 @@ final class ResultadoPorPessoa
         usort($achados, fn ($a, $b) => [array_search($a['tom'], self::NIVEIS, true), $ordem[$a['assunto']]]
             <=> [array_search($b['tom'], self::NIVEIS, true), $ordem[$b['assunto']]]);
 
-        return [$achados, $reu, $bens, $todosBens];
+        return [$achados, $reu, $bens, $todosBens, $leitura];
     }
 
     /** @return array{string, array}|null */
@@ -435,7 +478,7 @@ final class ResultadoPorPessoa
     }
 
     /** As fontes por assunto, na ordem da ficha, com `outras` por último. */
-    private function assuntos(array $lidas, bool $pj): array
+    private function assuntos(array $lidas, bool $pj, int $conta): array
     {
         $assuntos = [];
         foreach ([...array_keys(Ficha::ASSUNTOS), 'outras'] as $assunto) {
@@ -446,14 +489,27 @@ final class ResultadoPorPessoa
             $assuntos[] = [
                 'chave' => $assunto,
                 'titulo' => $assunto === 'outras' ? 'Outras Fontes' : Ficha::ASSUNTOS[$assunto][$pj ? 2 : 1],
-                'fontes' => array_map(fn ($l) => Arr::only($l['r'], ['nome', 'orgao', 'logo', 'estado', 'tom', 'fato', 'frase', 'linhas']) + [
-                    'chave' => $l['chave'], 'data' => substr((string) ($l['h']['consultado_em'] ?? ''), 0, 10) ?: null,
-                    'comprovante_url' => $l['h']['comprovante_url'] ?? null, 'resultado_id' => $l['h']['resultado_id'],
-                    'familia' => FamiliaEstudio::daFonte(Str::before($l['chave'], ':')),
-                    'validade' => collect($l['r']['linhas'])->firstWhere('rotulo', 'Válida até')['valor'] ?? null,
-                    'itens' => $this->itens($l['chave'], $l['r']['bloco']),
-                    'sancao' => SancaoEstudio::ler($l['chave'], $l['r']['bloco']),
-                ], $deste),
+                'fontes' => array_map(function ($l) use ($conta) {
+                    $bloco = $l['r']['bloco'];
+                    $familia = FamiliaEstudio::daFonte(Str::before($l['chave'], ':'));
+                    $url = $l['h']['comprovante_url'] ?? null;
+                    $arquivo = $bloco['comprovante_arquivo'] ?? null;
+                    $certidao = $familia === 'certidoes';
+                    $pdf = $certidao && $url && is_string($arquivo) && str_starts_with($arquivo, 'comprovantes/'.$conta.'/')
+                        && ! str_contains($arquivo, '..') && str_ends_with(strtolower($arquivo), '.pdf') && Storage::disk('local')->exists($arquivo);
+
+                    return Arr::only($l['r'], ['nome', 'orgao', 'logo', 'estado', 'tom', 'fato', 'frase', 'linhas']) + [
+                        'chave' => $l['chave'], 'data' => substr((string) ($l['h']['consultado_em'] ?? ''), 0, 10) ?: null,
+                        'comprovante_url' => $url, 'resultado_id' => $l['h']['resultado_id'],
+                        'familia' => $familia, 'pdf' => $pdf ? $url : null,
+                        'emissao' => $certidao ? TextoComprovante::data($bloco['data_emissao'] ?? $bloco['emissao_data'] ?? $bloco['emissao'] ?? null) : null,
+                        'validade' => $certidao
+                            ? TextoComprovante::data($bloco['validade'] ?? $bloco['validade_ate'] ?? $bloco['data_validade'] ?? null)
+                            : (collect($l['r']['linhas'])->firstWhere('rotulo', 'Válida até')['valor'] ?? null),
+                        'itens' => $this->itens($l['chave'], $bloco),
+                        'sancao' => SancaoEstudio::ler($l['chave'], $bloco),
+                    ];
+                }, $deste),
             ];
         }
 
