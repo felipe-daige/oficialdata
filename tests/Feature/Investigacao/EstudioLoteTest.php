@@ -849,7 +849,10 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
         $final = $get($url);
         $resultado = $get($detalhe);
         $pagina = route('app.consulta.lote.show', $lote->id, false);
-        $amostras['lotes'][$chave] = compact('emCurso', 'andamento', 'final', 'resultado', 'pagina');
+        // A tela em que a consulta termina: as pessoas do lote e o detalhe da primeira.
+        $porPessoa = $get("$detalhe/resultado");
+        $pessoa = $get("$detalhe/pessoa/".$porPessoa['pessoas'][0]['chave']);
+        $amostras['lotes'][$chave] = compact('emCurso', 'andamento', 'final', 'resultado', 'pagina', 'porPessoa', 'pessoa');
 
         return $lote;
     };
@@ -863,7 +866,7 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $amostras['semAlvos'] = $alvos('12345678909');
     $cenario('zero', [$quod], [$quod => $negativa]);
     $cenario('novo', [$quod], [$quod => $negativa], doc: $novo);
-    $cenario('falha', [$quod], ['_fontes_erro' => [$quod => ['status' => 'fatal']]], status: 'erro');
+    $cenario('falha', [$quod], ['_fontes_erro' => [$quod => ['status' => 'fatal']], '_fontes_meta' => [$quod => ['status' => 'fatal']]], status: 'erro');
     $cenario('semTotal', ['protestos'], ['protestos' => ['status' => 'SUCESSO']]);
     $cenario('semProtestos', ['protestos'], ['protestos' => ['status' => 'NAO_ENCONTRADO']]);
     $amostras['comProtestos'] = $get("$base/ficha/$id");
@@ -888,11 +891,12 @@ it('gera exemplos para o navegador a partir dos controllers, sem executar consul
     $completo = [
         $tribunais[0] => $positiva($processos), $tribunais[3] => $negativa, $tribunais[4] => $negativa,
         '_fontes_erro' => [$tribunais[5] => ['status' => 'retry']],
+        '_fontes_meta' => [$tribunais[5] => ['status' => 'retry']],
     ] + $parcial;
     $cenario('processos', $tribunais, $completo, $parcial, true);
     $cenario('avulsos', [$tribunais[0]], [$tribunais[0] => $parcial[$tribunais[0]]]);
     $cenario('inconclusivo', [$tribunais[1]], [$tribunais[1] => ['status' => 'INDETERMINADO']]);
-    $cenario('soFalhas', [$tribunais[5]], ['_fontes_erro' => $completo['_fontes_erro']], [], true);
+    $cenario('soFalhas', [$tribunais[5]], array_intersect_key($completo, ['_fontes_erro' => 1, '_fontes_meta' => 1]), [], true);
     $cenario('zeroProcessos', $tribunais, array_fill_keys($tribunais, $negativa), [], true);
     $disponiveis = array_column($amostras['catalogo']['PF'], 'chave');
     foreach (array_intersect([$quod, 'busca_processual_nacional', 'protestos', $tribunais[0], 'participacao_societaria'], $disponiveis) as $chave) {
@@ -1250,3 +1254,27 @@ function filaDoEstudio(User $user, Closure $get, array $dados): array
 
     return compact('pagina', 'emCurso', 'parcial', 'andamento', 'final', 'resultado');
 }
+
+it('mostra o CADIN nas dívidas, limpo ou com registro, sem somar de novo a dívida ativa', function () {
+    $limpo = ['status' => 'Negativa', 'nada_consta' => true, 'total_registros' => 0, 'valor_total' => 'R$ 0,00', 'registros' => []];
+    $consta = ['status' => 'Positiva', 'nada_consta' => false, 'total_registros' => 1, 'valor_total' => 'R$ 500,00',
+        'registros' => [['origem' => 'Dívida ativa da União (PGFN)', 'valor' => 'R$ 500,00', 'inscricao' => '001']]];
+    $pgfnLimpa = ['status' => 'Negativa', 'nada_consta' => true, 'registros' => []];
+    $pgfnConsta = ['status' => 'Positiva', 'registros' => [['total' => 500, 'debitos' => [['inscricao' => '001', 'valor_divida' => 500]]]]];
+    $ler = function (array $dados) {
+        $lote = loteDoEstudio($this->admin, $dados, array_keys($dados));
+
+        return $this->getJson(ESTUDIO_LOTE."/consultas/lote/$lote->id")->assertOk();
+    };
+
+    $ler(['pgfn_devedores' => $pgfnLimpa, 'cadin_nacional' => $limpo])
+        ->assertJsonCount(2, 'dividas')->assertJsonPath('dividas.0.fonte', 'cadin_nacional')->assertJsonPath('dividas.0.nada', true);
+    $ler(['pgfn_devedores' => $pgfnLimpa, 'cadin_nacional' => $consta])
+        ->assertJsonPath('dividas.0.credor', 'Dívida ativa da União (PGFN)')->assertJsonPath('resumo.total_aberto', 500);
+    $ler(['pgfn_devedores' => $pgfnConsta, 'cadin_nacional' => $consta])
+        ->assertJsonPath('resumo.dividas', 2)->assertJsonPath('resumo.total_aberto', 500);
+    $ler(['pref_sp_cadin' => ['status' => 'Positiva', 'registros' => [['orgao_responsavel' => 'Secretaria da Fazenda', 'pendencias' => 2]]]])
+        ->assertJsonPath('dividas.0.credor', 'Secretaria da Fazenda')->assertJsonPath('resumo.total_aberto', null);
+    $ler(['sefaz_mg_cadin' => ['status' => 'Positiva', 'consta_pendencia' => true, 'registros' => []]])
+        ->assertJsonPath('resumo.dividas', 1)->assertJsonPath('dividas.0.credor', null);
+});

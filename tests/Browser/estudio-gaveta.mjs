@@ -71,6 +71,10 @@ const resultados = {
         alvoNoResultado("p:" + pessoa.id, pessoa.id, pessoa.documento, pessoa.nome, [fontes[3], fontes[4]]),
         alvoNoResultado("d:11144477735", null, "11144477735", "Rafael Ribeiro Lima", [fontes[3], fontes[4]]),
     ].slice(0, n))])),
+    // Um lote de uma fonte só também termina na tela por pessoa.
+    ...Object.fromEntries([45, 52, 53].map(id => [id, porPessoa(id, [
+        alvoNoResultado("p:" + pessoa.id, pessoa.id, pessoa.documento, pessoa.nome, [fontes[0]])])])),
+    42: porPessoa(42, [alvoNoResultado("d:" + pessoa.documento, null, pessoa.documento, null, [fontes[0]])]),
     43: porPessoa(43, [alvoNoResultado("p:" + pessoa.id, pessoa.id, pessoa.documento, pessoa.nome, [fontes[3], fontes[4]]),
         alvoNoResultado("d:11144477735", null, "11144477735", "Rafael Ribeiro Lima", [fontes[3], fontes[4]])]),
 };
@@ -251,13 +255,10 @@ try {
     assert.equal(await atual(), "Consultando");
     assert.equal(await salvo(chave), null);
     assert.deepEqual(pedidos, [{ cotacao_token: "atual" }, { cotacao_token: "atual" }]);
-    // Uma pessoa e uma família (o telefone é de Contatos): ao concluir, a tela da família, no endereço da fonte.
-    await painel.locator(".resultadoCompleto").waitFor();
+    // Ao concluir, a tela por pessoa, com todas as fontes.
+    await painel.locator(".rpPessoa").waitFor();
     assert.ok(Date.now() - inicio >= 1200);
-    assert.equal(await subtitulo(), "Para 529.982.247-25");
-    assert.equal(await p.evaluate(() => location.hash), "#consulta/42/titular_telefone");
-    assert.equal(await painel.locator(".resultadoCompleto").getAttribute("href"), "#consulta/42");
-    assert.doesNotMatch(await painel.innerText(), /Alvo da consulta/);
+    assert.equal(await p.evaluate(() => location.hash), "#consulta/42");
     await fechar();
     assert.equal(await p.locator('[data-a="special:2"]:focus').count(), 1);
     assert.equal(await salvo("estudio:lote:test:42"), null);
@@ -406,8 +407,7 @@ try {
         assert.equal(await salvo("estudio:lote:test:" + id), null);
     };
     // Uma desconexão não reenvia o pedido. SUCESSO sem quantidade não informa quantos achados houve.
-    // Ao concluir vale a regra de entrada (Protestos é de Dívidas), sem ler o status outra vez; sem o
-    // detalhe da família, a tela é o resumo das fontes.
+    // Ao concluir abre a tela por pessoa, sem ler o status outra vez.
     const envios = pedidos.length;
     await iniciar(45, (json, route) => tentativas(45) === 1 ? route.abort() : json(umaFonte(45, "SUCESSO")));
     await reconectando.waitFor();
@@ -417,11 +417,8 @@ try {
     await avancar(1999);
     assert.equal(tentativas(45), 1);
     await avancar(1);
-    await painel.getByText("Ver o Resultado Completo").waitFor();
-    assert.equal(await atual(), "Resultado");
-    assert.equal(await p.evaluate(() => location.hash), "#consulta/45/protestos");
-    assert.equal(await painel.locator(".fontes .ok").innerText(), "Resposta Recebida");
-    assert.equal(await painel.locator(".resumo p").count(), 0);
+    await painel.locator(".rpPessoa").waitFor();
+    assert.equal(await p.evaluate(() => location.hash), "#consulta/45");
     assert.equal(pedidos.length, envios + 1);
     assert.equal(tentativas(45), 2);
     await fechar();
@@ -470,8 +467,8 @@ try {
     await avancar(4999);
     assert.equal(tentativas(52), 1);
     await avancar(1);
-    await painel.getByText("Ver o Resultado Completo").waitFor();
-    assert.equal(await p.evaluate(() => location.hash), "#consulta/52/protestos");
+    await painel.locator(".rpPessoa").waitFor();
+    assert.equal(await p.evaluate(() => location.hash), "#consulta/52");
     assert.doesNotMatch(await painel.innerText(), /Achou 1|1 [Rr]esultado/);
     assert.equal(tentativas(52), 2);
     await fechar();
@@ -494,9 +491,8 @@ try {
     await avancar(999);
     assert.equal(tentativas(53), 3);
     await avancar(1);
-    await painel.getByText("Ver o Resultado Completo").waitFor();
-    assert.equal(await p.evaluate(() => location.hash), "#consulta/53/protestos");
-    assert.equal(await painel.locator(".fontes .ok").innerText(), "Resposta Recebida");
+    await painel.locator(".rpPessoa").waitFor();
+    assert.equal(await p.evaluate(() => location.hash), "#consulta/53");
     assert.equal(tentativas(53), 4);
     await fechar();
     assert.equal(await salvo("estudio:lote:test:53"), null);

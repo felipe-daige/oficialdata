@@ -2,8 +2,8 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { abrirCategoriaFicha, componentes } from "./estudio-componentes.mjs";
-import { amostras } from "./estudio-amostras.mjs";
+import { abrirCategoriaFicha, abrirFamilia, componentes } from "./estudio-componentes.mjs";
+import { amostras, porPessoa } from "./estudio-amostras.mjs";
 import { path as processos, resource, summary } from "./estudio-processos-fixture.mjs";
 
 const dados = amostras();
@@ -88,6 +88,8 @@ async function cenario(width, tema) {
       return json({ success: true, encontrados: [], nao_encontrados: [{ documento: body.pessoas[0].documento }], invalidos: [] });
     if (path === "/app/consulta/nova/fontes/calcular-custo") return json({ success: true, custo_total_reais: null });
     if (path === lote.pagina + "/status") return json(lote.final);
+    const daPessoa = porPessoa(path, lote);
+    if (daPessoa) return json(daPessoa);
     if (path.startsWith(base + "/consultas/lote/")) return json(lote.resultado);
     // O básico da ficha tem teste próprio: estudio-ficha-identidade.mjs.
     if (/\/alvos\/\d+\/identidade$/.test(path)) return json({ falta: [] });
@@ -218,6 +220,7 @@ async function cenario(width, tema) {
   });
   await p.reload();
   await p.click('.pil[data-final="true"]');
+  await abrirFamilia(p, g, lote.final.consulta_lote_id, "cadastro_quod");
   await g.locator("[data-consultar-telefone]").first().click();
   await conferirOrigem(/Contatos/);
   await capturar("02-telefone");

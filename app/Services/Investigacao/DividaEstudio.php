@@ -10,6 +10,9 @@ final class DividaEstudio
 {
     public const CHAVES = ['protestos', 'pgfn_devedores', 'pge_sp_divida_ativa'];
 
+    /** Cadastros de inadimplentes. Podem repetir a inscrição que a dívida ativa já publicou. */
+    public const CADIN = ['cadin_nacional', 'sefaz_sp_cadin', 'sefaz_mg_cadin', 'pref_sp_cadin'];
+
     public static function ehFonte(string $chave): bool
     {
         return in_array($chave, self::CHAVES, true);
@@ -74,7 +77,7 @@ final class DividaEstudio
                     continue;
                 }
                 $linhas[] = [
-                    'credor' => $r['cartorio'] ?? $r['credor'] ?? $orgao,
+                    'credor' => $r['cartorio'] ?? $r['credor'] ?? $r['orgao_responsavel'] ?? $orgao ?? (in_array($chave, self::CADIN, true) ? ($r['origem'] ?? null) : null),
                     'origem' => $r['origem'] ?? $r['receita'] ?? $grupo['descricao'] ?? null,
                     'valor' => Dinheiro::lerReais($r['valor_protestado'] ?? $r['valor_divida'] ?? $r['normalizado_valor_atualizado']
                         ?? $r['normalizad_valor_atualizado'] ?? $r['valor_atualizado'] ?? $r['valor'] ?? $r['total'] ?? null),

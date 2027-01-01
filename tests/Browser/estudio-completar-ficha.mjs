@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { componentes, separadoresVisiveis, justificar, abrirCategoriaFicha, abrirFaltasFicha, irParaFicha } from "./estudio-componentes.mjs";
-import { amostras } from "./estudio-amostras.mjs";
+import { amostras, porPessoa } from "./estudio-amostras.mjs";
 
 // Completar Ficha: o botão da ficha, os atalhos de marcação, o cartório à parte,
 // um único pedido e o Próximo Passo quando o cartório responde por último.
@@ -84,6 +84,8 @@ async function cenario(width, parte = "completar") {
                 busca_nacional_lote_ids: [processos.final.consulta_lote_id] });
         }
         if (pathname === lote.pagina + "/status") return json(sim.status);
+        const daPessoa = porPessoa(pathname, lote);
+        if (daPessoa) return json(daPessoa);
         if (pathname === base + "/consultas/lote/" + lote.final.consulta_lote_id) return json(sim.detalhe);
         if (pathname === processos.pagina + "/status") return json(processos.final);
         if (pathname === base + "/consultas/lote/" + processos.final.consulta_lote_id) return json(processos.resultado);
@@ -340,7 +342,7 @@ async function cenario(width, parte = "completar") {
         assert.equal(await palco.locator(".palcoTopo h3").innerText(), "Imóveis em SP");
         await palco.locator('.passo[data-tela="processando:bens"]').waitFor();
         assert.equal(await g.locator(".linhaSequencia.fila").count(), 0);
-        assert.equal(await g.locator(".pe .proximoPasso").count(), 0);
+        assert.equal(await g.locator(".proximoPasso").count(), 0);
         await capturar("05-consultando");
 
         // O cartório responde por último. O Próximo Passo pede as matrículas encontradas.
@@ -348,12 +350,12 @@ async function cenario(width, parte = "completar") {
         sim.status = lote.final;
         await g.locator(".resumoPacote").waitFor();
         assert.equal(await g.locator(".resumoPacote .topoPacote h3").innerText(), "Resumo da Ficha");
-        const cartao = g.locator(".pe .proximoPasso");
+        const cartao = g.locator(".proximoPasso");
         await cartao.waitFor();
         assert.equal(await cartao.locator("b").innerText(), "Pedir as 2 Matrículas");
         const valor = d.onr.SP.preco.preco.total + d.onr.PR.preco.preco.total;
-        await cartao.locator("button", { hasText: /R\$/ }).waitFor();
-        assert.equal((await cartao.locator("button").innerText()).replace(/\s/g, ""),
+        await cartao.locator(".odBotao", { hasText: /R\$/ }).waitFor();
+        assert.equal((await cartao.locator(".odBotao").innerText()).replace(/\s/g, ""),
             "Pediras2," + valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }).replace(/\s/g, ""));
         await capturar("06-proximo-passo");
         assert.equal(pedidos.length, 1);

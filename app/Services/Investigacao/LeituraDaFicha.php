@@ -616,7 +616,7 @@ final class LeituraDaFicha
         $itens = $efeitos = $porFonte = [];
         $respondeu = $uniaoAberta = $temUniao = false;
         $uniao = null;
-        $cadin = ['cadin_nacional', 'sefaz_sp_cadin', 'sefaz_mg_cadin', 'pref_sp_cadin'];
+        $cadin = DividaEstudio::CADIN;
         foreach (['pgfn_devedores', 'protestos', 'pge_sp_divida_ativa', ...$cadin] as $chave) {
             $linha = $recentes[$chave] ?? null;
             if ($linha === null || ! $this->respondeu($linha)) {

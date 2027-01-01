@@ -3,8 +3,8 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, conferirCaixa, conferirCor, justificar } from "./estudio-componentes.mjs";
-import { amostras } from "./estudio-amostras.mjs";
+import { abrirFamilia, componentes, conferirCaixa, conferirCor, justificar } from "./estudio-componentes.mjs";
+import { amostras, porPessoa } from "./estudio-amostras.mjs";
 
 const dados = amostras();
 const base = "/app/investigacao/estudio";
@@ -19,6 +19,9 @@ const familias = {
     dividas: { titulo: "Dívidas e Protestos", simbolo: "wallet", cena: ".impressora", espera: ".fenda span" },
     certidoes: { titulo: "Certidões", simbolo: "certificate", cena: ".folhasCertidoes", espera: ".esperando .papelCertidao i" },
 };
+
+const principais = { credito: /^credito_score/, vinculos: /^participacao/, bens: /^pesquisa/, dividas: /^protestos/, certidoes: /^cnd_federal/ };
+const fonteDaFamilia = (familia, lote) => lote.final.rede.alvos[0].fontes.map(f => f.chave).find(c => principais[familia].test(c));
 
 async function testar(width, tema, familia, variante) {
     const altura = width === 390 ? 844 : 900;
@@ -60,6 +63,7 @@ async function testar(width, tema, familia, variante) {
     const id = lote.final.consulta_lote_id;
     const empresa = lote.resultado.vinculos.tipo_pessoa === "PJ";
     const pessoaId = empresa ? dados.lista.pessoas.find(p => p.documento === "19131243000197").id : dados.busca.pessoas[0].id;
+    lote.porPessoa.pessoas[0].pessoa_id = pessoaId;
     const ficha = noveDividas ? structuredClone(dados.comProtestos) : dados.comProtestos;
     if (noveDividas) {
         assert.equal(ficha.p.documento.replace(/\D/g, ""), lote.final.rede.alvos[0].documento.replace(/\D/g, ""));
@@ -157,6 +161,8 @@ async function testar(width, tema, familia, variante) {
             await pronta;
             return json(final ? lote.final : lote.emCurso);
         }
+        const daPessoa = porPessoa(pathname, lote, lote.resultado) || porPessoa(pathname, dados.lotes.semProtestos);
+        if (daPessoa) return json(daPessoa);
         if (pathname === base + "/consultas/lote/" + id) return json(final ? lote.resultado : lote.andamento);
         // O básico da ficha tem teste próprio: estudio-ficha-identidade.mjs.
         if (/\/alvos\/\d+\/identidade$/.test(pathname)) return json({ falta: [] });
@@ -296,7 +302,7 @@ async function testar(width, tema, familia, variante) {
             }, marcadores);
             final = true;
         } else liberar();
-        await resultado.waitFor();
+        await abrirFamilia(p, g, id, fonteDaFamilia(familia, lote));
         if (!reduzido) {
             const cena = await g.evaluate(d => d.ultimaParcial);
             if (familia === "credito") {
@@ -431,7 +437,7 @@ async function testar(width, tema, familia, variante) {
             assert.equal(await resultado.locator(".listaEmpresas article").count(), 2);
             assert.equal(await resultado.locator(".listaEmpresas dt", { hasText: "Participação" }).count(), 1);
             assert.match(await resultado.locator(".listaEmpresas").innerText(), /19\.131\.243\/0001-97[\s\S]*40%/);
-            assert.equal(await g.locator(".pe .proximoPasso b").innerText(), "Pedir as " + n + " Matrículas");
+            assert.equal(await g.locator(".proximoPasso b").innerText(), "Pedir as " + n + " Matrículas");
         } else if (familia === "dividas") {
             const peca = resultado.locator(".creditoCompleta");
             const cartorios = peca.getByRole("list", { name: "Cartórios" });
@@ -510,7 +516,7 @@ async function testar(width, tema, familia, variante) {
                 await p.screenshot({ path: `${prints}/dividasNoveCredores-ficha-${width}x${altura}-${tema}.png`, animations: "disabled" });
             }
             await ver.click();
-            await g.locator(".resultadoDividas .creditoCompleta").waitFor();
+            await g.locator(".rpPessoa .creditoCompleta").waitFor();
         }
         if (familia === "vinculos") {
             assert.equal(await g.locator(".pe a").innerText(), empresa ? "Abrir Ficha da Empresa" : "Abrir na Ficha");
@@ -559,14 +565,11 @@ async function testar(width, tema, familia, variante) {
             }
         }
         if (variante === "Vazio" && familia === "dividas" && width === 1440 && tema === "claro") {
-            // O histórico usa o mesmo molde, preserva o link da fonte e não cria um novo pedido.
+            // O que já tem resposta aparece com o link da fonte e não cria um novo pedido.
             await g.getByRole("button", { name: "Nova Consulta" }).click();
-            await g.locator('[data-resultado="protestos"]').click();
-            await resultado.locator(".creditoTotal").getByText("Nada Consta", { exact: true }).waitFor();
-            assert.equal(await resultado.locator(".semResultados .linhaFonte").count(), 1);
-            assert.equal(await resultado.locator(".seloData").innerText(), "21/12/2026");
-            assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), "#consulta/" + dados.lotes.semProtestos.pagina.match(/lote\/(\d+)/)[1]);
-            assert.equal(await g.locator(".pe a").getAttribute("href"), "#perfil/" + pessoaId);
+            const salvo = g.getByRole("link", { name: "Ver Grátis" });
+            await salvo.waitFor();
+            assert.match(await salvo.getAttribute("href"), /fonte=protestos/);
             assert.equal(await p.locator(".pil").count(), 0);
             assert.ok(!chamadas.some(path => path.endsWith("/cotar")));
         }
@@ -578,7 +581,7 @@ async function testar(width, tema, familia, variante) {
         }
         if (!variante && familia === "bens") {
             const todas = tema === "escuro";
-            const botao = todas ? g.locator(".pe .proximoPasso button") : resultado.locator("[data-pedir]").first();
+            const botao = todas ? g.locator(".proximoPasso .odBotao") : resultado.locator("[data-pedir]").first();
             await botao.focus();
             await botao.click();
             const preco = valor => valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }).replace(/\s/g, "");

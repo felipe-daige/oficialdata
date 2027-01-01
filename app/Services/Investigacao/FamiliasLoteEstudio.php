@@ -68,10 +68,14 @@ final class FamiliasLoteEstudio
                 $nada = $bloco['nada_consta'] ?? ($ausente || $previa['resumo'] === 'Consulta negativa'
                     || (($bloco['total_registros'] ?? null) === 0 && $previa['resumo'] !== 'Consulta positiva'
                         && ! in_array(mb_strtoupper((string) ($bloco['status'] ?? '')), ['POSITIVA', 'POSITIVO'], true)));
-                if (DividaEstudio::ehFonte($fonte)) {
+                if (DividaEstudio::ehFonte($fonte) || in_array($fonte, DividaEstudio::CADIN, true)) {
                     $linhas = array_map(fn ($linha) => $origem + $linha, DividaEstudio::registros($fonte, $bloco, legado: true));
                     if (! $linhas && $nada) {
                         $dividas[] = $origem + ['nada' => true];
+                    } elseif (! $linhas && in_array($fonte, DividaEstudio::CADIN, true) && $previa['resumo'] === 'Consulta positiva') {
+                        // O cadastro acusa a pendência sem dizer de qual órgão ou valor.
+                        $linhas[] = $origem + ['credor' => null, 'origem' => null, 'valor' => Dinheiro::lerReais($bloco['valor_total'] ?? null) ?: null,
+                            'desde' => null, 'cidade' => null, 'uf' => null];
                     }
                     array_push($dividas, ...$linhas);
 
@@ -129,7 +133,10 @@ final class FamiliasLoteEstudio
         ];
         $estados = array_count_values(array_column($certidoes, 'estado'));
         $abertas = array_filter($dividas, fn ($d) => empty($d['nada']));
-        $valores = array_filter(array_column($abertas, 'valor'), fn ($v) => $v !== null);
+        // O CADIN pode repetir a inscrição já publicada na dívida ativa: com as duas, só ela entra na soma.
+        $temDividaAtiva = (bool) array_intersect(array_column($abertas, 'fonte'), ['pgfn_devedores', 'pge_sp_divida_ativa']);
+        $somadas = array_filter($abertas, fn ($d) => ! $temDividaAtiva || ! in_array($d['fonte'], DividaEstudio::CADIN, true));
+        $valores = array_filter(array_column($somadas, 'valor'), fn ($v) => $v !== null);
         $resumo = [
             'certidoes' => count($certidoes), 'negativas' => $estados['negativa'] ?? 0,
             'positivas' => $estados['positiva'] ?? 0, 'indeterminadas' => $estados['indeterminada'] ?? 0,
@@ -155,7 +162,7 @@ final class FamiliasLoteEstudio
             $resultado = clone $resultado;
             $resultado->resultado_dados = $dados;
         }
-        $fontes = array_intersect_key($dados, array_flip([...DividaEstudio::CHAVES, ...self::BENS, ...self::VINCULOS, ...self::CREDITO]));
+        $fontes = array_intersect_key($dados, array_flip([...DividaEstudio::CHAVES, ...DividaEstudio::CADIN, ...self::BENS, ...self::VINCULOS, ...self::CREDITO]));
         $documentos = preg_grep('/^(cnd|certidao_|crf_fgts|ceat_trt|cetesb_cnd|svma_certidao_ambiental|pge_sp_cndt)/', array_keys($dados));
         if (! $documentos && ! $fontes) {
             return;
