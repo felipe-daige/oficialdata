@@ -46,9 +46,9 @@ function assunto(chave, montar) {
                 abre[item.id] = origem => partes.abrirItem(ctx, item, origem);
                 return item.id;
             };
-            const { linhas, corpo = "", ligar } = montar(ctx, { abre, grupo, detalhe });
+            const { linhas, lista, corpo = "", ligar } = montar(ctx, { abre, grupo, detalhe });
             mapas.set(ctx, { abre, ligar });
-            return partes.quadro(ctx, chave, linhas) + (corpo && `<div class="fr frRisco">${corpo}</div>`);
+            return partes.quadro(ctx, chave, linhas, lista) + (corpo && `<div class="fr frRisco">${corpo}</div>`);
         },
         ligar(el, ctx) {
             const { abre, ligar } = mapas.get(ctx) ?? {};
@@ -320,6 +320,9 @@ function justica(t) {
     return "Outros Tribunais";
 }
 
+// A Justiça que tem uma marca só leva a marca dela, mesmo reunindo vários tribunais.
+const LOGO_JUSTICA = { "Justiça Federal": "justica-federal.svg", "Justiça do Trabalho": "justica-trabalho.svg" };
+
 function gruposPorLado(ctx, tribunais) {
     const nomes = palavrasLado(ctx);
     return [["re", "Como " + nomes.re, "at"], ["autora", "Como " + nomes.autora, "in"], ["sem_lado", "Lado Não Informado", "nao"]]
@@ -404,7 +407,8 @@ const processos = assunto("processos", (ctx, { abre }) => {
             : sem ? "Sem Resposta" : limpo ? "Sem Processos" : "Não Informado";
         if (total) abre[id] = origem => porLado(ctx, titulo, tribunais, origem);
         else if (tribunais.length === 1 && tribunais[0].url && ctx.abrirResultado) abre[id] = origem => ctx.abrirResultado?.(tribunais[0].url, origem);
-        linhas.push({ id, titulo, tom, rotulo, abre: abre[id] && id, ...(tribunais.length === 1 && { fonte: tribunais[0].chave }) });
+        linhas.push({ id, titulo, tom, rotulo, abre: abre[id] && id,
+            ...(LOGO_JUSTICA[titulo] ? { logo: "/images/orgaos/" + LOGO_JUSTICA[titulo] } : tribunais.length === 1 && { fonte: tribunais[0].chave, url: tribunais[0].url }) });
     }
     const nomes = palavrasLado(ctx), { esc, icon, dinheiro } = ctx.pecas;
     // Aqui o número é de processos. Dentro do lado vem a conta de cada tribunal.
@@ -449,6 +453,14 @@ function grupoCertidao(c) {
     return ["at", "ok"].includes(c.estado) ? "dia" : "sem";
 }
 
+// Na lista da categoria o nome sai sem o que o título da tela já diz. O tribunal vai para o apoio, com a data.
+function nomeCurto(ctx, c) {
+    const [titulo, orgao] = ctx.nomeCurto?.(c) ?? [c.titulo, ""];
+    const data = c.dias === 0 ? "Vence Hoje" : c.valida_ate ? (c.dias < 0 ? "Venceu " : "Vence ") + c.valida_ate : c.emitida_em && "Emitida " + c.emitida_em;
+    const tribunal = /^(TJ|TR[FT]|ST[FJ]|TST)/.test(orgao) && orgao;
+    return { titulo, apoio: juntar([tribunal, tribunal ? data?.replace("Emitida ", "") : data]) || c.orgao };
+}
+
 function itemCertidao(ctx, c, tipo, tom) {
     const { chave: fonte, uf, municipio } = c;
     const validade = c.dias === 0 ? "Vence Hoje" : c.valida_ate && (c.dias < 0 ? "Venceu em " : "Vence em ") + c.valida_ate;
@@ -463,33 +475,39 @@ function itemCertidao(ctx, c, tipo, tom) {
     if (tipo === "positivas" && /^cnd_federal/.test(fonte) && ctx.leitura.dividas?.uniao > 0 && ctx.irPara)
         acoes.push({ id: "divida", icone: "busca", titulo: "Ver a Dívida", fazer: () => { window.EstudioGaveta.fechar(); ctx.irPara?.("dividas"); } });
     return { id: c.id, chave: fonte, titulo: c.titulo, apoio: juntar([c.orgao, validade || c.emitida_em]),
-        selo: [c.situacao === "vence_logo" ? "in" : tom, c.rotulo], dados: [["Órgão", c.orgao], ["Resultado", c.rotulo], ["Emissão", c.emitida_em], ["Validade", c.valida_ate]], acoes: acoes.filter(Boolean) };
+        curto: nomeCurto(ctx, c),
+        selo: [tom === "in" ? "ok" : tom, c.rotulo], dados: [["Órgão", c.orgao], ["Resultado", c.rotulo], ["Emissão", c.emitida_em], ["Validade", c.valida_ate]], acoes: acoes.filter(Boolean) };
 }
 
-const certidoes = assunto("certidoes", (ctx, { grupo, abre }) => {
+// Até esta conta a situação aparece inteira. Acima dela, mostra as primeiras e o resto fica em Ver Todas.
+const CABEM = { positivas: 6, outras: 4 };
+
+const certidoes = assunto("certidoes", (ctx, { grupo, detalhe, abre }) => {
     const lista = ctx.leitura?.certidoes;
     if (!lista?.length) return {};
-    const linhas = [];
-    let corpo = "";
+    const secoes = [];
     const grupos = [
-        ["positivas", "Positivas", "at"], ["dia", "Em Dia", "ok"], ["vencidas", "Vencidas", "in"],
-        ["sem", "Sem Resposta", "nao"], ["emissao", "Em Emissão", "in"],
+        ["positivas", "Positivas", "at"], ["vencidas", "Vencidas", "in"], ["emissao", "Em Emissão", "in"],
+        ["sem", "Sem Resposta", "nao"], ["dia", "Em Dia", "ok"],
     ];
     for (const [id, titulo, tom] of grupos) {
         const itens = lista.filter(c => grupoCertidao(c) === id).map(c => itemCertidao(ctx, c, id, tom));
         if (!itens.length) continue;
-        let massa;
+        let massa, pe = "";
         // A consulta em lote recebe uma entrada por fonte. A região exata pode ser repetida na ação individual.
         if (id === "vencidas" && ctx.consultarVarias && itens.every(i => i.chave)) {
             const chaves = selecao => [...new Set(selecao.map(i => i.chave))];
             massa = { icone: "renovar", titulo: "Consultar de Novo", preco: selecao => ctx.precoDe?.(chaves(selecao)),
                 fazer: (selecao, origem) => ctx.consultarVarias?.(chaves(selecao), origem) };
             abre.renovar = origem => massa.fazer(itens, origem);
-            corpo = botao(ctx, "renovar", itens.length === 1 ? "Consultar de Novo a Vencida" : "Consultar de Novo as Vencidas", massa.preco(itens));
+            pe = `<div class="fr frRisco">${botao(ctx, "renovar", itens.length === 1 ? "Consultar de Novo a Vencida" : "Consultar de Novo as Vencidas", massa.preco(itens))}</div>`;
         }
-        linhas.push({ id, titulo, tom, rotulo: numero(itens.length), abre: grupo({ id, titulo, tom, itens }, massa) });
+        const cabem = CABEM[id] ?? CABEM.outras, sobra = itens.length > cabem;
+        const vistos = itens.slice(0, sobra ? cabem - 1 : cabem).map((item, i) => ({ ...item, id: `${id}-${i}` }));
+        vistos.forEach(detalhe);
+        secoes.push({ titulo, total: numero(itens.length), itens: vistos, pe, todas: sobra && grupo({ id, titulo, tom, itens }, massa) });
     }
-    return { linhas, corpo };
+    return { linhas: [], lista: partes.secoes(ctx, "certidoes", secoes) };
 });
 
 /* Integridade */

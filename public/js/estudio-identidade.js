@@ -408,7 +408,19 @@ globalThis.seloResultado = (() => {
     };
     const padrao = { ok: "check", achou: "check", at: "olho", rs: "olho", nao: "nao", vai: "vai", falta: "mais", pausada: "pausa" };
     const esc = valor => String(valor ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+    // A mesma resposta tem sempre a mesma palavra, cor e ícone, mesmo que a tela peça outra cor. O prazo fica no texto ao lado.
+    const respostas = [
+        [/^(nada consta|(consulta |certidão )?negativa)$/i, "ok", "Nada Consta"],
+        [/^(positiva com )?efeitos? de negativa$/i, "ok", "Efeito de Negativa"],
+        [/^(consulta |certidão )?positiva$/i, "at", "Positiva"],
+        [/^sem resposta$/i, "nao", "Sem Resposta"],
+        [/^em emissão$/i, "vai", "Em Emissão"],
+        [/^não consultado$/i, "falta", "Não Consultado"],
+    ];
     return ({ estado, texto, numero, icone }) => {
+        const fixa = !numero && estado !== "rs" && respostas.find(([palavra]) => palavra.test(String(texto ?? "").trim()));
+        if (fixa) [, estado, texto] = fixa;
+        if (fixa) icone = "";
         const tom = padrao[estado] ? estado : "nao";
         return `<span class="odSelo" data-estado="${tom}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${tracos[icone] || tracos[padrao[tom]]}"/></svg>`
             + `<span>${[numero && `<b>${esc(numero)}</b>`, esc(texto)].filter(Boolean).join(" ")}</span></span>`;

@@ -98,8 +98,8 @@ for (const [width, height] of larguras([[1366, 768], [1440, 900], [1024, 768], [
             const identidade = page.locator('.pfSection[data-categoria="identidade"]');
             const divergente = identidade.locator(".fqLinha").filter({ hasText: "Diverge" });
             assert.match(await divergente.innerText(), /^Nome\s+Diverge$/);
-            assert.ok((await identidade.locator(".fqLinha:visible > .odSelo").count()) > 0);
-            for (const selo of await identidade.locator(".fqLinha:visible > .odSelo").all()) assert.ok(await selo.evaluate(seloInteiro));
+            assert.ok((await identidade.locator(".fqLinha:visible .odSelo").count()) > 0);
+            for (const selo of await identidade.locator(".fqLinha:visible .odSelo").all()) assert.ok(await selo.evaluate(seloInteiro));
             await divergente.click();
             const gaveta = page.getByRole("dialog").filter({ hasText: "Esta É a Certa" });
             await gaveta.waitFor();

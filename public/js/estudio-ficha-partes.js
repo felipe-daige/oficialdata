@@ -1,6 +1,8 @@
 const ordem = ["at", "in", "ok", "nao", "falta"];
 const informado = valor => valor == null || valor === "" ? "Não Informado" : valor;
 const selo = (tom, texto) => window.seloResultado({ estado: tom === "in" ? "achou" : tom, texto: informado(texto) });
+// O selo fica do tamanho dele, no meio de uma coluna de largura fixa.
+const coluna = html => `<span class="fqSelo">${html}</span>`;
 const icone = (nome, icon = window.iconeEstudio) => nome ? `<span class="fqIcone" aria-hidden="true">${icon(nome)}</span>` : "";
 const botao = (classe, atributos, html) => `<button type="button" class="${classe}" ${atributos}>${html}</button>`;
 const texto = (esc, titulo, apoio) => `<span class="fqTexto"><b>${esc(informado(titulo))}</b>${apoio ? `<small>${esc(apoio)}</small>` : ""}</span>`;
@@ -8,30 +10,38 @@ const preco = (ctx, valor) => valor == null || valor === "" ? "" :
     `<span class="fqPreco">${ctx.pecas.esc(typeof valor === "number" ? ctx.pecas.dinheiro(valor) : valor)}</span>`;
 const atributo = (esc, valor) => esc(String(valor)).replace(/"/g, "&quot;");
 
-// O quadradinho oficial do órgão. Se nenhuma linha tem logo, a coluna não existe; se só algumas têm, as outras levam o ícone.
-function logos(ctx, itens, categoria) {
-    const achados = itens.map(item => ctx.logo?.(item) || "");
-    return achados.some(Boolean) ? achados.map(logo => logo || ctx.pecas.iconeCategoria?.(categoria || "doc") || "") : achados;
-}
+// Toda linha tem figura: a logo oficial do órgão ou, sem ela, o ícone da categoria.
+const logos = (ctx, itens, categoria) => itens.map(item => ctx.logo?.(item) || ctx.pecas.iconeCategoria?.(categoria || "doc") || "");
 
-function quadro(ctx, chave, itens = ctx.quadros?.[chave] ?? []) {
+function quadro(ctx, chave, itens = ctx.quadros?.[chave] ?? [], lista = "") {
     const { esc, icon } = ctx.pecas;
     const faltas = ctx.faltaNoAssunto?.(chave) ?? [], abertas = faltas.filter(f => f.estado === "disponivel");
-    if (!itens.length && !faltas.length) return "";
+    if (!itens.length && !faltas.length && !lista) return "";
     const ordenados = [...itens].sort((a, b) => ordem.indexOf(a.tom) - ordem.indexOf(b.tom)), marcas = logos(ctx, ordenados, chave);
     const resultados = ordenados.map((item, i) => {
-        const conteudo = marcas[i] + texto(esc, item.titulo) + selo(item.tom, item.rotulo);
+        const conteudo = marcas[i] + texto(esc, item.titulo) + coluna(selo(item.tom, item.rotulo));
         return item.abre == null ? `<div class="fqLinha">${conteudo}</div>`
             : botao("fqLinha", `data-fq-abre="${atributo(esc, item.abre)}"`, conteudo + icone("arrow", icon));
     });
-    return `<div class="fqQuadro">${resultados.length ? `<div class="fqCaixa">${resultados.join("")}</div>` : ""}${faltas.length ? falta(ctx, chave, faltas, abertas.length) : ""}</div>`;
+    return `<div class="fqQuadro">${lista}${resultados.length ? `<div class="fqCaixa">${resultados.join("")}</div>` : ""}${faltas.length ? falta(ctx, chave, faltas, abertas.length) : ""}</div>`;
+}
+
+// Cada situação é uma lista de uma coluna, com os nomes à vista. A lista longa termina em Ver Todas, que abre a gaveta com filtro.
+function secoes(ctx, chave, lista) {
+    const { esc, icon } = ctx.pecas;
+    return lista.map(({ titulo, total, itens, todas, pe = "" }) => {
+        const marcas = logos(ctx, itens, chave);
+        return `<section class="fqGrupo"><h3>${esc(titulo)}<span>${esc(total)}</span></h3><div class="fqCaixa">${itens.map((item, i) =>
+            linha(ctx, { ...item, ...item.curto }, `data-fq-abre="${atributo(esc, item.id)}" aria-haspopup="dialog"`, marcas[i])).join("")
+            + (todas ? botao("fqLink", `data-fq-abre="${atributo(esc, todas)}" aria-haspopup="dialog"`, `Ver Todas as ${esc(total)}` + icone("arrow", icon)) : "")}</div>${pe}</section>`;
+    }).join("");
 }
 
 // O que falta no assunto cabe em um toque. A escolha, o preço e a confirmação ficam na gaveta.
 function falta(ctx, chave, faltas, abertas) {
     const { esc, icon } = ctx.pecas;
     const nomes = faltas.map(f => f.nome);
-    const marcas = [...new Set(faltas.map(f => ctx.logo?.(f) || ""))].filter(Boolean).slice(0, 3);
+    const marcas = [...new Map(faltas.map(f => ctx.logo?.(f) || "").filter(Boolean).map(l => [l.match(/src="([^"]+)"/)?.[1] ?? l, l])).values()].slice(0, 3);
     return botao("fqFalta", `data-fq-falta="${atributo(esc, chave)}" aria-haspopup="dialog"`,
         `<span class="fqLogos" aria-hidden="true">${marcas.join("") || ctx.pecas.iconeCategoria(chave)}</span>`
         + texto(esc, `Falta Consultar ${faltas.length}`, nomes.slice(0, 3).join(", ") + (nomes.length > 3 ? ` e mais ${nomes.length - 3}` : ""))
@@ -40,7 +50,7 @@ function falta(ctx, chave, faltas, abertas) {
 
 function linha(ctx, item, atributos, logo = "") {
     const { esc, icon } = ctx.pecas;
-    const marca = item.selo ? selo(...item.selo) : "";
+    const marca = item.selo ? coluna(selo(...item.selo)) : "";
     return botao("fqLinha", atributos, '<span class="odMarca" aria-hidden="true"></span>' + logo + texto(esc, item.titulo, item.apoio)
         + (item.valor != null ? `<b class="fqValor">${esc(item.valor)}</b>` : "") + marca + icone("arrow", icon));
 }
@@ -75,7 +85,7 @@ function abrirItem(ctx, item, origem, voltar) {
     const principal = acoes.find(a => a.principal) ?? acoes[0];
     const campos = item.dados ?? [];
     const dados = campos.length ? `<dl class="fqCaixa">${campos.map(([nome, valor]) =>
-        `<div><dt>${esc(nome)}</dt><dd>${esc(informado(valor))}</dd></div>`).join("")}</dl>` : "";
+        `<div><dt>${esc(nome)}</dt><dd>${item.selo?.[1] === valor ? selo(...item.selo) : esc(informado(valor))}</dd></div>`).join("")}</dl>` : "";
     function acao(a) {
         const destaque = a === principal;
         return botao(destaque ? "fqPrincipal" : "fqLinha", `data-fq-acao="${acoes.indexOf(a)}"`,
@@ -110,7 +120,8 @@ function abrirGrupo(ctx, grupo, origem, { massa } = {}) {
     const aviso = corpo.querySelector("[role=status]");
     const pe = bloco(botao("fqPrincipal", "disabled", ""), "fqPe");
     const confirmar = pe.firstElementChild;
-    const marcas = logos(ctx, itens);
+    // Na gaveta de pessoas ou de meses não há órgão: sem nenhuma logo, a lista fica só com o texto.
+    const marcas = itens.some(item => ctx.logo?.(item)) ? logos(ctx, itens) : itens.map(() => "");
     let varios = false, vistos = 12, indices = [];
 
     function apoio() {
@@ -285,4 +296,4 @@ function ligar(el, ctx, mapa = {}) {
     return () => el.removeEventListener("click", clicar);
 }
 
-export const partes = { quadro, grupos, abrirGrupo, abrirItem, sugestao, comoFoi, passos, ligar };
+export const partes = { quadro, secoes, grupos, abrirGrupo, abrirItem, sugestao, comoFoi, passos, ligar };
