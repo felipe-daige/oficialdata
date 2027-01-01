@@ -212,7 +212,7 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
 
             if (lida === vazia) {
                 assert.equal(await page.locator("[data-pf-objetivo]").count(), 4, onde);
-                assert.match(await page.locator(".pfDestaque").innerText(), /O que você quer saber sobre Marina/, onde);
+                assert.equal(await page.locator(".pfSelos").innerText(), "", `${onde}: ficha sem consulta não tem aviso`);
                 if (digitados.length) {
                     await abrir("identidade");
                     const campo = secao("identidade").locator("[data-fp-campo]").filter({ hasText: "Órgão Expedidor" });
@@ -233,8 +233,13 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 continue;
             }
 
-            if (cena === "obito") assert.match(await page.locator(".pfFato").innerText(), /^14\/03\/2024\s+Óbito Registrado$/, onde);
-            else assert.match(await page.locator(".pfFato").innerText(), /^R\$\s[\d.]+,\d{2}\s+Dívida com a União$/, onde);
+            // O topo tem um aviso só. Os valores ficam na lista e dentro dele.
+            assert.match(await page.locator(".pfSelos").innerText(), cena === "obito" ? /^Óbito e Mais \d+$/ : /^\d+ Pontos de Atenção$/, onde);
+            assert.equal(await page.locator(".pfSelos > *").count(), 1, onde);
+            assert.ok(await page.locator(".pfSelo > span").evaluate(el => el.scrollWidth <= el.clientWidth), `${onde}: o aviso cabe inteiro`);
+            await page.locator("[data-pf-atencao]").click();
+            assert.match(await painel.innerText(), cena === "obito" ? /14\/03\/2024\s+Óbito Registrado/ : /R\$\s[\d.]+,\d{2}\s+Dívida com a União/, onde);
+            await fechar();
             assert.ok(!await page.locator("#pfV4").getByText(/\bVivo\b/).count(), onde);
             if (!mobile) assert.ok(await page.locator(".pfPes").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), `${onde}: a lista cabe sem rolar`);
 

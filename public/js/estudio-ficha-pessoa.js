@@ -59,7 +59,7 @@ function fatosDaFicha(ctx) {
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
-// A capa: o anel de nove partes, um fato só e o contato. O resto fica nas categorias.
+// A capa: o anel de nove partes, um aviso só e o contato. O resto fica nas categorias.
 const capa = {
     anel(ctx) {
         const respondidas = ctx.categorias.filter(c => c.respostas).length, pedem = ctx.categorias.filter(c => c.atencao).length;
@@ -68,24 +68,21 @@ const capa = {
             arco(n, "falta", 24) + (c.respostas ? arco(n, c.atencao ? "at" : "ok", Math.max(5, 24 * c.respostas / (c.respostas + c.falta)).toFixed(1)) : "")).join("")}</svg>`;
     },
     pontos: fatosDaFicha,
-    selos: selosDaFicha,
-    destaque(ctx) {
-        const { esc, icon } = ctx.pecas;
-        const fatos = fatosDaFicha(ctx);
-        const [chave, valor, apoio] = fatos[0] ?? [];
-        const mais = fatos.length - 1;
-        const { ok = 0, ler = 0, atencao = 0, sem = 0 } = ctx.conta ?? {};
-        const categorias = ctx.categorias ?? [];
-        if (!chave && !(ok + ler + atencao) && !categorias.some(c => c.respostas)) {
-            return `<p class="pfPergunta">O que você quer saber sobre ${esc((ctx.nome || "esta pessoa").split(" ")[0])}?</p>`;
+    // Um aviso só. O valor, a situação do CPF e o óbito já estão na lista e em Identidade: no topo, só o que é grave tem nome.
+    alerta(ctx) {
+        const { esc, icon } = ctx.pecas, { leitura, dados, conta = {} } = ctx;
+        const n = fatosDaFicha(ctx).length;
+        if (!n) {
+            if (!(conta.ok + conta.ler + conta.atencao) && !ctx.categorias.some(c => c.respostas)) return "";
+            const falta = conta.sem || ctx.faltas?.length || ctx.categorias.some(c => c.falta || !c.respostas);
+            return `<span class="pfSelo" data-tom="ok">${icon("check")}<span>${falta ? "Sem Alerta" : "Nada Consta"}</span></span>`;
         }
-        const falta = sem || ctx.faltas?.length || (categorias.length ? categorias.some(c => c.falta || !c.respostas) : !ok && !ler);
-        const titulo = chave ? valor : falta ? "Sem Alerta" : "Nada Consta";
-        const sub = chave ? apoio : falta ? "No que já foi consultado" : "Nos nove assuntos da ficha";
-        const tag = chave ? `button type="button" data-pf-ir="${esc(chave)}"` : "div";
-        return `<${tag} class="pfFato" data-tom="${chave ? "at" : "ok"}"><strong>${esc(titulo)}</strong><span>${esc(sub)}</span></${chave ? "button" : "div"}>
-            ${mais > 0 ? `<button type="button" class="pfMais" data-pf-atencao aria-label="Mais ${plural(mais, "ponto", "pontos")} de atenção">
-                <span class="fpLongo">E mais ${plural(mais, "ponto", "pontos")} de atenção</span><span class="fpCurto">Mais ${mais}</span>${icon("arrow")}</button>` : ""}`;
+        const obito = leitura?.obito?.estado === "at" || dados?.obito === "Óbito registrado";
+        const grave = obito ? "Óbito" : leitura?.situacao_cpf?.estado === "at"
+            && (ctx.pj ? "CNPJ " : "CPF ") + texto(leitura.situacao_cpf.rotulo).replace(/^(cpf|cnpj|empresa) /i, "");
+        const resto = grave ? (n > 1 ? ` e Mais ${n - 1}` : obito ? " Registrado" : "") : n === 1 ? " Ponto de Atenção" : " Pontos de Atenção";
+        const nome = (grave || n) + resto;
+        return `<button type="button" class="pfSelo" data-tom="at" data-pf-atencao aria-haspopup="dialog" aria-label="${esc(nome)}">${icon("atencao")}<span>${esc(grave || n)}<span class="pfLongo">${esc(resto)}</span></span>${icon("arrow")}</button>`;
     },
     falar(ctx) {
         const marcas = ctx.estado?.marcas ?? {};
@@ -165,14 +162,14 @@ function selosDaFicha(ctx) {
     const doc = ctx.pj ? "CNPJ" : "CPF";
     const situacao = situacao_cpf?.rotulo || (ctx.pj ? ctx.nos?.get(ctx.rede?.raiz)?.meta?.situacao_cadastral : ctx.dados?.situacao);
     const selos = [{ tom: situacao_cpf?.estado || (!situacao ? "nao" : /^(regular|ativa)$/i.test(situacao) ? "ok" : "at"),
-        rotulo: situacao ? doc + " " + texto(situacao).replace(/^(cpf|cnpj|empresa) /i, "") : "Conferir " + doc, curto: "Ver " + doc,
+        rotulo: situacao ? doc + " " + texto(situacao).replace(/^(cpf|cnpj|empresa) /i, "") : "Conferir " + doc,
         acao: origem => abrirSelo(ctx, situacao_cpf, origem) }];
     if (ctx.pj) return selos;
     const registro = ctx.dados?.obito;
     const consta = obito ? obito.estado === "at" : registro === "Óbito registrado";
     const sem = obito ? obito.estado === "ok" : registro === "Sem registro de óbito";
     selos.push({ tom: consta ? "at" : sem ? "ok" : "nao",
-        curto: "Ver Óbito", rotulo: consta ? "Óbito Registrado" : sem ? "Sem Óbito Registrado" : "Conferir Óbito",
+        rotulo: consta ? "Óbito Registrado" : sem ? "Sem Óbito Registrado" : "Conferir Óbito",
         acao: origem => abrirSelo(ctx, obito, origem) });
     return selos;
 }
