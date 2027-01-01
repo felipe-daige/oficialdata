@@ -41,6 +41,7 @@ import {
 import { abrirChromeHonesto } from '../navegador-honesto.js';
 import { config } from '../config.js';
 import { log } from '../log.js';
+import { escopoConfere, responderComplemento } from './complemento.js';
 import { conferirOrigemPf } from './origem-pf.js';
 
 const PORTAL = () => config.tjpa?.portal ?? 'https://portal-certidao.tjpa.jus.br';
@@ -114,6 +115,15 @@ const preencherMascara = async (page, campo, digitos, rotulo) => {
   throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `a máscara do TJPA deformou ${rotulo}`, { recuperavel: true });
 };
 
+/** No CPF, metade da conferência fica abaixo da dobra: sem rolar, o clique do mouse cai fora da janela. */
+const centroNaTela = async (el) => {
+  await el.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await dorme(250);
+  const c = await el.boundingBox();
+
+  return [c.x + c.width / 2, c.y + c.height / 2];
+};
+
 /** Abre o dropdown pelo RÓTULO INTERNO e escolhe a opção pelo texto. */
 const escolherNoDropdown = async (page, marca, procurado, rotulo, { exato = false, confirmar = false, campo = null } = {}) => {
   const alvo = campo ?? await page.evaluateHandle((m) => {
@@ -135,8 +145,7 @@ const escolherNoDropdown = async (page, marca, procurado, rotulo, { exato = fals
     throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, `"${rotulo}" não tem rótulo interno para clicar`, { recuperavel: true });
   }
 
-  const caixa = await label.boundingBox();
-  await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+  await page.mouse.click(...await centroNaTela(label));
   await dorme(1200);
 
   const itens = await page.evaluate(() => {
@@ -176,8 +185,7 @@ const escolherNoDropdown = async (page, marca, procurado, rotulo, { exato = fals
     );
   }
 
-  const bb = await op.boundingBox();
-  await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await page.mouse.click(...await centroNaTela(op));
   await dorme(900);
 
   if (confirmar) {
@@ -450,7 +458,12 @@ export const emitirSessaoTjpa = async ({
   const tip = await escolherNoDropdown(page, 'Tipo de Certidão', tipoCertidao, 'Tipo de Certidão', { exato: civel });
 
   if (s.tipoPessoa === 'CPF') {
-    await escolherNoDropdown(page, 'Estado Civil', civilDeclarado, 'Estado Civil', { exato: true, confirmar: true });
+    // Sem valor, o campo mostra só "--": achar pelo controle, não pelo texto.
+    const campoCivil = await page.$('[formcontrolname="estadoCivil"]');
+    if (!campoCivil) {
+      throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, 'o TJPA não trouxe o campo Estado Civil na conferência');
+    }
+    await escolherNoDropdown(page, 'Estado Civil', civilDeclarado, 'Estado Civil', { exato: true, confirmar: true, campo: campoCivil });
     await conferirOrigemPf(page, naturalidade, nacionalidade, escolherNoDropdown);
   }
 
@@ -463,8 +476,11 @@ export const emitirSessaoTjpa = async ({
   }
 
   const antes = s.respostas.length;
-  const caixa = await botao.boundingBox();
-  await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2);
+  await page.mouse.click(...await centroNaTela(botao));
+  if (civel) {
+    // Na cível, "Emitir" só abre a tela de características. Quem pede a certidão é "Gerar Certidão".
+    await (await responderComplemento(page)).click();
+  }
   log.info('tjpa: emissão disparada', { sessao, natureza: nat.escolhido, tipo: tip.escolhido });
 
   // A resposta da emissão chega em segundos; o download do PDF vem logo atrás.
@@ -490,8 +506,8 @@ export const emitirSessaoTjpa = async ({
   if (civel) {
     let pedido;
     try { pedido = JSON.parse(emissao.pedido ?? 'null'); } catch { pedido = null; }
-    if (Number(pedido?.idTipoCertidao) !== 1 || String(pedido?.documento ?? '').replace(/\D/g, '') !== s.documento) {
-      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'a emissão do TJPA divergiu do tipo ou do documento solicitado');
+    if (!escopoConfere(pedido) || Number(pedido?.idTipoCertidao) !== 1 || String(pedido?.documento ?? '').replace(/\D/g, '') !== s.documento) {
+      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'a emissão do TJPA divergiu do tipo, do escopo ou do documento solicitado');
     }
   }
 
