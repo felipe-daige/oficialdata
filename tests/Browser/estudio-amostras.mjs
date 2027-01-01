@@ -10,3 +10,10 @@ export function amostras() {
         "--filter=exemplos", "--compact",
     ], log => log.match(/^ESTUDIO_JSON (.*)$/m)[1]));
 }
+
+// A consulta termina na tela por pessoa. Estas são as duas leituras dela, da mesma amostra do lote.
+export function porPessoa(pathname, lote, detalhe = lote.pessoa) {
+    const [, id, resto] = pathname.match(/\/consultas\/lote\/(\d+)\/(resultado|pessoa\/.+)$/) || [];
+    if (Number(id) !== lote.final.consulta_lote_id) return;
+    return resto === "resultado" ? lote.porPessoa : detalhe;
+}

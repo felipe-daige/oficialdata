@@ -157,13 +157,13 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     if (f.estado === "restrita") return `<div class="op odLinhaRestrita odLinhaPedir" data-fonte="${esc(f.chave)}">
       <span class="odCadeado" role="img" aria-label="Restrita">${window.iconeEstudio("cadeado")}</span>
       <span class="marca" aria-hidden="true">${logo || categoriasEstudio.icone(f.icone || "doc")}</span>
-      <span><b>${esc(texto(titulo))}</b><span class="apoio">${esc(texto(subtitulo))}</span></span>
+      <span><b>${esc(texto(titulo))}</b><span class="apoio" title="${esc(texto(subtitulo))}">${esc(texto(subtitulo))}</span></span>
       ${window.acessoRestrito(f)}</div>`;
     return `<button type="button" class="op${f.recomendada ? " recomendada" : ""}" data-fonte="${esc(f.chave)}"
       aria-pressed="${selecionada}" ${f.disponivel ? "" : "disabled"}>
       <span class="marca" aria-hidden="true">${logo || categoriasEstudio.icone(f.icone || "doc")}</span>
       <span><b>${esc(texto(titulo))}</b>${f.recomendada ? '<span class="recomenda">Recomendada</span>' : ""}
-        <span class="apoio">${esc(f.salva?.data || texto(subtitulo))}</span></span>
+        <span class="apoio" title="${esc(f.salva?.data || texto(subtitulo))}">${esc(f.salva?.data || texto(subtitulo))}</span></span>
       <span class="pr">${precoOpcao(f)}</span>${f.salva ? '<span class="creditoJaTem">' + seloValor("ok", "Já Tem") + "</span>" : ""}<span class="ck" aria-hidden="true">✓</span>
     </button>`;
   }
@@ -650,20 +650,11 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       if (pix) pix.id = "pixPedido";
       if (pendente && !impedimento && !botao.hidden && n) botao.textContent = "Conferindo Valor…";
       if (continua() && !impedimento && !falhou && n) botao.textContent = "Continuar";
-      // Com uma única escolha o preço do botão já é o da própria opção.
-      // Preserve os valores individuais ao comparar opções ou explicar o Pix.
-      for (const opcao of botoes) {
-        const preco = opcao.querySelector(".pr");
-        // A linha restrita não tem preço nem seleção.
-        if (!preco) continue;
-        preco.hidden = !completarFicha && !contexto.creditoCompleto && !precisaMotivo() && selecao.length === 1 && opcao.ariaPressed === "true" && !impedimento && !pix && !falhou
-          && (custo != null || semGasto(preco));
-      }
       if (rural && $("porCodigo")) {
         const grupo = $("porCodigo");
         const padrao = botoes.find(b => b.matches("button:enabled") && b.dataset.fonte !== "sigef_parcelas");
         const preco = grupo.querySelector(".pr");
-        preco.hidden = grupo.ariaPressed === "true" || !padrao;
+        preco.hidden = !padrao;
         preco.innerHTML = padrao?.querySelector(".pr").innerHTML || "";
       }
       const estado = falta ? "dados" : pix ? "saldo" : pe.querySelector(".precoAviso") ? "cota" : "";

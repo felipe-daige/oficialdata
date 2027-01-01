@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 01/01/2027 | [Canário do Ibama](provedores/geo-publico/README.md) pede um registro: parou de acusar contrato alterado com a base no ar.
 - [x] 01/01/2027 | [Cena animada logo após confirmar e fonte em nova tentativa sem aparecer como Sem Resposta](produtos/investigacao/README.md#log-de-progresso).
 - [ ] 31/12/2026 | [Cível própria do TJSC](provedores/tjsc/certidoes.md) implementada com as duas travas fechadas. Protocolo de PJ provado nos dois graus em 01/01/2027. Leitura da negativa de 2º grau ajustada pela imagem da certidão. Falta conferir com o PDF, ver o de 1º grau, o protocolo de PF, o download com captcha de imagem e a entrega no Kit.
 - [ ] Até 28/02/2027 | [Impostos da NFS-e: CBS no lugar de PIS e COFINS](produtos/admin/notas-fiscais.md#log). A emissão para em 01/03/2027 até atualizar.

@@ -276,7 +276,8 @@ class CanariosHttpPublicos
             ];
             $alvo['slugs'] = isset($camada['documento']) ? ['ambiental/documento', 'ambiental/mapa'] : ['ambiental/mapa'];
             if ($camada['tipo'] === 'arcgis') {
-                $alvo['query'] = ['f' => 'json', 'where' => '1=0', 'outFields' => implode(',', $camada['campos']), 'returnGeometry' => 'false'];
+                // Um registro: desde 01/01/2027 o Ibama não lista `fields` em resposta vazia.
+                $alvo['query'] = ['f' => 'json', 'where' => '1=1', 'outFields' => implode(',', $camada['campos']), 'returnGeometry' => 'false', 'resultRecordCount' => 1];
             } elseif ($camada['tipo'] === 'wms_ponto') {
                 $alvo['query'] = LeitorWmsPonto::parametros($camada['camada'], -53.2, -11.5);
             }
@@ -511,7 +512,7 @@ class CanariosHttpPublicos
         if ($spec['tipo'] === 'arcgis') {
             $dados = json_decode($corpo);
             $campos = is_array($dados->fields ?? null) ? array_column($dados->fields, 'name') : [];
-            if (isset($dados->error) || ($dados->features ?? null) !== []) {
+            if (isset($dados->error) || ! is_array($dados->features ?? null) || ! isset($dados->features[0]->attributes)) {
                 return $base + ['estado' => 'CONTRATO_ALTERADO'];
             }
         } elseif ($spec['tipo'] === 'wms_ponto') {

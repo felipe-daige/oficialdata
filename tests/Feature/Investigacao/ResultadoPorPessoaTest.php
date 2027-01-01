@@ -464,3 +464,14 @@ it('total zerado com registros do CADIN cai para a contagem', function () {
         ->and($d['quantidade'])->toBe(2)
         ->and($d['sem_resposta'])->toBe(0);
 });
+
+it('não soma o CADIN por cima da dívida ativa que ele repete', function () {
+    $pgfn = ['status' => 'Positiva', 'total_divida' => 'R$ 500,00', 'registros' => [['total' => 500, 'debitos' => [['inscricao' => '001', 'valor_divida' => 500]]]]];
+    $cadin = ['status' => 'Positiva', 'total_registros' => 1, 'valor_total' => 'R$ 500,00', 'registros' => [['origem' => 'Dívida ativa da União (PGFN)', 'valor' => 'R$ 500,00']]];
+    $ler = fn (array $dados) => app(ResultadoPorPessoa::class)->ler(resultadoPorPessoaLote($this->titular->id, array_keys($dados), [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => $dados],
+    ]))['pessoas'][0]['dividas'];
+
+    expect($ler(['pgfn_devedores' => $pgfn, 'cadin_nacional' => $cadin])['centavos'])->toBe(50000)
+        ->and($ler(['cadin_nacional' => $cadin])['centavos'])->toBe(50000);
+});

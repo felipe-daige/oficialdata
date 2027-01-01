@@ -1,13 +1,13 @@
-/* O cartão principal acompanha as ações mesmo com o resultado rolado.
-   Na ficha, o mesmo cartão fica abaixo do resultado na linha de Bens. */
+/* O cartão vem depois do que foi consultado. Na ficha, o mesmo cartão fica abaixo da linha de Bens. */
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso {
-  display: flex;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
-  padding: 10px 10px 10px 12px;
+  gap: 14px 12px;
+  padding: 16px;
   border: 1.5px solid var(--pauta, var(--dot));
   border-radius: 16px;
-  background: var(--bg);
+  background: var(--paper);
   font-size: 14px;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -17,20 +17,39 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   color: var(--icone-bloco);
   background: var(--icone-bloco-fundo);
   border-radius: 12px;
 }
-:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .iconeProximo svg { width: 21px; height: 21px; }
-:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > div:not(.rodapePreco) { flex: 1; min-width: 0; display: grid; gap: 2px; }
-:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .rotuloProximo { display: flex; align-items: center; gap: 5px; font-weight: 700; color: var(--icone-bloco); }
-:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .rotuloProximo svg { width: 16px; height: 16px; transform: rotate(180deg); }
-:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso b { font-size: 16px; line-height: 1.25; }
-:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > button {
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .iconeProximo svg { width: 24px; height: 24px; }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoLogo .iconeProximo { background: none; }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > div { flex: 1; min-width: 0; display: grid; gap: 2px; }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .rotuloProximo { font-weight: 600; color: var(--icone-bloco); }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso b { font-size: 18px; line-height: 1.25; }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > :is(.mostraProximo, .cotaProximo, .odBotao, .tudoProximo) { grid-column: 1 / -1; }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .mostraProximo { margin: 0; padding-top: 14px; border-top: 1px solid var(--edge); }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .mostraProximo dt { color: var(--sub); }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .mostraProximo dd { margin: 2px 0 0; font-size: 16px; line-height: 1.4; }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .cotaProximo { justify-self: center; }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > .odBotao { width: 100%; min-height: 50px; height: auto; white-space: normal; }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > .odBotao:disabled { opacity: .65; cursor: wait; }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .tudoProximo { justify-self: center; min-height: 44px; margin-block: -8px; }
+.gaveta .detalheProximo, .gaveta .detalheProximo dl { display: grid; gap: 14px; }
+.gaveta .detalheProximo { padding: 16px; }
+.gaveta .corpo .acoesVazio { margin-top: 14px; }
+#pfV4 .pfProximo { margin-top: 12px; max-width: 520px; }
+/* A coluna lateral da ficha também é um aside. O cartão não fica fixo nem some no celular. */
+#pfV4 .pfProximo .proximoPasso { position: static; max-height: none; overflow: visible; }
+
+/* Na linha de Crédito, a base que falta ocupa uma linha só. */
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoLinha { display: flex; gap: 12px; padding: 10px 10px 10px 12px; background: var(--bg); }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoLinha b { font-size: 16px; }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoLinha .iconeProximo { width: 36px; height: 36px; }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoLinha > button {
   flex: none;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 12px;
   background: var(--acao-suave, var(--pale));
@@ -38,74 +57,8 @@
   font-size: 14px;
   font-weight: 700;
 }
-:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > button > svg { width: 18px; height: 18px; margin-right: 6px; vertical-align: -4px; }
-:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > button:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 1.5px currentColor; }
-:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > button:disabled { opacity: .65; cursor: wait; }
-.gaveta .detalheProximo, .gaveta .detalheProximo dl { display: grid; gap: 14px; }
-.gaveta .detalheProximo { padding: 16px; }
-.gaveta .corpo .acoesVazio { margin-top: 14px; }
-#pfV4 .pfProximo { margin-top: 12px; max-width: 520px; }
-/* A coluna lateral da ficha também é um aside. O cartão não fica fixo nem some no celular. */
-#pfV4 .pfProximo .proximoPasso { display: grid; position: static; max-height: none; overflow: visible; }
-/* Os botões gerais da ficha (#pfV4 button) venceriam o rodapé: repetir o botão principal da gaveta. */
-#pfV4 .pfProximo .rodapePreco .precoPrincipal {
-  padding: 0 8px;
-  border: 0;
-  border-radius: 12px;
-  color: #fff;
-  background: var(--acao);
-  font: 600 16px/1.2 Archivo, sans-serif;
-  letter-spacing: -.015em;
-}
-#pfV4 .pfProximo .rodapePreco .precoPrincipal:where(:hover, :focus-visible):not(:disabled) { background: var(--acao-hover, #1147ab); }
-#pfV4 .pfProximo .rodapePreco .precoPrincipal:disabled {
-  opacity: 1;
-  cursor: default;
-  color: light-dark(#435e7d, #c3d3eb);
-  background: light-dark(var(--pale), #243b58);
-}
-@media (max-width: 760px) { #pfV4 .pfProximo .rodapePreco .precoPrincipal { font-size: 16px; } }
-@media (max-width: 480px) {
-  :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 8px 12px; }
-  :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > button { grid-column: 1 / -1; }
-}
-
-:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso:has(.rodapePreco) {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
-  gap: 8px 12px;
-}
-:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso .rodapePreco { grid-column: 1 / -1; }
-
-/* Na folha, manter os três atalhos do resumo juntos acima da confirmação. */
-@media (max-width: 480px) {
-  .gaveta .pe:has(> .proximoPasso .rodapePreco) {
-    padding: 8px 16px max(10px, env(safe-area-inset-bottom));
-    gap: 8px;
-  }
-  .gaveta .pe > .proximoPasso:has(.rodapePreco) {
-    background: transparent;
-    padding: 0;
-    border: 0;
-  }
-  .gaveta .corpo > .proximoPasso:has(> button) {
-    display: flex;
-    gap: 8px;
-    padding: 8px;
-  }
-  .gaveta .corpo > .proximoPasso > button { max-width: 32%; padding-inline: 10px; }
-}
-
-:is(.gaveta, .rpPagina) .proximoPasso[data-credito-protestos] {
-  display: flex;
-  margin-top: 12px;
-  padding: 12px 16px;
-  border: 1px solid var(--edge);
-  background: var(--icone-fundo);
-}
-.proximoPasso[data-credito-protestos] :is(.iconeProximo, .rotuloProximo svg) { display: none; }
-:is(.gaveta, .rpPagina) .proximoPasso[data-credito-protestos] > button { min-height: 44px; }
-
-
-[data-credito-passo] .proximoCredito { display: flex; }
-[data-credito-passo] .proximoCredito > button { min-height: 44px; }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoLinha > button > svg { width: 18px; height: 18px; margin-right: 6px; vertical-align: -4px; }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoLinha > button:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 1.5px currentColor; }
+:is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoLinha > button:disabled { opacity: .65; cursor: wait; }
+:is(.gaveta, .rpPagina) .proximoLinha[data-credito-protestos] { margin-top: 12px; padding: 12px 16px; border: 1px solid var(--edge); background: var(--icone-fundo); }
+.proximoLinha[data-credito-protestos] .iconeProximo { display: none; }

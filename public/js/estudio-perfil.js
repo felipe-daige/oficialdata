@@ -681,7 +681,10 @@ export function createProfile({
             ["renda_presumida", "Renda Presumida", ["Profissão", "Fonte de renda"]],
         ].flatMap(([key, title, fields]) => {
             const missing = fields.filter((label) => !present.has(label));
-            return missing.length ? [[key, title, missing.map(tituloEstudio).join(", ")]] : [];
+            if (!missing.length) return [];
+            // Uma linha só: os dois primeiros campos e quantos mais. Se sobra um, ele entra pelo nome.
+            const nomes = missing.map(tituloEstudio);
+            return [[key, title, nomes.length > 3 ? `${nomes.slice(0, 2).join(", ")} e Mais ${nomes.length - 2}` : nomes.join(", ")]];
         });
         function evidence(field) {
             const sources = field?.fontes || [];
@@ -764,14 +767,14 @@ export function createProfile({
             ["pesquisa_previa_bens", "Imóveis por Estado", "Registro de Imóveis"],
         ];
         const integrity = [
-            ["improbidade", "Condenações por Improbidade", "CNJ"],
-            ["ceis", "Empresas e Pessoas Inidôneas", "CEIS"],
-            ["cnep", "Punições da Lei Anticorrupção", "CNEP"],
-            ["tcu_contas_irregulares", "Contas Julgadas Irregulares", "TCU"],
+            ["improbidade", "Improbidade", "CNJ"],
+            ["ceis", "Inidôneos e Suspensos", "CEIS"],
+            ["cnep", "Lei Anticorrupção", "CNEP"],
+            ["tcu_contas_irregulares", "Contas Irregulares", "TCU"],
         ];
-        const privada = ["investigativa_cpf", "Contatos, Endereços e Parentes", "Fonte Privada"];
+        const privada = ["investigativa_cpf", "Contatos e Parentes", "Base Privada"];
         const societaria = ["participacao_societaria", "Participação em Empresas", "Receita Federal"];
-        const renda = ["renda_presumida", "Renda Presumida e Classe Econômica", "Fonte Privada"];
+        const renda = ["renda_presumida", "Renda Presumida", "Classe Econômica"];
         // Registre todos os atalhos antes de desenhar: o Histórico não repete a fonte que já tem linha.
         const linhasDe = (glyph, ...entries) => entries.map(([key, title, source]) => [key, preset(key, title, glyph, source)]);
         // Cada lugar dos endereços da ficha é uma linha de CND; a escolha livre vem depois, como Outro.
@@ -787,7 +790,7 @@ export function createProfile({
                 && !(chave === "credito" && reunido && basesCreditoEstudio.base(h.chave))
                 && (!presets.has(h.chave) || completed.get(h.chave) !== h));
         const quod = ["cadastro_quod", "Endereços e Telefones", "Quod"];
-        const buscaNacional = ["busca_processual_nacional", "Busca Nacional", "Uma consulta nos tribunais de todo o Brasil"];
+        const buscaNacional = ["busca_processual_nacional", "Busca Nacional", "Tribunais do Brasil"];
         const cadastral = pj ? ["cadastro", "CNPJ e Sócios", "Receita Federal"] : ["cadastro_pf", "Situação do CPF", "Receita Federal"];
         const score = [pj ? "credito_score_pj" : "credito_score_pf", "Score e Negativações", "Boa Vista"];
         const consultaCredito = reunido && [...results.values()].find(h =>
@@ -2221,10 +2224,10 @@ export function createProfile({
         nomeBotao?.addEventListener("click", fontesDoNome);
         const cadastro = pj ? "Situação do CNPJ" : "Situação do CPF";
         const checks = {
-            parentes: ["Contatos e Parentes", [["investigativa_cpf", "Fonte Privada"]]],
+            parentes: ["Contatos e Parentes", [["investigativa_cpf", "Contatos e Parentes"]]],
             quod: ["Endereços e Telefones", [["cadastro_quod", "Endereços e Telefones"]]],
             complemento: ["Complementar Dados Pessoais", complements],
-            obito: ["Consulta de Óbito", [["obito", "Óbito por CPF"], ["obito_registro", "Localizar Registro de Óbito"]]],
+            obito: ["Consulta de Óbito", [["obito", "Óbito por CPF"], ["obito_registro", "Registro de Óbito"]]],
             cadastro: [cadastro, [[pj ? "cadastro" : "cadastro_pf", cadastro]]],
         };
         async function conferir(key) {
@@ -2237,7 +2240,7 @@ export function createProfile({
                 if (completed.has("obito_parentescos"))
                     fontes.push(["obito_parentescos", "Óbito e Parentesco"]);
                 if (catalog?.some(c => c.chave === "cadastro_pf") || (d.obito && completed.has("cadastro_pf")))
-                    fontes.push(["cadastro_pf", "CPF na Receita, indicação do ano de óbito"]);
+                    fontes.push(["cadastro_pf", "CPF na Receita"]);
             }
             consultarPessoa({
                 familia: "avulsa", titulo, fontes: fontes.map(([chave]) => chave),

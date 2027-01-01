@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { abrirNovaConsultaFicha, abrirCategoriaFicha, abrirFaltasFicha, abrirOfertasFicha, componentes, conferirGaveta, escaparGaveta, irParaFicha, justificar } from "./estudio-componentes.mjs";
-import { amostras } from "./estudio-amostras.mjs";
+import { amostras, porPessoa } from "./estudio-amostras.mjs";
 
 // As amostras são da worktree. Nenhuma rota, nem mesmo a de execução, sai do Playwright.
 const dados = amostras();
@@ -161,6 +161,13 @@ async function cenario(width) {
         if (pathname === creditoNegativado.pagina + "/status") return json(creditoNegativado.final);
         if (pathname === base + "/consultas/lote/" + creditoNegativado.final.consulta_lote_id)
             return json({ ...creditoNegativado.resultado, credito: creditoSalvo });
+        const daPessoa = [lote, dividas, semProtestos].map(l => porPessoa(pathname, l)).find(Boolean) ||
+            porPessoa(pathname, creditoNegativado, { ...creditoNegativado.resultado, credito: creditoSalvo });
+        if (daPessoa) {
+            const doLote = Number(pathname.match(/lote\/(\d+)\/pessoa/)?.[1]);
+            if ([lote, dividas].some(l => l.final.consulta_lote_id === doLote)) detalhes.push(doLote);
+            return json(daPessoa);
+        }
         for (const salvo of [lote, dividas]) {
             if (pathname === base + "/consultas/lote/" + salvo.final.consulta_lote_id && req.method() === "GET") {
                 detalhes.push(id);
@@ -226,16 +233,14 @@ async function cenario(width) {
     const oferta = chave => page.locator(`.pfRow[data-preset="${chave}"] .offerPrice`);
     const abertas = page.locator("dialog[open]");
     const protestos = lote => lote.pagina + "?fonte=protestos";
-    const resultado = g.locator(".resultadoFamilia.resultadoDividas");
-    const sugestaoSP = g.locator(".pe .proximoPasso").getByText("Processos nos Tribunais de SP");
+    const resultado = g.locator(".rpPessoa");
+    const sugestaoSP = g.locator(".proximoPasso").getByText("Processos nos Tribunais de SP");
     let cotadas = 0;
     async function conferirDividas(lote) {
         await resultado.waitFor();
         assert.equal(await abertas.count(), 1);
-        assert.equal(await g.locator('[aria-current="step"]').innerText(), "Resultado");
-        assert.equal(await g.locator(".resultadoCompleto").getAttribute("href"), "#consulta/" + protestos(lote).match(/lote\/(\d+)/)[1]);
+        assert.equal(await page.evaluate(() => location.hash), "#consulta/" + protestos(lote).match(/lote\/(\d+)/)[1]);
         const pe = g.locator(".pe");
-        assert.ok(await pe.getByRole("button", { name: "Nova Consulta", exact: true }).isVisible());
         const ficha = pe.getByRole("link", { name: "Abrir na Ficha", exact: true });
         assert.equal(await ficha.getAttribute("href"), "#perfil/" + pf.id);
         assert.equal(await pe.getByText("Voltar à Ficha").count(), 0);
@@ -446,9 +451,9 @@ async function cenario(width) {
     await g.getByRole("button", { name: "Tentar de Novo" }).click();
     await conferirDividas(semProtestos);
     await resultado.locator(".creditoTotal").getByText("Nada Consta", { exact: true }).waitFor();
-    const vazia = resultado.locator(".semResultados .linhaFonte");
-    assert.equal(await vazia.locator("b").innerText(), "Protestos em Cartório");
-    assert.equal(await vazia.locator(".seloData").innerText(), "21/12/2026");
+    const vazia = resultado.locator(".rpLinhaFonte");
+    assert.equal(await vazia.count(), 1);
+    assert.match(await vazia.innerText(), /^Protestos[\s\S]*Nada Consta$/);
     assert.equal(await resultado.locator(".creditoCredor").count(), 0);
     const anteriores = leituras.length;
     const ficha = await page.locator("#pfV4").elementHandle();
@@ -495,10 +500,11 @@ async function cenario(width) {
     assert.ok(top > 0);
     sim.pendente = false;
     await page.locator(".pil").click();
-    await g.locator('[aria-current="step"]', { hasText: "Resultado" }).waitFor();
+    await g.locator(".rpPessoa").waitFor();
     await sugestaoSP.waitFor();
     const idQuod = dados.lotes.localizar.final.consulta_lote_id;
-    assert.deepEqual(detalhes, [dividas.final.consulta_lote_id, idQuod]);
+    // Ao concluir, lê o lote para a última cena e o detalhe da pessoa para o resultado.
+    assert.deepEqual(detalhes, [dividas.final.consulta_lote_id, idQuod, idQuod]);
     await fechar();
     await page.waitForFunction(() => document.querySelector('[data-check="quod"][data-completed]'));
     assert.equal(await page.locator("#pfConta progress").getAttribute("value"), "1");
@@ -509,13 +515,13 @@ async function cenario(width) {
     await abrirCategoriaFicha(page, "localizar");
     await page.click("[data-check=quod]");
     await g.getByText("Ver Resultado").click();
-    await g.locator(".resultadoFamilia").waitFor();
+    await g.locator(".rpPessoa").waitFor();
     await sugestaoSP.waitFor();
-    assert.deepEqual(detalhes, [dividas.final.consulta_lote_id, idQuod, idQuod]);
+    assert.deepEqual(detalhes, [dividas.final.consulta_lote_id, idQuod, idQuod, idQuod]);
     assert.equal(pedidos.length, 1);
     assert.equal(cotacoes.length, cotadas + 1);
     // O resultado salvo ganha o endereço da fonte; fechar devolve a ficha, que relê o histórico.
-    assert.equal(page.url(), "http://localhost" + base + "#consulta/" + idQuod + "/cadastro_quod");
+    assert.equal(page.url(), "http://localhost" + base + "#consulta/" + idQuod);
     const atual = await page.locator("#pfV4").elementHandle();
     await fechar();
     await page.waitForFunction(el => !el.isConnected, atual);
@@ -566,13 +572,13 @@ async function cenario(width) {
     await consultas();
     await painel.locator("[data-mode=past]").click();
     await painel.locator(".sourceOpen[data-fonte=cadastro_quod]").click();
-    await g.locator(".resultadoFamilia").waitFor();
+    await g.locator(".rpPessoa").waitFor();
     await sugestaoSP.waitFor();
     await fechar();
     await page.click("#world .root");
     await painel.locator("[data-sources]").click();
     await painel.locator(".outcome a.grow").click();
-    await g.locator(".resultadoFamilia").waitFor();
+    await g.locator(".rpPessoa").waitFor();
     await sugestaoSP.waitFor();
     await fechar();
     // Fechar volta pelo histórico, que termina depois do clique.
@@ -792,7 +798,6 @@ async function cenario(width) {
         await resultado.waitFor();
         assert.equal(pedidos.length, enviados + 1);
         const pe = g.locator(".pe");
-        assert.ok(await pe.getByRole("button", { name: "Nova Consulta", exact: true }).isVisible());
         assert.equal(await pe.getByText("Abrir na Ficha").count(), 0);
         await captura("14-voltar-a-ficha", tema);
         await pe.getByRole("link", { name: "Voltar à Ficha" }).click();
