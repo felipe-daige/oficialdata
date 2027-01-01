@@ -181,7 +181,7 @@ async function cenario(width, falhaNacional = false) {
             assert.equal(cotacoes.length, antes + 1);
             const salva = familia("localizar");
             assert.ok(await salva.isDisabled());
-            assert.match(await salva.innerText(), /Consultado em 21\/12\/2026\. Não cobra de novo\.\s+Já Tem/);
+            assert.match(await salva.innerText(), /Consultado em 21\/12\/2026\s+Já Tem/);
             assert.equal(await familia("processos").getAttribute("aria-pressed"), "false");
             assert.equal(await g.locator("#marcadas, #total").count(), 0);
             assert.match(await enviar.innerText(), /^Consultar as 3, R\$\s11,62$/);
