@@ -182,7 +182,7 @@ a.frTribunal:hover { background: var(--icone-fundo); }
 .frFalta:has(:checked):not(.frCabeca) { background: var(--pale); }
 .frCabeca { grid-template-columns: 36px 36px minmax(0, 1fr); background: var(--icone-fundo); }
 .frCabeca .odCategoria { width: 34px; height: 34px; margin: 0; }
-.frFalta b { display: block; }
+.frFalta :is(b, small) { display: block; overflow-wrap: anywhere; }
 .frFalta:not(.frCabeca) > :last-child { justify-self: center; }
 
 /* Quadro médio: o menu da ficha ao lado aperta as colunas fixas. */
@@ -273,7 +273,7 @@ a.frTribunal:hover { background: var(--icone-fundo); }
 /* Em 320 px o selo desce para a linha de baixo e o texto usa a largura toda. */
 @container (max-width: 340px) {
     .frFalta:not(.frCabeca) { grid-template-columns: 36px minmax(0, 1fr); }
-    .frFalta:not(.frCabeca) > :last-child { grid-column: 2; justify-self: start; }
+    .frFalta:not(.frCabeca) > :last-child { grid-column: 2; justify-self: center; }
     .frCertidoes li { padding-inline: 12px; }
     .frMedidor { grid-template-columns: 64px minmax(0, 1fr) auto; }
     .frMedidor small { grid-column: 1 / -1; }

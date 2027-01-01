@@ -2,7 +2,7 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { abrirCategoriaFicha, componentes, justificar } from "./estudio-componentes.mjs";
+import { abrirNovaConsultaFicha, abrirCategoriaFicha, componentes, justificar } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const dados = amostras();
@@ -103,8 +103,7 @@ async function cenario(width, falhaNacional = false) {
     // sem envio nem fim de lote, o acervo avisa a mudança.
     const mudou = () => page.evaluate(() => window.estudioAcervo.alvos.alterou());
     const abrir = async () => {
-        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
-        await page.locator("#pfSummaryConsult:visible, #pfMenuConsulta:visible").click();
+        await abrirNovaConsultaFicha(page);
         await g.getByText("Para que é esta investigação?").waitFor();
     };
     const fechar = async () => {
@@ -226,8 +225,7 @@ async function cenario(width, falhaNacional = false) {
         };
         const divida = page.locator('.pfRow[data-preset="protestos"] .offerPrice');
         await selecionarCaso(7);
-        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
-        await page.locator("#pfSummaryConsult:visible, #pfMenuConsulta:visible").click();
+        await abrirNovaConsultaFicha(page);
         await marcadas("bens", "dividas", "credito");
         await conferir(0, pacote);
         assert.equal(await g.getByText("Para que é esta investigação?").count(), 0);
@@ -262,8 +260,7 @@ async function cenario(width, falhaNacional = false) {
         await fechar();
 
         await selecionarCaso(8);
-        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
-        await page.locator("#pfSummaryConsult:visible, #pfMenuConsulta:visible").click();
+        await abrirNovaConsultaFicha(page);
         await marcadas();
         assert.equal(await motivo(3).getAttribute("aria-pressed"), "true");
         assert.equal(await g.locator("#why").inputValue(), livre);
@@ -336,8 +333,7 @@ async function cenario(width, falhaNacional = false) {
         // A empresa não exige nascimento, não tem UF e usa o score de CNPJ.
         await page.goto("http://localhost" + base + "#perfil/" + pj.id);
         await page.locator(".pfIdentity h1", { hasText: "Horizonte" }).waitFor({ state: "attached" });
-        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
-        await page.locator("#pfSummaryConsult:visible, #pfMenuConsulta:visible").click();
+        await abrirNovaConsultaFicha(page);
         await marcadas("certidoes", "processos", "dividas", "credito");
         await g.locator("#sendOrder:enabled").waitFor();
         assert.deepEqual(cotacoes.at(-1).fontes, ["cnd_federal", "cndt", nacional, ...dividas.slice(0, 2), "credito_score_pj"]);

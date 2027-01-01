@@ -115,7 +115,7 @@ export function createProfile({
         <div class="vFlex">${capa ? '<div class="pfAnel">' : ""}<span class="vAvatar odAvatar grande" data-avatar="${tipo}" aria-hidden="true">${avatar}</span>${capa ? "<div></div></div>" : ""}${identidade}
             ${capa ? `<div class="pfDestaque">${capa.destaque}</div><div class="pfFalar">${capa.falar}</div>` : ""}<section class="pfSituacao" aria-label="Situação e consultas">${situacao}</section>${acoes}</div>
         <div class="pfAbas">${vistas}</div></article>${barraFicha()}</div>`;
-    const esperaCaso = () => `<div class="pfCaso" aria-hidden="true">${barra(32)}${caixa(108, 30, 8)}</div>`;
+    const esperaCaso = () => `<div class="pfCaso" aria-hidden="true"><span>Caso</span>${caixa(108, 44, 8)}</div>`;
     const esperaOferta = () => caixa("62%", 14, 7) + caixa("100%", "100%", 0);
     const TRIBUNAL = /\b(TJ[A-Z]{2,4}|TR[FT]\d{1,2}|STJ|STF|TSE|TST)\b/i;
     const SIGLA = /\(([A-Z][A-Z0-9-]{1,8})\)$/;
@@ -165,17 +165,20 @@ export function createProfile({
         const espera = barra(72);
         el.innerHTML = `<div id="pfV4" class="es-ficha" data-leitura data-vista="resumo" data-tela="0"><div class="vMain">
             ${cabecalho({
-                avatar: caixa("100%", "100%", "inherit"),
+                avatar: caixa(28, 28, "50%"),
                 identidade: `<div class="pfIdentity es-identidade"><div class="pfName"><h1>${barra("10em")}</h1></div>
-                    <div class="vDocument">${barra(148)}${caixa(32)}<small>${barra(53)}</small></div></div>`,
+                    <div class="vDocument">${barra(125)}${caixa(32)}</div></div>`,
                 acoes: `<div class="pfActions">${barraCelular(`<span class="pfCompletar" aria-hidden="true">${caixa("100%", 44, 12)}</span>`)}<span class="pfMaisEspera" aria-hidden="true">${caixa(44, 44, 12)}</span></div>`,
-                capa: { destaque: `<div class="pfFato"><strong>${barra("7em")}</strong><span>${barra("60%")}</span></div>`, falar: caixa("100%", 44, 12) },
+                capa: { destaque: `<div class="pfFato"><strong>${barra("min(7em, 100%)")}</strong><span>${barra("60%")}</span></div>`, falar: caixa("100%", 48, 12) },
                 situacao: celula("nada", "check", "CPF", espera) + medidor(0, 1, espera),
                 vistas: abas([], casos[0]) + (casos.length > 1 ? esperaCaso() : ""),
             })}
             <div id="profileWait" data-page="0"><div class="pfMesa">${menuFicha()}
                 <div class="pfQuadro"><div class="pfResumo"><div>${blocoResumo("Pede Atenção", linhasEspera(3))}</div><div>${blocoResumo("Cruzamentos", linhasEspera(3))}</div></div></div>
             </div></div></div></div>`;
+        el.querySelector(".pfAnel > div").innerHTML = fichaPessoa.capa.anel({
+            categorias: ordem.map(() => ({ respostas: 0 })),
+        });
         el.querySelectorAll(".pfAbas, button, input").forEach(c => c.inert = true);
     }
 
@@ -185,7 +188,6 @@ export function createProfile({
     }
     function identify(el, { p, dados, casos = [] }) {
         const vistas = el.querySelector(".pfAbas");
-        if (casos.length && !vistas.querySelector("#pfResumo")) vistas.querySelector(".odAbas").outerHTML = abas([], casos[0]);
         const reserva = vistas.querySelector(".pfCaso");
         if (casos.length && !vistas.querySelector("#pfResumo")) {
             const aba = document.createElement("template");
@@ -202,7 +204,7 @@ export function createProfile({
         el.querySelector(".vDocument").innerHTML = `<b>${pj ? "CNPJ" : "CPF"} ${esc(fmt(p.documento))}</b>${caixa(32)}` +
             (dados.resumo?.idade ? `<small>${esc(dados.resumo.idade)} anos</small>` : "");
         el.querySelector(".vAvatar").dataset.avatar = pj ? "PJ" : "PF";
-        // No celular o nome aparece no topo do Estúdio desde a espera.
+        // A capa leva o nome. O topo conserva o título da tela durante a espera.
         if (matchMedia("(max-width: 860px)").matches) setHeader("Ficha", { back: { label: "Pessoas", href: "#pessoas" } });
         const situacao = el.querySelector(".pfCelula");
         situacao.querySelector("small").textContent = pj ? "CNPJ" : "CPF";
@@ -1869,7 +1871,7 @@ export function createProfile({
             else {
                 if (!daCategoria) origemPrincipal = null;
                 const preco = daCategoria ? precoCategoria.get(vista) : precoFicha;
-                botao.innerHTML = `${icon("plus")}Completar${daCategoria ? "" : " Ficha"}<span class="odBotaoPreco"${preco ? "" : " hidden"}>${esc(preco || "")}</span>`;
+                botao.innerHTML = `${icon("plus")}<span>Completar${daCategoria ? "" : " Ficha"}</span><span class="odBotaoPreco"${preco ? "" : " hidden"}>${esc(preco || "")}</span>`;
             }
         }
         function irPara(chave) {
@@ -1940,7 +1942,12 @@ export function createProfile({
             requestCatalog();
         };
         $("#pfExplore").oninput = ofertasVisiveis;
-        mobile.addEventListener("change", () => { mostrarVista(); view(vistaAberta); }, { signal: passo.signal });
+        mobile.addEventListener("change", () => {
+            const menu = $("#pfMenu");
+            if (menu.matches(":popover-open")) menu.hidePopover();
+            mostrarVista();
+            view(vistaAberta);
+        }, { signal: passo.signal });
         window.addEventListener("resize", ajustar, { signal: passo.signal });
 
         function loadCatalog() {
@@ -2048,7 +2055,10 @@ export function createProfile({
                     button.onclick = () => consultarPessoa({ familia: "credito", fontes: chaves, creditoCompleto: true });
                     continue;
                 }
-                button.onclick = () => completarCom("Completar " + tituloCategoria(chave), fontes, "brilho", { desmarcar: true, restritas: true });
+                button.onclick = () => completarCom("Completar " + tituloCategoria(chave), fontes, "brilho", {
+                    origem: button.checkVisibility() && button.getClientRects().length ? button : $("#pfCompletar"),
+                    desmarcar: true, restritas: true,
+                });
             }
         }
         // Só abre a gaveta: quem confere o preço e confirma é a pessoa, lá dentro.

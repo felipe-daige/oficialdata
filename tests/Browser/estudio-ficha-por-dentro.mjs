@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { larguras, temas } from "./cenarios.mjs";
-import { componentes } from "./estudio-componentes.mjs";
+import { componentes, irParaFicha as irPara } from "./estudio-componentes.mjs";
 
 const base = "/app/investigacao/estudio";
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8")).replace(/{{.*?}}/g, "test");
@@ -84,14 +84,6 @@ arestas.push({ de: "rita", para: "fone2", vinculo: "contato", rotulo: "Contato",
 const bens = [{ bem_id: 71, titulo: "Apartamento 82", tipo: "apartamento", situacao: "confirmado", matricula: "45.120", endereco: "Rua das Acácias, 120" },
     { bem_id: 72, titulo: "Matrícula 9.881", tipo: "imovel", situacao: "possivel", matricula: "9.881" }];
 
-// No celular as categorias ficam na folha que sobe pela barra de baixo.
-async function irPara(page, chave) {
-    const abre = page.locator(`.pfMenu [data-pf-ir="${chave}"]`);
-    if (!await abre.isVisible()) await page.getByRole("button", { name: "Categorias", exact: true }).click();
-    await abre.click();
-    await page.locator(".pfMenu:popover-open").waitFor({ state: "detached" });
-}
-
 async function usarContatosEVinculos(page, onde, gravados) {
     await irPara(page, "localizar");
     const contato = page.locator('[data-fp-contato="fone"]');
@@ -105,6 +97,18 @@ async function usarContatosEVinculos(page, onde, gravados) {
     await contato.getByText("Você confirmou").waitFor();
     assert.ok(gravados.length, onde);
     await page.locator("[data-fp-mapa] img").waitFor();
+    assert.ok(await contato.locator(".fpAbre").evaluate(el => {
+        const estilo = getComputedStyle(el);
+        const [valor, apoio] = el.children;
+        return estilo.display === "grid" && estilo.borderTopWidth === "0px"
+            && valor.getBoundingClientRect().bottom <= apoio.getBoundingClientRect().top
+            && Math.abs(valor.getBoundingClientRect().left - apoio.getBoundingClientRect().left) <= 1
+            && el.scrollWidth <= el.clientWidth + 1;
+    }), `${onde}: contato em duas linhas alinhadas`);
+    assert.ok(await page.locator("[data-fp-mapa]").evaluate(el => {
+        const mapa = el.getBoundingClientRect(), cartao = el.closest(".fpCaixa").getBoundingClientRect();
+        return Math.abs(mapa.left - cartao.left) <= 1 && Math.abs(mapa.right - cartao.right) <= 1;
+    }), `${onde}: mapa de borda a borda`);
     assert.equal(await page.evaluate(() => performance.getEntriesByType("resource").filter(r => r.name.includes("fachada=1")).length), 0, `${onde}: a fachada só vem no toque`);
     await page.locator("[data-fp-mapa]").click();
     await page.getByRole("dialog").getByText("Vista da Rua, foto de 03/2024").waitFor();
@@ -112,6 +116,11 @@ async function usarContatosEVinculos(page, onde, gravados) {
     await page.getByRole("dialog").waitFor({ state: "hidden" });
 
     await irPara(page, "vinculos");
+    if (page.viewportSize().width <= 860) {
+        assert.ok(await page.getByRole("group", { name: "Filtrar os Vínculos" }).evaluate(el =>
+            getComputedStyle(el).flexWrap === "nowrap"
+            && [...el.children].every(b => b.offsetTop === el.firstElementChild.offsetTop)), onde);
+    }
     const rita = page.locator('[data-fp-no="rita"]');
     assert.match(await page.locator(".fpGrupo", { hasText: "Pistas para Conferir" }).innerText(), /Rita Lopes/, onde);
     await rita.locator("[data-fp-elo]").click();
@@ -177,8 +186,15 @@ for (const [width, height] of larguras([[1366, 768], [390, 844], [320, 700]])) {
                 if (pathname.startsWith(base + "/catalogo/")) return route.fulfill({ json: catalogo });
                 return route.fulfill({ json: {} });
             });
+            const modulos = [];
+            page.on("request", pedido => {
+                const url = new URL(pedido.url());
+                if (/\/estudio-ficha-(pessoa|risco)\.js$/.test(url.pathname)) modulos.push(url);
+            });
             await page.goto(`http://localhost${base}#perfil/${p.id}`);
             await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
+            assert.equal(modulos.length, 2, onde);
+            assert.ok(modulos.every(url => url.searchParams.has("v")), `${onde}: os módulos importados têm versão`);
             await page.mouse.move(width / 2, height / 2);
             if (tema === "escuro") await page.locator("#theme").evaluate(b => b.click());
             const conteudo = page.locator("#content"), quadro = page.locator(".pfQuadro");
@@ -193,6 +209,21 @@ for (const [width, height] of larguras([[1366, 768], [390, 844], [320, 700]])) {
             };
             const foto = parte => process.env.ESTUDIO_CAPTURAS
                 && page.screenshot({ path: `${process.env.ESTUDIO_CAPTURAS}/por-dentro-${cena}-${parte}-${width}-${tema}.png` });
+            if (lida) {
+                const cor = tema === "escuro" ? "rgb(19, 35, 58)" : "rgb(16, 38, 66)";
+                assert.equal(await page.locator(".vHero > .vFlex").evaluate(el => getComputedStyle(el).backgroundColor), cor, onde);
+            }
+            if (lida && mobile) {
+                const barra = page.locator(".pfActions");
+                assert.ok(await barra.evaluate(el => {
+                    const acoes = [...el.querySelectorAll(":scope > button")];
+                    return acoes.length === 3 && acoes.every(b => {
+                        const r = b.getBoundingClientRect();
+                        return r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth
+                            && b.scrollWidth <= b.clientWidth + 1;
+                    });
+                }), `${onde}: barra de baixo inteira`);
+            }
             await foto("resumo");
             await cabe("resumo");
 
@@ -223,7 +254,13 @@ for (const [width, height] of larguras([[1366, 768], [390, 844], [320, 700]])) {
                     if (lida[chave]) assert.equal(await secao.locator(`[data-pf-grupo="${chave}-todas"][open]`).count(), 0, onde);
                     if (!mobile) continue;
                     assert.equal(await page.locator("#studioHeading .studioTitle").evaluate(el => el.firstChild.data), p.nome, onde);
-                    assert.match(await page.locator("#pfCompletar").evaluate(el => el.ariaLabel || el.innerText), /^Completar /, onde);
+                    const acao = page.locator("#pfCompletar");
+                    if (await acao.getAttribute("aria-label")) {
+                        const titulo = await secao.locator(".pfTituloCategoria h2").innerText();
+                        assert.equal(await acao.getAttribute("aria-label"), "Completar " + titulo, onde);
+                        assert.equal(await acao.locator("span").first().innerText(), "Completar", onde);
+                    } else assert.match(await acao.innerText(), /^Completar Ficha/, onde);
+                    assert.ok(await acao.evaluate(b => b.scrollWidth <= b.clientWidth + 1), onde);
                     assert.equal(await page.locator(".pfSection:visible").count(), 1, onde);
                 }
                 await usarContatosEVinculos(page, onde, gravados);
@@ -240,6 +277,9 @@ for (const [width, height] of larguras([[1366, 768], [390, 844], [320, 700]])) {
                 await page.locator("#pfTelaFalta .fr").waitFor();
                 assert.equal(await page.locator("#pfTelaFalta").getByText("renda_presumida").count(), 0);
                 await cabe("falta");
+                assert.ok(await page.getByRole("heading", { name: "Falta Consultar" }).isVisible(), onde);
+                assert.match(await page.locator("#pfRespostaFalta").innerText(), /consultad|conclusão/i, onde);
+                assert.equal(await page.locator("#pfTelaFalta .frFalta:not(.frCabeca) .odCategoria").count(), 0, onde);
                 await marcarComPingo(page, onde);
                 await foto("falta");
                 if (mobile) {
@@ -257,6 +297,7 @@ for (const [width, height] of larguras([[1366, 768], [390, 844], [320, 700]])) {
                 if (mobile && cena !== "semLeitura") await irPara(page, "historico");
                 else await page.locator('[data-view="3"]').click();
                 assert.ok(await page.locator("#pfNote").isVisible());
+                if (mobile && cena !== "semLeitura") assert.match(await page.locator("#pfCompletar").innerText(), /^Completar Ficha/, onde);
                 if (cena !== "semLeitura") {
                     assert.equal(await page.locator("#pfTempo .pfNovo").count(), 1, onde);
                     assert.ok(gravados.some(g => g.visita), `${onde}: guarda a visita`);

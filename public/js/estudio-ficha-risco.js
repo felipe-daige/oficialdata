@@ -36,9 +36,12 @@ const vazio = texto => `<p class="frVazio">${texto}</p>`;
 const mesAno = data => data ? data.split("-").reverse().join("/") : "Sem Data";
 // Só entra no gráfico o que tem data. Uma dívida só não forma degrau.
 function comData(dividas) {
-    const datadas = dividas.itens.filter(x => x.data && x.valor != null && (x.soma || x.fora))
+    const somadas = dividas.itens.filter(x => x.soma);
+    const fonte = x => x.fonte ?? x.origem;
+    if (new Set(somadas.map(fonte)).size !== 1) return [];
+    const datadas = dividas.itens.filter(x => x.data && x.valor != null && (x.soma || x.fora && fonte(x) === fonte(somadas[0])))
         .sort((a, b) => a.data.localeCompare(b.data));
-    return datadas.filter(x => x.soma).length > 1 ? datadas : [];
+    return datadas.filter(x => x.soma).length > 1 && datadas.some(x => x.soma && x.valor > 0) ? datadas : [];
 }
 
 function grafico(svg, dividas, marcada, esc) {
@@ -346,7 +349,7 @@ function contaFaltas(ctx) {
     const { cota } = ctx, sobra = cota && cota.total - cota.usadas - usa;
     const barra = cota?.total > 0 ? `<span class="frBarra" aria-hidden="true"><i style="width:${Math.min(100, cota.usadas / cota.total * 100)}%"></i><i style="width:${Math.min(100, usa / cota.total * 100)}%"></i></span>
         <span>${!usa ? `Não usa a cota, sobram ${Math.max(0, sobra)} hoje` : sobra < 0 ? `Usa ${usa} da cota, passa em ${-sobra}. O preço aparece antes de consultar` : `Usa ${usa} da cota, sobram ${sobra} hoje`}</span>` : "";
-    return `<div class="frCota">${barra}</div><button type="button" class="odBotao principal" data-fr-consultar ${marca.size ? "" : "disabled"}>${icon("busca")}${marca.size ? "Consultar " + marca.size : "Escolha as Consultas"}${preco ? `<span class="odBotaoPreco">${esc(preco)}</span>` : ""}</button>`;
+    return `<div class="frCota">${barra}</div><button type="button" class="odBotao principal" data-fr-consultar ${marca.size ? "" : "disabled"}>${icon("busca")}<span>${marca.size ? "Consultar " + marca.size : "Escolha as Consultas"}</span>${preco ? `<span class="odBotaoPreco">${esc(preco)}</span>` : ""}</button>`;
 }
 
 function seloCusto(ctx, { tipo, valor }) {
@@ -404,7 +407,7 @@ const falta = {
             click(evento) {
                 const atalho = evento.target.closest("[data-fr-atalho]"), consultar = evento.target.closest("[data-fr-consultar]");
                 if (atalho) mudar(atalho, doAtalho(ctx, atalho.dataset.frAtalho));
-                else if (consultar) ctx.consultarVarias([...marcadas(ctx)], consultar);
+                else if (consultar) ctx.consultarVarias([...marcadas(ctx)], consultar.checkVisibility() ? consultar : ctx.botaoPrincipal());
             },
             change({ target }) {
                 const chaves = target.dataset.frGrupo ? doGrupo(target.dataset.frGrupo) : target.dataset.frFalta ? [target.dataset.frFalta] : [];

@@ -221,7 +221,7 @@ try {
                 const p = [joao,...ligadas].find(p => p.id === id) || person(id,"Maria Silva");
                 return r.fulfill({ json: { p, procedencia: id === 1 ? consultada : achada, casos: [], marcas: {},
                     origens: [{ papel: "Descoberta", fonte: "investigativa_cpf", created_at: "2026-12-16" }],
-                    dados: { historico: [], resumo: {}, identidade: [] } } });
+                    dados: { historico: [], resumo: {}, identidade: [], leitura: { respostas: {}, passos: [] } } } });
             });
             await page.route("**/estudio/perfil/*", r => r.fulfill({ json: { estado: {}, revisao: 0, pessoas: [], rede: {
                 raiz: "pf", nos: [{ id:"pf", tipo_pessoa:"PF", documento:joao.documento, rotulo:"Maria Silva", nivel:0 }], arestas: [],
@@ -232,7 +232,7 @@ try {
             const abrirOrigem = async () => {
                 // A gaveta da ficha anterior ainda pode estar saindo.
                 await page.locator(".gaveta[open]").waitFor({ state: "hidden" });
-                await page.locator("#pfV4 .odAcoes summary").click();
+                await page.locator(".odAcoes:has(#pfMenuOrigem) > summary").click();
                 await page.locator("#pfMenuOrigem").click();
                 await bloco.waitFor();
             };
@@ -244,7 +244,8 @@ try {
             await temas("ficha-ligada");
             await bloco.getByText("Mais 3 Pessoas").click();
             await page.locator("#pfOrigens").waitFor();
-            await page.click('[data-view="0"]');
+            if (width > 860) await page.click('[data-view="0"]');
+            else await page.getByRole("button", { name: "Voltar para Resumo" }).click();
             await abrirOrigem();
             await bloco.getByRole("link", { name: "João Silva" }).click();
             await abrirOrigem();

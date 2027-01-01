@@ -134,7 +134,7 @@ it('mantém sem resposta quando há vazio e falha na mesma UF', function () {
         ->assertJsonPath('dados.leitura.respostas.processos', 'Uma fonte ficou sem resposta.');
 });
 
-it('exclui da soma o protesto da Fazenda Nacional e os títulos explicitamente cancelados', function () {
+it('mantém os valores por fonte e exclui protestos repetidos e títulos cancelados da soma da própria fonte', function () {
     $id = pessoaParaLeitura($this->titular);
     guardarParaLeitura($this->titular, 'pgfn_devedores', ['pgfn_devedores' => ['status' => 'Positiva',
         'registros' => [['descricao' => 'Tributário', 'debitos' => [['inscricao' => '12345', 'valor_divida' => '200,00', 'tipo_situacao' => 'Em cobrança']]]]]]);
@@ -145,7 +145,9 @@ it('exclui da soma o protesto da Fazenda Nacional e os títulos explicitamente c
             ['credor' => 'Outro', 'valor_protestado' => '55,00', 'situacao' => 'Cancelado'],
         ]]]);
     $this->getJson('/app/investigacao/estudio/ficha/'.$id)->assertOk()
-        ->assertJsonPath('dados.leitura.dividas.total', 230)->assertJsonPath('dados.leitura.dividas.uniao', 200)
+        ->assertJsonPath('dados.leitura.dividas.total', null)->assertJsonPath('dados.leitura.dividas.uniao', 200)
+        ->assertJsonPath('dados.leitura.dividas.itens.0.fonte', 'pgfn_devedores')
+        ->assertJsonPath('dados.leitura.dividas.itens.2.fonte', 'protestos')
         ->assertJsonPath('dados.leitura.dividas.itens.1.soma', false)->assertJsonPath('dados.leitura.dividas.itens.1.fora', 'repetido')
         ->assertJsonPath('dados.leitura.dividas.itens.2.soma', true)->assertJsonPath('dados.leitura.dividas.itens.2.data', '2026-01')
         ->assertJsonPath('dados.leitura.dividas.itens.3.fora', 'pago')

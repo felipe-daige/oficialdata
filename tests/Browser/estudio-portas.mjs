@@ -206,15 +206,15 @@ async function cenario(width, tema) {
     await esqueleto.locator(".pfCaso[aria-hidden=true]").waitFor({ state: "attached" });
     liberarPerfil();
     const aba = p.locator("#pfV4 #pfResumo");
-    // No celular o caso fica no resto do cabeçalho, que abre pelos selos.
+    // No celular, o seletor aparece abaixo da capa do Resumo.
     await p.locator("#pfV4 #pfCaso").waitFor({ state: "attached" });
     assert.deepEqual((await p.locator("#pfV4 .odAbas > *").allInnerTexts()).map(t => t.trim()),
         ["Ficha", "Resumo", "Quadro", "Histórico"]);
     assert.equal(await aba.getAttribute("href"), "#resumo/1");
     await p.selectOption("#pfCaso", "2");
     assert.equal(await aba.getAttribute("href"), "#resumo/2");
-    assert.equal(await p.innerText("#pfCasoConta"), "2 de 2 casos");
-    await alvo44("#pfV4 .odAbas > *, #pfCaso");
+    assert.equal(await p.locator("#pfCasoConta").textContent(), "2 de 2 casos");
+    await alvo44("#pfV4 .odAbas > :visible, #pfCaso");
     await print("ficha");
     await p.reload();
     await p.locator("#pfCaso").waitFor({ state: "attached" });

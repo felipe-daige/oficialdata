@@ -423,7 +423,7 @@ final class LeituraDaFicha
 
     private function dividas(array $recentes, array $donas): ?array
     {
-        $itens = $efeitos = [];
+        $itens = $efeitos = $porFonte = [];
         $respondeu = $uniaoAberta = $temUniao = false;
         $uniao = null;
         $cadin = ['cadin_nacional', 'sefaz_sp_cadin', 'sefaz_mg_cadin', 'pref_sp_cadin'];
@@ -480,6 +480,9 @@ final class LeituraDaFicha
                 $data = TextoComprovante::data($r['data_protesto'] ?? $r['data_inscricao'] ?? $r['desde'] ?? $r['inscrita_em'] ?? $r['data_informacao'] ?? null);
                 // O CADIN pode listar a mesma inscrição já publicada na dívida ativa.
                 $soma = ! $pago && ! $repetido && $valor !== null && ! in_array($chave, $cadin, true);
+                if ($soma) {
+                    $porFonte[$chave] = ($porFonte[$chave] ?? 0) + $valor;
+                }
                 if ($chave === 'pgfn_devedores' && ! $pago) {
                     $temUniao = true;
                     // A Lista de Devedores traz os débitos em cobrança. Parcelados e suspensos
@@ -489,7 +492,8 @@ final class LeituraDaFicha
                     $daUniao[] = $valor;
                 }
                 $itens[] = ['id' => $chave.'-'.$linha['resultado_id'].'-'.$i,
-                    'titulo' => $credor ?? $r['receita'] ?? $r['descricao'] ?? $r['orgao_responsavel'] ?? $r['origem'] ?? $linha['titulo'], 'origem' => $linha['origem'], 'valor' => $valor,
+                    'titulo' => $credor ?? $r['receita'] ?? $r['descricao'] ?? $r['orgao_responsavel'] ?? $r['origem'] ?? $linha['titulo'],
+                    'fonte' => $chave, 'origem' => $linha['origem'], 'valor' => $valor,
                     'data' => $data === null ? null : substr($data, 6).'-'.substr($data, 3, 2), 'situacao' => $situacao,
                     'soma' => $soma, 'fora' => $pago ? 'pago' : ($repetido ? 'repetido' : null), 'url' => $linha['detalhes_url']];
             }
@@ -506,7 +510,7 @@ final class LeituraDaFicha
                 $efeitos[] = ['bom' => false, 'texto' => "Se vender {$imovel} agora, a União pode contestar a venda.", 'categoria' => 'bens'];
             }
         }
-        $total = round(array_sum(array_column(array_filter($itens, fn ($item) => $item['soma']), 'valor')), 2);
+        $total = count($porFonte) > 1 ? null : round(reset($porFonte) ?: 0, 2);
 
         return compact('total', 'uniao', 'itens', 'efeitos');
     }

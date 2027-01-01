@@ -246,12 +246,14 @@ async function testarFicha({ page, segurar, capturar, medir }) {
     const catalogo = segurar("/catalogo/3");
     await page.goto(origem + base + "#perfil/3");
     await page.locator('.es-abertura[data-esqueleto] .pfMesa').waitFor({ state: "attached" });
-    assert.equal(await page.locator(".pfMenu button:visible").count(), page.viewportSize().width > 860 ? 11 : 12);
+    const celular = page.viewportSize().width <= 860;
+    assert.equal(await page.locator("#pfMenu [data-pf-ir]:visible").count(), celular ? 0 : 11);
+    assert.equal(await page.locator('[popovertarget="pfMenu"]:visible').count(), celular ? 1 : 0);
     assert.equal(await page.locator("#pfV4 .odAbas button").count(), 3);
     assert.equal(await page.locator(".pfSection[data-aberta]").count(), 0);
-    // No celular o topo é a barra do Estúdio com a fila de categorias.
-    const altura = async () => page.viewportSize().width <= 860 ? page.locator(".pfMenu").evaluate(el => el.getBoundingClientRect().bottom)
-        : page.locator(".vHero").evaluate(el => document.querySelector(".pfMesa").getBoundingClientRect().top - el.getBoundingClientRect().top);
+    // Mede o começo do conteúdo em relação à capa, que deve ocupar o mesmo espaço na espera.
+    const altura = () => page.locator(".pfMesa").evaluate(el =>
+        el.getBoundingClientRect().top - document.querySelector(".vHero > .vFlex").getBoundingClientRect().top);
     await capturar("ficha", "#pfV4");
     const inicio = await altura();
     liberar();
@@ -966,9 +968,14 @@ const testes = {
 // ESQUELETO_TESTES=inicio,gavetas roda só esses, para conferir uma área.
 const escolhidos = process.env.ESQUELETO_TESTES?.split(",");
 try {
-    for (const width of larguras(escolhidos && !escolhidos.includes("consultas") ? [1440, 390] : [1440, 390, 820])) for (const tema of temas(["light", "dark"])) {
-        const lista = escolhidos ? escolhidos.map(nome => testes[nome]) : Object.values(testes);
-        for (const executar of width === 820 ? lista.filter(t => t === testarConsultas) : lista) {
+    const lista = escolhidos ? escolhidos.map(nome => testes[nome]) : Object.values(testes);
+    const largurasDaSuíte = [1440, 390];
+    if (lista.includes(testarFicha)) largurasDaSuíte.push(1366, 320);
+    if (lista.includes(testarConsultas)) largurasDaSuíte.push(820);
+    for (const width of larguras(largurasDaSuíte)) for (const tema of temas(["light", "dark"])) {
+        const porLargura = width === 820 ? lista.filter(t => t === testarConsultas)
+            : [1366, 320].includes(width) ? lista.filter(t => t === testarFicha) : lista;
+        for (const executar of porLargura) {
             const contexto = await preparar(width, tema);
             try {
                 await executar(contexto);

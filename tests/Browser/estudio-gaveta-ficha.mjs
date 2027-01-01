@@ -2,7 +2,7 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { abrirCategoriaFicha, abrirFaltasFicha, abrirOfertasFicha, componentes, conferirGaveta, escaparGaveta, justificar } from "./estudio-componentes.mjs";
+import { abrirNovaConsultaFicha, abrirCategoriaFicha, abrirFaltasFicha, abrirOfertasFicha, componentes, conferirGaveta, escaparGaveta, irParaFicha, justificar } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 // As amostras são da worktree. Nenhuma rota, nem mesmo a de execução, sai do Playwright.
@@ -252,7 +252,8 @@ async function cenario(width) {
                 await captura("ficha-" + nome, tema);
                 await abrirFaltasFicha(page);
                 await captura("ficha-" + nome + "-filtro", tema);
-                await page.locator('.pfMenu [data-pf-ir="resumo"]:visible, #pfFaltaCelular:visible').click();
+                if (await page.locator("#pfFaltaCelular").isVisible()) await page.locator("#pfFaltaCelular").click();
+                else await irParaFicha(page, "resumo");
             }
         }
         sim.historico = [];
@@ -265,10 +266,9 @@ async function cenario(width) {
         assert.equal(await page.locator("body").evaluate(b => b.classList.contains("dark")), tema === "escuro");
         await abrirCategoriaFicha(page, "localizar");
         pista[tema] = await cores(page.locator(".pfHint").first());
-        if (width <= 860) await page.locator(`.pfMenu [data-pf-ir="resumo"]`).click();
+        if (await page.locator("#pfV4[data-leitura]").count() && width <= 860) await irParaFicha(page, "resumo");
         await page.locator("#content").evaluate(el => el.scrollTop = 0);
-        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
-        await page.locator("#pfSummaryConsult:visible, #pfMenuConsulta:visible").click();
+        await abrirNovaConsultaFicha(page);
         await g.getByText("Para que é esta investigação?").waitFor();
         assert.match(await g.locator(".kick").innerText(), /Para Marina/);
         await captura("01-nova-consulta", tema);
@@ -323,14 +323,13 @@ async function cenario(width) {
     assert.equal(pedidos.length, 0);
 
     await abrir(pj);
-    if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
-    await page.locator("#pfSummaryConsult:visible, #pfMenuConsulta:visible").click();
+    await abrirNovaConsultaFicha(page);
     await g.getByRole("button", { name: /^Outro/ }).click();
     await conferir(pj, null, "Nova Consulta");
     await g.locator("[data-goal=vinculos]").click();
     await conferir(pj, ["participacao_societaria", "cadastro"], "Vínculos");
     await fechar();
-    if (width <= 860) await page.locator('.pfMenu [data-pf-ir="resumo"]').click();
+    if (await page.locator("#pfV4[data-leitura]").count() && width <= 860) await irParaFicha(page, "resumo");
     await page.locator("[data-check=cadastro]:visible").first().click();
     await conferir(pj, ["cadastro"], "Situação do CNPJ");
     await fechar();
@@ -461,10 +460,12 @@ async function cenario(width) {
     assert.equal(cotacoes.length, cotadas);
     await fechar();
 
-    if (width <= 860) await page.locator(`.pfMenu [data-pf-ir="resumo"]`).click();
-    await page.locator('[data-view="3"]:visible, [data-pf-ir="historico"]:visible').click();
+    if (await page.locator("#pfV4[data-leitura]").count() && width <= 860) await irParaFicha(page, "resumo");
+    if (await page.locator('[data-view="3"]').isVisible()) await page.locator('[data-view="3"]').click();
+    else await irParaFicha(page, "historico");
     await page.fill("#pfNote", "Rascunho sem salvar");
-    await page.locator('[data-view="0"]:visible, [data-pf-ir="resumo"]:visible').click();
+    if (await page.locator('[data-view="0"]').isVisible()) await page.locator('[data-view="0"]').click();
+    else await page.getByRole("button", { name: "Voltar para Resumo" }).click();
     if (width > 860) assert.ok(await page.locator('.pfSection[data-categoria="localizar"][data-aberta]').isVisible());
     else await abrirCategoriaFicha(page, "localizar");
     await page.click('[data-check="quod"]');
@@ -660,9 +661,8 @@ async function cenario(width) {
         await fechar();
         // Nova Consulta espera na mesma largura e com o mesmo cabeçalho em que chega.
         await voltarDeOutraAba();
-        if (width <= 860) await page.locator(`.pfMenu [data-pf-ir="resumo"]`).click();
-        if (await page.locator("#pfSummaryConsult").isHidden()) await page.click(".odAcoes summary");
-        await page.locator("#pfSummaryConsult:visible, #pfMenuConsulta:visible").click();
+        if (await page.locator("#pfV4[data-leitura]").count() && width <= 860) await irParaFicha(page, "resumo");
+        await abrirNovaConsultaFicha(page);
         await esqueleto.waitFor();
         const caixas = () => g.evaluate(el => [el.offsetWidth, el.querySelector(".gt").offsetHeight, el.querySelector("h2").offsetTop, el.querySelector(".selo").offsetWidth]);
         const naEspera = await caixas();

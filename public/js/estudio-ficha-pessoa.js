@@ -34,7 +34,8 @@ function fatosDaFicha({ leitura, pj, feminino, pecas: { dinheiro } }) {
     const divergem = (id?.grupos ?? []).flatMap(g => g.campos ?? []).filter(x => x.diverge).length;
     const re = pj ? "Parte Ré" : feminino === true ? "Ré" : feminino === false ? "Réu" : "Parte Ré";
     return [
-        d?.total > 0 ? ["dividas", dinheiro(d.total), d.total === d.uniao ? "Dívida com a União" : "Em Dívidas Registradas"]
+        d?.uniao > 0 ? ["dividas", dinheiro(d.uniao), "Dívida com a União"]
+            : d?.total > 0 ? ["dividas", dinheiro(d.total), "Em Dívidas Registradas"]
             : abertas && ["dividas", abertas, abertas === 1 ? "Registro de Dívida" : "Registros de Dívida"],
         c?.negativado > 0 ? ["credito", dinheiro(c.negativado), "Em Negativações"]
             : c?.negativacoes > 0 && ["credito", c.negativacoes, c.negativacoes === 1 ? "Negativação" : "Negativações"],
