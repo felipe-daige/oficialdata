@@ -1,10 +1,12 @@
 <?php
 
+use App\Models\User;
 use App\Support\Mapas\Coordenada;
 use App\Support\Mapas\Geocodificador;
 use App\Support\Mapas\PreviaLocalizacao;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
 // 🔴 Estes testes não tocavam banco até o contador de gasto entrar: cada chamada ao Google agora
@@ -321,4 +323,35 @@ it('sobrevive a metadado antigo em cache, sem a posição da câmera', function 
     $previa = $servico->resolverPorToken($servico->preparar(enderecoCompleto())['token']);
 
     expect($previa['fachada']['capturada_em_rotulo'])->toBe('01/2020');
+});
+
+it('só abre a localização de uma ficha da conta e só busca a fachada mediante pedido', function () {
+    Http::preventStrayRequests();
+    Http::fake([
+        'maps.googleapis.com/maps/api/geocode/*' => Http::response(respostaGeocode()),
+        'maps.googleapis.com/maps/api/streetview/metadata*' => Http::response(respostaPanorama()),
+    ]);
+
+    $titular = User::factory()->create(['perfil' => User::PERFIL_ESTUDIO]);
+    $outraConta = User::factory()->create(['perfil' => User::PERFIL_ESTUDIO]);
+    $id = DB::table('pessoas')->insertGetId([
+        'user_id' => $titular->id, 'documento' => '52998224725', 'nome' => 'Marina Prado',
+    ]);
+    $token = app(PreviaLocalizacao::class)->preparar(enderecoCompleto())['token'];
+    $url = '/app/investigacao/estudio/perfil/'.$id.'/localizacao/'.$token;
+
+    $this->actingAs($outraConta)->getJson($url.'?fachada=1')->assertNotFound();
+    Http::assertNothingSent();
+
+    $this->actingAs($titular)->getJson($url)->assertOk()
+        ->assertJsonPath('fachada', null)->assertJsonPath('fachada_ausente', null)
+        ->assertJsonStructure(['satelite' => ['preview']]);
+    Http::assertNotSent(fn ($pedido) => str_contains($pedido->url(), '/streetview/'));
+
+    $this->getJson($url.'?fachada=1')->assertOk()
+        ->assertJsonPath('fachada.capturada_em_rotulo', '05/2025')
+        ->assertJsonStructure(['fachada' => ['preview']]);
+    Http::assertSent(fn ($pedido) => str_contains($pedido->url(), '/streetview/metadata'));
+
+    $this->getJson($url)->assertOk()->assertJsonPath('fachada', null);
 });

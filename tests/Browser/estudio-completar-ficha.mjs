@@ -2,7 +2,7 @@ import { larguras } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, separadoresVisiveis, justificar, abrirCategoriaFicha, abrirFaltasFicha } from "./estudio-componentes.mjs";
+import { componentes, separadoresVisiveis, justificar, abrirCategoriaFicha, abrirFaltasFicha, irParaFicha } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 // Completar Ficha: o botão da ficha, os atalhos de marcação, o cartório à parte,
@@ -156,6 +156,7 @@ async function cenario(width, parte = "completar") {
         assert.equal(await barra.evaluate(e => getComputedStyle(e).position === "fixed"), width === 390);
         assert.equal(await botao.evaluate(e => e.offsetHeight), width === 390 ? 48 : 44);
         const medidor = page.locator(".pfMeter progress");
+        assert.ok(await medidor.isHidden());
         assert.match(await page.locator(".pfMeter b").textContent(), new RegExp(`^${await medidor.getAttribute("value")} de ${await medidor.getAttribute("max")}$`));
         await capturar("01-ficha");
         await conferirLinhas(page);
@@ -202,6 +203,8 @@ async function cenario(width, parte = "completar") {
         cotacoes.length = 0;
         sim.categoria = false;
 
+        // No celular o botão de baixo completa a categoria aberta. No Resumo, a ficha toda.
+        if (width === 390) await irParaFicha(page, "resumo");
         await botao.click();
         await g.locator(".atalhosCompletar").waitFor();
         await g.locator("#direct").waitFor();
@@ -375,22 +378,36 @@ async function conferirLinhas(page) {
     const tela = page.viewportSize();
     for (const width of [1440, 768, 390, 360]) {
         await page.setViewportSize({ width, height: tela.height });
-        const seletor = width > 860 ? ".pfMenu button:visible" : ".pfCategorias .odCatAbre:visible, #pfFaltaCelular:visible";
+        const seletor = "#pfMenu [data-pf-ir]:visible";
+        if (width <= 860) {
+            await page.locator("#pfMenu").waitFor({ state: "hidden" });
+            await page.getByRole("button", { name: "Categorias", exact: true }).click();
+        }
         // O aviso de mudança de largura chega no quadro seguinte.
-        await page.locator(seletor).nth(width > 860 ? 10 : 9).waitFor();
+        await page.locator(seletor).nth(width > 860 ? 10 : 11).waitFor();
         const linhas = await page.locator(seletor).evaluateAll(lista => lista.map(cab => {
             const r = cab.getBoundingClientRect();
             const pecas = [...cab.children].map(el => el.getBoundingClientRect()).filter(box => box.width && box.height);
-            return { altura: r.height, largura: r.width, contem: pecas.every(p => p.left >= r.left && p.right <= r.right + 1),
-                separadas: pecas.every((p, i) => pecas.slice(i + 1).every(q => p.right <= q.left + 1 || q.right <= p.left + 1)) };
+            return { altura: r.height, largura: r.width, contem: pecas.every(p => p.left >= r.left - 1 && p.right <= r.right + 1),
+                separadas: pecas.every((p, i) => pecas.slice(i + 1).every(q => p.right <= q.left + 1 || q.right <= p.left + 1 || p.bottom <= q.top + 1 || q.bottom <= p.top + 1)) };
         }));
-        assert.equal(linhas.length, width > 860 ? 11 : 10);
-        assert.ok(linhas.every(l => Math.abs(l.altura - linhas[0].altura) <= 2 && l.contem && l.separadas), JSON.stringify(linhas));
+        assert.equal(linhas.length, width > 860 ? 11 : 12);
+        assert.ok(linhas.every(l => l.altura >= (width > 860 ? 42 : 44) && Math.abs(l.altura - linhas[0].altura) <= 2 && l.contem && l.separadas), JSON.stringify(linhas));
+        if (width <= 860) {
+            await page.keyboard.press("Escape");
+            await page.locator("#pfMenu").waitFor({ state: "hidden" });
+        }
     }
     await page.setViewportSize(tela);
     await abrirCategoriaFicha(page, "dividas");
-    assert.ok(await page.locator('.pfSection[data-categoria="dividas"] [data-completar="dividas"]').isVisible());
-    if (tela.width > 860) assert.equal(await page.locator('.pfMenu [aria-current="page"]').innerText(), "Dívidas e Protestos");
+    if (tela.width > 860) assert.ok(await page.locator('.pfSection[data-categoria="dividas"] [data-completar="dividas"]').isVisible());
+    else {
+        const completar = page.locator("#pfCompletar");
+        assert.equal(await completar.getAttribute("aria-label"), "Completar Dívidas e Protestos");
+        assert.equal(await completar.locator("span").first().innerText(), "Completar");
+        assert.ok(await completar.locator(".odBotaoPreco").isVisible());
+    }
+    if (tela.width > 860) assert.equal(await page.locator('.pfMenu [aria-current="page"]').innerText().then(t => t.split("\n")[0]), "Dívidas e Protestos");
 }
 // As linhas das consultas: nome sem o tribunal, resultado no centro, a própria cota ao lado do botão e o resto recolhido.
 async function conferirFontes(page, sim) {

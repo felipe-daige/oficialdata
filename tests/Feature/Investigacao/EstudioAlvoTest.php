@@ -481,6 +481,8 @@ it('recusa código ausente, adulterado, de outra ficha ou vencido e permite desf
 it('permite desfazer uma ficha sem uso por quinze minutos', function (int $minutos, int $status) {
     $this->freezeTime();
     $ficha = $this->postJson(ALVOS_ESTUDIO, ['valor' => '52998224725'])->assertCreated()->json();
+    // Abrir o Histórico guarda a visita, e isso não é uso.
+    $this->putJson('/app/investigacao/estudio/perfil/'.$ficha['id'], ['visita' => true])->assertSuccessful();
     $this->travel($minutos)->minutes();
     $this->deleteJson(ALVOS_ESTUDIO.'/'.$ficha['id'], ['desfazer' => $ficha['desfazer']])->assertStatus($status);
     $this->assertDatabaseCount('pessoas', $status === 204 ? 0 : 1);

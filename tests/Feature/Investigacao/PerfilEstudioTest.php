@@ -4,6 +4,7 @@ use App\Models\User;
 use App\Services\Relatorios\RelatorioPedidoService;
 use App\Support\AccountContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
 /** Perfil `estudio`: abre só o Estúdio, sem ser admin. */
@@ -56,4 +57,21 @@ it('não muda nada para o cliente comum', function () {
     $this->get('/app/investigacao/estudio')->assertForbidden();
     $this->get('/app/processos/studio')->assertForbidden();
     $this->get('/app/dashboard')->assertOk();
+});
+
+it('guarda o nome escolhido e a visita ao Histórico sem mexer na revisão', function () {
+    $id = DB::table('pessoas')->insertGetId(['user_id' => $this->pessoa->id, 'documento' => '52998224725', 'nome' => 'Marina Prado']);
+    $url = '/app/investigacao/estudio/perfil/'.$id;
+    $this->actingAs($this->pessoa)->postJson($url)->assertOk()->assertJsonPath('visita', null);
+
+    $this->putJson($url, ['revisao' => 0, 'nota' => 'Ligar', 'marcas' => [], 'nome_escolhido' => 'Marina P. Prado'])->assertOk();
+    $this->putJson($url, ['visita' => true])->assertOk();
+    $this->putJson($url, ['revisao' => 1, 'nota' => 'Ligar amanhã', 'marcas' => []])->assertOk();
+
+    $ficha = $this->postJson($url)->assertOk()->assertJsonPath('estado.nome_escolhido', 'Marina P. Prado')
+        ->assertJsonPath('estado.nota', 'Ligar amanhã')->assertJsonPath('revisao', 2);
+    expect($ficha->json('visita'))->not->toBeNull();
+
+    $this->actingAs(User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_ESTUDIO]))
+        ->putJson($url, ['visita' => true])->assertNotFound();
 });
