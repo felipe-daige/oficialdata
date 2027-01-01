@@ -4,7 +4,6 @@ const selo = (tom, texto) => window.seloResultado({ estado: tom === "in" ? "acho
 // O selo fica do tamanho dele, no meio de uma coluna de largura fixa.
 const coluna = html => `<span class="fqSelo">${html}</span>`;
 const icone = (nome, icon = window.iconeEstudio) => nome ? `<span class="fqIcone" aria-hidden="true">${icon(nome)}</span>` : "";
-const circulo = icon => `<span class="fqCirculo" aria-hidden="true">${icone("check", icon)}</span>`;
 const botao = (classe, atributos, html) => `<button type="button" class="${classe}" ${atributos}>${html}</button>`;
 const texto = (esc, titulo, apoio) => `<span class="fqTexto"><b>${esc(informado(titulo))}</b>${apoio ? `<small>${esc(apoio)}</small>` : ""}</span>`;
 const preco = (ctx, valor) => valor == null || valor === "" ? "" :
@@ -55,7 +54,7 @@ function falta(ctx, chave, faltas, abertas) {
 function linha(ctx, item, atributos, logo = "") {
     const { esc, icon } = ctx.pecas;
     const marca = item.selo ? coluna(selo(...item.selo)) : "";
-    return botao("fqLinha", atributos, circulo(icon) + logo + texto(esc, item.titulo, item.apoio)
+    return botao("fqLinha", atributos, '<span class="odMarca" aria-hidden="true"></span>' + logo + texto(esc, item.titulo, item.apoio)
         + (item.valor != null ? `<b class="fqValor">${esc(item.valor)}</b>` : "") + marca + icone("arrow", icon));
 }
 

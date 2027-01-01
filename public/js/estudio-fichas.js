@@ -189,7 +189,7 @@ window.fichasEstudio = function ({
       '<div class="record">' +
       btn(
         action + ":" + j,
-        identity(j) + '<span class="check">' + (on ? I("check") : "") + "</span>",
+        identity(j) + '<span class="odMarca" aria-hidden="true"></span>',
         "person " + (on ? "selected" : ""),
         'aria-pressed="' + on + '"',
       ) +
@@ -443,9 +443,7 @@ window.fichasEstudio = function ({
     return arr;
   }
   function pulse(a) {
-    const b = shadow.querySelector('[data-a="' + a + '"] .add,[data-a="' + a + '"] .check');
-    if (b && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-      b.animate([{ transform: "scale(.85)" }, { transform: "scale(1.1)" }, { transform: "none" }], 230);
+    identidadeEstudio.girarMarca(shadow.querySelector('[data-a="' + a + '"] > .odMarca'));
   }
 
   // As ações da lista e da gaveta. Devolve false para o que é de quem usa a peça.

@@ -111,7 +111,7 @@ function escolher(inicial, origem, mensagem = "", passos = true) {
     const lista = ui.$("[data-fontes]");
     lista.innerHTML = fontes.filter(f => inteira || visiveis.has(f.chave) || selecionadas.has(f.chave)).map(f => `
       <label class="monOpcao" data-fonte="${esc(f.chave)}">
-        <input type="checkbox" aria-label="${esc(f.nome)}" data-chave="${esc(f.chave)}" ${selecionadas.has(f.chave) ? "checked" : ""}>
+        <input type="checkbox" class="odMarca" aria-label="${esc(f.nome)}" data-chave="${esc(f.chave)}" ${selecionadas.has(f.chave) ? "checked" : ""}>
         <span class="ic">${categoriasEstudio.icone(f.icone)}</span>
         <span class="monOpcaoTexto"><b title="${esc(f.nome)}">${esc(f.nome)}</b>
           <small title="${esc(f.descricao)}">${esc(f.descricao)}</small></span>

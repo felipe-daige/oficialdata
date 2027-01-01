@@ -335,7 +335,8 @@ window.estudioCatalogo = function ({
     const verb = on ? "Retirar " : !available ? "Detalhes de " : prior ? "Consultar Novamente, " : "Adicionar ";
     return {
       label: verb + services[i][0] + ", " + x.o + ", " + (available ? offer(x) : statusText[x.s] || "Indisponível"),
-      icon: on ? "check" : !available || spKeys.includes(x.k) ? "right" : "plus",
+      // Quem só abre detalhes leva a seta; quem entra no pedido, o círculo de marcar.
+      marca: on || (available && !spKeys.includes(x.k)),
     };
   }
   function serviceRow(i) {
@@ -392,9 +393,7 @@ window.estudioCatalogo = function ({
           (last ? "&nbsp;" : sub) +
           '</small></span><span class="price">' +
           catalogPrice(i) +
-          '</span><span class="add">' +
-          I(action.icon) +
-          "</span>",
+          '</span>' + (action.marca ? '<span class="odMarca" aria-hidden="true"></span>' : '<span class="add">' + I("right") + "</span>"),
         "service " + (on ? "selected" : "") + (last ? " hasPast" : "") + (!can ? " unavailable" : ""),
         'aria-pressed="' + on + '" aria-label="' + esc(action.label) + '"',
       ) +
@@ -504,7 +503,6 @@ window.estudioCatalogo = function ({
       button.classList.toggle("selected", on);
       button.setAttribute("aria-pressed", String(on));
       button.setAttribute("aria-label", action.label);
-      button.querySelector(".add").innerHTML = I(action.icon);
     }
     for (const peek of shadow.querySelectorAll("#people button.peek, #target button.peek")) {
       const j = Number(peek.dataset.a.split(":")[1]);
@@ -1196,7 +1194,7 @@ window.estudioCatalogo = function ({
     let b = e.target.closest("[data-a]");
     if (b) {
       dispatch(b.dataset.a, b);
-      if (/^(s|draft|p):/.test(b.dataset.a)) lista.pulse(b.dataset.a);
+      if (/^(draft|p):/.test(b.dataset.a)) lista.pulse(b.dataset.a);
     }
   });
   const kitDefs = [

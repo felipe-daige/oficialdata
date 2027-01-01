@@ -73,7 +73,7 @@ dialog.comecar .calcTipos { grid-template-columns: minmax(0, 1fr); }
 .calcLinha + .calcLinha { border-top: 1px solid var(--edge); }
 .calcValor { text-align: right; font-variant-numeric: tabular-nums; }
 .calcValor .chip { display: table; margin-inline-start: auto; font-size: 14px; }
-.calcArea :is(button, input, select), .calcEditor :is(button, input:not([type=radio],[type=checkbox]), select),
+.calcArea :is(button, input:not([type=radio],[type=checkbox]), select), .calcEditor :is(button, input:not([type=radio],[type=checkbox]), select),
 .gavetaCalculo :is(.round, .calcRodape button), .calcCard summary { min-height: 44px; }
 .calcArea .ib, .gavetaCalculo .round { min-width: 44px; }
 .calcGrade { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr); align-items: start; gap: 20px; }
@@ -110,7 +110,7 @@ dialog.comecar .calcTipos { grid-template-columns: minmax(0, 1fr); }
     border: 1px solid var(--edge);
     border-radius: 12px;
 }
-.calcOpcao input { flex: 0 0 18px; width: 18px; height: 18px; min-height: 0; padding: 0; margin: 2px 0 0; accent-color: var(--acao); }
+.calcOpcao { --marca: 24px; }
 .calcOpcao > span { flex: 1; min-width: 0; }
 .calcOpcao:has(input:checked) { border-color: var(--blue); background: var(--pale); }
 .calcGrupo:not(:has(.calcVerba)) { margin-top: -10px; }

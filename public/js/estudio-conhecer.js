@@ -142,8 +142,8 @@ function abrirPedido(origem, { relacao = "cliente", fichas }) {
     ui.corpo.innerHTML = `<ul class="conEscolhidas">${fichas.map(f => linhaFicha(f, PESSOAS[f.tipo].titulo,
       `<button type="button" class="conTirar" data-tirar="${f.documento}" aria-label="Retirar ${esc(f.nome || f.formatado)}">${icone("fechar")}</button>`)).join("")}</ul>
       <fieldset><legend><h3>${varias() ? "Quem São para Você?" : PESSOAS[pessoa].quem}</h3></legend><div class="conRelacoes">${Object.entries(RELACOES).map(([chave, [nome, pergunta, sigla]]) =>
-      `<label><input type="radio" name="conRelacao" value="${chave}" ${chave === e.relacao ? "checked" : ""}>
-        <span class="conCena">${arte(chave)}</span>${sigla ? `<span class="conSigla">${sigla}</span>` : ""}<span class="conMarca">${icone("check")}</span>
+      `<label><input type="radio" class="odMarca" name="conRelacao" value="${chave}" ${chave === e.relacao ? "checked" : ""}>
+        <span class="conCena">${arte(chave)}</span>${sigla ? `<span class="conSigla">${sigla}</span>` : ""}
         <span class="conNome"><b>${nome}</b><span>${pergunta}</span></span></label>`).join("")}</div></fieldset>`;
     ui.corpo.querySelectorAll('[name="conRelacao"]').forEach(radio => { radio.onchange = () => { e.relacao = radio.value; }; });
     ui.corpo.querySelectorAll("[data-tirar]").forEach(botao => { botao.onclick = () => tirar(botao.dataset.tirar); });
@@ -193,6 +193,8 @@ function abrirPedido(origem, { relacao = "cliente", fichas }) {
     // Empresas e pessoas juntas: as pílulas trocam a figura e as fontes.
     let vendo = tipos.includes(e.vendo) ? e.vendo : tipos[0] || pessoa;
     const [incluir, oque] = creditoCompleto ? ["Incluir Crédito Completo", "Boa Vista, Serasa e Quod, sem Repetir"] : tipos.length > 1 ? ["Incluir Crédito", "Nota de crédito de todos e renda das pessoas."] : PESSOAS[vendo].credito;
+    // Quem cobra precisa saber das outras dívidas. Nas outras relações, e sem o Crédito Completo, nada é recomendado.
+    const paraDevedor = creditoCompleto && e.relacao === "devedor";
     const fora = !varias() ? [] : e.oferta.itens.filter(i => i.erro || i.aberto);
     const fontesDe = () => (varias() ? e.oferta.fontes[vendo] : e.oferta.fontes) || 0;
     etapa(2, "O Que Você Vai Receber");
@@ -209,7 +211,7 @@ function abrirPedido(origem, { relacao = "cliente", fichas }) {
         <div class="conLogos">${LOGOS.map(logo).join("")}<b data-fontes></b></div></div></section>
       <p class="rot">${varias() ? "Procuramos processos no Brasil todo. Os relatórios saem aos poucos, e avisamos por e-mail quando todos terminarem."
         : "Procuramos processos no Brasil todo. Costuma levar até uma hora, e avisamos por e-mail quando ficar pronto."}</p>
-      <button type="button" class="conCredito" role="switch"><span><b>${incluir}${dados.precos[vendo].credito ? `, <span class="conMais">+ ${curto(dados.precos[vendo].credito)}${varias() ? " em Cada" : ""}</span>` : ""}</b>
+      <button type="button" class="conCredito" role="switch"><span>${paraDevedor ? '<span class="recomenda" data-recomenda>Recomendado para Devedor</span>' : ""}<b>${incluir}${dados.precos[vendo].credito ? `, <span class="conMais">+ ${curto(dados.precos[vendo].credito)}${varias() ? " em Cada" : ""}</span>` : ""}</b>
         <span data-credito></span></span><span class="conChave"></span></button>
       ${dados.creditoRestrito?.estado === "restrita" ? `<div class="conCredito odLinhaRestrita">
         <b>Incluir Crédito Completo</b>${window.acessoRestrito(dados.creditoRestrito, "Crédito Completo")}</div>` : ""}` : ""}`;
@@ -237,7 +239,8 @@ function abrirPedido(origem, { relacao = "cliente", fichas }) {
       chave.setAttribute("aria-checked", String(e.credito));
       chave.toggleAttribute("aria-disabled", !!impede);
       if (impede) chave.setAttribute("aria-disabled", "true");
-      ui.$("[data-credito]").textContent = impede || oque;
+      ui.$("[data-credito]").textContent = impede || (paraDevedor ? "Mostra Outras Dívidas e o Score" : oque);
+      ui.$("[data-recomenda]")?.toggleAttribute("hidden", !!impede);
       ui.$("[data-fontes]").textContent = fontesDe() + " Fontes";
       rodape("Continuar", async () => {
         await espera;
@@ -283,7 +286,7 @@ function abrirPedido(origem, { relacao = "cliente", fichas }) {
   function justificar() {
     etapa(3, "Por Que Está Consultando?");
     ui.corpo.innerHTML = `<div class="conMotivos" role="radiogroup" aria-label="Motivo da Consulta">${MOTIVOS.map(([motivo, d]) =>
-      `<label><input type="radio" name="conMotivo" value="${motivo}" ${!e.outro && motivo === e.motivo ? "checked" : ""}>${icone(d)}${motivo}</label>`).join("")}</div>
+      `<label><input type="radio" class="odMarca" name="conMotivo" value="${motivo}" ${!e.outro && motivo === e.motivo ? "checked" : ""}>${icone(d)}${motivo}</label>`).join("")}</div>
       <div class="conCampo"><label for="conOutro">Outro Motivo</label><textarea id="conOutro" maxlength="2000" data-finalidade data-sem-contador data-sem-atalhos
         placeholder="Escreva com suas palavras" aria-describedby="conOutroErro">${esc(e.outro)}</textarea><p class="conErro" id="conOutroErro" role="alert"></p></div>
       <p class="rot">O motivo fica registrado no relatório.</p>`;

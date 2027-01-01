@@ -39,7 +39,7 @@
                         <span class="conCena">{!! $arte($cena) !!}</span>
                         <span class="conTexto"><b class="conNome">{{ $nome }}</b><span class="conPergunta">{{ $pergunta }}</span>
                             <span class="conPreco"><b>{{ $curto($cartao['preco']) }}</b>@if($cartao['original']) <s>{{ $curto($cartao['original']) }}</s>@endif <span>{{ $extra }}</span></span></span>
-                        @if(isset($cartao['href'])){!! $seta !!}@else<span class="conCheck" data-icon="check"></span>@endif
+                        @if(isset($cartao['href'])){!! $seta !!}@else<span class="odMarca" aria-hidden="true"></span>@endif
                     </{{ isset($cartao['href']) ? 'a' : 'button' }}>
                 @endforeach
             </div>

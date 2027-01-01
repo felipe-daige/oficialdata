@@ -192,8 +192,6 @@ main {
   color: var(--link, var(--accent));
   padding: 0 6px;
 }
-.selected .add, .selected .check {
-}
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(330px, 33%);
@@ -317,10 +315,7 @@ main {
   color: var(--link, var(--accent));
   flex: none;
 }
-.selected .add {
-  background: var(--acao, var(--blue));
-  color: var(--on-acao, #fff);
-}
+.service { --marca: 32px; }
 .add svg {
   stroke-width: 2.3;
   width: 18px;
@@ -367,25 +362,7 @@ main {
   margin-top: 1px;
   font-variant-numeric: tabular-nums;
 }
-.check {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 20px;
-  height: 20px;
-  border: 1.5px solid var(--pauta, var(--border));
-  border-radius: 8px;
-  background: var(--folha, var(--paper));
-}
-.check svg {
-  width: 15px;
-  stroke-width: 2.6;
-}
-.selected .check {
-  background: var(--acao, var(--blue));
-  color: var(--on-acao, #fff);
-  border-color: var(--link, var(--blue));
-}
+.person { --marca: 24px; }
 .bottom {
   padding: 17px 20px 19px;
   border-top: 1px solid var(--pauta, var(--border));
@@ -732,9 +709,11 @@ textarea {
     text-align: left;
     font-size: 14px;
   }
-  .service .add {
+  .service :is(.add, .odMarca) {
     grid-column: 3;
     grid-row: 1 / span 2;
+  }
+  .service .add {
     height: 31px;
     width: 31px;
   }
@@ -1399,6 +1378,8 @@ button.peek:hover,
   .svc.prior .service .price {
     transform: translateY(12px);
   }
+  /* A marca gira pelo transform; o deslocamento dela vai à parte. */
+  .svc.prior .service .odMarca { translate: 0 12px; }
   .svc.prior .service .mark {
     height: 24px;
     overflow: visible;
@@ -1644,10 +1625,6 @@ button.peek:hover,
 }
 #drawer .record .peek.emptyPeek {
   color: var(--tinta-suave, var(--muted));
-}
-#drawer .check {
-  width: 22px;
-  height: 22px;
 }
 #drawer .identity {
   display: flex;
@@ -2269,7 +2246,6 @@ button.peek:hover,
   #drawer .pickTools .segment { margin: 10px 0 0; }
   #drawer .pickTools + .caption { margin-block: 2px; }
   #drawer .pickTools + .caption button { min-height: 44px; }
-  #drawer .check { width: 23px; height: 23px; flex: none; }
 }
 @media (max-width: 960px) and (max-height: 540px) {
   #drawer .pickTools, #target { position: static; }

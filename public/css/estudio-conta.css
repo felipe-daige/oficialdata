@@ -162,6 +162,7 @@
 .saldoPassos { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .saldoPassos li { flex: 1; display: flex; flex-direction: column; gap: 7px; color: var(--sub); font: 600 14px/1.2 var(--font-sans); }
 .gaveta .saldoPassos li.feito { color: var(--blue); }
+.saldoRecomendado { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; }
 .saldoDepois { border: 1px solid var(--edge); border-radius: 12px; }
 .saldoDepois .contaPar { padding-inline: 14px; color: var(--sub); font-size: 14px; font-weight: 400; }
 .saldoDepois .contaPar b { color: var(--ink); font: var(--od-dado); }

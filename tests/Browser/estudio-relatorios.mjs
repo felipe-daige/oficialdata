@@ -453,8 +453,18 @@ async function testarGavetaConhecer(browser, width, tema) {
     assert.equal(await gaveta.locator("[name=conRelacao]:checked").inputValue(), "fornecedor");
     assert.equal(await gaveta.locator("[data-tirar]").getAttribute("data-tirar"), cnpj);
     assert.match(await valor.innerText(), /^R\$\s71,69$/);
+    // O crédito só é recomendado a quem vai cobrar.
+    await gaveta.locator('.conRelacoes label:has([value="devedor"])').click();
     await acao(gaveta).click();
     await passo(gaveta, "Etapa 2, Conferir");
+    assert.match(await chave.innerText(), /^Recomendado para Devedor\s+Incluir Crédito Completo[\s\S]+Mostra Outras Dívidas e o Score$/);
+    await chave.scrollIntoViewIfNeeded();
+    await conferir("gaveta-devedor");
+    await gaveta.getByRole("button", { name: "Voltar", exact: true }).last().click();
+    await gaveta.locator('.conRelacoes label:has([value="fornecedor"])').click();
+    await acao(gaveta).click();
+    await passo(gaveta, "Etapa 2, Conferir");
+    assert.equal(await gaveta.locator(".recomenda").count(), 0);
     assert.equal(await chave.getAttribute("aria-checked"), "true");
     await gaveta.getByText("Falta 1 Resposta").waitFor();
     await acao(gaveta).click();

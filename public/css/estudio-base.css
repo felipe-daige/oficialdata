@@ -572,21 +572,8 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
     background: var(--icone-fundo);
     border-radius: 12px;
 }
-.odOpcao::after {
-    content: "";
-    flex: none;
-    margin-left: auto;
-    width: 20px;
-    height: 20px;
-    border: 2px solid var(--dot);
-    border-radius: 50%;
-}
 .odOpcao:is([aria-checked=true], [aria-pressed=true]) { background: var(--paper); border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
 .odOpcao:is([aria-checked=true], [aria-pressed=true]) > :first-child:where(svg, .odOpcaoIcone) { color: var(--icone-bloco); background: var(--icone-bloco-fundo); }
-.odOpcao:is([aria-checked=true], [aria-pressed=true])::after {
-    border-color: var(--acao);
-    background: var(--acao) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 10 3 3 7-7' fill='none' stroke='white' stroke-width='2.4'/%3E%3C/svg%3E") center/cover;
-}
 .odChave, .odChave:hover { position: relative; width: 52px; padding: 0; border: 0; background: transparent; }
 .odChave::before, .odChave::after { content: ""; position: absolute; border-radius: 999px; }
 .odChave::before { inset-inline: 0; height: 32px; background: var(--dot); }
@@ -616,12 +603,17 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 .odLinhaPedir .odAcessoRestrito > .odChip { display: none; }
 .odCadeado { display: grid; place-items: center; flex: none; width: var(--marca, 34px); height: var(--marca, 34px); }
 .odCadeado svg { width: 18px; height: 18px; color: var(--sub); }
-/* O círculo de marcar do Estúdio. Vale para o checkbox e para a marca das linhas da gaveta (.ck). */
-.odMarca, .gaveta .ck { box-sizing: border-box; flex: none; width: var(--marca, 34px); height: var(--marca, 34px); margin: 0; border: 1.5px solid var(--blue); border-radius: 50%; background: var(--paper) center / 58% no-repeat; transition: background-color .2s, border-color .2s, transform .3s cubic-bezier(.2, 1.7, .4, 1); }
-.odMarca { appearance: none; cursor: pointer; }
-.odMarca:is(:checked, :indeterminate), .gaveta .op[aria-pressed="true"] .ck { border-color: var(--acao); background-color: var(--acao); }
-.odMarca:checked, .gaveta .op[aria-pressed="true"] .ck { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.500 4.500 4.500L19 7.500'/%3E%3C/svg%3E"); transform: rotate(360deg); }
-.odMarca:indeterminate { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='white' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E"); }
+/* O círculo de marcar, o único seletor do Estúdio: no checkbox, no radio, na linha da gaveta (.ck), no botão
+   com aria-pressed e no .odOpcao. A tela só escolhe o tamanho, em --marca. */
+.odMarca, .gaveta .ck, .odOpcao::after { box-sizing: border-box; flex: none; width: var(--marca, 34px); height: var(--marca, 34px); min-height: 0; margin: 0; padding: 0; border: 1.5px solid var(--blue); border-radius: 50%; background: var(--paper) center / 58% no-repeat; transition: background-color .2s, border-color .2s, transform .3s cubic-bezier(.2, 1.7, .4, 1); }
+.odMarca { display: inline-block; appearance: none; cursor: pointer; }
+.odOpcao { --marca: 24px; }
+.odOpcao::after { content: ""; margin-left: auto; }
+.odMarca:is(:checked, :indeterminate:not([type=radio])), [aria-pressed="true"] > .odMarca, .gaveta .op[aria-pressed="true"] .ck, .odOpcao:is([aria-checked="true"], [aria-pressed="true"])::after { border-color: var(--acao); background-color: var(--acao); }
+.odMarca:checked, [aria-pressed="true"] > .odMarca, .gaveta .op[aria-pressed="true"] .ck, .odOpcao:is([aria-checked="true"], [aria-pressed="true"])::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.500 4.500 4.500L19 7.500'/%3E%3C/svg%3E"); transform: rotate(360deg); }
+.odMarca:disabled { opacity: .45; cursor: default; }
+/* Radio sem nenhuma escolha no grupo também é :indeterminate; o traço é só do checkbox. */
+.odMarca:indeterminate:not([type=radio]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='white' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E"); }
 .odContador { min-height: 22px; min-width: 22px; padding: 0 6px; border-radius: 999px; background: var(--acao); color: white; }
 .odLogo { display: inline-grid; place-items: center; flex: none; width: var(--logo, 32px); height: var(--logo, 32px); border: 1px solid var(--edge); border-radius: 8px; background: white; object-fit: contain; padding: 3px; }
 .odLogo img { width: 100%; height: 100%; object-fit: contain; }
@@ -730,6 +722,7 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 }
 @media (prefers-reduced-motion: reduce) {
     :root { --mov-rapido: 0ms; --mov-medio: 0ms; --mov-lento: 0ms; --mov-saida: 0ms; }
+    .odMarca, .gaveta .ck, .odOpcao::after { transition: none; }
 }
 
 /* Aviso rápido do Estúdio. */
@@ -867,4 +860,15 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
     .odItem > :is(.odBotao, .odChave) { margin-left: auto; }
     .odItem:not(:has(> .odChip)) { flex-wrap: nowrap; }
     .odForm { padding-inline: 16px; }
+}
+
+/* Recomendação: uma por escolha, sempre com o motivo ao lado ou embaixo. */
+.gaveta .recomenda {
+  display: inline-flex;
+  padding: 1px 7px;
+  border-radius: 8px;
+  color: var(--link, var(--blue));
+  background: var(--acao-suave, var(--pale));
+  font-size: 14px;
+  font-weight: 600;
 }

@@ -144,7 +144,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       ...definicao("localizar"), rotulo: "Localizar", pergunta: "Que contatos procurar?",
       recomendada: quod, iniciais: [quod],
       opcoes: () => [
-        [quod, "Endereços e Telefones", "Contatos com data"],
+        [quod, "Endereços e Telefones", "Mostra o Mais Novo"],
         [privada, "E-mails e Parentes", "Base Privada, sem data"],
         [imoveis, "Endereços de Imóveis", "Matrículas por estado"],
       ],
@@ -188,7 +188,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       ...definicao("processos"), rotulo: "Ver Processos", pergunta: "Onde procurar?",
       recomendada: nacional, iniciais: [nacional],
       opcoes: ({ catalogo, uf, manual }) => [
-        [nacional, "Busca Nacional", "Tribunais do Brasil"],
+        [nacional, "Busca Nacional", "Brasil Todo de Uma Vez"],
         ...catalogo.filter(f => f.graus && (manual || (uf && f.ufs?.includes(uf)))).map(f => {
           const sigla = f.nome.match(/^(TJ[A-Z]{2,3}|TR[FT]\s*\d+)\b/)?.[1];
           const grau = f.graus.length === 1 ? f.graus[0] + "º Grau" : "";
@@ -928,11 +928,15 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     if (pesquisa?.estado === "restrita") restritas.set(pesquisa.chave, pesquisa);
     if (pesquisa?.disponivel) {
       const ufs = locais.length ? locais : alvo.uf ? [{ uf: alvo.uf }] : [{}];
+      // Em cobrança, a primeira pesquisa ainda não feita é a única recomendação: o resto já vem marcado.
+      const cobranca = info.motivoCaso?.trim() === motivos[0].nome && !salvas.has(imoveis);
+      const motivo = "Acha Bens para Cobrar";
       ufs.forEach(({ uf, cidade }, i) => grupos.push({
         chave: "imoveis" + (uf || ""), familia: "bens", nome: uf ? "Imóveis em " + uf : "Imóveis", simbolo: "home",
         cartorio: true, uf, iniciais: [pesquisa],
-        consultado: !uf ? "Escolha o estado ao marcar" : cidade ? "Pelo endereço de " + tituloEstudio(cidade) : "Pelo endereço da ficha",
-        curta: !uf ? "Escolha o Estado" : cidade ? "Cartório de " + tituloEstudio(cidade) : "Cartório da Ficha",
+        recomendada: cobranca && !!uf && !i,
+        consultado: !uf ? "Escolha o estado ao marcar" : cobranca && !i ? motivo : cidade ? "Pelo endereço de " + tituloEstudio(cidade) : "Pelo endereço da ficha",
+        curta: !uf ? "Escolha o Estado" : cobranca && !i ? motivo : cidade ? "Cartório de " + tituloEstudio(cidade) : "Cartório da Ficha",
         antes: i ? "" : `<div class="noCartorio"><h3>No Cartório</h3>
           <p class="apoio">O valor inclui o que o cartório cobra. Chega em minutos.</p></div>`,
       }));

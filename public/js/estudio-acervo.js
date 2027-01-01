@@ -741,14 +741,14 @@ window.estudioAcervo = function ({
             .map(
                 (c, i) => c.estado === "restrita"
                     ? `<div class="doption odLinhaRestrita odLinhaPedir">${icon("cadeado")}<b>${esc(tituloEstudio(c.nome))}</b>${window.acessoRestrito(c)}</div>`
-                    : `<label class="doption">${icon(goals[d.g].icon)}${pair(tituloEstudio(c.nome), c.preco_label || "Ver preço na revisão")}<input type="radio" name="origin" value="${i}" ${d.choice === String(i) ? "checked" : ""}></label>`,
+                    : `<label class="doption">${icon(goals[d.g].icon)}${pair(tituloEstudio(c.nome), c.preco_label || "Ver preço na revisão")}<input type="radio" class="odMarca" name="origin" value="${i}" ${d.choice === String(i) ? "checked" : ""}></label>`,
             )
             .join("");
         flowPanel(
             d,
             target(d) +
                 `<h3>O que você quer verificar?</h3>
- <label class="doption">${icon("folder")}${pair("Consultar o acervo", "Dados já disponíveis sem cobrança")}<input type="radio" name="origin" value="" ${d.choice === "" ? "checked" : ""}></label>
+ <label class="doption">${icon("folder")}${pair("Consultar o acervo", "Dados já disponíveis sem cobrança")}<input type="radio" class="odMarca" name="origin" value="" ${d.choice === "" ? "checked" : ""}></label>
  ${available ? "<p>Ou escolha uma fonte para revisar uma nova consulta.</p>" + available : empty("Nenhuma nova fonte disponível neste filtro.")}
  <p>Nada será cobrado nesta etapa.</p>`,
             action("swap", icon("back") + "Voltar") +

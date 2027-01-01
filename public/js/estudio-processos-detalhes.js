@@ -221,7 +221,7 @@ function noteEditor(ci, event = null, id = null) {
                 <textarea required maxlength="3000" autofocus name="text" rows="4"
                     placeholder="Registre uma decisão, dúvida ou próximo passo…" oninput="this.setCustomValidity('')">${esc(n?.text || "")}</textarea>
             </label>
-            <label class="checkline"><input type="checkbox" name="pin" ${n?.pinned ? "checked" : ""}>Fixar no Início das Anotações</label>
+            <label class="checkline"><input type="checkbox" class="odMarca" name="pin" ${n?.pinned ? "checked" : ""}>Fixar no Início das Anotações</label>
             <small>Salva na trilha deste processo, dentro da sua conta.</small>
             ${actions("Salvar Anotação")}
         </form>`,
@@ -303,7 +303,7 @@ function folderForm(id = 0, ids = []) {
         f ? "Editar Pasta" : "Nova Pasta",
         `<form class="stack" onsubmit="event.preventDefault();saveFolder(this,${id},[${ids}])">
  ${label("Nome da Pasta", `<input autofocus required maxlength="120" name="folderName" oninput="this.setCustomValidity('')" placeholder="Ex. Clientes de São Paulo" value="${esc(f?.name || "")}">`)}
- <fieldset><legend>Cor</legend><div class="flex folderColors">${["Azul", "Roxa", "Verde", "Laranja", "Cinza"].map((name, k) => `<label title="${name}"><input type="radio" aria-label="${name}" value="${k}" name="tone" ${k === (f?.color ?? 0) ? "checked" : ""}>${fIcon({ color: k })}</label>`).join("")}</div></fieldset>
+ <fieldset><legend>Cor</legend><div class="flex folderColors">${["Azul", "Roxa", "Verde", "Laranja", "Cinza"].map((name, k) => `<label title="${name}"><input type="radio" class="odMarca" aria-label="${name}" value="${k}" name="tone" ${k === (f?.color ?? 0) ? "checked" : ""}>${fIcon({ color: k })}</label>`).join("")}</div></fieldset>
  ${ids.length ? `<p>${count(ids.length, "processo será movido", "processos serão movidos")} para a nova pasta.</p>` : ""}
  ${f ? btn("Excluir Pasta", `confirmFolder(${id})`, "quiet", "trash") : ""}
  ${actions(f ? "Salvar" : "Criar Pasta")}</form>`,
@@ -377,6 +377,7 @@ function dropCases(e, id) {
 function selectCaseRow(id, on) {
     view.selection = on ? unique([...(view.selection || []), id]) : view.selection.filter((j) => j !== id);
     refresh();
+    identidadeEstudio.girarMarca($(`.casePages .who input[value="${id}"]`));
 }
 function pickAll(on) {
     const ids = all(".casePages .portfolioRow:not([hidden]) input").map((el) => Number(el.value));

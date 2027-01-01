@@ -312,7 +312,7 @@ try {
         for (const theme of temas(["dark", "light"])) {
             await page.locator(".surface").evaluate((el, theme) => el.classList.toggle("dark", theme === "dark"), theme);
             assert.ok(await list.locator(".seloConsumo").evaluateAll(items => items.length >= 3 && items.every(el =>
-                el.clientHeight <= 32 && el.getBoundingClientRect().right < el.closest("button").querySelector(".add").getBoundingClientRect().left)));
+                el.clientHeight <= 32 && el.getBoundingClientRect().right < el.closest("button").querySelector(".add, .odMarca").getBoundingClientRect().left)));
             if (process.env.ESTUDIO_CAPTURAS) {
                 await page.mouse.move(1, 1);
                 await page.screenshot({ animations: "disabled", path: `${process.env.ESTUDIO_CAPTURAS}/cotas-${width}-${theme}.png` });

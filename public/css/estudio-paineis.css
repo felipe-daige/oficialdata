@@ -1325,7 +1325,9 @@ body {
 .dossieForm fieldset { display: grid; gap: 10px; margin: 0; padding: 14px; border: 1px solid var(--edge); border-radius: 12px; }
 .dossieForm legend { padding: 0 6px; font-weight: 600; color: var(--ink); }
 .dossieForm .opcao { display: flex; align-items: flex-start; gap: 10px; color: var(--ink); font-size: 16px; cursor: pointer; }
-.dossieForm .opcao input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--blue); }
+.dossieForm .opcao { --marca: 24px; }
+/* A tela de sócios vem de relatorios.css, que fixa a caixa em 18 px. */
+:is(.rel-socios-candidato, .rel-socios-aceite) input.odMarca { width: 24px; height: 24px; margin: 0; }
 .dossieForm .opcao small, .dossieForm .nota { color: var(--sub); font-size: 14px; }
 .dossieForm .botoes { display: flex; flex-wrap: wrap; gap: 12px; }
 .dossieForm .botoes button { min-height: 44px; }
@@ -1410,7 +1412,7 @@ body {
     display: grid;
     align-items: center;
     gap: 10px;
-    grid-template-columns: 20px 32px minmax(0, 1fr) auto;
+    grid-template-columns: 24px 32px minmax(0, 1fr) auto;
     min-height: 54px;
     padding: 6px 10px;
     color: var(--ink);
@@ -1419,7 +1421,7 @@ body {
 .monOpcao + .monOpcao { border-top: 1px solid var(--edge); }
 .alvoTela .monEscolher .monOpcao .ic { width: 32px; height: 32px; }
 .monOpcao:hover, .monOpcao:focus-within { background: var(--icone-fundo); }
-.monOpcao input { margin: 0; width: 20px; height: 20px; accent-color: var(--blue); cursor: pointer; }
+.monOpcao { --marca: 24px; }
 .monOpcao b { font-size: 16px; line-height: 1.2; }
 .monOpcao strong { font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .monRecusas { list-style: none; margin: 7px 0 0; padding: 0; font-size: 14px; }
@@ -1437,7 +1439,7 @@ body {
 .monPronto dd { margin: 0; font-weight: 600; }
 @media (max-width: 480px) {
     /* No celular o nome da fonte fica com o espaço do ícone, como no desenho. */
-    .alvoTela .monEscolher .monOpcao { gap: 10px; grid-template-columns: 20px minmax(0, 1fr) auto; padding-inline: 12px; }
+    .alvoTela .monEscolher .monOpcao { gap: 10px; grid-template-columns: 24px minmax(0, 1fr) auto; padding-inline: 12px; }
     .alvoTela .monEscolher .monOpcao .ic { display: none; }
 }
 
