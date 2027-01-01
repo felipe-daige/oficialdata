@@ -3638,6 +3638,8 @@ quadro (que também troca o título da investigação quando ele era o nome abre
 
 ## Log de progresso
 
+- 31/12/2026. A Identidade mostra os dados digitados mesmo sem consulta. O painel preserva cada valor e sua origem, com o selo **Diverge** quando há diferença além de acentos, caixa e pontuação.
+
 - 2026-12-31. A leitura da ficha chegou às outras telas: o Resultado mostra o lado da pessoa em cada processo, se está ativo, a emissão da certidão e o botão PDF; Alertas renova a certidão pela gaveta de consulta; Processos diz Parte Autora ou Parte Ré; e o PDF da ficha ganhou Como a Dívida Cresceu e O Que Isso Muda.
 - 2026-12-30. Início no celular: só a busca e os doze atalhos, todos à vista. Saíram o Ver Mais e O Que Mudou; retomar um caso fica no Voltar a, na faixa. O botão Investigar tem 4 px de folga em toda a volta, e o canto dele acompanha o do campo.
 - 2026-12-30. Perfil **Estúdio** (`users.perfil = 'estudio'`, `User::PERFIL_ESTUDIO`): abre o Estúdio e o Estúdio de Processos sem ser admin, entra nele no login e as telas antigas levam a ele (`SoEstudio`, lista fechada; `?estudio=1`, fetch e sub-rotas passam). O portão do Estúdio é `User::podeAcessarEstudio()` (admin ou este perfil). O que é só de admin dentro do Estúdio continua fechado para o perfil. Primeira conta: a de testes do Felipe (764).

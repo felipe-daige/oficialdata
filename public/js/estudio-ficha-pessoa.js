@@ -141,26 +141,63 @@ function painelIdentidade(campo, ctx, escolhido) {
         ${campo.consultar ? botao(icon("busca") + "Consultar Fonte", `data-fp-fonte="${esc(campo.consultar)}"`) : ""}`;
 }
 
+const informadoPorVoce = "Informado por Você";
+const compararIdentidade = valor => busca(valor).replace(/[^\p{L}\p{N}]/gu, "");
+
+function gruposIdentidade(ctx) {
+    const grupos = ctx.leitura?.identidade?.grupos ?? [];
+    const informados = ctx.dados?.informados;
+    if (ctx.pj || !informados?.length) return grupos;
+
+    // A leitura usa o rótulo como chave (Mãe vira mae). Gênero vem como Sexo na consulta.
+    const restantes = new Map(informados.map(item => [busca(item.label).replaceAll(" ", "_"), item]));
+    function combinar(item, campo = { chave: item.campo, rotulo: tituloEstudio(item.label) }) {
+        const variantes = campo.valores ?? [];
+        const digitado = { valor: item.valor, fontes: [{ nome: informadoPorVoce }] };
+        const normalizado = compararIdentidade(item.valor);
+        return { ...campo, informado: true, valor: item.valor, valores: [digitado, ...variantes],
+            diverge: variantes.some(v => compararIdentidade(v.valor) !== normalizado) };
+    }
+    function preencher(campo) {
+        const chave = campo.chave === "sexo" ? "genero" : campo.chave;
+        const item = restantes.get(chave);
+        if (!item) return campo;
+        restantes.delete(chave);
+        return combinar(item, campo);
+    }
+    const resultado = grupos.map(grupo => ({ ...grupo, campos: grupo.campos.map(preencher) }));
+    if (restantes.size) resultado.push({ titulo: informadoPorVoce, campos: [...restantes.values()].map(item => combinar(item)) });
+    return resultado;
+}
+
+function apoioIdentidade(campo, esc) {
+    // O painel diz de onde veio cada valor. Na grade, a divergência fala mais alto.
+    if (campo.diverge) return "";
+    if (campo.informado) return `<small>${informadoPorVoce}</small>`;
+    const nomes = new Map((campo.valores ?? []).flatMap(v => v.fontes ?? []).filter(f => f.chave || f.nome).map(f => [f.chave || f.nome, f.nome || f.chave]));
+    const fontes = nomes.size;
+    if (!fontes) return "";
+    return `<small><span class="fpConta">${esc(fontes)} ${fontes === 1 ? "Fonte" : "Fontes"}</span><span class="fpQuem">${esc(fontes === 1 ? [...nomes.values()][0] : fontes + " Fontes")}</span></small>`;
+}
+
 const identidade = {
     html(ctx) {
         const { esc } = ctx.pecas;
-        const grupos = ctx.leitura?.identidade?.grupos ?? [];
+        const grupos = gruposIdentidade(ctx);
         const campos = grupos.flatMap(g => g.campos ?? []);
         if (!campos.length) return tela(semDados);
         const inicial = campos.find(c => c.diverge) ?? campos[0];
         const escolhido = ctx.estado?.nome_escolhido;
         return tela(`<div class="fpGradeIdentidade">${grupos.filter(g => g.campos?.length).map(g =>
             `<section><h3>${esc(g.titulo)}</h3><div class="fpCampos">${g.campos.map(campo => {
-                const nomes = new Map((campo.valores ?? []).flatMap(v => v.fontes ?? []).filter(f => f.chave || f.nome).map(f => [f.chave || f.nome, f.nome || f.chave]));
-                const fontes = nomes.size;
                 return botao(`<small>${esc(campo.rotulo)}</small><b data-fp-valor>${esc(valorCampo(campo, escolhido) ?? "Não Informado")}</b>
-                    ${campo.diverge ? selo(ctx, "at", "Diverge") : fontes ? `<small><span class="fpConta">${esc(fontes)} ${fontes === 1 ? "Fonte" : "Fontes"}</span><span class="fpQuem">${esc(fontes === 1 ? [...nomes.values()][0] : fontes + " Fontes")}</span></small>` : ""}`,
+                    ${apoioIdentidade(campo, esc)}${campo.diverge ? selo(ctx, "at", "Diverge") : ""}`,
                     `data-fp-campo="${esc(campos.indexOf(campo))}" aria-pressed="${campo === inicial}"`);
             }).join("")}</div></section>`).join("")}</div>
             <div class="fpPainel" data-fp-identidade>${painelIdentidade(inicial, ctx, escolhido)}</div><p role="status" data-fp-estado hidden></p>`);
     },
     ligar(el, ctx) {
-        const campos = (ctx.leitura?.identidade?.grupos ?? []).flatMap(g => g.campos ?? []);
+        const campos = gruposIdentidade(ctx).flatMap(g => g.campos ?? []);
         const painel = el.querySelector("[data-fp-identidade]");
         if (!painel) return () => {};
         const estado = el.querySelector("[data-fp-estado]");
