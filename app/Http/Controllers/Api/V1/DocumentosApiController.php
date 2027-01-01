@@ -633,6 +633,15 @@ class DocumentosApiController extends Controller
 
             return $dados;
         }
+        if ($doc === 'quanto-vale') {
+            return $request->validate($comum + [
+                'imovel.cep' => ['required', 'string', 'regex:/^\d{5}-?\d{3}$/'],
+                'imovel.numero' => ['required', 'string', 'max:10', 'regex:/\d/'],
+                'imovel.area' => ['required', 'numeric', 'min:15', 'max:2000'],
+                'solicitante.documento' => ['nullable', 'string', 'max:20'],
+                'solicitante.nome' => ['nullable', 'string', 'max:200'],
+            ], ['imovel.cep.regex' => 'Confira o CEP: são 8 números.', 'imovel.area.min' => 'Confira a área do apartamento, em metros quadrados.']);
+        }
         if ($doc === 'ccir') {
             // Código do imóvel no SNCR (13 dígitos), UF e município da sede, e o titular declarante, que o Incra confere.
             // A natureza jurídica do titular PJ é opcional: sem ela, sai do cadastro público da Receita.

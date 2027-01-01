@@ -2623,6 +2623,7 @@ return [
         'sigef_parcelas' => 'federal',
         'sigef_detalhes_parcela' => 'federal',
         'mapa_propriedade' => 'federal',
+        'valor_imovel_vendas' => 'municipal',
         'car_imovel' => 'federal',
         'cafir_imovel' => 'federal',
         'cib_imovel' => 'federal',
@@ -7636,6 +7637,7 @@ return [
         'cafir_imovel' => 0.26, // 1 chamada(s) paga(s)
         'car_demonstrativo' => 0.24, // 1 chamada(s) paga(s)
         'mapa_propriedade' => 0.0,
+        'valor_imovel_vendas' => 0.0,
         'car_imovel' => 0.20, // 1 chamada(s) paga(s)
         'cib_imovel' => 0.04, // captcha do login do portal, rateado (atendente próprio)
         'rfb_representacao_penal' => 0.00, // portal público da Receita, sem captcha

@@ -587,6 +587,7 @@ class ResultadoDetalhePresenter
         // Vertical imóvel/rural — fontes de DADO, sem veredito de regularidade.
         'pref_sp_valor_referencia',
         'mapa_propriedade',
+        'valor_imovel_vendas',
         'car_imovel',
         'cib_imovel',
         'cafir_imovel',
@@ -746,6 +747,7 @@ class ResultadoDetalhePresenter
         'trt_processos' => 'TRT-PROC',
         'pref_sp_valor_referencia' => 'VVR',
         'mapa_propriedade' => 'MAPA-RURAL',
+        'valor_imovel_vendas' => 'VALOR',
         'car_imovel' => 'CAR',
         'cib_imovel' => 'CIB',
         'cafir_imovel' => 'CAFIR',
@@ -1398,6 +1400,7 @@ class ResultadoDetalhePresenter
         'cadastro_quod' => 'O bureau de crédito Quod (base privada)',
         'quod_restritivo_acoes' => 'O bureau de crédito Quod (base privada)',
         'renda_presumida' => 'O bureau de crédito (base privada)',
+        'valor_imovel_vendas' => 'A prefeitura, nos dados públicos do ITBI',
         'mapa_propriedade' => 'SICAR, Ibama, ICMBio, Incra, MMA, Funai, INPE, IBGE e Banco Central (via MapBiomas)',
         'ambiental_documento' => 'O Ibama e o ICMBio',
         'ibama_embargos' => 'O Instituto Brasileiro do Meio Ambiente (IBAMA)',
@@ -2262,6 +2265,7 @@ class ResultadoDetalhePresenter
                 'pref_sp_ccm',
                 'pref_sp_valor_referencia',
                 'mapa_propriedade',
+                'valor_imovel_vendas',
                 'car_imovel',
                 'cib_imovel',
                 'cafir_imovel',
@@ -7578,6 +7582,7 @@ class ResultadoDetalhePresenter
         $fonteComFicha = match ($chave) {
             'ambiental_documento' => new \App\Services\Consultas\Fontes\Advocacia\AmbientalDocumentoFonte,
             'cib_imovel' => new \App\Services\Consultas\Fontes\Advocacia\CibImovelFonte,
+            'valor_imovel_vendas' => new \App\Services\Consultas\Fontes\Advocacia\ValorImovelVendasFonte,
             'mapa_propriedade' => new \App\Services\Consultas\Fontes\Advocacia\MapaPropriedadeFonte,
             default => null,
         };

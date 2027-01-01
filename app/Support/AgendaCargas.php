@@ -40,6 +40,10 @@ final class AgendaCargas
         'lista_ue' => '50 6 * * *',
         'lista_uk' => '0 7 * * *',
         'lista_pep' => '10 7 * * 1',
+        // Vendas do ITBI: as prefeituras publicam por mês, em dias diferentes. Semanal, no-op com arquivo igual.
+        'lista_itbi_sao_paulo' => '0 8 * * 2',
+        'lista_itbi_belo_horizonte' => '20 8 * * 2',
+        'lista_itbi_porto_alegre' => '40 8 * * 2',
     ];
 
     public static function cron(string $base): string
