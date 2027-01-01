@@ -1,5 +1,5 @@
 .contaStudio {
-    max-width: 1392px;
+    max-width: var(--studio-width);
     margin: auto;
     padding: 22px var(--studio-x) 60px;
 }

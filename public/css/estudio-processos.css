@@ -1,6 +1,5 @@
 /* Estúdio · Processos */
 :root {
-    --studio-width: 1580px;
     color-scheme: light;
     --deep: #163963;
     --pad: 22px;
@@ -288,7 +287,7 @@ button.smallBtn {
 }
 .workspaceContent {
     width: 100%;
-    max-width: 1360px;
+    max-width: var(--studio-width);
     margin: 0 auto;
     padding: 30px clamp(24px, 3.2vw, 52px) 55px;
 }
