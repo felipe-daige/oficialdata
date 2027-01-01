@@ -10,8 +10,10 @@ use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\CaminhoDiretoResolver;
 use App\Services\Consultas\Cartorio\EmolumentosOnr;
+use App\Services\Consultas\Contracts\FonteDaTelaPropria;
 use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\RegistradoresCadeiaDominialFonte;
 use App\Services\Consultas\Fontes\CndEstadualFonte;
 use App\Services\Consultas\Fontes\CndMunicipalFonte;
 use App\Services\Consultas\HistoricoPorIdentificador;
@@ -1545,10 +1547,10 @@ class EstudioController
         $u = $this->conta();
         $doc = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->firstOrFail()->documento;
 
-        return $this->catalogoPorTipo($catalogo, $u, strlen($doc) === 11 ? 'PF' : 'PJ', $doc, $request->boolean('familias'));
+        return $this->catalogoPorTipo($catalogo, $u, strlen($doc) === 11 ? 'PF' : 'PJ', $doc, $request->boolean('familias'), $request->boolean('fechadas'));
     }
 
-    private function catalogoPorTipo(CatalogoFontesAvulsas $catalogo, int $conta, string $tipo, ?string $doc, bool $familias)
+    private function catalogoPorTipo(CatalogoFontesAvulsas $catalogo, int $conta, string $tipo, ?string $doc, bool $familias, bool $fechadas = false)
     {
         $itens = [];
         $registry = app(FonteRegistry::class);
@@ -1558,10 +1560,18 @@ class EstudioController
                 $chave = $f['chave'];
                 // Só o Início tem uma linha desabilitada para Veículos em manutenção.
                 $pausada = $familias && $chave === 'historico_veicular' && $f['estado'] === 'manutencao';
-                if (! $f['selecionavel'] && ! $pausada && $f['estado'] !== 'restrita') {
-                    continue;
-                }
                 $fonte = $registry->get($chave);
+                if (! $f['selecionavel'] && ! $pausada && $f['estado'] !== 'restrita') {
+                    // A ficha mostra a categoria inteira: a que espera o depósito e a fora do ar vêm fechadas, com o motivo.
+                    if (! $fechadas || $fonte === null || ! in_array($f['estado'], ['indisponivel', 'manutencao'], true)
+                        || $fonte instanceof FonteDaTelaPropria || $fonte instanceof RegistradoresCadeiaDominialFonte
+                        || ! in_array($tipo, $f['tipos_pessoa'], true)) {
+                        continue;
+                    }
+                    if ($f['motivo_manutencao'] === ExigeDeposito::MOTIVO) {
+                        $f['estado'] = 'deposito';
+                    }
+                }
                 $itens[] = $this->camposEscolher($f) + [
                     'nome' => $f['nome'], 'preco_label' => $pausada ? $f['estado_label'] : $this->precoVitrine($f),
                     'grupo' => $grupo['label'], 'categoria' => $categoria, 'chave' => $chave, 'estado' => $f['estado'],

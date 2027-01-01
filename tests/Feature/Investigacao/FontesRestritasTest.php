@@ -140,6 +140,25 @@ it('diz que a matrícula abre com o primeiro depósito em vez de indisponível',
     Http::assertNothingSent();
 });
 
+it('manda à ficha a categoria inteira, com a que espera depósito e a fora do ar fechadas', function () {
+    config(['advocacia.fontes_exigem_deposito' => ['cadastro_quod'], 'consultas.fontes_pausadas' => ['cadastro_pf']]);
+    $this->titular->forceFill(['credits' => 150])->save();
+    $this->actingAs($this->titular);
+    $pessoa = DB::table('pessoas')->insertGetId([
+        'user_id' => $this->titular->id, 'documento' => '52998224725', 'nome' => 'Teste',
+    ]);
+    $ler = fn (string $parametros) => collect($this->getJson("/app/investigacao/estudio/catalogo/$pessoa$parametros")->assertOk()->json())->pluck('estado', 'chave');
+
+    $abertas = $ler('');
+    $inteiro = $ler('?fechadas=1');
+    expect($abertas)->not->toHaveKeys(['cadastro_quod', 'cadastro_pf'])
+        ->and($inteiro->all())->toMatchArray(['cadastro_quod' => 'deposito', 'cadastro_pf' => 'indisponivel'])
+        ->and($inteiro->only($abertas->keys())->all())->toBe($abertas->all())
+        // As certidões por tipo são pedidas em tela própria.
+        ->and($inteiro)->not->toHaveKey('registradores_certidao_onus');
+    Http::assertNothingSent();
+});
+
 it('respeita pausa e preserva o estado do catálogo público após um override', function () {
     $catalogo = app(CatalogoFontesAvulsas::class);
     $antes = $catalogo->gruposParaStatus(['cndt']);

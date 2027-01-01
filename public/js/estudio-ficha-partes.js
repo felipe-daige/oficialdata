@@ -17,8 +17,7 @@ function logos(ctx, itens, categoria) {
 
 function quadro(ctx, chave, itens = ctx.quadros?.[chave] ?? []) {
     const { esc, icon } = ctx.pecas;
-    const abertas = (ctx.faltas ?? []).filter(f => f.categoria === chave);
-    const faltas = [...abertas, ...(ctx.restritas ?? []).filter(f => f.categoria === chave)];
+    const faltas = ctx.faltaNoAssunto?.(chave) ?? [], abertas = faltas.filter(f => f.estado === "disponivel");
     if (!itens.length && !faltas.length) return "";
     const ordenados = [...itens].sort((a, b) => ordem.indexOf(a.tom) - ordem.indexOf(b.tom)), marcas = logos(ctx, ordenados, chave);
     const resultados = ordenados.map((item, i) => {
@@ -32,12 +31,12 @@ function quadro(ctx, chave, itens = ctx.quadros?.[chave] ?? []) {
 // O que falta no assunto cabe em um toque. A escolha, o preço e a confirmação ficam na gaveta.
 function falta(ctx, chave, faltas, abertas) {
     const { esc, icon } = ctx.pecas;
-    const nomes = faltas.map(f => f.nome || f.fonte?.split(", ")[0]);
+    const nomes = faltas.map(f => f.nome);
     const marcas = [...new Set(faltas.map(f => ctx.logo?.(f) || ""))].filter(Boolean).slice(0, 3);
     return botao("fqFalta", `data-fq-falta="${atributo(esc, chave)}" aria-haspopup="dialog"`,
         `<span class="fqLogos" aria-hidden="true">${marcas.join("") || ctx.pecas.iconeCategoria(chave)}</span>`
         + texto(esc, `Falta Consultar ${faltas.length}`, nomes.slice(0, 3).join(", ") + (nomes.length > 3 ? ` e mais ${nomes.length - 3}` : ""))
-        + `<em>${abertas ? "Escolher" : "Pedir"}</em>` + icone("arrow", icon));
+        + `<em>${abertas ? "Escolher" : faltas.some(f => f.estado === "restrita") ? "Pedir" : "Ver"}</em>` + icone("arrow", icon));
 }
 
 function linha(ctx, item, atributos, logo = "") {
