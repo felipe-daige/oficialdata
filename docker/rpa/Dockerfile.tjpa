@@ -1,4 +1,5 @@
-# Nó dedicado da CONSULTA PROCESSUAL do TJPA (`src/tjpa/processos.js`, rota `/tjpa-processos/*`).
+# Nó dedicado do TJPA: consulta processual (`src/tjpa/processos.js`, rota `/tjpa-processos/*`) e
+# certidão (`src/tjpa/certidao.js`, rotas `/tjpa/certidao/*`, desde 31/12/2026).
 # 15/11/2026.
 #
 # 🔴 Por que um nó próprio, e não uma rota no `rpa-1`: o portal do PA tem F5 TSPD/Shape e só abre
@@ -16,9 +17,11 @@
 #
 # Build (contexto = docker/rpa):
 #   docker build -f docker/rpa/Dockerfile.tjpa \
-#     -t felipedaige/oficialdata:rpa-20261115-tjpa-amd64 docker/rpa
+#     -t felipedaige/oficialdata:rpa-20261231-tjpa-a-amd64 docker/rpa
 FROM felipedaige/oficialdata:rpa-20261113-tjes-waf-a-amd64
 COPY --chown=www-data:www-data src /app/src
+# O servidor completo importa ferramentas (`sefaz-*`, eproc): sem elas o nó não sobe.
+COPY --chown=www-data:www-data ferramentas /app/ferramentas
 # 🔴 A imagem do rpa-tjes roda `src/tjes/servidor.mjs` (server TJES-específico, sem as rotas
 # gerais). O nó do PA precisa do server COMPLETO (`src/servidor.js`), que traz a rota
 # `/tjpa-processos/*`. O `node_modules` do base cobre todos os imports dele; o src inteiro acima

@@ -2014,7 +2014,8 @@ class RpaClient
             return (string) config('rpa.sp_iptu.base_url');
         }
 
-        if (str_starts_with($rota, '/tjpa-processos/') && (string) config('rpa.tjpa_processos.base_url', '') !== '') {
+        // A certidão (`/tjpa/certidao/*`) mora no mesmo nó: o `rpa-1` não tem a rota.
+        if ((str_starts_with($rota, '/tjpa-processos/') || str_starts_with($rota, '/tjpa/')) && (string) config('rpa.tjpa_processos.base_url', '') !== '') {
             return (string) config('rpa.tjpa_processos.base_url');
         }
 

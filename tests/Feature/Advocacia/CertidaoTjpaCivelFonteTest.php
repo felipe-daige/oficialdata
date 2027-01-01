@@ -20,7 +20,7 @@ const TJPA_PORTA = 'http://tjpa-rpa.test/tjpa/certidao/';
 beforeEach(function () {
     config([
         'advocacia.fontes_publicas_liberadas' => [CertidaoTjpaCivelFonte::CHAVE],
-        'rpa.base_url' => 'http://tjpa-rpa.test',
+        'rpa.tjpa_processos.base_url' => 'http://tjpa-rpa.test',
         'rpa.token' => 'teste',
         'consultas.comprovantes.arquivar' => true,
     ]);
