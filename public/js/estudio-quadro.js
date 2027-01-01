@@ -386,13 +386,29 @@ export function createBoard({
             <button id="qOffersError" class="odBotao" hidden>Tentar Carregar Consultas Novamente</button>
             </div></div>`;
     // A abertura usa a barra e os cartões do quadro. A pessoa fica no centro,
-    // as ligações saem dela e cada cartão acende quando a luz chega.
+    // as ligações saem dela e cada cartão acende quando a luz chega. Só espera cartão
+    // o caso que já mostrou aquela categoria nesta sessão: o novo abre só com a pessoa.
+    const chaveForma = id => "estudio:quadro:" + Number(id);
+    function formaGuardada(id) {
+        try { return JSON.parse(sessionStorage.getItem(chaveForma(id))) || []; } catch { return []; }
+    }
     function opening(el, id) {
         const { barra } = esqueletoEstudio;
-        // Categoria, coluna, topo e quantos assuntos: a forma do cartão mais comum de cada uma.
-        const cartao = [["localizar", 0, 54, 3], ["vinculos", 660, 34, 2], ["bens", 660, 304, 1]];
+        // Categoria, coluna e quantos assuntos: a forma do cartão mais comum de cada uma.
+        const forma = formaGuardada(id);
+        const altura = n => 59 + n * 109;
+        // Cada coluna fica centralizada na altura da pessoa.
+        const cartao = [[["localizar", 0, 3]], [["vinculos", 660, 2], ["bens", 660, 1]]].flatMap(coluna => {
+            const usados = coluna.filter(([categoria]) => forma.includes(categoria));
+            let topo = 254 - usados.reduce((soma, [, , n]) => soma + altura(n) + 20, 0) / 2;
+            return usados.map(([categoria, x, n]) => {
+                const atual = [categoria, x, topo, n];
+                topo += altura(n) + 20;
+                return atual;
+            });
+        });
         const ligacoes = cartao.map(([, x, topo, n], i) => {
-            const y = topo + 29 + n * 51;
+            const y = topo + altura(n) / 2;
             const d = x ? `M580 244C620 244 620 ${y} 660 ${y}` : `M340 244C300 244 300 ${y} 260 ${y}`;
             return `<g style="--i:${i}"><path pathLength="100" d="${d}"/><path class="qLuz" pathLength="100" d="${d}"/></g>`;
         }).join("");
@@ -408,7 +424,8 @@ export function createBoard({
         $("#qMissingCount").style.visibility = "hidden";
         const mundo = el.querySelector("#world");
         mundo.setAttribute("aria-hidden", "true");
-        const { zoom, x, y } = enquadrar($("#viewport"), { left: 0, top: 0, w: 920, h: 488 }, { x: 460, y: 244 });
+        const { zoom, x, y } = enquadrar($("#viewport"), cartao.length ? { left: 0, top: 0, w: 920, h: 488 }
+            : { left: 340, top: 188, w: 240, h: 112 }, { x: 460, y: 244 });
         mundo.style.transform = `translate(${x}px,${y}px) scale(${zoom})`;
         $("#scale").textContent = Math.round(zoom * 100) + "%";
     }
@@ -770,6 +787,8 @@ export function createBoard({
             .filter(g => g && (filter === "tudo" || (filter === "pistas" && g.clue)));
         addCard(focusId, personHtml(nodeBy(focusId), true));
         const categories = categoriasEstudio.ordem.filter(c => groups.some(g => g.category === c));
+        if (filter === "tudo" && focusId === active.rede.raiz)
+            try { sessionStorage.setItem(chaveForma(active.id), JSON.stringify(categories)); } catch {}
         for (const category of categories) {
             const id = topicId(category);
             addCard(id, categoryHtml(category, groups.filter(g => g.category === category)));

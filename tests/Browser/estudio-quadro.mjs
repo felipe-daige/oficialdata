@@ -70,7 +70,8 @@ async function cenario(browser, width, tema) {
     const catalogo = dados.catalogo.PF.filter(f => fontes.includes(f.chave)).map(f =>
         f.chave === "pgfn_devedores" ? { ...f, valor: 12.5, preco_label: "R$ 12,50" } : f);
     let pendente = true, leituras = 0;
-    const abertura = Promise.withResolvers(), ofertas = Promise.withResolvers();
+    let abertura = Promise.withResolvers();
+    const ofertas = Promise.withResolvers();
     page.on("pageerror", e => erros.push(e.message));
     await page.route("**/*", async route => {
         const req = route.request(), { hostname, pathname } = new URL(req.url());
@@ -134,8 +135,18 @@ async function cenario(browser, width, tema) {
     };
     const salvo = () => page.waitForResponse(r => r.url().endsWith("/caso/1") && r.request().method() === "PUT");
     try {
+        if (tema === "escuro") await page.addInitScript(() => localStorage.setItem("od-estudio-tema", "dark"));
         await page.goto("http://localhost" + base + "#caso/1");
-        // A espera tem a forma do quadro: a pessoa no centro não muda de lugar quando o caso chega.
+        // Caso nunca aberto pode estar vazio: a espera mostra só a pessoa, sem prometer cartões.
+        await page.locator(".es-abertura[data-esqueleto] .qPerson.root").waitFor();
+        assert.equal(await page.locator(".es-abertura .qTopic, .es-abertura #world > svg path").count(), 0);
+        await page.waitForTimeout(500);
+        await shot("abertura-nova");
+        abertura.resolve();
+        await page.locator('[data-topic="enderecos"]').waitFor();
+        // Caso já aberto na sessão: a espera tem a forma do quadro, e a pessoa no centro não muda de lugar.
+        abertura = Promise.withResolvers();
+        await page.reload();
         await page.locator(".es-abertura[data-esqueleto] .qTopic").first().waitFor();
         assert.equal(await page.locator(".es-abertura .qTopic").count(), 3);
         assert.match(await page.locator(".es-abertura .qBar").innerText(), /Tudo[\s\S]*Pistas[\s\S]*Falta Consultar/);
@@ -148,6 +159,13 @@ async function cenario(browser, width, tema) {
             return { x: r.x + r.width / 2, y: r.y + (width > 760 ? r.height / 2 : 0) };
         };
         await page.waitForTimeout(500);
+        assert.ok(await page.locator(".es-abertura .qTopic .qPart").evaluateAll(partes => partes.every(parte =>
+            [...parte.querySelectorAll(".es-barra")].every(b => b.getBoundingClientRect().left - parte.getBoundingClientRect().left >= 10))),
+        "Barra colada na borda do cartão");
+        assert.ok(await page.locator(".es-abertura .qTopic").evaluateAll(cartoes => cartoes.every((a, i) => cartoes.slice(i + 1).every(b => {
+            const [p, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+            return p.right <= q.left || q.right <= p.left || p.bottom <= q.top || q.bottom <= p.top;
+        }))), "Cartões da espera sobrepostos");
         await shot("abertura");
         const antes = await centro();
         abertura.resolve();
@@ -156,7 +174,6 @@ async function cenario(browser, width, tema) {
         assert.equal(await page.locator(".es-abertura").count(), 0);
         const depois = await centro();
         assert.ok(Math.abs(depois.x - antes.x) <= 3, `Centro do quadro andou ${depois.x - antes.x} px`);
-        if (tema === "escuro") await page.click("#theme");
         // Fundo azul com letra branca: o azul de link clareia no escuro e apagaria o texto.
         for (const alvo of ["#world .qPerson.root", ".qBar #addCaseTarget"]) await page.waitForFunction(seletor => {
             const estilo = getComputedStyle(document.querySelector(seletor));
