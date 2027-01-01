@@ -65,7 +65,7 @@ body.dark #pfV4 {
     outline: 2px solid var(--blue);
     outline-offset: 2px;
 }
-#pfV4 svg:where(:not([data-icone-ficha], .odCategoriaTraco, .odAcoes *, .fr *, .fpFeixe *, .fpMaquete *)) {
+#pfV4 svg:where(:not([data-icone-ficha], .odCategoriaTraco, .odAcoes *, .fr *, .fpFeixe *, .fpMaquete *, .odSelo *)) {
     height: 19px;
     width: 19px;
     flex: none;

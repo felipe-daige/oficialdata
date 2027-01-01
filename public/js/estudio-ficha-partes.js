@@ -1,6 +1,8 @@
 const ordem = ["at", "in", "ok", "nao", "falta"];
 const informado = valor => valor == null || valor === "" ? "Não Informado" : valor;
 const selo = (tom, texto) => window.seloResultado({ estado: tom === "in" ? "achou" : tom, texto: informado(texto) });
+// O selo fica do tamanho dele, no meio de uma coluna de largura fixa.
+const coluna = html => `<span class="fqSelo">${html}</span>`;
 const icone = (nome, icon = window.iconeEstudio) => nome ? `<span class="fqIcone" aria-hidden="true">${icon(nome)}</span>` : "";
 const circulo = icon => `<span class="fqCirculo" aria-hidden="true">${icone("check", icon)}</span>`;
 const botao = (classe, atributos, html) => `<button type="button" class="${classe}" ${atributos}>${html}</button>`;
@@ -21,7 +23,7 @@ function quadro(ctx, chave, itens = ctx.quadros?.[chave] ?? [], lista = "") {
     if (!itens.length && !faltas.length && !lista) return "";
     const ordenados = [...itens].sort((a, b) => ordem.indexOf(a.tom) - ordem.indexOf(b.tom)), marcas = logos(ctx, ordenados, chave);
     const resultados = ordenados.map((item, i) => {
-        const conteudo = marcas[i] + texto(esc, item.titulo) + selo(item.tom, item.rotulo);
+        const conteudo = marcas[i] + texto(esc, item.titulo) + coluna(selo(item.tom, item.rotulo));
         return item.abre == null ? `<div class="fqLinha">${conteudo}</div>`
             : botao("fqLinha", `data-fq-abre="${atributo(esc, item.abre)}"`, conteudo + icone("arrow", icon));
     });
@@ -52,7 +54,7 @@ function falta(ctx, chave, faltas, abertas) {
 
 function linha(ctx, item, atributos, logo = "") {
     const { esc, icon } = ctx.pecas;
-    const marca = item.selo ? selo(...item.selo) : "";
+    const marca = item.selo ? coluna(selo(...item.selo)) : "";
     return botao("fqLinha", atributos, circulo(icon) + logo + texto(esc, item.titulo, item.apoio)
         + (item.valor != null ? `<b class="fqValor">${esc(item.valor)}</b>` : "") + marca + icone("arrow", icon));
 }

@@ -242,6 +242,12 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 await abrir(chave);
                 if (chave !== "localizar" && chave !== "vinculos") assert.equal(await secao(chave).locator(".pfResposta").innerText(), lida.menu[chave].texto, onde);
                 assert.ok(await secao(chave).evaluate(el => el.scrollHeight < 2600), `${onde} ${chave}: comprida demais`);
+                // O selo é a peça canônica: mesma altura, canto e ícone, e a mesma palavra sempre no mesmo estado.
+                assert.deepEqual(await secao(chave).locator(".odSelo:visible").evaluateAll(l => l.map(e => {
+                    const c = getComputedStyle(e), certo = { "Nada Consta": "ok", "Efeito de Negativa": "ok", Positiva: "at", "Sem Resposta": "nao", "Não Consultado": "falta" }[e.innerText.trim()];
+                    return e.offsetHeight === 28 && c.borderRadius === "8px" && e.querySelector("svg").getBoundingClientRect().width === 16
+                        && e.innerText.trim() !== "Negativa" && (!certo || certo === e.dataset.estado) ? null : `${e.innerText} ${e.dataset.estado} ${e.offsetHeight} ${c.borderRadius} ${e.querySelector("svg").getBoundingClientRect().width}`;
+                }).filter(Boolean)), [], `${onde} ${chave}: selo fora do padrão`);
                 // Uma coluna só em qualquer largura: nenhum resultado divide a linha com outro.
                 assert.ok(await secao(chave).locator(".fqQuadro .fqCaixa").evaluateAll(l => l.every(caixa =>
                     new Set([...caixa.querySelectorAll(".fqLinha")].map(e => Math.round(e.getBoundingClientRect().left))).size <= 1)), `${onde} ${chave}: lista em uma coluna`);
@@ -284,7 +290,7 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 await foto("grupo");
                 await painel.locator(".fqFiltro").fill("fiscal 33");
                 await painel.locator(".fqCaixa .fqLinha:visible").click();
-                assert.equal(await painel.locator("dd .odSelo").innerText(), "Negativa", onde);
+                assert.equal(await painel.locator("dd .odSelo").innerText(), "Nada Consta", onde);
                 await foto("item");
                 await painel.locator('[data-a="back"]').click();
                 assert.equal(await painel.locator(".fqFiltro").inputValue(), "fiscal 33", onde);

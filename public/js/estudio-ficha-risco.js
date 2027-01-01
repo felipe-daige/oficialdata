@@ -453,7 +453,8 @@ function grupoCertidao(c) {
 function nomeCurto(ctx, c) {
     const [titulo, orgao] = ctx.nomeCurto?.(c) ?? [c.titulo, ""];
     const data = c.dias === 0 ? "Vence Hoje" : c.valida_ate ? (c.dias < 0 ? "Venceu " : "Vence ") + c.valida_ate : c.emitida_em && "Emitida " + c.emitida_em;
-    return { titulo, apoio: juntar([/^(TJ|TR[FT]|ST[FJ]|TST)/.test(orgao) && orgao, data]) || c.orgao };
+    const tribunal = /^(TJ|TR[FT]|ST[FJ]|TST)/.test(orgao) && orgao;
+    return { titulo, apoio: juntar([tribunal, tribunal ? data?.replace("Emitida ", "") : data]) || c.orgao };
 }
 
 function itemCertidao(ctx, c, tipo, tom) {
@@ -471,7 +472,7 @@ function itemCertidao(ctx, c, tipo, tom) {
         acoes.push({ id: "divida", icone: "busca", titulo: "Ver a Dívida", fazer: () => { window.EstudioGaveta.fechar(); ctx.irPara?.("dividas"); } });
     return { id: c.id, chave: fonte, titulo: c.titulo, apoio: juntar([c.orgao, validade || c.emitida_em]),
         curto: nomeCurto(ctx, c),
-        selo: [c.situacao === "vence_logo" ? "in" : tom, c.rotulo], dados: [["Órgão", c.orgao], ["Resultado", c.rotulo], ["Emissão", c.emitida_em], ["Validade", c.valida_ate]], acoes: acoes.filter(Boolean) };
+        selo: [tom === "in" ? "ok" : tom, c.rotulo], dados: [["Órgão", c.orgao], ["Resultado", c.rotulo], ["Emissão", c.emitida_em], ["Validade", c.valida_ate]], acoes: acoes.filter(Boolean) };
 }
 
 // Até esta conta a situação aparece inteira. Acima dela, mostra as primeiras e o resto fica em Ver Todas.
