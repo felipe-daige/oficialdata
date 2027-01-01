@@ -91,11 +91,7 @@ Uma versão só (**Bens**). Mesmo pedido do R1 (`relatorio_pedidos.tipo = 'bens'
   extras**. A pesquisa de imóveis segue o preço da própria fonte: emolumento + R$15 por UF, sem desconto automático por plano; condições negociadas explícitas preservadas.
 - Piso: base/extras nunca abaixo do custo estimado; na escada vigente, piso com impostos de `EscadaPlanos::comImpostos`. Emolumentos e taxas por UF são somados depois do desconto.
 - **Não consome cota.** Cobrança única no pedido, como o R1.
-- 🔴 **Exige o 1º depósito** (`App\Support\Consultas\ExigeDeposito`) quando há UF marcada:
-  `pesquisa_previa_bens` está em `advocacia.fontes_exigem_deposito`, e o emolumento é dinheiro de
-  cartório pago pela nossa conta PJ. O R1 não passa por esse gate porque abre os lotes em modo
-  `OFERTA`; o R3 tem de checar **no `store` do controller, antes de cobrar** — recusa com a mensagem
-  `ExigeDeposito::MOTIVO`.
+- Não exige mais o primeiro depósito (01/01/2027).
 - Liberado só ao admin (`relatorios.liberado_para`), como o R1. Para os demais, card "Em breve".
 
 ## 3. Decisões (2026-10-07)
@@ -226,7 +222,6 @@ Iguais ao R1 (§5.3 dele), mais:
 |---|---|
 | `pesquisa_previa_bens` falha numa UF | a UF sai "não respondeu"; **sem estorno parcial automático** (emolumento pode ter sido cobrado na origem; reconciliação é do motor). Termômetro no máximo "Inconclusivo" se nada mais achou |
 | Empresa da rede sem resposta | listada como não consultada; não muda o termômetro |
-| Saldo sem 1º depósito com UF marcada | recusa no `store`, antes de cobrar |
 | Pesquisa de uma UF não chegou a ser paga na origem | **estorno do preço daquela UF** (regra específica da pesquisa registral, separada da compensação por blocos do serviço). A prova é do motor: `pesquisa_previa_pedidos` guarda `saldo_antes`/`saldo_depois`. Na busca nacional são até R$ 1.100 em jogo — reter dinheiro de UF não pesquisada seria cobrança sem entrega. Pesquisa paga na origem sem resposta legível: sem estorno, UF "não respondeu" |
 | Saldo da conta ONR insuficiente para as UFs marcadas | checar antes de cobrar (o RPA expõe o saldo); faltando, recusar o pedido com mensagem de indisponibilidade temporária, sem cobrar |
 
@@ -235,7 +230,6 @@ Iguais ao R1 (§5.3 dele), mais:
 - `ComposicaoBens`: CPF × CNPJ (BCB só CPF), UF sem preço fica fora, fonte indisponível listada.
 - Precificação: base 99; 7 empresas = 99 + 2 × 9,90; UF somada pelo `precosPorUf`; desconto do plano
   só na base e nas empresas; piso no custo.
-- `ExigeDeposito`: conta sem depósito com UF marcada recebe 422 e não é cobrada; sem UF, passa.
 - Job: etapa de patrimônio abre um lote por UF de imóvel; detalhes do SIGEF só com parcela; empresas
   ordenadas por capital, limitadas a N, só ativas; CPF sem data segue sem BCB e sem `aguardando_dados`.
 - `TermometroBens`: cada gatilho; base privada ignorada; base própria só leva a "Indícios"; inconclusivo × nada localizado.

@@ -170,7 +170,6 @@ it('HTTP Bens respeita gate fechado e aceita zero UFs para admin', function () {
 it('Bens respeita cartório desmarcado no orçamento e na compra mesmo com sede conhecida', function (string $documento) {
     Illuminate\Support\Facades\Queue::fake();
     Illuminate\Support\Facades\Http::preventStrayRequests();
-    config()->set('advocacia.fontes_exigem_deposito', ['pesquisa_previa_bens']);
     $ficha = Mockery::mock(App\Services\Investigacao\FichaCadastralPublica::class);
     $ficha->shouldReceive('consultar')->andReturn(['status' => 'sucesso', 'dados' => ['razao_social' => 'EMPRESA TESTE', 'endereco' => ['uf' => 'SP', 'municipio' => 'SAO PAULO']]]);
     app()->instance(App\Services\Investigacao\FichaCadastralPublica::class, $ficha);
@@ -212,21 +211,6 @@ it('cartório escolhido explicitamente soma emolumentos e taxas ao orçamento', 
         ->assertOk()->assertJsonPath('ufs', ['SP'])->assertJsonPath('preco.emolumentos', 7.62)
         ->assertJsonPath('preco.taxas_pesquisa', 15)->assertJsonPath('preco.total', round($base + 22.62, 2));
     expect(App\Models\PesquisaPreviaPedido::count())->toBe(0);
-});
-
-it('sem depósito com UF recusa antes de abrir pedido ou chamar ONR', function () {
-    Illuminate\Support\Facades\Queue::fake();
-    config()->set('advocacia.fontes_exigem_deposito', ['pesquisa_previa_bens']);
-    $u = User::factory()->create(['is_admin' => true]);
-    app(App\Services\SaldoService::class)->add($u, 500);
-    $ent = Mockery::mock(App\Services\Entitlements\EntitlementService::class)->makePartial();
-    $ent->shouldReceive('planoContratado')->andReturn(new App\Models\SubscriptionPlan(['codigo' => 'free']));
-    $ent->shouldReceive('margemRelatorios')->andReturnNull();
-    app()->instance(App\Services\Entitlements\EntitlementService::class, $ent);
-    $s = app(App\Services\Relatorios\RelatorioPedidoService::class);
-    expect(fn () => $s->abrir($u, $u, ['tipo' => 'bens', 'tipo_pessoa' => 'PJ', 'documento' => '00000000000191', 'ufs' => ['SP'], 'finalidade' => 'Execução judicial']))
-        ->toThrow(RuntimeException::class, App\Support\Consultas\ExigeDeposito::MOTIVO);
-    expect(App\Models\RelatorioPedido::count())->toBe(0)->and(round(app(App\Services\SaldoService::class)->getBalance($u->fresh()), 2))->toBe(500.0);
 });
 
 it('desconto na base e extras preserva preço por UF e total nacional', function () {

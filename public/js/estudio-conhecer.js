@@ -233,7 +233,7 @@ function abrirPedido(origem, { relacao = "cliente", fichas }) {
     desenhar();
     let espera = null;
     const mostrar = motivo => {
-      const impede = motivo || ((creditoCompleto ? tipos.every(t => dados.precos[t].credito != null) : credito.disponivel && adicional()) ? null : (creditoCompleto ? null : credito.motivo) || "Crédito Indisponível Agora.");
+      const impede = motivo || ((creditoCompleto ? tipos.every(t => dados.precos[t].credito != null) : credito.disponivel && adicional()) ? null : (creditoCompleto ? null : credito.motivo) || "Crédito Pausado no Momento.");
       chave.setAttribute("aria-checked", String(e.credito));
       chave.toggleAttribute("aria-disabled", !!impede);
       if (impede) chave.setAttribute("aria-disabled", "true");

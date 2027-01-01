@@ -164,7 +164,7 @@ do que a Sollos cobra.
 
 **Crédito (2026-10-07, [`credito-avulsas.md`](credito-avulsas.md)):** grupo próprio na vitrine,
 "Crédito e restrições" (`advocacia.grupos.credito`, etapa `credito`), logo depois do passivo. As três
-são `fontes_sensiveis` (finalidade declarada por consulta) e exigem o 1º depósito; ficam fora de
+são `fontes_sensiveis` (finalidade declarada por consulta); ficam fora de
 `fontes_liberacao_por_conta`. Card e comprovante dizem que é bureau de base privada e que não
 substitui a consulta formal ao SPC/Serasa/Boa Vista. Score zero informado é preservado (correção local em 2026-10-08, fixture, sem nova chamada paga); ausência do campo continua sem score. Score não decide Positiva/Negativa — quem
 decide são as negativações. Como sensível, a categoria de preço seria `investigacao` (R$ 9,90):
@@ -176,7 +176,7 @@ registra o preço real por id.
 
 A chave `serasa` usa `POST /consultas/executar/128` com `cpf` (R$ 4,90) ou
 `POST /consultas/executar/149` com `cnpj` (R$ 5,49). O preço avulso provisório é R$ 9,90.
-A seleção avulsa exige administrador, finalidade declarada e a regra de primeiro depósito.
+A seleção avulsa exige administrador e finalidade declarada.
 A fonte fica fora de API, relatórios, kits e cotas.
 
 O envelope de sucesso traz `resultados.score` e `resultados.negativacao`. O score vem como
@@ -198,8 +198,7 @@ revender a Quod ao cliente final da Ficha. Até lá, portão `FICHA_ENDERECO_REC
 ### Protestos nacionais com data
 
 - [x] 20/12/2026 — A [saúde da Ficha](../../plataforma/api/relatorios.md#saúde-das-fontes) omite o [aviso encerrado](smokes.md) de novembro quando a fonte está operacional em controle automático.
-- [x] A consulta `protestos` usa o ID 217 para CPF e CNPJ. A API custa R$ 4,49. A tela mantém a
-  regra de primeiro depósito. O resultado traz data e cartório de cada título, sem credor.
+- [x] A consulta `protestos` usa o ID 217 para CPF e CNPJ. A API custa R$ 4,49. O resultado traz data e cartório de cada título, sem credor.
 - R1 e R4 usam exclusivamente `protestos`. Se a nacional estiver indisponível, o tema fica
   sem cobertura. A consulta avulsa da Ficha exige a mesma nacional com datas, conforme o
   [contrato](../../plataforma/api/relatorios.md).
@@ -225,7 +224,7 @@ desta versão. Completo implementado e liberado comercialmente em 13/10/2026; us
 
 ### Quod Restritivo + Ações (#32 CPF / #34 CNPJ), fonte `quod_restritivo_acoes`
 
-A Quod entra no Crédito Completo do Estúdio administrativo por R$ 2,99 provisórios na venda avulsa. O KYC usa a tabela própria para todas as contas elegíveis. A fonte exige o primeiro depósito e fica fora dos grupos do catálogo geral. Parâmetro `cpf` (#32, R$ 0,69) ou `cnpj` (#34, R$ 0,89).
+A Quod entra no Crédito Completo do Estúdio administrativo por R$ 2,99 provisórios na venda avulsa. O KYC usa a tabela própria para todas as contas elegíveis. A fonte fica fora dos grupos do catálogo geral. Parâmetro `cpf` (#32, R$ 0,69) ou `cnpj` (#34, R$ 0,89).
 
 Envelope PJ medido: `resultados.quodVerifiqPJ.VerifiQPJResponseEx.Response`, com `Header.Status`
 (0 = respondeu) e `Records.QdpjVerifiQPJOutput[0].Restrictive.Negative`:

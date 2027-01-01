@@ -68,10 +68,7 @@ it('solicitar cria lote a R$ 0, sem débito, e o reenvio devolve o aberto', func
         ->and(CertidaoPedido::count())->toBe(1);
 });
 
-it('sem primeiro depósito ou com o portão desligado recusa sem criar nada', function () {
-    config(['advocacia.fontes_exigem_deposito' => ['registradores_cadeia_dominial']]);
-    $u = cadeiaDono(100.0, deposito: false);
-    expect(fn () => app(OrcamentoCadeiaDominial::class)->solicitar($u, cadeiaAlvo()))->toThrow(ValidationException::class);
+it('com o portão desligado recusa sem criar nada', function () {
     config(['consultas.registradores.cadeia_dominial.habilitado' => false]);
     expect(fn () => app(OrcamentoCadeiaDominial::class)->solicitar(cadeiaDono(), cadeiaAlvo()))->toThrow(ValidationException::class)
         ->and(CertidaoPedido::count())->toBe(0)->and(ConsultaLote::count())->toBe(0);

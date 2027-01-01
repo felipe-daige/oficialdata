@@ -94,11 +94,11 @@ class DescobrirAlvoRelatorio
                 return $anterior['resultado'] + ['oferta' => $this->opcoes($owner)[$tipo]];
             }
             if ($tipo === 'PF' && ! \App\Support\FonteSensivel::liberadaPara($ator, 'busca_cpf_por_nome')) {
-                $this->falhar('Esta consulta está indisponível para a conta.');
+                $this->falhar('Consulta restrita. Fale com a nossa equipe para liberar na sua conta.');
             }
             $opcao = $this->opcoes($owner)[$tipo];
             if (! $opcao['disponivel']) {
-                $this->falhar('A busca está indisponível agora. Você pode informar o CPF/CNPJ diretamente.');
+                $this->falhar('A busca está pausada no momento. Você pode informar o CPF/CNPJ diretamente.');
             }
             $preco = (float) $opcao['preco'];
             if (abs($preco - (float) $dados['preco_confirmado']) > 0.001) {

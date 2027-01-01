@@ -255,7 +255,7 @@ async function testarRural(opcoes) {
         assert.equal(await enviar.count(), 0);
         await campo("municipio_sede").fill(entrada.municipio_sede);
         await g.locator("#porCodigo").evaluate(el => el.scrollIntoView({ block: "start", behavior: "instant" }));
-        assert.ok(await g.locator("#porCodigo .pr").isHidden());
+        assert.ok(await g.locator("#porCodigo .pr").isVisible(), "marcar não tira o preço da linha");
         await conferir("rural-codigo");
         await cotar();
         assert.equal(mock.pedidos.length, 0);

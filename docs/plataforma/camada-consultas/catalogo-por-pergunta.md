@@ -112,8 +112,7 @@ escolha no celular, resultado no celular).
   e em CPF, o bloco nasce com o documento e nada mais.
 - **Coluna de perguntas** com busca (pergunta, tribunal ou base) e filtro de UF. Cada card traz
   caixa de seleção real, preço na linha do título, **chips do que tem atrás** (e-SAJ, PJe, Projudi,
-  eproc / CGU, TCU, CNJ) e uma linha do que volta. O atrito aparece aqui: "pede endereço", "2 delas
-  exigem o primeiro depósito", "só São Paulo capital".
+  eproc / CGU, TCU, CNJ) e uma linha do que volta. O atrito aparece aqui: "pede endereço", "só São Paulo capital".
 - **Card grande da pergunta aberta**, ao lado: números medidos (quantas bases, quanto custa, tempo
   real, serve PJ e PF), **prévia do que você recebe** em 3 linhas, e o bloco **"Escolher o que
   entra"** com a lista completa em colunas agrupadas (ex.: Federais 13 · Tribunais de contas 5 ·

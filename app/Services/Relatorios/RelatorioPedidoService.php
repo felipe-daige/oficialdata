@@ -30,7 +30,7 @@ class RelatorioPedidoService
 
     public const TIPO_ESTORNO = 'relatorio_refund';
 
-    public const CREDITO_INDISPONIVEL = 'Crédito indisponível agora. Peça o relatório sem crédito ou tente mais tarde.';
+    public const CREDITO_INDISPONIVEL = 'Crédito pausado no momento. Peça o relatório sem crédito ou tente mais tarde.';
 
     public function __construct(
         private SaldoService $saldo,
@@ -84,25 +84,10 @@ class RelatorioPedidoService
         };
     }
 
-    /** As fontes de crédito do Conhecer exigem o primeiro depósito: recusa no orçamento e no pedido. */
-    public function validarDepositoConhecer(User $owner, string $tipoPessoa): void
-    {
-        if (\App\Support\Consultas\ExigeDeposito::algumaBloqueada((array) config('relatorios.conhecer.credito.'.$tipoPessoa, []), (int) $owner->id)) {
-            throw new \RuntimeException(\App\Support\Consultas\ExigeDeposito::MOTIVO);
-        }
-    }
-
     public function validarCompleto(User $owner, string $tipoPessoa): void
     {
         if (! $this->composicao->scoreDisponivel($tipoPessoa)) {
             throw new \RuntimeException('Relatório Completo indisponível: a fonte de score de crédito não está disponível.');
-        }
-        $fontes = array_merge(
-            (array) config('relatorios.completo.composicao.identificacao.'.$tipoPessoa, []),
-            (array) config('relatorios.completo.composicao.credito.'.$tipoPessoa, []),
-        );
-        if (\App\Support\Consultas\ExigeDeposito::algumaBloqueada($fontes, (int) $owner->id)) {
-            throw new \RuntimeException(\App\Support\Consultas\ExigeDeposito::MOTIVO);
         }
     }
 
@@ -359,14 +344,7 @@ class RelatorioPedidoService
         };
         $conferirPreco($preco);
 
-        if ($conhecer !== null && $conhecer['credito'] && ! $isento) {
-            $this->validarDepositoConhecer($owner, (string) $dados['tipo_pessoa']);
-        }
-
         if ($tipo === 'bens' && $ufs !== []) {
-            if (! $isento && \App\Support\Consultas\ExigeDeposito::bloqueada('pesquisa_previa_bens', (int) $owner->id)) {
-                throw new \RuntimeException(\App\Support\Consultas\ExigeDeposito::MOTIVO);
-            }
             if (! in_array('pesquisa_previa_bens', app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->chavesDisponiveis(), true)) {
                 throw new \RuntimeException(\App\Services\Consultas\Cartorio\CaixaOnr::MENSAGEM);
             }
@@ -378,13 +356,9 @@ class RelatorioPedidoService
             }
         }
 
-        // R4: as fontes de crédito e protesto exigem o 1º depósito (§2). Recusa ANTES de cobrar.
+        // R4: a matrícula do fiador é conferida ANTES de cobrar.
         if ($tipo === 'inquilino') {
-            $credito = (array) config('relatorios.inquilino.composicao.credito.'.$dados['tipo_pessoa'], []);
-            if (! $isento && \App\Support\Consultas\ExigeDeposito::algumaBloqueada($credito, (int) $owner->id)) {
-                throw new \RuntimeException(\App\Support\Consultas\ExigeDeposito::MOTIVO);
-            }
-            if ($fiador !== null && ($motivo = app(FiadorLocacao::class)->bloqueio($owner, $fiador, $isento)) !== null) {
+            if ($fiador !== null && ($motivo = app(FiadorLocacao::class)->bloqueio($owner, $fiador)) !== null) {
                 throw new \RuntimeException($motivo);
             }
         }

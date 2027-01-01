@@ -895,4 +895,3 @@ dialog.gaveta.sai::backdrop { animation: gaveta-veu var(--mov-saida, 180ms) var(
 .gaveta .pe > .agir.zap:hover { background: light-dark(#d3eddd, #1e4c36); }
 .gaveta .pe > .agir.zap svg { width: 24px; height: 24px; }
 .gaveta .pe > .odBotao.grande { width: 100%; }
-.gaveta .ofertaMembro { margin: 0; font-size: 16px; text-align: center; }

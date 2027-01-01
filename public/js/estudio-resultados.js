@@ -651,7 +651,7 @@
   // O mesmo mapa parado, para a categoria Bens do resultado por pessoa.
   EstudioTela.mapaBens = { molde: mapa(false, false), estados };
   const manutencao = `<sc-if value="{{manutencao}}">
-    <div class="manutencaoBens"><b>${carro}Veículos</b><span>Em Manutenção</span></div>
+    <div class="manutencaoBens"><b>${carro}Veículos</b>${seloPausada()}</div>
   </sc-if>`;
   const percentual = valor => Number.isFinite(valor) ? valor.toLocaleString("pt-BR") + "%" : valor;
   const cnpj = numero => numero ? FichaMascaras.formatar("documento", String(numero)) : "";
@@ -767,7 +767,7 @@
         fonteImoveis, fonteEmpresas, fonteVeiculos, imoveis, veiculos, estados: estados(imoveis), empresas: empresas(bens.empresas),
         indicio: bens.empresas.some(e => e.indicio), manutencao: bens.veiculos_manutencao,
         sucesso: !!totais.length, totais, titulo: totais.length ? "" : sem.length ? "Nada Consta" : this.dados.situacao,
-        apoio: bens.veiculos_manutencao && totais.length ? "Veículos em Manutenção" : "", vazias: sem,
+        apoio: bens.veiculos_manutencao && totais.length ? "Veículos Pausados" : "", vazias: sem,
       };
     }
   }

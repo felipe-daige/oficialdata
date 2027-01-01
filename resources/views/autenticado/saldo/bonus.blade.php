@@ -60,7 +60,7 @@
         @php
             $avisoEmolumento = '<div class="bq-aviso p-3 text-sm">'
                 .'<p class="font-semibold" style="color:var(--ui-text)">Serviços cobrados à parte</p>'
-                .'<p class="mt-1" style="color:var(--ui-text-soft)">Pesquisa prévia de imóveis, visualização de matrícula, certidão de inteiro teor e consulta de protestos (Cenprot) só são liberadas depois do primeiro depósito de saldo na conta.</p>'
+                .'<p class="mt-1" style="color:var(--ui-text-soft)">Pesquisa prévia de imóveis, visualização de matrícula e certidão de inteiro teor pagam o cartório à parte.</p>'
                 .'</div>';
         @endphp
 

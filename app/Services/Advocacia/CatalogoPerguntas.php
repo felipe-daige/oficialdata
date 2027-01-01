@@ -3,7 +3,6 @@
 namespace App\Services\Advocacia;
 
 use App\Models\ConsultaPergunta;
-use App\Support\Consultas\ExigeDeposito;
 use App\Support\Consultas\Pergunta;
 use App\Support\FonteSensivel;
 use App\Support\Planos\EscadaPlanos;
@@ -222,19 +221,11 @@ class CatalogoPerguntas
      * A frase é a do CATÁLOGO, verbatim — a mesma que o card da fonte publica. Nunca se inventa
      * texto novo quando a origem já tem um.
      *
-     * 🔴 "Falta o primeiro depósito" vence os outros motivos: não é ausência de produto, é destrave
-     * de conta, e é o único caso em que o cliente tem o que fazer. Dizer "não entregamos" ali é
-     * perder a venda com a resposta certa na mão (medido no usuário 659, em `protestos` e
-     * `como_paga`, 10/11/2026).
-     *
      * @param  list<string>  $motivos
      */
     private function motivoDe(array $motivos): ?string
     {
         $distintos = array_values(array_unique($motivos));
-        if (in_array(ExigeDeposito::MOTIVO, $distintos, true)) {
-            return ExigeDeposito::MOTIVO;
-        }
 
         return $distintos === [] ? null : implode(' ', $distintos);
     }

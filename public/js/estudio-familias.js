@@ -15,7 +15,7 @@ window.fontesDoAssunto = (() => {
   // A CETESB só pesquisa pelo nome: em pessoa física traria homônimo.
   const daPessoa = (f, tipo) => (f.requisitos || []).every(campo => ["uf", "municipio"].includes(campo))
     && !(tipo === "PF" && f.chave === "cetesb_areas_contaminadas");
-  const fechada = f => ["deposito", "indisponivel", "manutencao"].includes(f.estado);
+  const fechada = f => fontePausada(f.estado);
   // Sem `ufs` no catálogo, a chave diz o estado: certidao_tjsp, certidao_mpsp. O TRF6 só atende Minas. Nacional devolve null.
   function estados({ chave, ufs }) {
     if (ufs?.length) return ufs;
@@ -98,9 +98,9 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       ...definicao("localizar"), rotulo: "Localizar", pergunta: "Que contatos procurar?",
       recomendada: quod, iniciais: [quod],
       opcoes: () => [
-        [quod, "Endereços e Telefones", "Quod, com a data em que cada contato foi visto"],
+        [quod, "Endereços e Telefones", "Contatos com data"],
         [privada, "E-mails e Parentes", "Base Privada, sem data"],
-        [imoveis, "Endereços de Imóveis", "Pesquisa de matrículas por estado"],
+        [imoveis, "Endereços de Imóveis", "Matrículas por estado"],
       ],
     },
     bens: {
@@ -112,13 +112,13 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       ...definicao("rural"), rotulo: "Ver Imóvel Rural", pergunta: "Como achar o imóvel?",
       iniciais: ["sigef_parcelas"],
       opcoes: ({ tipo, sexo, parcela }) => parcela
-        ? [["sigef_detalhes_parcela", "Detalhes da Parcela", "Município, cartório e situação do registro no SIGEF"]]
+        ? [["sigef_detalhes_parcela", "Detalhes da Parcela", "Registro no SIGEF"]]
         : [
           ["sigef_parcelas", tipo === "PJ" ? "Pelo CNPJ da Empresa" :
             sexo === "F" ? "Pelo CPF da Dona" : sexo === "M" ? "Pelo CPF do Dono" : "Pelo CPF do Titular",
-            "Parcelas certificadas no SIGEF"],
-          ["car_imovel", "CAR", "Cadastro ambiental e contorno do imóvel"],
-          ["car_demonstrativo", "Demonstrativo do CAR", "Reserva legal e sobreposições"],
+            "Parcelas do SIGEF"],
+          ["car_imovel", "CAR", "Cadastro ambiental"],
+          ["car_demonstrativo", "Demonstrativo do CAR", "Reserva e sobreposições"],
           ["sncr_ccir", "CCIR", "Certificado do INCRA"],
           ["cafir_imovel", "CIB", "Dados do imóvel no CAFIR"],
         ],
@@ -142,7 +142,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       ...definicao("processos"), rotulo: "Ver Processos", pergunta: "Onde procurar?",
       recomendada: nacional, iniciais: [nacional],
       opcoes: ({ catalogo, uf, manual }) => [
-        [nacional, "Busca Nacional", "Uma consulta nos tribunais de todo o Brasil"],
+        [nacional, "Busca Nacional", "Tribunais do Brasil"],
         ...catalogo.filter(f => f.graus && (manual || (uf && f.ufs?.includes(uf)))).map(f => {
           const sigla = f.nome.match(/^(TJ[A-Z]{2,3}|TR[FT]\s*\d+)\b/)?.[1];
           const grau = f.graus.length === 1 ? f.graus[0] + "º Grau" : "";
@@ -665,7 +665,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       }
       itens.push({
         ...f, chave, nome: texto(titulo || f?.nome || "Fonte indisponível"), descricao: texto(subtitulo || f?.esfera),
-        requisitos: [...requisitos], pendente, disponivel: !!disponivel && !pendente && !["manutencao", "indisponivel", "restrita", "deposito"].includes(f.estado),
+        requisitos: [...requisitos], pendente, disponivel: !!disponivel && !pendente && !["manutencao", "indisponivel", "restrita"].includes(f.estado),
         recomendada: chave === def.recomendada,
         marca: chave === privada ? null : f?.marca,
         icone: chave === imoveis ? "home" : chave === privada ? "users" : def.simbolo,
@@ -736,7 +736,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         !h && !info.manual && i < 6 && (destaque ? f.chave === destaque : def.iniciais.includes(f.chave)));
       if (!h) return;
       const data = h.data ? "Consultado em " + h.data + ". " : "";
-      if (!info.fixa && info.chave !== "rural") f.descricao = (h.data ? "Consultado em " + h.data.slice(0, 5) + ". " : "") + "Marque para atualizar.";
+      if (!info.fixa && info.chave !== "rural") f.descricao = h.data ? "Consultado em " + h.data.slice(0, 5) : "Já Consultado";
       jaTem += `<div class="jaTem">${icon("check")}<div class="pessoaDados">
         <b>Já Tem ${f.chave === "sigef_parcelas" ? "Parcelas do SIGEF" : esc(f.nome)}</b><span class="apoio">${esc(data + h.resultado)}</span></div>
         ${info.fixa ? `<button type="button" class="odLink acaoFicha" data-resultado="${esc(f.chave)}">Ver Resultado</button>` :

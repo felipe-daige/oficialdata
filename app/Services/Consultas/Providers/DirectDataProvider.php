@@ -63,14 +63,14 @@ class DirectDataProvider implements ConsultaProvider
         if (! $this->documentoPermitido($params)) {
             return new RespostaProvider(
                 'nao_aplicavel', 0, [],
-                'Modo teste Direct Data: documento fora da allowlist, não consultado (sem cobrança).'
+                'Modo teste: documento fora da allowlist, não consultado (sem cobrança).'
             );
         }
 
         $token = (string) config('consultas.providers.directdata.token');
         if ($token === '') {
             return new RespostaProvider(
-                'fatal', 0, [], 'Direct Data sem token configurado.'
+                'fatal', 0, [], 'Consulta sem credencial configurada.'
             );
         }
 
@@ -148,7 +148,7 @@ class DirectDataProvider implements ConsultaProvider
             return $mensagem;
         }
 
-        return $http === 200 ? null : 'Direct Data respondeu HTTP '.$http.'.';
+        return $http === 200 ? null : 'A origem respondeu HTTP '.$http.'.';
     }
 
     /** CPF/CNPJ é dado pessoal: o log operacional guarda só o final, suficiente para correlação. */

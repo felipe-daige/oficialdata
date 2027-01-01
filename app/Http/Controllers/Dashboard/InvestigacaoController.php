@@ -213,7 +213,7 @@ class InvestigacaoController extends Controller
             'avaliar_aplicabilidade' => true,
         ],
         // Bureau de crédito pela Sollos (2026-10-07). Sensíveis: o painel pede a finalidade antes de
-        // cobrar (`sensivel` vem do catálogo) e o 1º depósito é cobrado pelo `aplicavelPara()` da
+        // cobrar (`sensivel` vem do catálogo) e a aplicabilidade sai do `aplicavelPara()` da
         // fonte — por isso `avaliar_aplicabilidade`. O `explica` diz o limite de cada uma ANTES do
         // clique: score é estimativa, Quod é cadastro de bureau, renda não cobre todo CPF.
         'credito_score_pf' => [

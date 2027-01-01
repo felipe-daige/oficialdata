@@ -392,6 +392,19 @@ export function leituraMinima(pessoa) {
 }
 
 // Escolher, Continuar e o motivo em Justificar. Quem já está em Justificar só troca o motivo.
+/** Marcar e desmarcar não muda a altura de nenhuma linha, nem com o aviso de saldo ou cota no rodapé. */
+export async function conferirTamanhoFixo(gaveta) {
+    const linhas = gaveta.locator("#options .op:visible");
+    const medir = () => linhas.evaluateAll(els => els.map(el => el.querySelector("b").textContent + " " + el.offsetWidth + "x" + el.offsetHeight));
+    const antes = await medir();
+    const fontes = gaveta.locator("#options button.op:enabled:visible");
+    for (let i = 0; i < await fontes.count(); i++) for (let vez = 0; vez < 2; vez++) {
+        await fontes.nth(i).click();
+        await gaveta.page().waitForTimeout(250);
+        assert.deepEqual(await medir(), antes, "marcar muda o tamanho das linhas");
+    }
+}
+
 export async function justificar(gaveta, motivo = "Cobrança de Dívida") {
     if (!await gaveta.locator("#justificar").isVisible()) {
         const continuar = gaveta.locator("#sendOrder:enabled", { hasText: "Continuar" });

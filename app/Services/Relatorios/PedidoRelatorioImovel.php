@@ -14,7 +14,6 @@ use App\Services\Consultas\Fontes\Advocacia\TjscCivelEprocFonte;
 use App\Services\Consultas\Providers\SicarWfsProvider;
 use App\Services\Consultas\SajCertidoes\NacionalidadesTjal;
 use App\Services\SaldoService;
-use App\Support\Consultas\ExigeDeposito;
 use App\Support\Documento;
 use App\Support\EscopoConsulta;
 use App\Support\Relatorios\AgendaVigia;
@@ -27,7 +26,7 @@ use Illuminate\Support\Str;
  * Abertura e dinheiro do R2 — compra de imóvel (docs/produtos/relatorios/r2-compra-imovel.md §2-§4).
  *
  * O pedido é a compra: cobra UMA vez (relatório + emolumento cotado). Tudo que pode recusar —
- * matrícula já pedida na nossa conta PJ, cartório sem cotação, 1º depósito — recusa ANTES do débito.
+ * matrícula já pedida na nossa conta PJ, cartório sem cotação: recusa ANTES do débito.
  * Alvo do pedido = o primeiro vendedor; imóvel, SQL e vendedores extras moram em
  * `composicao.opcoes` (sem coluna nova).
  */
@@ -293,9 +292,6 @@ class PedidoRelatorioImovel
 
         if ($orc['acervo'] === null) {
             $chaveDocumento = $orc['modo'] === 'escritura' ? 'registradores_certidao' : 'registradores_matricula';
-            if (! $isento && ExigeDeposito::bloqueada($chaveDocumento, (int) $owner->id)) {
-                throw new \RuntimeException(ExigeDeposito::MOTIVO);
-            }
             // Duplicata na nossa conta PJ (pode ser de OUTRO cliente) e caixa do ONR: antes do débito.
             $fonteDocumento = $orc['modo'] === 'escritura' ? $this->registry->get('registradores_certidao') : $this->fonteMatricula();
             $motivo = $fonteDocumento !== null && method_exists($fonteDocumento, 'motivoVendaBloqueada')

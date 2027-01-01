@@ -211,7 +211,7 @@ try {
         // `preco-novo` é a tabela que subiu depois de a pessoa ver o preço.
         // O Crédito Completo do admin precisa das quatro fontes prontas; as credenciais são falsas e o HTTP está travado.
         config(['consultas.sollos_ativo' => $portao !== 'sem-credito', 'consultas.providers.sollos.token' => 'teste-sintetico',
-            'advocacia.fontes_publicas_liberadas' => [...config('advocacia.fontes_publicas_liberadas'), 'protestos'], 'advocacia.fontes_em_manutencao' => [], 'advocacia.fontes_exigem_deposito' => [],
+            'advocacia.fontes_publicas_liberadas' => [...config('advocacia.fontes_publicas_liberadas'), 'protestos'], 'advocacia.fontes_em_manutencao' => [],
             'relatorios.conhecer.liberado_para' => $portao === 'ninguem' ? 'ninguem' : 'admin',
             'relatorios.conhecer.precos.base' => $portao === 'preco-novo' ? 45.00 : 39.00]);
         $app->instance(FonteRegistry::class, $portao === 'ninguem' ? $registroFalso : $registroReal);

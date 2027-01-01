@@ -79,11 +79,6 @@ it('recusa sem criar pedido', function (Closure $ajuste, array $dados) {
 })->with([
     'portão fechado' => [fn () => config(['consultas.registradores.qualificada.habilitado' => false]), []],
     'só admin' => [fn () => config(['consultas.registradores.qualificada.somente_admin' => true]), []],
-    // O `tests/Pest.php` esvazia a lista do 1º depósito em todo teste: aqui ela volta só para esta fonte.
-    'sem depósito' => [function (User $u) {
-        config(['advocacia.fontes_exigem_deposito' => [Q::TIPO]]);
-        SaldoTransacao::where('user_id', $u->id)->delete();
-    }, []],
     'documento inválido' => [fn () => null, ['documento' => '111.111.111-11']],
     'UF inválida' => [fn () => null, ['uf' => 'XX']],
     'cidade fora do rol' => [fn () => null, ['municipio' => 'Cidade Que Não Existe']],
