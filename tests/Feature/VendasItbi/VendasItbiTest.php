@@ -230,3 +230,15 @@ it('a fonte grava a estimativa, a ficha do PDF explica e a API devolve', functio
     expect($sem->status)->toBe('indeterminado')->and($fonte->normalizar($sem->raw, $sem->status)['valor_imovel_vendas']['mensagem'])->toContain('poucas vendas');
     expect(AndamentoApi::valor(['mensagem' => 'Poucas vendas.']))->toBe(['encontrado' => false, 'motivo' => 'Poucas vendas.']);
 });
+
+it('o PDF mostra o prédio e a prefeitura da cidade dele, nunca o documento de quem pediu', function (string $cidade, string $uf, bool $brasao) {
+    $estimativa = ['encontrado' => true, 'orgao' => 'Prefeitura de '.$cidade, 'origem' => 'https://dados.exemplo.gov.br/itbi', 'area' => 50, 'valor' => 300000,
+        'minimo' => 270000, 'maximo' => 360000, 'valor_m2' => 6000, 'valor_rotulo' => 'declarado na compra', 'dados_ate' => '2026-11-10', 'vendas' => [],
+        'predio' => ['logradouro' => 'RUA A', 'numero' => '100', 'bairro' => '', 'cidade' => $cidade, 'uf' => $uf, 'area_rotulo' => 'área privativa']];
+    $pagina = (new \App\Support\Pdf\Comprovante)->paginas(1, 'valor_imovel_vendas', ['documento' => '11222333000181', 'bloco' => ['status_consulta' => 'SUCESSO', 'estimativa' => $estimativa]])[0];
+
+    expect($pagina['alvo'])->toMatchArray(['nome' => 'RUA A, 100', 'identificador' => "{$cidade}/{$uf}"])
+        ->and($pagina['fonte']['orgao'])->toBe('Prefeitura de '.$cidade)->and($pagina['fonte']['logo'] !== null)->toBe($brasao)
+        ->and($pagina['prova']['endereco'])->toBe('dados.exemplo.gov.br/itbi')
+        ->and($pagina['lembrete'])->not->toContain('11.222.333');
+})->with([['São Paulo', 'SP', true], ['Belo Horizonte', 'MG', false], ['Porto Alegre', 'RS', false]]);
