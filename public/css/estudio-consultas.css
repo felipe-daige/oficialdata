@@ -278,6 +278,9 @@
   .gaveta #direct #options .seloPar > .seloConsumo:not(:last-child),
   .gaveta #direct #options .seloPeriodo,
   .gaveta #direct #options .seloIlimitado > :is(.seloDivisor, .seloApoio) { display: none; }
+}
+/* Só nas telas bem estreitas o selo longo usa duas linhas. */
+@media (max-width: 360px) {
   .gaveta #direct.passo .op .pr .seloLongo { max-width: 116px; height: auto; padding-block: 4px; white-space: normal; line-height: 1.2; }
 }
 /* Em 320 px o contador fica só na dica do selo, e o nome não parte no meio da palavra. */
