@@ -556,7 +556,12 @@ async function conferirAssunto(page, sim, cotacoes, width, capturar) {
     sim.catalogo = [
         fonte("cadastro_pf", "Situação Cadastral do CPF", { estado: "indisponivel" }), fonte("obito", "Consulta de Óbito"),
         fonte("quitacao_eleitoral", "Quitação Eleitoral"), fonte("obito_registro", "Registro de Óbito", { estado: "manutencao" }),
-        fonte("busca_cpf_por_nome", "CPF pelo Nome", restrita), fonte("investigativa_cpf", "Base Privada", restrita),
+        fonte("busca_cpf_por_nome", "CPF pelo Nome", { ...restrita, requisitos: ["nome_busca"] }),
+        fonte("sigef_parcelas", "Parcelas Rurais"), fonte("spu_dados_imoveis", "Imóveis da União"), fonte(imoveis, "Imóveis por Estado", { requisitos: ["uf"] }),
+        fonte("cetesb_areas_contaminadas", "Áreas Contaminadas"),
+        fonte("avcb_imovel", "Bombeiros", { requisitos: ["imovel_logradouro", "imovel_numero", "imovel_cidade"] }),
+        fonte("situacao_fiscal_imovel", "Situação do IPTU", { requisitos: ["imovel_prefeitura", "inscricao_imobiliaria"] }),
+        fonte("cib_imovel", "CIB", { requisitos: ["cib"] }), fonte("titular_telefone", "Titular do Telefone", { ...restrita, requisitos: ["telefone"] }), fonte("investigativa_cpf", "Base Privada", restrita),
         fonte("cadastro_quod", "Cadastro Quod", { estado: "deposito" }),
         fonte("certidao_stj", "Certidão do STJ"), fonte("certidao_tjsp_civel", "Certidão Cível (TJSP)"), fonte("certidao_tjrs_civel", "Certidão Cível (TJRS)"),
         fonte(nacional, "Busca Nacional"), fonte("pdpj_processos_stj", "STJ: Processos"), fonte("tjsp_esaj_primeiro_grau", "TJSP 1º Grau: Processos", { ufs: ["SP"], graus: [1] }),
@@ -599,7 +604,18 @@ async function conferirAssunto(page, sim, cotacoes, width, capturar) {
     await capturar("09-identidade");
     await fechar();
 
+    // Bens da pessoa: o que se acha pelo CPF. O que exige dado do imóvel não entra.
+    await abrir("bens");
+    assert.deepEqual(await linhas(), [imoveis, "sigef_parcelas", "spu_dados_imoveis"].sort());
+    assert.equal(await op(imoveis).getAttribute("aria-pressed"), "false");
+    await capturar("09-bens");
+    await fechar();
+    for (const chave of ["avcb_imovel", "cetesb_areas_contaminadas"])
+      assert.equal(await page.locator(`.pfOffers [data-consultar="${chave}"]`).count(), 0, chave);
+    assert.deepEqual(await page.evaluate(() => ["PF", "PJ"].map(t => window.fontesDoAssunto.daPessoa({ chave: "cetesb_areas_contaminadas" }, t))), [false, true]);
+
     await abrir("localizar");
+    assert.equal(await op("titular_telefone").count(), 0);
     assert.match(await op("cadastro_quod").innerText(), /Abre com o Primeiro Depósito[^]*Depositar/);
     assert.equal(await op("cadastro_quod").getByRole("link").getAttribute("href"), base + "#conta/saldo/depositar");
     await capturar("09-deposito");
