@@ -196,6 +196,10 @@
       (fontes.some(f => !semResposta.has(f.estado)) || chave === "credito" && fontes.some(f => ["serasa", "quod_restritivo_acoes"].includes(f.chave))));
 
   // Os itens que "Ver Todos" lista, com os filtros de cada um. O que pede atenção vem primeiro.
+  const lados = p => ({
+    cobrada: p.sexo === "f" ? "Ré" : p.sexo === "m" ? "Réu" : "Parte Ré",
+    autora: p.sexo === "f" ? "Autora" : p.sexo === "m" ? "Autor" : "Parte Autora",
+  });
   const bensDe = p => [...p.achados.filter(a => a.bem_id), ...(p.bens || [])];
   const vinculosDe = d => {
     const daqui = x => categoriasEstudio.daFonte(x.fonte || "participacao_societaria", "outras") === "vinculos";
@@ -205,13 +209,19 @@
   function itensDe(chave, p, d) {
     const junta = (...partes) => partes.filter(Boolean).join(", ");
     if (chave === "bens") return bensDe(p).map(a => ({ titulo: a.titulo, apoio: a.frase || a.onde || a.orgao, fonte: a.chave, achado: a,
-      selo: a.tom === "alerta" ? a.selo : "", filtros: [a.tom === "alerta" && "Com Restrição", a.frase].filter(Boolean) }));
+      selo: a.tom === "alerta" ? "at|" + a.selo : "", filtros: [a.tom === "alerta" && "Com Restrição", a.frase].filter(Boolean) }));
     if (!d) return [];
     if (chave === "processos") {
-      const re = x => /^(réu?|ré|polo passivo|passivo)$/iu.test(x.papel || "");
-      return (d.processos || []).map(x => ({ titulo: tituloEstudio(x.classe || x.assunto || "Processo"), apoio: junta(x.tribunal, x.numero),
-        fonte: x.fonte, selo: re(x) ? "Parte Ré" : "", filtros: [re(x) && "Parte Ré", x.tribunal].filter(Boolean),
-        achado: { onde: x.orgao, ref: x.numero, quando: x.distribuicao } })).sort((a, b) => !!b.selo - !!a.selo);
+      const rotulos = lados(p);
+      return (d.processos || []).map(x => {
+        const referencia = String(x.numero ?? ""), cnj = referencia.replace(/\D/g, "");
+        const { papel, ativo } = p.processos?.[cnj.length === 20 ? cnj : x.fonte + ":" + referencia] || {};
+        const lado = rotulos[papel] || "Lado Não Informado";
+        return { titulo: tituloEstudio(x.classe || x.assunto || "Processo"), apoio: junta(x.tribunal, x.numero),
+          fonte: x.fonte, selo: (papel === "cobrada" ? "at" : papel === "autora" ? "achou" : "nao") + "|" + lado,
+          ativo, papel, filtros: [lado, ativo && "Em Andamento", x.tribunal].filter(Boolean),
+          achado: { onde: x.orgao, ref: x.numero, quando: x.distribuicao } };
+      }).sort((a, b) => Number(b.papel === "cobrada") - Number(a.papel === "cobrada"));
     }
     if (chave === "localizar") {
       const tipos = { endereco: "Endereços", telefone: "Telefones", email: "E-mails" };
@@ -224,7 +234,7 @@
       return [...empresas.map(e => {
         const baixada = /baixad|encerrad|inapt|suspens/i.test(e.situacao || ""), comum = (e.socios || []).map(n => tituloEstudio(n));
         const documentoEmpresa = e.cnpj ? FichaMascaras.formatar("documento", String(e.cnpj)) : "";
-        return { titulo: nomeEstudio(e.razao_social, "PJ") || documentoEmpresa, fonte: e.fonte, busca: e.cnpj, selo: baixada ? tituloEstudio(e.situacao) : "",
+        return { titulo: nomeEstudio(e.razao_social, "PJ") || documentoEmpresa, fonte: e.fonte, busca: e.cnpj, selo: baixada ? "at|" + tituloEstudio(e.situacao) : "",
           apoio: comum.length ? "Em Comum: " + comum.join(", ") : tituloEstudio(cargos.get(cnpjDe(e.cnpj)) || "") || documentoEmpresa || "Empresa",
           filtros: [comum.length && "Em Comum", baixada && "Baixadas", socios.length && "Empresas"].filter(Boolean), ordem: comum.length ? 0 : 1 };
       }).sort((a, b) => a.ordem - b.ordem), ...socios.map(s => ({ titulo: nomeEstudio(s.nome, "PF") || s.documento, fonte: s.fonte, busca: s.documento,
@@ -266,6 +276,8 @@
       if (lugar.desenho !== selo) lugar.innerHTML = selo && seloValor(selo.slice(0, corte), selo.slice(corte + 1));
       lugar.desenho = selo;
     }
+    // O molde não interpola endereço. Este já passou por caminhoPdf().
+    for (const link of el.querySelectorAll("[data-pdf]")) link.href = link.dataset.pdf;
     for (const lugar of el.querySelectorAll("[data-tom]:not(.odCatValor)")) {
       const cor = cores[lugar.dataset.tom] || "cz";
       lugar.style.color = "var(--rp-" + cor + ")";
@@ -307,7 +319,9 @@
   const itensMolde = lista => `<ul class="rpLista"><sc-for list="{{${lista}}}" as="i"><li data-chave="{{i.id}}">
     <button type="button" class="rpItem" data-indice="{{i.indice}}" disabled="{{i.parado}}">
       <span class="rpTexto"><b>{{i.titulo}}</b><span class="apoio">{{i.apoio}}</span></span>
-      <sc-if value="{{i.selo}}"><span class="rpSelo" data-selo="at|{{i.selo}}" data-manter></span></sc-if></button></li></sc-for></ul>`;
+      <sc-if value="{{i.selo}}"><span class="rpSelosItem">${vagaSelo("i.selo")}
+        <sc-if value="{{i.ativo}}"><span class="rpSelo" data-selo="achou|Em Andamento" data-manter></span></sc-if>
+      </span></sc-if></button></li></sc-for></ul>`;
   class PessoaResultado extends EstudioTela.Resultado {
     // Lido só ao montar: a linha comum vem de estudio-familias.js, carregado depois deste arquivo.
     static get molde() {
@@ -322,6 +336,9 @@
           <sc-if value="{{c.estados}}">${EstudioTela.mapaBens.molde.replace("{{estados}}", "{{c.estados}}")}</sc-if>
           <sc-if value="{{c.principais.length}}">${itensMolde("c.principais")}</sc-if>
           <sc-if value="{{c.mais}}"><p class="rpMaisItens">{{c.mais}}</p></sc-if>
+          <sc-if value="{{c.selosProcessos.length}}"><div class="rpSelosProcessos" role="group" aria-label="Resumo dos Processos">
+            <sc-for list="{{c.selosProcessos}}" as="s"><span class="rpSelo" data-selo="{{s.valor}}" data-chave="{{s.chave}}" data-manter></span></sc-for>
+          </div></sc-if>
           <sc-if value="{{c.verTodos}}"><button type="button" class="rpTodos" data-lista="{{c.chave}}">{{c.verTodos}}<span data-icone="arrow" aria-hidden="true"></span></button></sc-if>
           <sc-if value="{{c.leitura}}"><div data-leitura-categoria="{{c.chave}}" data-manter></div></sc-if>
           <div class="rpProximo" data-manter></div>
@@ -333,7 +350,8 @@
               <span class="rpLogo" data-logo="{{f.logo}}" data-manter></span>
               <span class="rpTexto"><b>{{f.nome}}</b><sc-if value="{{f.abaixo}}"><span class="apoio">{{f.abaixo}}</span></sc-if></span>
               ${vagaSelo("f.selo")}
-            </button></li></sc-for></ul>
+            </button><sc-if value="{{f.pdf}}"><a class="odBotao rpPdf" data-pdf="{{f.pdf}}" target="_blank" rel="noopener"
+              aria-label="PDF de {{f.nome}}">PDF</a></sc-if></li></sc-for></ul>
           <sc-if value="{{c.semFontes}}"><p class="apoio rpNenhuma">Nenhuma fonte com essa busca.</p></sc-if>
           <sc-if value="{{c.verFontes}}"><button type="button" class="rpTodos" data-fontes-de="{{c.chave}}">{{c.verFontes}}<span data-icone="baixo" aria-hidden="true"></span></button></sc-if>
         </div>` })}</sc-for></div>
@@ -687,6 +705,15 @@
           const espera = d === undefined && esperaDetalhe(chave, fontes);
           const [valor, tom, explica] = espera ? ["", ""] : valorDaCategoria(chave, fontes, p, d);
           const itens = itensDe(chave, p, d), [um, muitos] = nomeDosItens(chave, p, d);
+          const rotulos = chave === "processos" && itens.length ? lados(p) : null;
+          const selosProcessos = rotulos ? [
+            ["cobrada", "at", rotulos.cobrada, itens.filter(i => i.papel === "cobrada").length],
+            ["autora", "achou", rotulos.autora, itens.filter(i => i.papel === "autora").length],
+            ["ativos", "achou", "Em Andamento", itens.filter(i => i.ativo).length],
+            ["sem-lado", "nao", "Lado Não Informado", itens.filter(i => !i.papel).length],
+          ].filter(([, , , n]) => n > 0).map(([chave, tom, texto, n]) => ({
+            chave, valor: tom + "|" + (chave in rotulos ? texto + " em " + numero(n) : numero(n) + " " + texto),
+          })) : [];
           const principais = ["bens", "vinculos", "localizar"].includes(chave) ? apresentar(p, itens.slice(0, 2)) : [];
           const resto = principais.length ? itens.length - principais.length : 0;
           const ver = principais.length ? resto > 0 : itens.length > 0;
@@ -700,13 +727,14 @@
               : dividaEstudio.doResultado(d, fontes, p.dividas)
           ) : "";
           return { chave, atraso: 40 * Math.min(i, 11) + "ms", titulo: credito && d?.credito_reunido ? "Crédito Completo" : chave === "outras" ? "Outras Consultas" : categoriasEstudio.titulo(chave), aberta: abertas.has(chave), selo: valor && (tom || "achou") + "|" + valor, tom: tom || "achou", explica, espera,
-            leitura, nova: fontes.some(f => novas.has(f.chave)) ? "sim" : undefined, principais,
+            leitura, nova: fontes.some(f => novas.has(f.chave)) ? "sim" : undefined, principais, selosProcessos,
             estados: chave === "bens" ? mapaDos(itens) : null, mais: resto > 0 ? "Mais " + plural(resto, um, muitos) : "",
             verTodos: ver ? itens.length === 1 ? `Ver ${artigo} ${um}` : `Ver ${artigo}s ${plural(itens.length, um, muitos)}` : "",
             verFontes: naTela.resto ? "Ver as " + plural(fontes.length, "Fonte", "Fontes") : "",
             filtros: naTela.filtros, semFontes: naTela.vazia,
-            fontes: naTela.lista.map(f => ({ ...f, selo: seloDaFonte(f.estado),
-              abaixo: f.estado === "Em Andamento" ? "Te avisamos quando chegar" : f.validade ? "Válida até " + f.validade
+            fontes: naTela.lista.map(f => ({ ...f, selo: seloDaFonte(f.estado), pdf: caminhoPdf(f.pdf),
+              abaixo: f.estado === "Em Andamento" ? "Te avisamos quando chegar" : f.emissao || f.validade
+                ? [f.emissao && "Emitida em " + f.emissao, f.validade && "Válida até " + f.validade].filter(Boolean).join(", ")
                 : f.fato && f.fato !== f.estado && !["Não Encontrado", "Sem Resposta"].includes(f.fato) ? f.fato : f.orgao,
               nova: novas.has(f.chave) ? "sim" : undefined })) };
         }),
@@ -829,9 +857,12 @@
       const [um, muitos] = nomeDosItens(chave, pessoa, d);
       const contagem = new Map();
       for (const f of itens.flatMap(x => x.filtros)) contagem.set(f, (contagem.get(f) || 0) + 1);
-      // Atenção primeiro, depois os maiores grupos. Filtro que vale para todos não separa nada.
-      const nomes = [...contagem].filter(([, n]) => n < itens.length)
-        .sort(([a, x], [b, y]) => /^(Com Restrição|Parte Ré|Em Comum)$/.test(b) - /^(Com Restrição|Parte Ré|Em Comum)$/.test(a) || y - x).slice(0, 7);
+      const rotulos = lados(pessoa);
+      const principais = chave === "processos" ? [rotulos.cobrada, rotulos.autora, "Em Andamento", "Lado Não Informado"] : ["Com Restrição", "Em Comum"];
+      const nomes = [
+        ...principais.filter(f => contagem.has(f) && (chave === "processos" || contagem.get(f) < itens.length)).map(f => [f, contagem.get(f)]),
+        ...[...contagem].filter(([f, n]) => !principais.includes(f) && n < itens.length).sort(([, a], [, b]) => b - a),
+      ].slice(0, 7);
       const vista = { busca: "", filtro: "Tudo", limite: ITENS_POR_VEZ, ...lembrar.vista };
       const valores = () => {
         const busca = normalizar(vista.busca);

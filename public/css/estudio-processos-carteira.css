@@ -694,7 +694,7 @@
     .libraryMain .caseTrace {
         grid-row: 2;
         grid-column: 2;
-        max-width: 160px;
+        max-width: 190px;
     }
     .libraryMain .latestEvent {
         grid-column: 1/-1;
@@ -775,6 +775,9 @@
         overflow: hidden;
     }
     .casePages .watchText {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
         white-space: nowrap;
     }
 }

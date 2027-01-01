@@ -21,6 +21,7 @@ const fonte = (chave, nome, orgao, logo, estado, tom, fato, extra = {}) => ({
 });
 const cndFederal = fonte("cnd_federal", "Certidão de Débitos Federais", "Receita Federal e PGFN", "images/orgaos/receita-federal.svg",
     "Nada Consta", "ok", "Nada Consta", { comprovante_url: "/app/consulta/resultado/9001/comprovante/cnd_federal",
+        pdf: "/app/consulta/resultado/9001/comprovante/cnd_federal", emissao: "24/12/2026",
         linhas: [{ icone: "certificado", rotulo: "Certidão", valor: "Negativa" }, { icone: "relogio", rotulo: "Válida até", valor: "22/06/2027" }] });
 const cndt = fonte("cndt", "Certidão Negativa de Débitos Trabalhistas", "Tribunal Superior do Trabalho", "images/orgaos/tst.png",
     "Nada Consta", "ok", "Nada Consta");
@@ -35,6 +36,7 @@ const processosTjsp = (estado, tom, fato, itens = []) => fonte("tjsp_esaj_primei
 
 const mariana = {
     chave: "p:501", pessoa_id: 501, documento: "39053344705", pj: false, nome: "Mariana Costa Ribeiro", rotulo: null,
+    processos: { "10001234520258260114": { papel: "cobrada", ativo: true }, "10045678920248260100": { papel: "cobrada" } },
     nivel: "restricao", veredito: "Protesto de R$ 4.320,00, em 14/08/2026 e parte ré em 2 processos",
     achados: [
         { chave: "protestos", assunto: "protestos", titulo: "Protesto de R$ 4.320,00, em 14/08/2026", frase: "1 protesto, o Mais Recente em 14/08/2026.",
@@ -161,8 +163,8 @@ const detalhe = (extra = {}) => ({
 const detalhes = {
     "p:501": detalhe({
         processos: [
-            { numero: "1000123-45.2025.8.26.0114", classe: "Cobrança", papel: "Réu", tribunal: "TJSP", fonte: "tjsp_esaj_primeiro_grau" },
-            { numero: "1004567-89.2024.8.26.0100", classe: "Despejo", papel: "Réu", tribunal: "TJSP", fonte: "tjsp_esaj_primeiro_grau" },
+            { numero: "1000123-45.2025.8.26.0114", classe: "Cobrança", tribunal: "TJSP", fonte: "tjsp_esaj_primeiro_grau" },
+            { numero: "1004567-89.2024.8.26.0100", classe: "Despejo", tribunal: "TJSP", fonte: "tjsp_esaj_primeiro_grau" },
         ],
         certidoes: [{ chave: "cnd_federal", estado: "negativa" }, { chave: "cndt", estado: "negativa" }],
         dividas: [{ fonte: "protestos", credor: "1º Tabelionato de Campinas", valor: 4320 }, { fonte: "pgfn_devedores", nada: true }],
@@ -173,7 +175,7 @@ const detalhes = {
     "p:530": detalhe({
         contatos: [{ tipo: "endereco", valor: "Rua das Flores, 10, Campinas/SP", fonte: "cadastro_quod", cidade: "Campinas", uf: "SP", visto_em: "2026-11-02" }],
         processos: Array.from({ length: 1017 }, (_, i) => ({ numero: String(i).padStart(7, "0") + "-45.2025.8.26.0100", classe: i % 2 ? "Execução Fiscal" : "Procedimento Comum Cível",
-            papel: i === 700 ? "Réu" : "Autor", tribunal: i % 3 ? "TJSP" : "TJMG", fonte: i % 3 ? "tjsp_esaj_primeiro_grau" : "tjmg_eproc_primeiro_grau" })),
+            tribunal: i % 3 ? "TJSP" : "TJMG", fonte: i % 3 ? "tjsp_esaj_primeiro_grau" : "tjmg_eproc_primeiro_grau" })),
         vinculos: { socios: [], parentes: [], pistas: [], empresas: Array.from({ length: 24 }, (_, i) => ({ cnpj: String(11222333000100 + i),
             razao_social: i === 3 ? "Comércio de Materiais de Construção Nova Esperança do Vale do Paraíba e Região Metropolitana Ltda" : "Empresa Exemplo " + (i + 1) + " Ltda",
             situacao: i > 18 ? "Baixada" : "Ativa", fonte: "participacao_societaria", socios: i === 7 ? ["PEDRO EXEMPLO"] : [] })) },
@@ -190,6 +192,10 @@ detalhes["p:503"].resumo = { ...detalhes["p:503"].resumo, previstas: 1, feitas: 
     inconclusivos: [{ fonte: "busca_processual_nacional", sigla: "TJBA", grau: 1 }] };
 // Todas as categorias, com números no limite, e uma fonte que saiu do registro.
 const cheia = {
+    sexo: "f",
+    processos: Object.fromEntries(detalhes["p:530"].processos.slice(1).map((x, i) => [
+        x.numero.replace(/\D/g, ""), { papel: i === 699 ? "cobrada" : "autora", ativo: i === 699 },
+    ])),
     chave: "p:530", pessoa_id: 530, documento: "15350946056", pj: false, rotulo: null, nivel: "restricao", veredito: "", achados: [
         { ...mariana.bens[0], titulo: "Matrícula 99", ref: "99", bem_id: "matricula:99", frase: "Salvador/BA", selo: "Penhora", tom: "alerta" }],
     nome: "Maria Aparecida dos Santos Albuquerque de Oliveira Figueiredo Cavalcanti de Vasconcelos Montenegro Neta Exemplo",
@@ -515,7 +521,7 @@ async function testar(width, tema) {
         assert.deepEqual(await g.locator(".odCatValor").evaluateAll(l => l.map(x => x.querySelector(".odSelo")?.dataset.estado || "")),
             ["achou", "at", "achou", "ok"]);
         assert.equal(await g.locator(".rpPe").innerText(), "1 fonte sem resposta, 1 fonte em andamento");
-        assert.equal(await g.locator(".rpFaixas, .rpCobertura, .rpAchados, .rpVeredito, .rpPdf").count(), 0);
+        assert.equal(await g.locator(".rpFaixas, .rpCobertura, .rpAchados, .rpVeredito").count(), 0);
         await conferirTela("fechado " + nome);
         await fotografar("resultado");
 
@@ -537,7 +543,7 @@ async function testar(width, tema) {
         assert.equal(registro[0].motivo, "Cobrança extrajudicial do contrato de locação");
         assert.equal(registro[0].limite, 1, "Um próximo passo por pessoa");
 
-        // Abrir uma linha não fecha a outra. Dentro, as fontes com selo; nada de botão de PDF ali.
+        // Abrir uma linha não fecha a outra. Só a certidão arquivada ganha o PDF na linha.
         await abrir("dividas");
         const pecaDividas = categoria("dividas").locator(".creditoCompleta");
         assert.match(await pecaDividas.locator(".creditoTotal").innerText(), /Total em Aberto[\s\S]*4\.320,00[\s\S]*1 Registro em 1 Cartório/);
@@ -554,7 +560,11 @@ async function testar(width, tema) {
         assert.equal(await linhaFonte("tjmg_eproc_primeiro_grau").locator(".rpSelo").innerText(), "Sem Resposta");
         assert.equal(await linhaFonte("registradores_matricula").locator(".rpSelo").innerText(), "Consultando");
         assert.match(await linhaFonte("registradores_matricula").innerText(), /Te avisamos quando chegar/);
-        assert.equal(await linhaFonte("cnd_federal").locator(".apoio").innerText(), "Válida até 22/06/2027");
+        assert.equal(await linhaFonte("cnd_federal").locator(".apoio").innerText(), "Emitida em 24/12/2026, Válida até 22/06/2027");
+        const pdfNaLinha = categoria("certidoes").getByRole("link", { name: "PDF de Certidão de Débitos Federais" });
+        assert.equal(await pdfNaLinha.getAttribute("href"), "/app/consulta/resultado/9001/comprovante/cnd_federal?preview=1");
+        assert.equal(await pdfNaLinha.getAttribute("target"), "_blank");
+        assert.equal(await categoria("certidoes").locator(".rpPdf").count(), 1);
         assert.equal(await categoria("processos").locator(".rpTodos").innerText(), "Ver os 2 Processos");
         if (tema === "escuro") assert.deepEqual(await g.evaluate(d => d.getAnimations({ subtree: true })
             .filter(a => a.playState === "running").map(a => a.animationName)), []);
@@ -838,11 +848,22 @@ async function testar(width, tema) {
         await g.locator(".rpPessoa").waitFor();
         assert.equal(await categoria("vinculos").getAttribute("data-aberta"), "");
         await abrir("processos");
+        assert.deepEqual(await categoria("processos").locator(".rpSelosProcessos .rpSelo").allInnerTexts(),
+            ["Ré em 1", "Autora em 1.015", "1 Em Andamento", "1 Lado Não Informado"]);
         await categoria("processos").getByRole("button", { name: "Ver os 1.017 Processos" }).click();
-        assert.match(await todos.locator(".rpItem").first().innerText(), /Parte Ré/, "Quem é parte ré vem primeiro");
+        assert.match(await todos.locator(".rpItem").first().innerText(), /Ré[\s\S]*Em Andamento/, "Quem é parte ré vem primeiro");
         assert.equal(await todos.locator(".rpItem").count(), 60);
         await todos.getByRole("button", { name: "Mostrar Mais 60" }).click();
         assert.equal(await todos.locator(".rpItem").count(), 120);
+        await todos.getByRole("button", { name: "Ré 1", exact: true }).click();
+        assert.equal(await todos.locator(".rpItem").count(), 1);
+        await todos.getByRole("button", { name: "Autora 1.015", exact: true }).click();
+        assert.equal(await todos.locator(".rpPe").innerText(), "1.015 de 1.017 Processos");
+        await todos.getByRole("button", { name: "Em Andamento 1", exact: true }).click();
+        assert.equal(await todos.locator(".rpItem").count(), 1);
+        await todos.getByRole("button", { name: "Lado Não Informado 1", exact: true }).click();
+        assert.match(await todos.locator(".rpItem").innerText(), /Lado Não Informado/);
+        await conferirTela("filtros de processos " + nome);
 
         // Sem resposta e nada encontrado são coisas diferentes.
         lotes[1350].lote.devolvido_centavos = 230;

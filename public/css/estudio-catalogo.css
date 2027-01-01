@@ -406,6 +406,13 @@ main {
 .bottom .odBotao.principal {
   margin-top: 12px;
 }
+.bottom .odBotao.principal[data-preco],
+.cart .odBotao.principal[data-preco] {
+  min-height: 44px;
+  height: auto;
+  padding-block: 8px;
+  white-space: normal;
+}
 .pickLinks {
   padding: 7px 15px 13px;
 }
@@ -637,6 +644,14 @@ textarea {
     justify-content: flex-start;
     min-width: 0;
     padding-inline: 0;
+  }
+  .cart:has([data-preco]) > [data-a="chosen"] {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .cart .odBotao.principal[data-preco] {
+    flex: 0 1 auto;
+    min-width: 0;
   }
   /* Na barra o selo é só anel, nome e contador, um eixo por linha. */
   .cart .seloPar {

@@ -104,6 +104,7 @@ final class Ficha
         $assuntos = $this->assuntos($pj, $fontes, $contatos, $familia, $empresas, $veiculos, $imoveis, $processos, $dados);
         $creditoReunido = $dados['credito_reunido'] ?? null;
         $dividas = self::dividas($fontes, $creditoReunido !== null);
+        $evolucao = $dividas || $creditoReunido ? self::evolucaoDividas($fontes, $grupos['imoveis']) : [];
         foreach (array_keys($dividas) as $chave) {
             $assuntos[$chave]['interna'] = 'dividas';
         }
@@ -180,6 +181,7 @@ final class Ficha
             array_map(fn ($l) => [$l['chaves'], $l['data'], $l['selo'], $l['resultados']], $lista),
             ...($dividas ? [$dividas] : []),
             ...($creditoReunido ? [$creditoReunido] : []),
+            ...(array_filter($evolucao) ? [$evolucao] : []),
         ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
         $hash = PdfReport::hashDocumento($conta, 'ficha', $documento, $sha);
         $lembrete = ($pj ? 'Empresa: ' : 'Pessoa: ').$nome.', '.$identificador;
@@ -202,7 +204,7 @@ final class Ficha
             'atencao' => self::atencao($assuntos),
             'termos' => self::termos($assuntos, $lista),
             'faltam' => array_values(array_map(fn ($a) => $a['titulo'], array_filter($assuntos, fn ($a) => ! $a['consultado']))),
-            'dividas' => $dividas, 'credito_reunido' => $creditoReunido,
+            'dividas' => $dividas, 'credito_reunido' => $creditoReunido, 'evolucao' => $evolucao,
             'patrimonio' => self::patrimonio($pj, $imoveis, $veiculos, $empresas),
             'contatos' => $contatos, 'familia' => $familia, 'empresas' => $empresas, 'veiculos' => $veiculos,
             'tempo' => $tempo, 'mapas' => $mapas,
@@ -849,6 +851,67 @@ final class Ficha
         }
 
         return $blocos;
+    }
+
+    /**
+     * Dívida ativa e protestos em aberto, somados mês a mês, e o que a dívida com a União muda.
+     * Fora da soma: o que a fonte diz que foi pago e o protesto que pode repetir a dívida ativa.
+     *
+     * @return array{meses: array<string, float>, fora: int, efeitos: list<string>}
+     */
+    private static function evolucaoDividas(array $fontes, array $imoveis): array
+    {
+        $dito = fn ($v) => is_scalar($v) ? (string) $v : '';
+        $abertas = [];
+        foreach (['pgfn_devedores' => 'dividas', 'pge_sp_divida_ativa' => 'dividas', 'protestos' => 'protestos'] as $chave => $assunto) {
+            $fonte = $fontes[$assunto][$chave] ?? null;
+            if (! ($fonte['consultado'] ?? false) || ! ($fonte['divida'] ?? null) || $fonte['divida']['nada']) {
+                continue;
+            }
+            $aberta = fn ($r) => is_array($r)
+                && ! preg_match('/\b(pag[oa]|quitad|cancelad|extint)/iu', $dito($r['situacao'] ?? ''))
+                && ! ($chave === 'protestos' && ! empty($abertas['pgfn_devedores'])
+                    && preg_match('/fazenda nacional|pgfn/iu', $dito($r['credor'] ?? $r['cedente'] ?? $r['apresentante'] ?? '')));
+            $bloco = $fonte['bloco'];
+            $grupos = (array) ($bloco['registros'] ?? $bloco['protestos'] ?? []);
+            $restantes = array_map(fn ($g) => isset($g['debitos']) ? ['debitos' => array_filter((array) $g['debitos'], $aberta)] + $g : $g, array_filter($grupos, $aberta));
+            $restantes = array_filter($restantes, fn ($g) => ! isset($g['debitos']) || $g['debitos']);
+            if ($grupos && ! $restantes) {
+                continue;
+            }
+            // Sem a relação das dívidas, o total da fonte ainda diz que há dívida, só não diz quando.
+            $abertas[$chave] = DividaEstudio::registros($chave, ['registros' => $restantes] + $bloco)
+                ?: array_fill(0, max(1, $fonte['divida']['total']), ['valor' => null, 'desde' => null]);
+        }
+
+        $centavos = [];
+        $fora = 0;
+        foreach (array_merge(...array_values($abertas)) as $r) {
+            if ($r['valor'] > 0 && preg_match('#(\d{2})/(\d{4})$#', (string) $r['desde'], $m)) {
+                $centavos["$m[2]-$m[1]"] = ($centavos["$m[2]-$m[1]"] ?? 0) + (int) round($r['valor'] * 100);
+            } else {
+                $fora++;
+            }
+        }
+        ksort($centavos);
+        $soma = 0;
+        $meses = array_map(function (int $valor) use (&$soma) {
+            return ($soma += $valor) / 100;
+        }, $centavos);
+
+        $efeitos = [];
+        if (! empty($abertas['pgfn_devedores'])) {
+            $efeitos[] = 'A CND Federal pode sair positiva enquanto a dívida com a União estiver aberta.';
+            // Só o que a matrícula lida confirmou como da pessoa.
+            $seus = array_values(array_filter(array_map(fn ($i) => $i['no']['bem']['detalhes']['matricula_explicada'] ?? null, $imoveis),
+                fn ($lida) => ($lida['situacao'] ?? null) === 'confirmado'));
+            if ($seus) {
+                $efeitos[] = 'Se vender '.(count($seus) === 1 ? 'o imóvel'.(filled($seus[0]['titulo'] ?? null) ? ' ('.Str::limit($seus[0]['titulo'], 80).')' : '') : 'um dos '.count($seus).' imóveis confirmados na matrícula')
+                    .' agora, a União pode contestar a venda.';
+            }
+        }
+
+        return compact('meses', 'fora', 'efeitos');
     }
 
     private static function credito(array $a, array $fontes, array $dados): array

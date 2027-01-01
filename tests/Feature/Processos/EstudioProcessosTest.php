@@ -81,6 +81,20 @@ it('entrega só as marcas locais dos tribunais da carteira, com miniatura e reco
     Http::assertNothingSent();
 });
 
+it('diz o lado da pessoa vinculada só quando os polos gravados o informam', function (array $dados, ?string $lado) {
+    $pessoa = DB::table('pessoas')->insertGetId(['user_id' => $this->admin->id, 'documento' => '52998224725', 'nome' => 'Ana de Souza']);
+    $this->processo->forceFill($dados + ['pessoa_id' => $pessoa, 'grau' => 1])->save();
+
+    $caso = $this->postJson(ESTUDIO_PROCESSOS.'/carteira')->assertOk()->json('cases.0');
+    expect($caso)->toHaveKey('side')->and($caso['side'])->toBe($lado);
+})->with([
+    'autora' => [['polos' => ['autor' => 'ANA DE SOUZA', 'reu' => 'Banco Azul']], 'autora'],
+    'ré' => [['polos' => ['exeqte' => 'Banco Azul', 'exectdo' => 'ANA DE SOUZA Advogado: Outro Nome']], 'cobrada'],
+    'dos dois lados' => [['polos' => ['autor' => 'Ana de Souza', 'reu' => 'Ana de Souza']], null],
+    'fora dos polos' => [['polos' => ['autor' => 'Banco Azul', 'reu' => 'Outra Parte']], null],
+    'recurso' => [['polos' => ['polo_ativo' => 'Ana de Souza', 'polo_passivo' => 'Banco Azul'], 'grau' => 2], null],
+]);
+
 it('inclui os demais nomes dos dois polos na carteira sem expor procuradores nem alterar os dados originais', function () {
     $this->processo->update([
         'polos' => [

@@ -237,6 +237,37 @@ it('remete à parte de dívidas e imprime uma linha por credor ou cartório', fu
         );
 });
 
+it('soma mês a mês só as dívidas datadas e em aberto e diz o que a dívida com a União muda', function () {
+    $doc = '52998224725';
+    $id = DB::table('pessoas')->insertGetId(['user_id' => $this->admin->id, 'documento' => $doc, 'nome' => 'Marina Teles']);
+    respostaFicha($this->admin, $doc, 'pgfn_devedores', ['status' => 'Positiva', 'registros' => [['descricao' => 'Tributário', 'debitos' => [
+        ['inscricao' => '1', 'valor_divida' => 1000, 'data_inscricao' => '2023-03-10', 'situacao' => 'ATIVA EM COBRANCA'],
+        ['inscricao' => '2', 'valor_divida' => 700, 'data_inscricao' => '2023-05-10', 'situacao' => 'EXTINTA'],
+        ['inscricao' => '3', 'valor_divida' => 50],
+    ]]]]);
+    respostaFicha($this->admin, $doc, 'protestos', ['status' => 'Positiva', 'registros' => [
+        ['cartorio' => 'Cartório A', 'valor_protestado' => 200.50, 'data_protesto' => '05/08/2025'],
+        ['cartorio' => 'Cartório A', 'credor' => 'FAZENDA NACIONAL', 'valor_protestado' => 1000, 'data_protesto' => '05/09/2025'],
+        ['cartorio' => 'Cartório B', 'situacao' => 'Pago', 'valor_protestado' => 90, 'data_protesto' => '05/10/2025'],
+    ]]);
+
+    $texto = implode(' ', reguaFicha($this->get("/app/investigacao/estudio/ficha/$id/pdf")->assertOk()->getContent(), 0));
+    expect($texto)->toContain('Como a Dívida Cresceu', 'R$ 1.200,50', '1 dívida ficou fora do gráfico', 'O Que Isso Muda', 'A CND Federal pode sair positiva')
+        ->not->toContain('contestar a venda');
+});
+
+it('avisa da venda só com imóvel confirmado na matrícula e dívida da União em aberto', function (string $situacao, string $divida, bool $avisa) {
+    $evolucao = (new ReflectionMethod(Ficha::class, 'evolucaoDividas'))->invoke(null,
+        ['dividas' => ['pgfn_devedores' => ['consultado' => true, 'divida' => ['nada' => false, 'total' => 1],
+            'bloco' => ['registros' => [['valor' => 10, 'data_inscricao' => '2024-01-02', 'situacao' => $divida]]]]]],
+        [['no' => ['bem' => ['detalhes' => ['matricula_explicada' => ['situacao' => $situacao, 'titulo' => 'Apartamento 12']]]]]]);
+
+    expect(str_contains(implode(' ', $evolucao['efeitos']), 'Se vender o imóvel (Apartamento 12) agora, a União pode contestar a venda.'))->toBe($avisa);
+})->with([
+    ['confirmado', 'ATIVA EM COBRANCA', true], ['falta', 'ATIVA EM COBRANCA', false],
+    ['foi', 'ATIVA EM COBRANCA', false], ['confirmado', 'EXTINTA', false],
+]);
+
 it('só inclui a parte de dívidas quando há registros', function () {
     $doc = '52998224725';
     $id = DB::table('pessoas')->insertGetId(['user_id' => $this->admin->id, 'documento' => $doc, 'nome' => 'Marina Teles']);
