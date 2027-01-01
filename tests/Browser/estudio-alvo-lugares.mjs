@@ -89,6 +89,8 @@ async function cenario(width, tema) {
     if (path === "/app/consulta/nova/fontes/calcular-custo") return json({ success: true, custo_total_reais: null });
     if (path === lote.pagina + "/status") return json(lote.final);
     if (path.startsWith(base + "/consultas/lote/")) return json(lote.resultado);
+    // O básico da ficha tem teste próprio: estudio-ficha-identidade.mjs.
+    if (/\/alvos\/\d+\/identidade$/.test(path)) return json({ falta: [] });
     erros.push(req.method() + " inesperado " + path);
     await route.abort();
   });

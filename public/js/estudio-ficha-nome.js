@@ -1,5 +1,5 @@
 import {
-  aviso, base, blocoBusca, chaveUnica, dataBr, esc, icone, listaCandidatos, montar, nome, pedir, permitirDesfazer,
+  aviso, base, blocoBusca, chaveUnica, dataBr, esc, icone, listaCandidatos, montar, nome, oQueFalta, pedir, permitirDesfazer,
 } from "./estudio-alvo-ui.js";
 import { casoDoAlvo, painelCaso, rota } from "./estudio-alvo-guardar.js";
 
@@ -27,7 +27,7 @@ function identidade(raiz, ficha, { vigente, pronta, recarregar, aoEscolha = () =
     const oferta = ficha.busca;
     const podeBuscar = oferta?.disponivel || oferta?.estado === "restrita";
     raiz.innerHTML = e.cand ? listaCandidatos(e.cand) + '<p class="apoio nota">Ao escolher, o CPF e o nascimento entram na ficha.</p>'
-      : `${podeBuscar ? blocoBusca("nome", oferta, e.buscando) : ""}
+      : `${oQueFalta([["Nome", true], ["CPF", false], ["Nascimento", !!e.nasc]])}${podeBuscar ? blocoBusca("nome", oferta, e.buscando) : ""}
         <form class="fnCpf" novalidate><b>${podeBuscar ? "Já Sabe o CPF?" : "Informe o CPF"}</b>
           <div><label>CPF<input class="inp" id="fnCpf" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00" value="${esc(e.cpf)}"></label>
           <label>Nascimento, se souber<input class="inp" id="fnNasc" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/aaaa" value="${esc(e.nasc)}"></label>

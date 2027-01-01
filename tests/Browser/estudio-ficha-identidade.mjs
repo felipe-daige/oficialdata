@@ -11,14 +11,20 @@ const html = componentes(readFileSync("resources/views/autenticado/investigacao/
     .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="150"').replace('name="finalidade-min" content="test"', 'name="finalidade-min" content="10"')
     .replace(/"usado":"[^"]*"/, '"usado":null').replace(/"ultimo":"[^"]*"/, '"ultimo":null');
 const pf = dados.busca.pessoas[0];
+const pj = { id: 77, documento: "11222333000181" };
+let feitas = [];
 const restrita = { estado: "restrita", estado_label: "Restrita", disponivel: false, pedir_acesso_url: "https://wa.me/5500012345678" };
+const certidao = (chave, nome, ufs = null, categoria = "judicial") => ({ chave, nome, ufs, categoria, estado: "disponivel", esfera: "Tribunal", valor: 4.9, tipos: ["PF"], requisitos: [], cota: null });
+const certidoes = [certidao("cndt", "CNDT", null, "fiscal"), certidao("cnd_estadual", "CND Estadual", null, "fiscal"), certidao("certidao_stj", "Certidão STJ"),
+    certidao("certidao_mpf", "Certidão MPF"), certidao("certidao_tjsp_civel", "Cível (TJSP)"), certidao("certidao_mpsp_civel", "Cível (MPSP)"),
+    certidao("certidao_trf3", "TRF3", ["SP", "MS"]), certidao("certidao_trf6_civel", "TRF6"), certidao("certidao_tjba_civel", "Cível (TJBA)", ["BA"])];
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 
 async function cenario(width, tema) {
     const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 }, hasTouch: width === 390, reducedMotion: "reduce" });
     page.setDefaultTimeout(9000);
     const erros = [], salvos = [], buscas = [];
-    let busca = restrita, salvo = {};
+    let busca = restrita, salvo = {}, comCertidoes = false;
     page.on("pageerror", e => erros.push(e.message));
     await page.route("**/*", async route => {
         const req = route.request(), { pathname } = new URL(req.url());
@@ -26,13 +32,27 @@ async function cenario(width, tema) {
         if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
         if (/^\/(js|css|images|binary_files)\//.test(pathname)) return route.fulfill({ path: "public" + pathname });
         if (pathname === base + "/inicio") return json({ casos: [], voltar: [], mudancas: [], atalhos: {} });
+        if (pathname === base + "/perfil/" + pj.id) return json({
+            rede: { raiz: "alvo", nos: [{ id: "alvo", rotulo: salvo.nome || pj.documento, documento: pj.documento, tipo_pessoa: "PJ", estado: "raiz", nivel: 0 }], arestas: [] },
+            pessoas: { alvo: pj.id }, estado: {}, revisao: 0 });
+        if (pathname === base + "/ficha/" + pj.id) return json({ p: { ...pj, nome: salvo.nome || null }, origens: [], marcas: {}, casos: [],
+            dados: { historico: [], leitura: { respostas: {}, passos: [] }, identidade: [], resumo: {}, bens: [] } });
+        if (pathname === base + "/catalogo/" + pj.id) return json(dados.catalogo.PJ);
+        if (pathname === `${base}/alvos/${pj.id}/identidade`) {
+            if (req.method() === "GET") return json({ falta: ["nome"], busca: { disponivel: true, preco: 0, na_cota: false, receita: true } });
+            salvos.push(req.postDataJSON());
+            salvo = { nome: "ATLAS COMERCIO LTDA" };
+            return json({ ...pj, ...salvo });
+        }
         if (pathname === base + "/perfil/" + pf.id) return json({
             rede: { raiz: "alvo", nos: [{ id: "alvo", rotulo: salvo.nome || pf.documento, documento: pf.documento, tipo_pessoa: "PF", estado: "raiz", nivel: 0 }], arestas: [] },
             pessoas: { alvo: pf.id }, estado: {}, revisao: 0 });
         if (pathname === base + "/ficha/" + pf.id) return json({ p: { id: pf.id, documento: pf.documento, nome: salvo.nome || null }, origens: [], marcas: {}, casos: [],
-            dados: { historico: [], identidade: [], resumo: { nome: salvo.nome || null }, bens: [],
+            dados: { historico: feitas, leitura: { respostas: {}, passos: [] }, identidade: [], resumo: { nome: salvo.nome || null }, bens: [],
                 informados: salvo.nascimento ? [{ campo: "nascimento", label: "Nascimento", valor: salvo.nascimento }] : [] } });
-        if (pathname === base + "/catalogo/" + pf.id) return json(dados.catalogo.PF.map(f => f.chave === "investigativa_cpf" ? { ...f, ...restrita } : f));
+        if (pathname === base + "/consultas/alvos") return json({ encontrados: [{ documento: pf.documento, pessoa_id: pf.id, tipo_pessoa: "PF", dados_pf: {} }] });
+        if (pathname === base + "/catalogo/" + pf.id && comCertidoes) return json(certidoes);
+        if (pathname === base + "/catalogo/" + pf.id) return json(dados.catalogo.PF.map(f => ["investigativa_cpf", "protestos"].includes(f.chave) ? { ...f, ...restrita } : f));
         if (pathname === `${base}/alvos/${pf.id}/identidade`) {
             if (req.method() === "GET") return json({ falta: ["nome", "nascimento"], busca });
             const corpo = req.postDataJSON();
@@ -127,6 +147,134 @@ async function cenario(width, tema) {
     await g.locator("[data-atalho]").click();
     await page.waitForFunction(() => !document.querySelector(".fnBasico"));
     assert.equal(buscas.length, 1);
+
+    // Certidões abre com as nacionais e nada marcado. O estado traz as dele e conserva a escolha.
+    comCertidoes = true;
+    await abrir();
+    await g.locator('.qOffers [data-offer="certidoes"]').click();
+    await g.locator("#trocarEstado").waitFor();
+    const lista = () => g.locator("#options .op").evaluateAll(l => l.map(o => [o.querySelector("b").textContent, o.ariaPressed]));
+    assert.deepEqual(await lista(), [["Trabalhista", "false"], ["Certidão STJ", "false"], ["Certidão MPF", "false"]]);
+    await foto("certidoes-nacionais");
+    await g.locator("#options .op").first().click();
+    await g.locator("#trocarEstado").selectOption("SP");
+    await g.getByText("Cível (TJSP)").waitFor();
+    assert.deepEqual(await lista(), [["Trabalhista", "true"], ["CND Estadual", "false"], ["Cível (TJSP)", "false"], ["Cível (MPSP)", "false"],
+        ["TRF3", "false"], ["Certidão STJ", "false"], ["Certidão MPF", "false"]]);
+    await semRolagem();
+    await foto("certidoes-estado");
+    await g.locator("#trocarEstado").selectOption("MG");
+    await g.getByText("TRF6").waitFor();
+    assert.equal(await g.getByText("Cível (TJSP)").count(), 0);
+    comCertidoes = false;
+
+    // O valor fica sempre na direita, no meio da linha, e a restrita segue as mesmas colunas.
+    for (const chave of ["vinculos", "processos", "localizar"]) {
+        await abrir();
+        await g.locator(`.qOffers button[data-offer="${chave}"]`).click();
+        await g.locator("#options .op").first().waitFor();
+        const ops = await g.locator("#options .op").evaluateAll(l => l.filter(o => o.checkVisibility()).map(o => {
+            const c = x => x.getBoundingClientRect(), r = c(o), fim = o.querySelector(".pr > *, a.odBotao"), ini = o.querySelector(".ck, .odCadeado"), b = c(o.querySelector("b"));
+            return { nome: o.querySelector("b").textContent, folga: r.right - c(fim).right, meio: Math.abs((c(fim).top + c(fim).bottom - r.top - r.bottom) / 2), ini: c(ini).x - r.x, texto: b.x - r.x, sobra: c(fim).x - b.x };
+        }));
+        for (const o of ops) assert.ok(o.folga <= 10 && o.meio <= 2 && Math.abs(o.ini - ops[0].ini) < 1 && Math.abs(o.texto - ops[0].texto) < 1 && o.sobra > 90, width + JSON.stringify(ops));
+        if (chave === "vinculos") assert.equal(await g.locator("#options .op.odLinhaRestrita").count(), 1);
+        await semRolagem();
+        await foto("valor-" + chave);
+    }
+
+    // A Ficha Completa pede o mesmo no Resumo e mostra a restrita em Falta Consultar.
+    busca = restrita;
+    salvo = {};
+    const caixa = page.locator("#pfBasico .fbCaixa"), total = salvos.length;
+    await page.goto("http://localhost" + base + "#inicio");
+    await page.reload();
+    await page.waitForFunction(() => window.EstudioGaveta);
+    await page.evaluate(id => { location.hash = "#perfil/" + id; }, pf.id);
+    await caixa.locator("#fbNome").waitFor();
+    await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
+    const cabe = async onde => {
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), onde);
+        assert.deepEqual(await page.locator("#pfBasico, #pfTelaFalta").evaluateAll(l => l.flatMap(el => [...el.querySelectorAll("*")]
+            .filter(x => x.checkVisibility() && !x.closest("svg, .frFiltros") && x.getBoundingClientRect().right > el.getBoundingClientRect().right + 1).map(x => x.className))), [], onde);
+    };
+    assert.match(await caixa.innerText(), /Comece por Aqui[\s\S]*Nome Completo[\s\S]*Nascimento[\s\S]*Salvar[\s\S]*Pedir Acesso/);
+    await cabe("resumo");
+    await foto("pagina-restrita");
+    await caixa.locator("#fbNome").fill("Marina Teles");
+    const ir = async chave => {
+        if (width <= 860) await page.evaluate(c => document.querySelector(`[data-pf-ir="${c}"]`).click(), chave);
+        else if (chave === "falta") await page.locator("#pfConta").click();
+        else await page.locator('.pfMenu [data-pf-ir="identidade"]').click();
+    };
+    await ir("falta");
+    await page.locator("#pfTelaFalta .frFalta.odLinhaRestrita").first().waitFor();
+    assert.ok(await caixa.isHidden());
+    const linhas = await page.locator("#pfTelaFalta").evaluate(el => {
+        const ler = l => [...l.children].map(x => x.getBoundingClientRect()).map(r => ({ x: r.x, h: r.height, meio: r.x + r.width / 2 }));
+        return { aberta: ler(el.querySelector("label.frFalta:not(.frCabeca)")), restritas: [...el.querySelectorAll(".frFalta.odLinhaRestrita")].map(ler) };
+    });
+    for (const [cadeado, nome, pedir] of linhas.restritas) {
+        assert.ok(Math.abs(cadeado.meio - linhas.aberta[0].meio) <= 2 && Math.abs(nome.x - linhas.aberta[1].x) < 1 && pedir.h <= 36, JSON.stringify(linhas));
+    }
+    assert.match(await page.locator("#pfTelaFalta .odLinhaRestrita a").first().getAttribute("href"), /^https:\/\/wa\.me/);
+    await cabe("falta");
+    await page.locator("#pfTelaFalta .odLinhaRestrita").first().scrollIntoViewIfNeeded();
+    await foto("pagina-falta");
+    await ir("resumo");
+    // Trocar de categoria não perde o que foi digitado.
+    assert.equal(await caixa.locator("#fbNome").inputValue(), "Marina Teles");
+    await caixa.locator("#fbNasc").fill("03/02/1975");
+    await caixa.locator(".fnBasico button").click();
+    await page.waitForFunction(() => document.querySelector("#pfV4 h1")?.textContent === "Marina Teles");
+    assert.equal(await page.locator(".fnBasico").count(), 0);
+    assert.deepEqual(salvos.slice(total), [{ nome: "Marina Teles", nascimento: "03/02/1975" }]);
+
+    // Com consulta feita, a ficha abre num assunto no computador, e o básico continua no alto.
+    salvo = {};
+    feitas = [{ chave: "cndt", origem: "CNDT", estado: "Consultado", indicador: { estado: "nao_encontrado", label: "Nada Consta" }, detalhes_url: "/app/consulta/lote/5?fonte=cndt" }];
+    await page.goto("http://localhost" + base + "#perfil/" + pf.id);
+    await page.reload();
+    await caixa.locator(".fbTem").waitFor();
+    await page.locator('#pfV4 [data-pf-ir="certidoes"]:visible').first().click();
+    await caixa.waitFor({ state: "hidden" });
+    feitas = [];
+
+    // Empresa sem razão social: um clique lê a Receita, sem motivo e sem preço, na gaveta e na página.
+    for (const onde of ["gaveta", "pagina"]) {
+        salvo = {};
+        await page.goto("http://localhost" + base + "#inicio");
+        await page.reload();
+        await page.waitForFunction(() => window.EstudioGaveta && window.EstudioAlvos);
+        await page.evaluate(([id, documento, solta]) => solta ? document.dispatchEvent(new CustomEvent("estudio:ver-ficha", { detail: { id, documento, nome: documento } }))
+            : location.hash = "#perfil/" + id, [pj.id, pj.documento, onde === "gaveta"]);
+        const bloco = onde === "gaveta" ? g.locator(".fbCaixa") : caixa;
+        await bloco.locator("[data-atalho]").waitFor();
+        assert.match(await bloco.innerText(), /CNPJ[\s\S]*Falta Razão Social[\s\S]*Só Tem o CNPJ\?[\s\S]*Grátis[\s\S]*Razão Social/);
+        assert.equal(await bloco.locator("#fbNasc").count(), 0);
+        await foto("empresa-" + onde);
+        await bloco.locator("[data-atalho]").click();
+        await page.waitForFunction(s => /Atlas/i.test(document.querySelector(s)?.textContent), onde === "gaveta" ? "dialog.gaveta[open] h2" : "#pfV4 h1");
+        assert.deepEqual(salvos.at(-1), { receita: true });
+        assert.equal(await page.locator(".fnBasico").count(), 0);
+        await page.keyboard.press("Escape");
+    }
+
+    // Busca aberta na página: motivo, resultado nos campos e Salvar.
+    busca = { disponivel: true, conhecida: false, automatica: false, preco: 19.9, na_cota: false };
+    salvo = {};
+    await page.goto("http://localhost" + base + "#perfil/" + pf.id);
+    await page.reload();
+    assert.match(await caixa.locator(".fbTem").innerText(), /^CPF\s+Falta Nome\s+Falta Nascimento$/);
+    await caixa.locator("[data-atalho]").click();
+    await caixa.locator(".motivosConsulta").waitFor();
+    await cabe("motivo");
+    await foto("pagina-motivo");
+    await caixa.locator('[data-motivo="Cobrança de Dívida"]').click();
+    await caixa.locator("[data-seguir]").click();
+    await caixa.getByText("Encontrado").waitFor();
+    assert.equal(buscas.length, 2);
+    await foto("pagina-encontrado");
     assert.deepEqual(erros, []);
     await page.close();
     console.log("Básico da ficha", width, tema, "OK");
@@ -148,7 +296,37 @@ async function circulo(width) {
     await page.close();
     console.log("Círculo longe do nome", width, "OK");
 }
+// Com o nome mais longo e qualquer selo, o valor fica na direita e nenhuma palavra se parte.
+async function valorNaDireita(width) {
+    const page = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion: "reduce" });
+    await page.route("http://localhost/**", route => route.fulfill({ path: "public" + new URL(route.request().url()).pathname }));
+    await page.setContent('<base href="http://localhost/"><body></body>');
+    for (const css of ["estudio-base", "estudio-gaveta", "estudio-consultas", "consulta-cota"]) await page.addStyleTag({ path: "public/css/" + css + ".css" });
+    await page.addScriptTag({ path: "public/js/consulta-cota.js" });
+    const medidas = await page.evaluate(async () => {
+        const { seloConsumo: selo, seloParConsumo: par } = window, pago = { tipo: "pago", valor: 37.52 };
+        const selos = [selo({ tipo: "gratis", usado: 0, limite: 15 }), selo({ tipo: "cota", usado: 170, limite: 175, diaria: true }), selo(pago),
+            selo({ ...pago, a_partir: true }), par(selo({ tipo: "cota", usado: 175, limite: 175 }), selo(pago)), selo({ tipo: "gratis" })];
+        document.body.style.margin = 0;
+        document.body.innerHTML = `<dialog class="gaveta" open style="inset:0;margin:0;padding:0;border:0;width:100%;max-width:560px"><div class="corpo"><form class="passo escolhaFamilia" id="direct"><div id="options">${selos.map(s =>
+            `<button type="button" class="op"><span class="marca"></span><span><b>Participações Societárias</b><span class="recomenda">Recomendada</span><span class="apoio">Receita Federal</span></span><span class="pr">${s}</span><span class="ck">✓</span></button>`).join("")}</div></form></div></dialog>`;
+        await document.fonts.load("600 16px Archivo");
+        await document.fonts.ready;
+        return [...document.querySelectorAll(".op")].map(op => {
+            const r = op.getBoundingClientRect(), p = op.querySelector(".pr").getBoundingClientRect(), b = op.querySelector("b");
+            const faixa = document.createRange();
+            faixa.setStart(b.firstChild, 0);
+            faixa.setEnd(b.firstChild, "Participações".length);
+            return { folga: r.right - p.right, meio: Math.abs(p.top + p.bottom - r.top - r.bottom) / 2, partes: faixa.getClientRects().length, sobrepoe: b.getBoundingClientRect().right > p.left + 1 };
+        });
+    });
+    assert.ok(medidas.every(m => m.folga <= 6 && m.meio <= 2 && m.partes === 1 && !m.sobrepoe), width + JSON.stringify(medidas));
+    if (process.env.EVIDENCIAS_DIR) await page.screenshot({ path: `${process.env.EVIDENCIAS_DIR}/selos-${width}.png` });
+    await page.close();
+    console.log("Valor na direita", width, "OK");
+}
 try {
+    for (const width of larguras([320, 390, 1366])) await valorNaDireita(width);
     for (const width of larguras([390, 1366])) {
         await circulo(width);
         for (const tema of temas(["claro", "escuro"])) await cenario(width, tema);

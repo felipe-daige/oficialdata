@@ -607,6 +607,14 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 .odChip.ok { background: var(--ok-fundo); color: var(--ok); }
 .odChip.atencao { background: var(--atencao-fundo); color: var(--atencao); }
 .odChip.erro { background: var(--perigo-fundo); color: var(--perigo); }
+/* Fonte restrita em qualquer lista: Pedir do tamanho do preço, à direita, com 48 px de toque. */
+.odLinhaRestrita .odAcessoRestrito > a.odBotao { position: relative; min-width: 0; min-height: 34px; padding: 0 9px; gap: 5px; border-width: 1px; border-radius: 8px; font-size: 14px; }
+.odLinhaRestrita .odAcessoRestrito > a.odBotao::after { content: ""; position: absolute; inset: -7px 0; }
+.odLinhaRestrita .odAcessoRestrito svg.zapFino { width: 18px; height: 18px; }
+/* Onde a linha já tem o cadeado no lugar do círculo ou ao lado do nome, o selo Restrita repetiria. */
+.odLinhaPedir .odAcessoRestrito > .odChip { display: none; }
+.odCadeado { display: grid; place-items: center; flex: none; width: var(--marca, 34px); height: var(--marca, 34px); }
+.odCadeado svg { width: 18px; height: 18px; color: var(--sub); }
 /* O círculo de marcar do Estúdio. Vale para o checkbox e para a marca das linhas da gaveta (.ck). */
 .odMarca, .gaveta .ck { box-sizing: border-box; flex: none; width: var(--marca, 34px); height: var(--marca, 34px); margin: 0; border: 1.5px solid var(--blue); border-radius: 50%; background: var(--paper) center / 58% no-repeat; transition: background-color .2s, border-color .2s, transform .3s cubic-bezier(.2, 1.7, .4, 1); }
 .odMarca { appearance: none; cursor: pointer; }
