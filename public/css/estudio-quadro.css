@@ -358,7 +358,7 @@
 }
 .qDetails #sub { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0 0 9px; }
 .qDetails #tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.qDetails #tags .badge { min-height: 30px; border-radius: 16px; }
+.qDetails #tags .badge { display: inline-flex; align-items: center; min-height: 30px; border-radius: 16px; }
 .qDetails #hits {
     min-height: 30px;
     margin: 0;
@@ -393,6 +393,15 @@
 .qRow:last-child { border-radius: 0 0 16px 16px; }
 .qRow:only-child { border-radius: 16px; }
 .qRow + .qRow { border-top: 1px solid var(--edge); }
+/* A fonte restrita usa a mesma linha das outras: ícone, nome e, no lugar do preço, Pedir. */
+.qRow.odLinhaRestrita { display: flex; align-items: center; }
+.qRow.odLinhaRestrita > .grow { flex: 1; min-width: 0; }
+.qRow.odLinhaRestrita .odAcessoRestrito > .odChip { display: none; }
+.qRow.odLinhaRestrita .odAcessoRestrito > a.odBotao { position: relative; min-width: 0; min-height: 34px; padding: 0 9px; gap: 5px; border-width: 1px; border-radius: 8px; font-size: 14px; }
+.qRow.odLinhaRestrita .odAcessoRestrito > a.odBotao::after { content: ""; position: absolute; inset: -7px 0; }
+.qRow.odLinhaRestrita .odAcessoRestrito svg.zapFino { width: 18px; height: 18px; }
+.qRow .qCadeado { display: inline-flex; vertical-align: -2px; }
+.qRow .qCadeado svg { width: 14px; height: 14px; color: var(--sub); }
 .qRow > svg { width: 16px; height: 16px; color: var(--icone); }
 .qRow strong { font-size: 14px; font-weight: 600; }
 .qRow strong span { color: var(--sub); margin-left: 4px; }

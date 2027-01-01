@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Models\Investigacao;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Investigacao\AcervoInvestigativo;
 use App\Services\Investigacao\AlvosSemDocumento;
 use App\Services\Investigacao\CadastroPessoaEstudio;
 use App\Services\Investigacao\ComplementarCnpjEstudio;
 use App\Services\Investigacao\DescobrirIdentidadePorCpf;
 use App\Services\Investigacao\DesfazerAlvo;
 use App\Services\Investigacao\FichaCadastralPublica;
+use App\Services\Investigacao\IdentificacaoDaPessoa;
 use App\Services\Monitoramento\LoteColadoCnj;
 use App\Services\PricingCatalogService;
 use App\Services\PrivCpfDataService;
@@ -88,9 +91,7 @@ final class EstudioAlvoController
             }
         }
         if ($tipo === 'cpf') {
-            $resposta['identidade'] = BuscaBens::liberada() && DescobrirIdentidadePorCpf::ligada()
-                ? $identidade->previa($request->user(), $alvo['valor']) + ['disponivel' => true]
-                : ['disponivel' => false];
+            $resposta['identidade'] = $this->ofertaIdentidade($request, $identidade, $alvo['valor']);
         } elseif ($tipo === 'cnpj') {
             // A ficha pública roda fora de `ConsultaLote`: a ida à origem conta nas grátis do dia, o
             // cache não. Esgotadas, a prévia não busca e o alvo segue podendo ser criado.
@@ -201,6 +202,7 @@ final class EstudioAlvoController
         $ficha = $this->cadastro->cadastrar($conta, $alvo['valor'], $nome, $caso);
         if ($identidade) {
             app(PrivCpfDataService::class)->lembrarIdentidade($alvo['valor'], $identidade);
+            $this->guardarNascimentoDigitado($conta, $alvo['valor'], $dados);
         }
         if ($ficha['criada'] && $tipo === 'cnpj') {
             $ficha += $this->empresa->executar($request->user(), $conta, $ficha['id'], $alvo['valor']);
@@ -297,9 +299,95 @@ final class EstudioAlvoController
         $ficha = $alvos->confirmarCpf($conta, $alvo, $cpf, $identidade['nome'] ?? null);
         if ($identidade) {
             app(PrivCpfDataService::class)->lembrarIdentidade($cpf, $identidade);
+            $this->guardarNascimentoDigitado($conta, $cpf, $dados);
         }
 
         return $this->json($ficha);
+    }
+
+    /**
+     * O básico que falta numa ficha de CPF já criada e a busca que o preenche. Não cobra nem chama fonte.
+     * Sem a busca de identidade aberta para a conta, oferece o cadastro do Quod, que também devolve
+     * nome e nascimento e roda pela gaveta de Consultas.
+     */
+    public function identidadeDaFicha(Request $request, DescobrirIdentidadePorCpf $identidade, CatalogoFontesAvulsas $catalogo, int $pessoa): JsonResponse
+    {
+        $ficha = $this->fichaDaConta($this->estudio->conta(), $pessoa);
+        if (! Cpf::valido($ficha->documento)) {
+            return $this->json(['falta' => []]);
+        }
+        $nascimento = app(PrivCpfDataService::class)->identidadeConhecida($ficha->documento)['birthdate'] ?? null;
+        $falta = array_keys(array_filter([
+            'nome' => trim((string) $ficha->nome) === '',
+            'nascimento' => ! $nascimento,
+        ]));
+        if (! $falta) {
+            return $this->json(['falta' => []]);
+        }
+
+        $busca = $this->ofertaIdentidade($request, $identidade, $ficha->documento);
+        // O nome já é conhecido e o nascimento não: a busca devolveria o mesmo que já se sabe.
+        if (($busca['conhecida'] ?? false) && $falta === ['nascimento']) {
+            $busca = ['disponivel' => false];
+        }
+        if (! $busca['disponivel']) {
+            $quod = collect($catalogo->gruposPorChave($request->user()->accountOwner()->id, ['cadastro_quod']))
+                ->pluck('fontes')->flatten(1)->firstWhere('chave', 'cadastro_quod');
+            if (($quod['estado'] ?? null) === 'disponivel' && ($quod['selecionavel'] ?? false)) {
+                $preco = round($catalogo->precoDe('cadastro_quod', [], $request->user()->accountOwner()->id), 2);
+                $busca = ['disponivel' => true, 'preco' => $preco, 'na_cota' => false, 'fonte' => 'cadastro_quod'];
+            }
+        }
+
+        return $this->json(['falta' => $falta, 'busca' => $busca]);
+    }
+
+    /** Preenche só o que está vazio na ficha: nome já gravado e data que veio de fonte nunca são trocados. */
+    public function completarIdentidade(Request $request, AcervoInvestigativo $acervo, int $pessoa): JsonResponse
+    {
+        $conta = $this->estudio->conta();
+        $ficha = $this->fichaDaConta($conta, $pessoa);
+        abort_unless(Cpf::valido($ficha->documento), 422, 'Só a ficha de CPF recebe nome e nascimento por aqui.');
+        $dados = $request->validate([
+            'nome' => ['nullable', 'required_without:nascimento', 'string', 'max:120', 'regex:/\pL{2}/u'],
+            'nascimento' => 'nullable|string|max:10',
+        ], [
+            'nome.required_without' => 'Digite o nome ou o nascimento.',
+            'nome.regex' => 'Confira o nome. Use letras.',
+        ]);
+
+        $identidade = $this->identidade($request, $conta, $ficha->documento, $dados);
+        $nome = $acervo->nomeInformado($ficha->documento, $dados['nome'] ?? null);
+        if ($nome !== null) {
+            DB::table('pessoas')->where(['user_id' => $conta, 'id' => $pessoa])
+                ->whereRaw("coalesce(trim(nome), '') = ''")->update(['nome' => $nome]);
+        }
+        if ($identidade) {
+            app(PrivCpfDataService::class)->lembrarIdentidade($ficha->documento, $identidade);
+        }
+        $this->guardarNascimentoDigitado($conta, $ficha->documento, $dados);
+
+        return $this->json((array) $this->fichaDaConta($conta, $pessoa));
+    }
+
+    private function fichaDaConta(int $conta, int $pessoa): object
+    {
+        return DB::table('pessoas')->where(['user_id' => $conta, 'id' => $pessoa])->firstOrFail(['id', 'nome', 'documento']);
+    }
+
+    private function ofertaIdentidade(Request $request, DescobrirIdentidadePorCpf $identidade, string $cpf): array
+    {
+        return BuscaBens::liberada() && DescobrirIdentidadePorCpf::ligada()
+            ? $identidade->previa($request->user(), $cpf) + ['disponivel' => true]
+            : ['disponivel' => false];
+    }
+
+    /** O nascimento digitado aparece na ficha desta conta. O que veio da busca pelo nome não é digitado. */
+    private function guardarNascimentoDigitado(int $conta, string $cpf, array $dados): void
+    {
+        if (empty($dados['selecao_token']) && ! empty($dados['nascimento'])) {
+            app(IdentificacaoDaPessoa::class)->lembrar($conta, $cpf, ['nascimento' => $dados['nascimento']]);
+        }
     }
 
     public function ligar(Request $request, AlvosSemDocumento $alvos, int $alvo): JsonResponse

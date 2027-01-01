@@ -646,6 +646,20 @@ dialog.alvoBusca::backdrop { background: rgb(8 18 32 / 26%); }
 .alvoTela .fichaNome .fnCpf .inp { margin: 4px 0 0; }
 @media (max-width: 600px) { .fichaNome .fnCpf > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fichaNome .fnCpf .odBotao { grid-column: 1 / -1; } }
 .fichaNome .fnCpf .odBotao { height: var(--od-altura); margin: 0; white-space: nowrap; }
+/* O básico que falta na ficha criada só com o CPF. */
+.alvoTela.fbCaixa { padding: 0; margin-top: 14px; }
+.fbCaixa .fichaNome > h3 { margin: 0 0 2px; }
+.fbCaixa .fichaNome > .apoio { margin: 0 0 10px; color: var(--sub); font-size: 14px; }
+.fichaNome .fnBasico > b { display: flex; align-items: center; gap: 6px; }
+.fichaNome .fnBasico > b svg { width: 18px; height: 18px; color: var(--ok); }
+.fichaNome .fnBasico > div { grid-template-columns: minmax(0, 1fr) 130px auto; }
+.fbCaixa .fnBasico + .buscaFicha { margin-top: 12px; }
+.fbAcoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+@media (max-width: 600px) {
+  .fichaNome .fnBasico > div { grid-template-columns: minmax(0, 1fr) auto; }
+  .fichaNome .fnBasico .nome { grid-column: 1 / -1; }
+  .fichaNome .fnBasico .odBotao { grid-column: auto; }
+}
 .fichaNome .rot.topo:first-child { margin-top: 0; }
 .fichaNome .fnFaltas { margin-top: 0; }
 .fichaNome .fnFaltas .dado { min-height: 56px; padding-block: 8px; }
