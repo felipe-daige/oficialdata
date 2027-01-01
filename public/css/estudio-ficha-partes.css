@@ -85,14 +85,7 @@
     .fqQuadro .fqLinha > .odSelo { max-width: 47cqi; }
 }
 @container fqQuadro (width > 861px) {
-    .fqQuadro > .fqCaixa {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        background: var(--edge);
-        gap: 1px;
-    }
-    .fqQuadro .fqCaixa > .fqLinha { border: 0; gap: 12px; padding-inline: 14px; }
-    .fqQuadro .fqLinha:nth-child(odd of :not([hidden])):nth-last-child(1 of :not([hidden])) { grid-column: 1 / -1; }
+    .fqQuadro .fqCaixa > .fqLinha { gap: 12px; padding-inline: 14px; }
 }
 .fqLinha > .odLogo, .fqLogos > .odLogo { padding: 1px; }
 .fqLinha > :is(.odLogo, .odCategoria) { --logo: 32px; flex: none; width: 32px; height: 32px; margin: 0; }
@@ -142,7 +135,14 @@
 :is(.fqBarra, .fqLinha) [data-fq-tom="g1"] { background: light-dark(#14356b, #9db8e8); }
 :is(.fqBarra, .fqLinha) [data-fq-tom="g2"] { background: light-dark(#8897ab, #6d7c91); }
 .fqGrupo h3 { margin: 0; font: var(--od-dado); }
+.fqGrupo h3 > span { margin-inline-start: 8px; color: var(--sub); font-weight: 500; }
 .fqGrupo + .fqGrupo { margin-top: 14px; }
+.fqQuadro > .fqGrupo + * { margin-top: 6px; }
+.fqQuadro .fqGrupo .fqLinha { min-height: 60px; }
+@container fqQuadro (width <= 480px) {
+    .fqQuadro .fqGrupo .fqLinha > .odSelo { width: 112px; }
+}
+.fqCaixa > .fqLink { width: 100%; border-radius: 0; background: var(--paper); }
 .fqPainel { padding: 8px 14px 16px; gap: 14px; }
 .fqPainel dl > div {
     display: grid;

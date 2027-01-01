@@ -15,17 +15,28 @@ function logos(ctx, itens, categoria) {
     return achados.some(Boolean) ? achados.map(logo => logo || ctx.pecas.iconeCategoria?.(categoria || "doc") || "") : achados;
 }
 
-function quadro(ctx, chave, itens = ctx.quadros?.[chave] ?? []) {
+function quadro(ctx, chave, itens = ctx.quadros?.[chave] ?? [], lista = "") {
     const { esc, icon } = ctx.pecas;
     const faltas = ctx.faltaNoAssunto?.(chave) ?? [], abertas = faltas.filter(f => f.estado === "disponivel");
-    if (!itens.length && !faltas.length) return "";
+    if (!itens.length && !faltas.length && !lista) return "";
     const ordenados = [...itens].sort((a, b) => ordem.indexOf(a.tom) - ordem.indexOf(b.tom)), marcas = logos(ctx, ordenados, chave);
     const resultados = ordenados.map((item, i) => {
         const conteudo = marcas[i] + texto(esc, item.titulo) + selo(item.tom, item.rotulo);
         return item.abre == null ? `<div class="fqLinha">${conteudo}</div>`
             : botao("fqLinha", `data-fq-abre="${atributo(esc, item.abre)}"`, conteudo + icone("arrow", icon));
     });
-    return `<div class="fqQuadro">${resultados.length ? `<div class="fqCaixa">${resultados.join("")}</div>` : ""}${faltas.length ? falta(ctx, chave, faltas, abertas.length) : ""}</div>`;
+    return `<div class="fqQuadro">${lista}${resultados.length ? `<div class="fqCaixa">${resultados.join("")}</div>` : ""}${faltas.length ? falta(ctx, chave, faltas, abertas.length) : ""}</div>`;
+}
+
+// Cada situação é uma lista de uma coluna, com os nomes à vista. A lista longa termina em Ver Todas, que abre a gaveta com filtro.
+function secoes(ctx, chave, lista) {
+    const { esc, icon } = ctx.pecas;
+    return lista.map(({ titulo, total, itens, todas, pe = "" }) => {
+        const marcas = itens.map(item => ctx.logo?.(item) || ctx.pecas.iconeCategoria?.(chave) || "");
+        return `<section class="fqGrupo"><h3>${esc(titulo)}<span>${esc(total)}</span></h3><div class="fqCaixa">${itens.map((item, i) =>
+            linha(ctx, { ...item, ...item.curto }, `data-fq-abre="${atributo(esc, item.id)}" aria-haspopup="dialog"`, marcas[i])).join("")
+            + (todas ? botao("fqLink", `data-fq-abre="${atributo(esc, todas)}" aria-haspopup="dialog"`, `Ver Todas as ${esc(total)}` + icone("arrow", icon)) : "")}</div>${pe}</section>`;
+    }).join("");
 }
 
 // O que falta no assunto cabe em um toque. A escolha, o preço e a confirmação ficam na gaveta.
@@ -283,4 +294,4 @@ function ligar(el, ctx, mapa = {}) {
     return () => el.removeEventListener("click", clicar);
 }
 
-export const partes = { quadro, grupos, abrirGrupo, abrirItem, sugestao, comoFoi, passos, ligar };
+export const partes = { quadro, secoes, grupos, abrirGrupo, abrirItem, sugestao, comoFoi, passos, ligar };

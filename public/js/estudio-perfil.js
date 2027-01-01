@@ -1601,6 +1601,7 @@ export function createProfile({
                 const marca = chave && (brandFor(chave) || catalogoPorChave?.get(chave)?.marca);
                 return marca?.logo ? `<span class="odLogo">${mark(marca)}</span>` : "";
             },
+            nomeCurto: c => nomeDaLinha(c.titulo, brandFor(c.chave)?.nome || c.orgao || "", c.chave || ""),
             completarAssunto: (chave, origem) => completarAssunto(chave, origem),
             faltaNoAssunto: chave => fontesDaCategoria(chave).filter(f => !window.consultaRecenteEstudio(completed.get(f.chave)?.consultado_em)
                 && results.get(f.chave)?.estado !== "Consulta em andamento")

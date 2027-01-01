@@ -57,7 +57,8 @@ const vazia = { respostas: {}, menu: {}, perguntas: {}, passos: [], identidade: 
     processos: null, certidoes: null, integridade: null, historico: null, fontes: null };
 const chaves = ["cadastro_pf", "cadastro", "protestos", "pgfn_devedores", "cnd_federal", "cndt", "busca_processual_nacional", "participacao_societaria",
     "credito_score_pf", "credito_score_pj", "renda_presumida", "investigativa_cpf", "improbidade", "ceis", "cnep"];
-const logos = { pgfn_devedores: "pgfn.png", protestos: "cenprot.png", cadastro_pf: "receita-federal.svg", cadastro_quod: "quod-estudio.png", inpi_marcas: "inpi.svg" };
+const logos = { pgfn_devedores: "pgfn.png", protestos: "cenprot.png", cadastro_pf: "receita-federal.svg", cadastro_quod: "quod-estudio.png", inpi_marcas: "inpi.svg",
+    cnd_federal: "receita-federal.svg", cndt: "tst.png", certidao_tjsp_civel: "tjsp.png", certidao_tjba_falencia: "tjba.png" };
 const catalogo = chaves.map(chave => ({ chave, nome: chave, ...(logos[chave] && { marca: { nome: chave, logo: "/images/orgaos/" + logos[chave] } }), estado: chave === "renda_presumida" ? "restrita" : "disponivel", valor: 3, preco_label: "R$ 3,00" }));
 const categorias = ["identidade", "localizar", "vinculos", "bens", "dividas", "credito", "processos", "certidoes", "integridade"];
 const informados = [
@@ -106,7 +107,8 @@ const cheia = { ...leitura, obito: { estado: "ok", rotulo: "Sem Óbito Registrad
     credito: { ...leitura.credito, score: 187, faixa: "Baixo", renda: 31400, negativacoes: 9 },
     dividas: { ...leitura.dividas, total: 2138917.85, uniao: 2138917.85, itens: [...seq(23, i => ({ id: "u" + i, titulo: "Imposto de Renda", fonte: "pgfn_devedores", origem: "Dívida Ativa", valor: 92996.43, data: `20${10 + i % 14}-03`, situacao: "Ativa", soma: true, fora: null, url: "/app/consulta/lote/2?fonte=pgfn_devedores" })), ...seq(11, i => ({ id: "p" + i, titulo: `Protesto ${i + 1}`, fonte: "protestos", origem: "1º Tabelionato", valor: 1320, data: "2024-06", situacao: null, soma: false, fora: null, url: null }))] },
     processos: { ...ladoCheio, valor_re_ativos: 312000, sem_uf: [], ufs: { MS: { estado: "tem", consultado_em: "30/12/2026", ...ladoCheio, tribunais: [{ chave: "tjms", nome: "TJMS", url: "/app/consulta/lote/3?fonte=tjms", ...ladoCheio }] }, MT: { estado: "tem", consultado_em: "30/12/2026", total: 113956, re: 0, autora: 0, ativos: 0, tribunais: [{ chave: "tjmt", nome: "TJMT", url: null, total: 113956, re: 0, autora: 0, ativos: 0 }] }, SP: { estado: "nada", consultado_em: "30/12/2026", total: 0, re: 0, autora: 0, ativos: 0, tribunais: [{ chave: "trf3", nome: "TRF3", total: 0, re: 0, autora: 0, ativos: 0 }] } } },
-    certidoes: [...seq(6, i => ({ chave: "cp" + i, titulo: `Certidão Estadual ${i + 1}`, orgao: "Sefaz", estado: "at", situacao: "positiva", rotulo: "Positiva", emitida_em: "30/12/2026" })), ...seq(38, i => ({ chave: "ce" + i, titulo: `Certidão Cível ${i + 1}`, orgao: "Tribunal", estado: "ok", situacao: "em_dia", rotulo: "Negativa", emitida_em: "20/12/2026", valida_ate: "18/06/2027", dias: 169, pdf: "/app/arquivos/1" })), ...seq(71, i => ({ chave: "cv" + i, titulo: `Certidão Fiscal ${i + 1}`, orgao: "Tribunal", estado: "ok", situacao: "vencida", rotulo: "Negativa", emitida_em: "20/05/2026", valida_ate: "18/08/2026", dias: -130, pdf: "/app/arquivos/1" })), ...seq(5, i => ({ chave: "cs" + i, titulo: `Certidão ${i + 1}`, orgao: "Tribunal", estado: "nao", situacao: "sem_resposta", rotulo: "Sem Resposta" }))],
+    certidoes: [{ ...leitura.certidoes[0], situacao: "positiva" }, { chave: "certidao_tjba_falencia", titulo: "Certidão de Recuperação Judicial, Falência e Concordata (TJBA)", orgao: "TJBA", estado: "at", situacao: "positiva", rotulo: "Positiva", emitida_em: "30/12/2026" },
+        ...seq(4, i => ({ chave: "cp" + i, titulo: `Certidão Estadual ${i + 1}`, orgao: "Sefaz", estado: "at", situacao: "positiva", rotulo: "Positiva", emitida_em: "30/12/2026" })), ...seq(38, i => ({ chave: "ce" + i, titulo: `Certidão Cível ${i + 1}`, orgao: "Tribunal", estado: "ok", situacao: "em_dia", rotulo: "Negativa", emitida_em: "20/12/2026", valida_ate: "18/06/2027", dias: 169, pdf: "/app/arquivos/1" })), ...seq(71, i => ({ chave: "cv" + i, titulo: `Certidão Fiscal ${i + 1}`, orgao: "Tribunal", estado: "ok", situacao: "vencida", rotulo: "Negativa", emitida_em: "20/05/2026", valida_ate: "18/08/2026", dias: -130, pdf: "/app/arquivos/1" })), ...seq(5, i => ({ chave: "cs" + i, titulo: `Certidão ${i + 1}`, orgao: "Tribunal", estado: "nao", situacao: "sem_resposta", rotulo: "Sem Resposta" }))],
     integridade: { ...leitura.integridade, listas: [{ nome: "CEIS", orgao: "CGU", estado: "at", rotulo: "Consta", data: "30/12/2026" }, ...leitura.integridade.listas.slice(1)] },
     historico: seq(247, i => ({ tipo: i % 3 ? "consulta" : "descoberta", icone: i % 3 ? "doc" : "rede", titulo: i % 3 ? "Dívida Ativa" : "Vínculo Encontrado", apoio: "Modelo " + i, autor: null, em: `${dois(1 + i % 28)}/${dois(12 - Math.floor(i / 62))}/2026`, url: i % 3 ? "/app/consulta/lote/2?fonte=pgfn_devedores" : null })) };
 const roberto = { id: 5, nome: "Roberto de Almeida Vasconcelos", documento: "11144477735", tipo_pessoa: "PF" };
@@ -240,6 +242,9 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 await abrir(chave);
                 if (chave !== "localizar" && chave !== "vinculos") assert.equal(await secao(chave).locator(".pfResposta").innerText(), lida.menu[chave].texto, onde);
                 assert.ok(await secao(chave).evaluate(el => el.scrollHeight < 2600), `${onde} ${chave}: comprida demais`);
+                // Uma coluna só em qualquer largura: nenhum resultado divide a linha com outro.
+                assert.ok(await secao(chave).locator(".fqQuadro .fqCaixa").evaluateAll(l => l.every(caixa =>
+                    new Set([...caixa.querySelectorAll(".fqLinha")].map(e => Math.round(e.getBoundingClientRect().left))).size <= 1)), `${onde} ${chave}: lista em uma coluna`);
                 await cabe(chave);
                 await foto(chave);
                 if (mobile) {
@@ -266,7 +271,14 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
             if (cena === "cheia") {
                 // Muitos registros abrem em grupo, com filtro, doze por vez. Voltar mantém o filtro.
                 await abrir("certidoes");
-                await secao("certidoes").locator(".fqLinha").filter({ hasText: "Vencidas" }).click();
+                const situacoes = secao("certidoes").locator(".fqQuadro > .fqGrupo");
+                assert.deepEqual(await situacoes.locator("h3").allTextContents(), ["Positivas6", "Vencidas71", "Sem Resposta5", "Em Dia38"], onde);
+                assert.deepEqual(await situacoes.evaluateAll(l => l.map(s => s.querySelectorAll(".fqLinha").length)), [6, 3, 3, 3], onde);
+                const marca = await situacoes.locator(".fqLinha").evaluateAll(l => l.filter(e => !e.querySelector(".odLogo, .odCategoria")).length);
+                assert.equal(marca, 0, `${onde}: toda certidão tem logo ou ícone`);
+                await situacoes.nth(1).evaluate(e => e.scrollIntoView({ block: "center" }));
+                await foto("vencidas");
+                await situacoes.filter({ hasText: "Vencidas" }).getByRole("button", { name: "Ver Todas as 71" }).click();
                 await painel.locator("input[type=search], .fqFiltro").first().waitFor();
                 assert.equal(await painel.locator(".fqCaixa .fqLinha:visible").count(), 12, onde);
                 await foto("grupo");
