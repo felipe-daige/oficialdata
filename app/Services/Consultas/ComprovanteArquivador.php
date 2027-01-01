@@ -223,6 +223,7 @@ class ComprovanteArquivador
         'inpi_marcas_titular' => 'INPI Marcas do Titular',
         // Caminho próprio do SICAR (2026-10-20): o cabeçalho dizia "Car Imovel"/"Car Demonstrativo".
         'mapa_propriedade' => 'Mapa da propriedade rural',
+        'valor_imovel_vendas' => 'Quanto vale o imóvel',
         'car_imovel' => 'CAR Imóvel Rural (SICAR)',
         'car_demonstrativo' => 'CAR Demonstrativo (SICAR)',
     ];

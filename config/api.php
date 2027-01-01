@@ -735,6 +735,9 @@ return [
         'preco_mapa_propriedade' => (float) env('API_RELATORIOS_PRECO_MAPA_PROPRIEDADE', 4.90),
         // CCIR do Incra (25/12/2026): robô próprio, sem cartório; preço fechado como o CIB.
         'preco_ccir' => (float) env('API_RELATORIOS_PRECO_CCIR', 4.90),
+        // Quanto vale (01/01/2027): vendas do ITBI, base própria. O preço ao cliente é da Ficha; aqui é o piso.
+        'preco_quanto_vale' => (float) env('API_RELATORIOS_PRECO_QUANTO_VALE', 4.90),
+        'quanto_vale_aberto' => (bool) env('API_RELATORIOS_QUANTO_VALE_ABERTO', true),
     ],
 
 ];
