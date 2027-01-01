@@ -2017,7 +2017,7 @@
             + outras.map(g => item(g, 0, 1)).join("")
           : grupos.map((g, i) => item(g, i, limite)).join("");
         const resto = separar ? porClasse.some(([c, l]) => l.length > cabe[c]) : grupos.length > limite;
-        const filtro = (chave, rotulo, n, icone) => `<button type="button" data-filtrar="${chave}" aria-pressed="${!chave}"><span>${icon(icone)}<b>${n}</b></span><small>${rotulo}</small></button>`;
+        const filtro = (chave, rotulo, n, icone) => `<button type="button" class="odPilula" data-filtrar="${chave}" aria-pressed="${!chave}"><span>${icon(icone)}<b>${n}</b></span><small>${rotulo}</small></button>`;
         return `<section class="sancaoPeca" data-nome="${escCredito(f.nome)}">
           ${comTopo ? `<header class="sancaoTopo"><span class="marcaFonte" data-logo="${escCredito(f.logo || "")}"></span>
             <div><h4>${escCredito(f.nome)}</h4>${descricao ? `<small>${escCredito(descricao)}</small>` : ""}</div>${seloValor(...selo)}</header>` : ""}

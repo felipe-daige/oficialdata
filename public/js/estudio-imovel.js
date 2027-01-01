@@ -133,7 +133,7 @@ window.imovelEstudio = (() => {
         }).join("");
         const historico = historia.length ? cartao("De Dono em Dono", quantidade(historia.length, "Período", "Períodos"),
             `<div class="imHistoria"><div class="imPeriodos" role="group" aria-label="Períodos de Propriedade">${historia.map((f, i) =>
-                botao(`<small>${esc(periodo(f))}</small><strong>${esc(f.nomes)}</strong>`, "periodo", i, "", `aria-pressed="${i === inicial}"`)).join("")}
+                botao(`<span><small>${esc(periodo(f))}</small><strong>${esc(f.nomes)}</strong></span>`, "periodo", i, "odOpcao", `aria-pressed="${i === inicial}"`)).join("")}
                 </div><div data-im-atos>${atos(historia[inicial])}</div></div>`) : "";
         return `${topo}<div class="imCorpo">
             ${cartao("Quem É Dono Hoje", d.desde && "Desde " + d.desde,

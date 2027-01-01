@@ -1384,26 +1384,10 @@ body {
     cursor: pointer;
 }
 .monLink:is(:hover, :focus-visible) { text-decoration: underline; }
-.monRitmos {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    padding: 3px;
-    border-radius: 12px;
-    background: var(--gray);
+@media (max-width: 760px) {
+    .monRitmos { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; }
+    .monRitmos .odPilula { padding-inline: 3px; }
 }
-.monRitmos button {
-    padding: 0 3px;
-    min-height: 40px;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--sub);
-    white-space: nowrap;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-}
-.monRitmos button:is(:hover, [aria-pressed="true"]) { background: var(--paper); color: var(--blue); border-color: var(--edge); }
 .monOferta { overflow: hidden; border: 1px solid var(--edge); border-radius: 12px; }
 .monOferta > button { width: 100%; border-top: 1px solid var(--edge); }
 .monOferta > button[hidden] { display: none; }

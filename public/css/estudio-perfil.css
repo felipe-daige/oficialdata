@@ -1361,7 +1361,6 @@ body.dark #pfV4 {
 #pfV4[data-leitura] #pfCompletar > .odBotaoPreco { margin: 0; padding: 2px 7px; }
 #pfV4[data-leitura] #pfCompletar:disabled { opacity: .6; }
 #pfV4[data-leitura] #pfCompletar[data-completa]:disabled { background: #2a9d60; color: #fff; opacity: 1; }
-.odPingo { position: fixed; inset: auto; width: 16px; height: 16px; margin: -8px; padding: 0; border: 0; border-radius: 50%; background: #ffc62e; pointer-events: none; }
 
 /* A lista dos assuntos, com o contador e a busca sempre à vista. */
 #pfV4 .pfLista:not([hidden]) { display: block; border: 0; border-radius: 0; background: none; }

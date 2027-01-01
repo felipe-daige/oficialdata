@@ -179,7 +179,9 @@ function abrirGrupo(ctx, grupo, origem, { massa } = {}) {
         if ("fqVarios" in d) return modo(!varios);
         if ("fqTodos" in d) {
             itens.forEach(item => escolhidos.add(item));
-            lista.querySelectorAll("[data-fq-indice]").forEach(el => el.setAttribute("aria-pressed", "true"));
+            const livres = lista.querySelectorAll('[data-fq-indice][aria-pressed="false"]');
+            livres.forEach(el => el.setAttribute("aria-pressed", "true"));
+            movimentoEstudio.onda([...livres].map(el => el.querySelector(".odMarca")));
             return atualizar();
         }
         if ("fqPagina" in d) {
@@ -194,6 +196,7 @@ function abrirGrupo(ctx, grupo, origem, { massa } = {}) {
         if (varios) {
             if (!escolhidos.delete(item)) escolhidos.add(item);
             b.setAttribute("aria-pressed", String(escolhidos.has(item)));
+            if (escolhidos.has(item)) movimentoEstudio.voar(b, confirmar);
             return atualizar();
         }
         abrirItem(ctx, item, b, retorno(b));

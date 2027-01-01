@@ -522,6 +522,34 @@ try {
     await page.locator(".readerBody .readActions").waitFor();
     assert.match(await page.locator(".readerBody").innerText(), /Parte 100/);
 
+    // Mover para a pasta: os marcados voam para ela e o círculo de quem foi não fica na lista.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("http://localhost" + path + "#processos");
+    await click('.folderPane [data-pasta="0"]');
+    await page.locator('.folderPane [data-pasta="0"].current').waitFor();
+    const soltos = () => page.locator(".casePages .who input").evaluateAll(els => els.map(el => +el.value));
+    await page.waitForFunction(() => {
+        const marcas = [...document.querySelectorAll(".casePages .folderMarker")];
+        return marcas.length && marcas.every(el => el.innerText.trim() === "Sem Pasta");
+    });
+    const idos = (await soltos()).slice(0, 3);
+    for (const id of idos) await page.locator(`.casePages .who input[value="${id}"]`).check();
+    await page.route("**/studio/mover", route => {
+        for (const chave of route.request().postDataJSON().processos) data.cases.find(c => c.key === chave).folders = [1];
+        return route.fulfill({ json: { ok: true } });
+    }, { times: 1 });
+    await page.evaluate(ids => moveDialog(ids), idos);
+    assert.equal(await page.locator('dialog[open] [aria-pressed="true"] .odMarca').count(), 1);
+    await page.locator("dialog[open] .modoLista button", { hasText: "Contratos" }).click();
+    await page.waitForFunction(() => document.querySelectorAll(".odSolta:popover-open").length === 3);
+    if (process.env.FILME) {
+        await page.evaluate(() => document.getAnimations().forEach(a => { if (a.effect.target.matches(".odSolta, .folderSymbol")) { a.pause(); a.currentTime = 240; } }));
+        await page.screenshot({ path: process.env.FILME });
+        await page.evaluate(() => document.getAnimations().forEach(a => a.play()));
+    }
+    await page.waitForFunction(() => !document.querySelector(".odSolta"));
+    assert.deepEqual((await soltos()).filter(id => idos.includes(id)), []);
+
     // Começar cria a pasta pelo rodapé e seleciona o novo destino na carteira.
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("http://localhost" + path + "#processos");

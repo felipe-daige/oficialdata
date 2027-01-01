@@ -135,18 +135,32 @@ function moved(ids, dest, from) {
     });
     view.selection = [];
 }
+// Os processos movidos entram na pasta, e os que ficaram na lista sobem para o lugar novo.
+function prepararPasta(ids) {
+    const linhas = () => all(".casePages .portfolioRow").flatMap((el) => {
+        const marca = el.querySelector(".who input");
+        return marca ? [[+marca.value, el]] : [];
+    });
+    const fotos = linhas().filter(([id]) => ids.includes(id)).map(([, el]) => movimentoEstudio.fotografar(el.querySelector(".institution")));
+    const assentar = movimentoEstudio.reacomodar(linhas);
+    return (pasta) => {
+        assentar();
+        movimentoEstudio.guardar(fotos, () => [$(`.folderPane [data-pasta="${pasta}"] .folderSymbol`), $(".folderCompact select")].find(movimentoEstudio.visivel));
+    };
+}
 async function saveFolder(form, id, ids) {
     const name = form.folderName.value.trim();
     if (!name || directories.some((f) => f.id !== id && f.name.toLowerCase() === name.toLowerCase()))
         return invalid(form.folderName, name ? "Esta pasta já existe." : "Digite o nome da pasta.");
     const move = movePayload(ids);
+    const guardar = prepararPasta(ids);
     const data = await api("/pastas", { id: id || null, nome: name, cor: +form.tone.value, ...move });
     if (!data) return;
     if (id) Object.assign(folderBy(id), data);
     else directories.push(data);
     if (ids.length) moved(ids, data.id, move.de);
-    if (!id && view.key === "portfolio") selectFolder(data.id);
-    else refresh();
+    await (!id && view.key === "portfolio" ? selectFolder(data.id) : refresh());
+    guardar(data.id);
     toast(id ? "Pasta atualizada" : "Pasta criada");
 }
 async function removeFolder(id) {
@@ -171,9 +185,11 @@ async function moveCases(ids, id, confirmed = false) {
     }
     const data = movePayload(ids);
     if (data.de === id) data.de = null;
+    const guardar = prepararPasta(ids);
     if (!(await api("/mover", { ...data, para: id || null }))) return;
     moved(ids, id, data.de);
-    refresh();
+    await refresh();
+    guardar(id);
     toast("Destino, " + folderTitle(id));
 }
 
@@ -322,7 +338,8 @@ function moveDialog(ids) {
     pop(
         ids.length === 1 ? "Mover Processo" : "Mover Processos",
         `<p>${ids.length === 1 ? esc(cases[ids[0]].caption) : count(ids.length, "selecionado", "selecionados")}</p>
- ${ids.some((k) => cases[k].folders.length > 1) && !folderFrom() ? "<small>Os processos em várias pastas manterão esses vínculos ao entrar em outra.</small>" : ""}<div class="modoLista">${dest.map((f) => btn(fIcon(folderBy(f.id)) + `<span class="grow wraptext">${esc(f.name)}</span>` + (ids.every((j) => inFolder(cases[j], f.id)) ? i("check") : ""), `moveCases([${ids}],${f.id})`, "summaryLink")).join("")}</div>
+ ${ids.some((k) => cases[k].folders.length > 1) && !folderFrom() ? "<small>Os processos em várias pastas manterão esses vínculos ao entrar em outra.</small>" : ""}<div class="modoLista">${dest.map((f) => `<button type="button" class="odBotao summaryLink" aria-pressed="${ids.every((j) => inFolder(cases[j], f.id))}" onclick="moveCases([${ids}],${f.id})">
+     ${fIcon(folderBy(f.id))}<span class="grow wraptext">${esc(f.name)}</span><span class="odMarca" aria-hidden="true"></span></button>`).join("")}</div>
  <footer>${btn("Nova Pasta", `folderForm(0,[${ids}])`, "grande bp", "plus")}</footer>`,
         "registrar",
     );
@@ -341,7 +358,7 @@ function selectGroup(folder, person) {
         sourceKind: "",
     });
     trocaDeGrupo = true;
-    refresh(true);
+    return refresh(true);
 }
 const selectFolder = (folder) => selectGroup(folder, "");
 const selectPerson = (person) => selectGroup(-1, person);
@@ -377,14 +394,16 @@ function dropCases(e, id) {
 function selectCaseRow(id, on) {
     view.selection = on ? unique([...(view.selection || []), id]) : view.selection.filter((j) => j !== id);
     refresh();
-    identidadeEstudio.girarMarca($(`.casePages .who input[value="${id}"]`));
+    movimentoEstudio.girar($(`.casePages .who input[value="${id}"]`));
 }
-function pickAll(on) {
+async function pickAll(on) {
+    const antes = view.selection || [];
     const ids = all(".casePages .portfolioRow:not([hidden]) input").map((el) => Number(el.value));
     view.selection = on
         ? unique([...(view.selection || []), ...ids])
         : (view.selection || []).filter((k) => !ids.includes(k));
-    refresh();
+    await refresh();
+    movimentoEstudio.onda(ids.filter((k) => antes.includes(k) !== view.selection.includes(k)).map((k) => $(`.casePages .who input[value="${k}"]`)));
 }
 // Quantas pastas e pessoas a carteira mostrou por último. A primeira espera da próxima
 // abertura reserva as mesmas linhas, e o seletor não salta quando a meta chega.
@@ -476,7 +495,7 @@ function filterPeople(input) {
 function folderSidebar(set) {
     const grupo = !view.person;
     const link = (id, title, glyph, amount, sub = "", tip = title) =>
-        `<button class="folderLink ${grupo && view.folder === id ? "current" : ""}" onclick="selectFolder(${id})" title="${esc(tip)}" ${id >= 0 ? `ondragover="event.preventDefault();this.classList.add('dropHere')" ondragleave="this.classList.remove('dropHere')" ondrop="dropCases(event,${id})"` : ""}>${glyph}<span class="grow${sub ? " folderName" : ""}">${sub ? `<span>${esc(title)}</span>${sub}` : esc(title)}</span><small>${amount}</small></button>`;
+        `<button class="folderLink ${grupo && view.folder === id ? "current" : ""}" onclick="selectFolder(${id})" data-pasta="${id}" title="${esc(tip)}" ${id >= 0 ? `ondragover="event.preventDefault();this.classList.add('dropHere')" ondragleave="this.classList.remove('dropHere')" ondrop="dropCases(event,${id})"` : ""}>${glyph}<span class="grow${sub ? " folderName" : ""}">${sub ? `<span>${esc(title)}</span>${sub}` : esc(title)}</span><small>${amount}</small></button>`;
     const conhecida = set.tracked != null;
     const seguindo = conhecida ? `<small>${set.tracked} Seguindo</small>` : `<small>${esProcessos.barra("64%", ".6em")}</small>`;
     const pastasPendentes = !directories.length && !set.people && formaCarteira.pastas

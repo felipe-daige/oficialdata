@@ -134,10 +134,9 @@
 .imGarantia .odBotao { border-color: currentColor; background: transparent; }
 .imGarantia .odBotao:hover { background: var(--paper); }
 .imHistoria { padding: 4px 22px 18px; }
-.imPeriodos { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 16px; }
-.imPeriodos .odBotao { flex: 1 1 90px; align-items: flex-start; flex-direction: column; gap: 2px; height: auto; min-height: 60px; padding-block: 8px; background: var(--icone-fundo); text-align: left; }
-.imPeriodos .odBotao[aria-pressed=true] { background: var(--acao); border-color: transparent; color: #fff; }
-.imPeriodos .odBotao[aria-pressed=true] small { color: inherit; }
+.imPeriodos { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.imPeriodos .odOpcao { flex: 1 1 200px; height: auto; text-align: left; }
+.imPeriodos .odOpcao > span { display: grid; gap: 2px; min-width: 0; }
 .imAto .imLinha { border: 0; padding-inline: 0; }
 .imAto + .imAto { border-top: 1px solid var(--edge); }
 .imAto summary { display: flex; align-items: center; min-height: 44px; color: var(--blue); font-weight: 600; cursor: pointer; }

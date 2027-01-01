@@ -397,11 +397,6 @@ async function testarGavetaConhecer(browser, width, tema) {
     const medidas = await gaveta.locator(".conRelacoes label").evaluateAll(els => new Set(els.map(el => el.offsetWidth + "x" + el.offsetHeight)).size);
     assert.equal(medidas, 1);
 
-    // Erros no próprio campo, com o foco nele.
-    const erro = async (id, texto) => {
-        await page.waitForFunction(([id, texto]) => document.querySelector(`#${id}Erro`).textContent === texto && document.activeElement.id === id, [id, texto]);
-        assert.equal(await gaveta.locator("#" + id).getAttribute("aria-invalid"), "true");
-    };
     // Procura no Brasil todo: nada além da ficha é pedido.
     assert.equal(orcamentos.length, 0);
     assert.equal(await gaveta.locator("select, input[type=text]").count(), 0);
@@ -470,18 +465,20 @@ async function testarGavetaConhecer(browser, width, tema) {
     await acao(gaveta).click();
 
     await passo(gaveta, "Etapa 3, Justificar");
-    assert.deepEqual((await gaveta.locator(".conMotivos label").allInnerTexts()).map(t => t.trim()), ["Cadastro Novo", "Prevenção à Lavagem de Dinheiro", "Revisão de Cadastro"]);
+    assert.deepEqual((await gaveta.locator(".motivosConsulta .odOpcao").allInnerTexts()).map(t => t.trim()), ["Cadastro Novo", "Prevenção à Lavagem de Dinheiro", "Revisão de Cadastro", "Outro"]);
+    assert.equal(await gaveta.locator(".odCarimbo").innerText(), "Cadastro Novo");
     await conferir("gaveta-justificar");
-    await gaveta.locator("#conOutro").fill("curto");
-    await acao(gaveta).click();
-    await erro("conOutro", "Conte um pouco mais: são pelo menos 10 letras.");
-    await gaveta.locator("#conOutro").fill("Contrato de fornecimento de bebidas");
-    assert.equal(await gaveta.locator("[name=conMotivo]:checked").count(), 0);
+    await gaveta.locator('[data-motivo="Outro"]').click();
+    await gaveta.locator("#motivoOutro").fill("curto");
+    assert.equal(await acao(gaveta).isDisabled(), true);
+    assert.equal(await gaveta.locator(".odCarimbo").innerText(), "Falta o Motivo");
+    await gaveta.locator("#motivoOutro").fill("Contrato de fornecimento de bebidas");
+    assert.equal(await gaveta.locator(".odCarimbo").innerText(), "Outro Motivo");
     await gaveta.getByRole("button", { name: "Voltar", exact: true }).last().click();
     await passo(gaveta, "Etapa 2, Conferir");
     await acao(gaveta).click();
     await passo(gaveta, "Etapa 3, Justificar");
-    assert.equal(await gaveta.locator("#conOutro").inputValue(), "Contrato de fornecimento de bebidas");
+    assert.equal(await gaveta.locator("#motivoOutro").inputValue(), "Contrato de fornecimento de bebidas");
     await acao(gaveta).dblclick();
     await acao(gaveta).evaluate(el => el.click());
     soltar();

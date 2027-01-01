@@ -1113,10 +1113,10 @@ export function createProfile({
             const form = document.createElement("form");
             form.id = "pfRegister";
             form.className = "modoEstudio";
-            form.innerHTML = `<fieldset><legend>Como Foi o Contato?</legend><div class="mt">
-                <button type="button" data-choice="confirmado" aria-pressed="false">Confirmado</button>
-                <button type="button" data-choice="sem_resposta" aria-pressed="false">Sem Resposta</button>
-                <button type="button" data-choice="descartado" aria-pressed="false">Descartado</button>
+            form.innerHTML = `<fieldset><legend>Como Foi o Contato?</legend><div class="odPilulas">
+                <button type="button" class="odPilula" data-choice="confirmado" aria-pressed="false">Confirmado</button>
+                <button type="button" class="odPilula" data-choice="sem_resposta" aria-pressed="false">Sem Resposta</button>
+                <button type="button" class="odPilula" data-choice="descartado" aria-pressed="false">Descartado</button>
             </div></fieldset>
             <label>Anotação da Ficha<textarea maxlength="10000" rows="3" placeholder="O que você verificou?"></textarea></label>
             <p role="alert"></p>`;
@@ -1610,7 +1610,7 @@ export function createProfile({
                 const entrou = !ctx.marcadas.delete(chave);
                 if (entrou) ctx.marcadas.add(chave);
                 for (const b of all(`#pfV4 [data-fq-marca="${CSS.escape(chave)}"]`)) b.setAttribute("aria-pressed", String(entrou));
-                if (entrou) window.pingoEstudio(origem, ctx.botaoPrincipal());
+                if (entrou) movimentoEstudio.voar(origem, ctx.botaoPrincipal());
                 pintarPrincipal();
             },
             anotar: (origem, inicio) => abrirAnotacao(inicio, origem),

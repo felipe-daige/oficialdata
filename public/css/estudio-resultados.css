@@ -1065,14 +1065,11 @@ body.dark .creditoPeca { --ambar: #f5b04e; }
 .sancaoFiltros { display: flex; gap: 8px; padding-bottom: 14px; }
 :is(#pfV4, .gaveta, .rpPagina) .sancaoFiltros button {
   display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px;
-  border: 1.5px solid var(--edge); border-radius: 99px; background: var(--paper); color: var(--ink);
 }
 .sancaoFiltros button > span { display: contents; }
 .sancaoFiltros b { order: 2; }
 .sancaoFiltros small { order: 1; }
 :is(#pfV4, .gaveta, .rpPagina) .sancaoPeca .sancaoFiltros small { color: inherit; font-size: 16px; font-weight: 500; }
-:is(#pfV4, .gaveta, .rpPagina) .sancaoFiltros button:hover { border-color: var(--line); }
-:is(#pfV4, .gaveta, .rpPagina) .sancaoFiltros button[aria-pressed="true"] { border-color: var(--blue); background: var(--icone-bloco-fundo); color: var(--blue); }
 .sancaoLista { margin: 0; padding: 0; list-style: none; }
 .sancaoColunas, :is(#pfV4, .gaveta, .rpPagina) .sancaoPeca .sancaoAbrir {
   display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 210px) minmax(0, 220px) 18px; column-gap: 16px; align-items: center;

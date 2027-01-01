@@ -1379,7 +1379,7 @@ try {
             { chave: "tjsp_eproc_distribuicao_primeiro_grau", nome: "TJSP · 1º grau", url: "/distribuicao" },
         ];
         await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: catalog }));
-        await p.route("**/estudio/catalogo/1?familias=1", (r) => r.fulfill({ json: catalog }));
+        await p.route(/\/estudio\/catalogo\/1\?familias=1/, (r) => r.fulfill({ json: catalog }));
         await p.route("**/estudio/perfil/1", (r) => r.fulfill({ json: {
             ...responses.perfil, locais: [{ chave: "cnd_estadual", uf: "SP" }, { chave: "cnd_municipal", uf: "SP", municipio: "São Paulo" }], rede: { ...rede,
                 arestas: [

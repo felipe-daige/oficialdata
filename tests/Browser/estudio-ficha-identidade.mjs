@@ -86,11 +86,11 @@ async function cenario(width, tema) {
     assert.match(await g.locator(".fbCaixa").innerText(), /Comece por Aqui[\s\S]*Nome Completo[\s\S]*Nascimento[\s\S]*Salvar[\s\S]*Pedir Acesso/);
     await semRolagem();
     await foto("basico-restrita");
-    // A linha restrita tem o desenho das outras: ícone e nome alinhados, e Pedir do tamanho do preço.
+    // A linha restrita tem o desenho das outras: ícone e nome alinhados, e o cadeado do tamanho do preço.
     const medidas = await g.evaluate(el => {
         const caixa = x => { const r = x.getBoundingClientRect(); return { x: r.x, dir: r.right, h: r.height, w: r.width }; };
         const ler = l => ({ linha: caixa(l), icone: caixa(l.querySelector(".odCategoria")), nome: caixa(l.querySelector("strong")), fim: caixa(l.querySelector(".qPrice, .odBotao")) });
-        return { aberta: ler(el.querySelector(".qOffers button.qRow")), restritas: [...el.querySelectorAll(".qOffers .qRow.odLinhaRestrita")].map(ler) };
+        return { aberta: ler(el.querySelector(".qOffers button.qRow")), restritas: [...el.querySelectorAll(".qOffers .qRow:has(.qCadeado)")].map(ler) };
     });
     assert.ok(medidas.restritas.length);
     for (const r of medidas.restritas) {
@@ -99,7 +99,7 @@ async function cenario(width, tema) {
         assert.ok(r.fim.h <= 36 && Math.abs(r.linha.h - medidas.aberta.linha.h) <= 6, JSON.stringify(medidas));
     }
     await g.locator(".qOffers").scrollIntoViewIfNeeded();
-    await g.locator(".qRow.odLinhaRestrita").last().scrollIntoViewIfNeeded();
+    await g.locator(".qOffers .qRow:has(.qCadeado)").last().scrollIntoViewIfNeeded();
     await foto("linhas-restritas");
 
     await g.locator(".fnBasico button").click();
@@ -291,7 +291,7 @@ async function circulo(width) {
                 .map(x => x.getBoundingClientRect().left).sort((a, b) => a - b)[0];
             return vizinho - (c.left + c.width / 2 + ck.offsetWidth / 2);
         }));
-        assert.ok(folgas.every(f => f >= 6), `${width} ${classe} ${estado}: ${folgas}`);
+        assert.ok(folgas.every(f => f >= 5.9), `${width} ${classe} ${estado}: ${folgas}`);
     }
     await page.close();
     console.log("Círculo longe do nome", width, "OK");

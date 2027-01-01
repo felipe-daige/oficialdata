@@ -35,9 +35,6 @@
     outline: 2px solid var(--blue);
     outline-offset: 2px;
 }
-.modoEstudio .mt { gap: 6px; }
-.modoEstudio .mt button { padding: 0 11px; min-height: 36px; }
-.modoEstudio .mt button[aria-pressed="false"]:hover { border-color: var(--blue); color: var(--blue); }
 .modoEstudio [role=alert] { color: var(--hint); font-size: 14px; }
 .modoEstudio [role=alert]:empty { display: none; }
 .modoDados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -72,7 +69,6 @@
     background: var(--icone-fundo);
 }
 @media (max-width: 760px) {
-    .modoEstudio .mt button { min-height: 44px; }
     .modoEstudio { padding: 14px 16px 16px; }
 }
 

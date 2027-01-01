@@ -1,4 +1,4 @@
-import { aviso, esc, escolherMotivo, icone, linhaMotivo, montar, nome, pedir, reais } from "./estudio-alvo-ui.js";
+import { aviso, baterMotivo, esc, escolherMotivo, icone, linhaMotivo, montar, nome, pedir, reais } from "./estudio-alvo-ui.js";
 
 const cta = document.getElementById("add");
 const rota = "/monitoramento";
@@ -50,6 +50,7 @@ function escolher(inicial, origem, mensagem = "", passos = true) {
     const mudar = texto => ui.pe("Continuar", motivoValido(texto) ? () => {
       finalidade = ultimoMotivo = texto.trim();
       montarEscolha();
+      baterMotivo(ui.corpo);
     } : null);
     escolherMotivo(ui.corpo.firstElementChild, { motivo: finalidade, pergunta: "Para que é este acompanhamento?", minimo: minimo(), aoMudar: mudar });
     mudar(finalidade);
@@ -68,8 +69,8 @@ function escolher(inicial, origem, mensagem = "", passos = true) {
     ${alvo.exige_finalidade ? linhaMotivo(finalidade, "Motivo do Acompanhamento") : ""}
     <section aria-labelledby="monRotuloRitmos">
       <h3 id="monRotuloRitmos">De Quanto em Quanto Tempo</h3>
-      <div class="monRitmos" role="group" aria-labelledby="monRotuloRitmos">
-        ${Object.entries(ritmos).map(([chave, rotulo]) => `<button type="button" data-ritmo="${chave}">${rotulo}</button>`).join("")}
+      <div class="odPilulas monRitmos" role="group" aria-labelledby="monRotuloRitmos">
+        ${Object.entries(ritmos).map(([chave, rotulo]) => `<button type="button" class="odPilula" data-ritmo="${chave}">${rotulo}</button>`).join("")}
       </div>
     </section>
     <div data-recusa></div>
@@ -92,8 +93,10 @@ function escolher(inicial, origem, mensagem = "", passos = true) {
     ui.$("[data-fontes]").onchange = e => {
       if (!e.target.matches("input[data-chave]")) return;
       const { chave } = e.target.dataset;
-      if (e.target.checked) selecionadas.add(chave);
-      else selecionadas.delete(chave);
+      if (e.target.checked) {
+        selecionadas.add(chave);
+        movimentoEstudio.acender(e.target.closest("label").querySelector(".ic"));
+      } else selecionadas.delete(chave);
       atualizarPreco();
     };
     ui.$("[data-todas]").onclick = () => {
@@ -211,6 +214,7 @@ function escolher(inicial, origem, mensagem = "", passos = true) {
       aviso: excesso ? { titulo: "Passa " + reais(q.excesso) + " do limite do mês", detalhe: sobra } : null,
       principal, secundaria,
     }));
+    movimentoEstudio.correr(principal, selecionadas);
   }
 
   async function confirmar() {
@@ -270,6 +274,7 @@ function pronto(resultado, alvo, identificacao, origem, atualizar, etapas) {
   }
   atualizar.catch(erro => { if (ui.vigente()) ui.erro(erro.message); });
   ui.pe("Ver na Lista", mostrar);
+  movimentoEstudio.acender(ui.$("header .ic"));
 }
 
 cta.onclick = () => adicionar();

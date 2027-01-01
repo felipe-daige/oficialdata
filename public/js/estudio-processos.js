@@ -1268,7 +1268,7 @@ function caseOptions(root, initial, folder = null) {
             nome: "Processos", atual: () => painelProcessos.open && current === turn,
             desenhar() {
                 if (choices) choices.innerHTML = !quantidade ? avisoPendente(false, true) : repetir(quantidade, () =>
-                    linha(caixa(16, 16, 4) + `<span class="es-texto">${barra("70%")}${barra(84, 9)}</span>`, "es-escolha"));
+                    linha(caixa(24, 24, "50%") + `<span class="es-texto">${barra("70%")}${barra(84, 9)}</span>`, "es-escolha"));
             },
             pronto(data) {
                 accept(data);

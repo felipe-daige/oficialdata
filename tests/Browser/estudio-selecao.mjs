@@ -157,7 +157,9 @@ async function pessoaNovaVoltaEscolhida() {
     assert.equal(await page.locator("#drawer[open]").count(), 0);
     await page.evaluate(() => window.pedido.aoConfirmar({ id: 13, documento: "86288366757", nome: "Joana Prado" }));
     await page.locator('#drawer[open] #matches .person[aria-pressed=true]', { hasText: "862.883.667-57" }).waitFor();
-    assert.equal(await page.locator("#apply").innerText(), "Usar 5 Fichas");
+    assert.equal(await page.locator("#apply > :last-child").innerText(), "Usar 5 Fichas");
+    // O botão junta os três últimos escolhidos.
+    assert.equal(await page.locator("#apply .odGrupo .odAvatar").count(), 3);
     assert.deepEqual(erros, []);
     await page.close();
     console.log("Pessoa nova volta escolhida OK");
@@ -407,6 +409,8 @@ try {
         const scroll = await page.evaluate(() => window.scrollY);
         for (const selected of [true, false]) {
             await row.click();
+            // A logo da fonte voa da linha até o botão do pedido que está à vista.
+            if (selected) await page.waitForFunction(() => document.querySelectorAll(".odSolta:popover-open").length === 1);
             assert.equal(await original.evaluate(el => el.isConnected && el.getRootNode().activeElement === el), true);
             assert.equal(await row.getAttribute("aria-pressed"), String(selected));
             assert.equal(await page.evaluate(() => window.scrollY), scroll);

@@ -582,12 +582,15 @@ const falta = {
                 botao.setAttribute("aria-pressed", String(ctx.marcadas.has(botao.dataset.fqMarca)));
             }
             conta();
-            window.pingoEstudio?.(origem, [el.querySelector("[data-fr-consultar]"), ctx.botaoPrincipal?.()].find(b => b?.checkVisibility()), marcadas(ctx).size - antes);
+            movimentoEstudio.voar(origem, [el.querySelector("[data-fr-consultar]"), ctx.botaoPrincipal?.()].find(b => b?.checkVisibility()), marcadas(ctx).size - antes);
         };
         const conta = () => {
             const marca = marcadas(ctx);
             el.querySelector(".frConta").innerHTML = contaFaltas(ctx);
-            for (const caixa of el.querySelectorAll("[data-fr-falta]")) caixa.checked = marca.has(caixa.dataset.frFalta);
+            const mudaram = [...el.querySelectorAll("[data-fr-falta]")].filter(c => c.checked !== marca.has(c.dataset.frFalta));
+            for (const caixa of mudaram) caixa.checked = !caixa.checked;
+            movimentoEstudio.onda(mudaram);
+            movimentoEstudio.correr(el.querySelector(".frConta"));
             for (const todas of el.querySelectorAll("[data-fr-grupo]")) {
                 const itens = doGrupo(todas.dataset.frGrupo), n = itens.filter(k => marca.has(k)).length;
                 todas.checked = n === itens.length;

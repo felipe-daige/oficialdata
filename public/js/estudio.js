@@ -521,7 +521,7 @@
         true,
     );
     function tabsFor(list) {
-        return `<div class="switches">${list.map(([key, title], i) => `<button data-mode="${key}" aria-pressed="${!i}">${title}</button>`).join("")}</div>`;
+        return `<div class="odAbas">${list.map(([key, title], i) => `<button type="button" class="odAba" data-mode="${key}" aria-pressed="${!i}">${title}</button>`).join("")}</div>`;
     }
     function setMode(button) {
         for (const b of button.parentElement.children)

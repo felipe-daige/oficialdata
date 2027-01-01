@@ -69,10 +69,10 @@ const motivosConsulta = [["Cobrança de Dívida", "dividas"], ["Localizar Parte 
   ["Análise de Risco", "integridade"], ["Outro", "papel"]];
 
 // O corpo da etapa Justificar. `aoMudar` recebe o motivo a cada toque ou letra; em Outro, o texto escrito.
-export function escolherMotivo(caixa, { motivo = "", pergunta = "Para que é esta consulta?", minimo = 10, aoMudar }) {
-  const pronto = motivosConsulta.some(([m]) => m === motivo && m !== "Outro");
+export function escolherMotivo(caixa, { motivo = "", pergunta = "Para que é esta consulta?", minimo = 10, motivos = motivosConsulta, aoMudar }) {
+  const pronto = motivos.some(([m]) => m === motivo && m !== "Outro");
   caixa.innerHTML = `<h3 id="perguntaMotivo">${esc(pergunta)}</h3>
-    <div class="motivosConsulta" role="group" aria-labelledby="perguntaMotivo">${motivosConsulta.map(([m, simbolo]) =>
+    <div class="motivosConsulta" role="group" aria-labelledby="perguntaMotivo">${motivos.map(([m, simbolo]) =>
       `<button type="button" class="odOpcao" data-motivo="${esc(m)}" aria-pressed="${pronto ? m === motivo : !!motivo && m === "Outro"}">
         <span class="odOpcaoIcone">${categoriasEstudio.icone(simbolo)}</span><span><b>${esc(m)}</b></span></button>`).join("")}</div>
     <div class="motivoOutro" ${motivo && !pronto ? "" : "hidden"}><label class="rot" for="motivoOutro">Motivo da Consulta</label>
@@ -88,6 +88,9 @@ export function escolherMotivo(caixa, { motivo = "", pergunta = "Para que é est
   };
   campo.oninput = () => aoMudar(campo.value.trim());
 }
+
+// Quem acabou de responder vê o motivo bater na linha dele.
+export const baterMotivo = tela => movimentoEstudio.carimbar(tela.querySelector(".motivoCaso > .odCategoria"));
 
 // O motivo já respondido, numa linha com Trocar.
 export function linhaMotivo(motivo, rotulo = "Motivo da Consulta") {

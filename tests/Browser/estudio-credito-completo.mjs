@@ -174,7 +174,7 @@ async function testar(width, tema) {
         const lote = pathname.match(/\/consultas\/lote\/(\d+)(?:\/(resultado|pessoa\/p:501))?$/);
         if (lote && caminhos.includes(Number(lote[1]))) {
             if (lote[2] === "resultado") return json(resultado(Number(lote[1])));
-            if (Number(lote[1]) === 9901 && !lote[2] && andamento === 2) return json({
+            if (Number(lote[1]) === 9901 && andamento === 2) return json({
                 ...detalhe(9901), credito_reunido: { ...reunido, bases: reunido.bases.map(b => b.chave === "quod"
                     ? { ...b, consultada: true, respondeu: true, quantidade: 0, data: dia } : b) },
             });

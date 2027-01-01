@@ -2,7 +2,7 @@ import { mascarar, reconhecer } from "./estudio-alvo.js";
 import { instalarBusca } from "./estudio-busca-alvo.js";
 import { colarVarios } from "./estudio-adicionar-lote.js";
 import {
-  abrirFicha, aviso, avisarInclusao, base, blocoBusca, casoAtual, chaveUnica, dataBr, esc, escolherMotivo, formatar, icone, idade, linhaMotivo,
+  abrirFicha, aviso, avisarInclusao, base, blocoBusca, casoAtual, chaveUnica, dataBr, baterMotivo, esc, escolherMotivo, formatar, icone, idade, linhaMotivo,
   listaCandidatos, montar, nome, pedir, permitirDesfazer, pessoas, preencher, reais, seloCota, tipos,
 } from "./estudio-alvo-ui.js";
 import { abrirConsulta, imovelParaRelatorio, processo, ufs } from "./estudio-alvo-consultas.js";
@@ -257,7 +257,9 @@ function abrir({
 
   function concluirMotivo() {
     ultimoMotivo = estado.motivo.trim();
-    return estado.depois ? estado.depois() : ir("conferir");
+    if (estado.depois) return estado.depois();
+    ir("conferir");
+    baterMotivo(resto);
   }
 
   async function buscarPessoas(v, texto) {
