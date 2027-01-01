@@ -541,7 +541,7 @@ async function testar(width, tema) {
         assert.equal(registro[0].ficha, 501);
         assert.equal(registro[0].outra, null);
         assert.equal(registro[0].motivo, "Cobrança extrajudicial do contrato de locação");
-        
+
         // Abrir uma linha não fecha a outra. Só a certidão arquivada ganha o PDF na linha.
         await abrir("dividas");
         const pecaDividas = categoria("dividas").locator(".creditoCompleta");
