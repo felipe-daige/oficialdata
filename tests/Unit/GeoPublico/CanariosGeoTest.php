@@ -14,7 +14,7 @@ it('mede os sete contratos sem documento e sem bloquear as bases restantes', fun
         $chave = 'http_geo_'.$servidor;
         $spec = $catalogo[$chave];
         $corpo = match ($spec['tipo']) {
-            'arcgis' => ['fields' => array_map(fn ($nome) => ['name' => $nome], $spec['campos']), 'features' => []],
+            'arcgis' => ['fields' => array_map(fn ($nome) => ['name' => $nome], $spec['campos']), 'features' => [['attributes' => ['objectid' => 1]]]],
             'wms_ponto' => json_decode(file_get_contents(base_path('tests/Fixtures/GeoPublico/funai.json')), true),
             'wfs' => ['featureTypes' => [['typeName' => explode(':', $spec['camada'])[1], 'properties' => array_map(fn ($nome) => ['name' => $nome], $spec['campos'])]]],
         };
@@ -23,6 +23,19 @@ it('mede os sete contratos sem documento e sem bloquear as bases restantes', fun
             ->and($mapa[$chave])->toBe(in_array($servidor, ['ibama', 'inde']) ? ['ambiental_documento', 'mapa_propriedade'] : ['mapa_propriedade'])
             ->and($spec['derruba_venda'])->toBeFalse();
     }
+});
+
+it('Ibama: pede um registro e recusa resposta vazia, erro ou campo que sumiu', function () {
+    $spec = CanariosHttpPublicos::catalogo()['http_geo_ibama'];
+    $campos = array_map(fn ($nome) => ['name' => $nome], $spec['campos']);
+    $registro = [['attributes' => ['objectid' => 1]]];
+    $estado = fn (array $corpo) => CanariosHttpPublicos::interpretar($spec, 200, json_encode($corpo))['estado'];
+
+    expect($spec['query'])->toMatchArray(['where' => '1=1', 'resultRecordCount' => 1])
+        ->and($estado(['fields' => $campos, 'features' => $registro]))->toBe('VIVO')
+        ->and($estado(['features' => []]))->toBe('CONTRATO_ALTERADO')
+        ->and($estado(['fields' => array_slice($campos, 1), 'features' => $registro]))->toBe('CONTRATO_ALTERADO')
+        ->and($estado(['error' => ['code' => 400]]))->toBe('CONTRATO_ALTERADO');
 });
 
 it('usa o intermediário só na Funai e preserva a validação', function () {
