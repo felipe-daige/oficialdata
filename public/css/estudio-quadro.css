@@ -649,6 +649,7 @@
 .es-abertura:not([data-esqueleto]) #world { visibility: hidden; }
 .es-abertura #viewport { cursor: progress; }
 .es-abertura #world [data-id]:hover { border-color: var(--edge); outline: 0; }
+.es-abertura .qOpen { display: flex; gap: 6px; }
 .es-abertura .qPerson.root .es-barra { background: #ffffff59; }
 .es-abertura .qPerson.root > span:last-child { justify-content: center; gap: 9px; }
 @media (max-width: 760px) { .es-abertura { --q-anel: 9px; } }
