@@ -558,6 +558,7 @@ async function conferirAssunto(page, sim, cotacoes, width, capturar) {
         fonte("quitacao_eleitoral", "Quitação Eleitoral"), fonte("obito_registro", "Registro de Óbito", { estado: "manutencao" }),
         fonte("busca_cpf_por_nome", "CPF pelo Nome", { ...restrita, requisitos: ["nome_busca"] }),
         fonte("sigef_parcelas", "Parcelas Rurais"), fonte("spu_dados_imoveis", "Imóveis da União"), fonte(imoveis, "Imóveis por Estado", { requisitos: ["uf"] }),
+        fonte("cetesb_areas_contaminadas", "Áreas Contaminadas"),
         fonte("avcb_imovel", "Bombeiros", { requisitos: ["imovel_logradouro", "imovel_numero", "imovel_cidade"] }),
         fonte("situacao_fiscal_imovel", "Situação do IPTU", { requisitos: ["imovel_prefeitura", "inscricao_imobiliaria"] }),
         fonte("cib_imovel", "CIB", { requisitos: ["cib"] }), fonte("titular_telefone", "Titular do Telefone", { ...restrita, requisitos: ["telefone"] }), fonte("investigativa_cpf", "Base Privada", restrita),
@@ -609,7 +610,9 @@ async function conferirAssunto(page, sim, cotacoes, width, capturar) {
     assert.equal(await op(imoveis).getAttribute("aria-pressed"), "false");
     await capturar("09-bens");
     await fechar();
-    assert.equal(await page.locator('.pfOffers [data-consultar="avcb_imovel"]').count(), 0);
+    for (const chave of ["avcb_imovel", "cetesb_areas_contaminadas"])
+      assert.equal(await page.locator(`.pfOffers [data-consultar="${chave}"]`).count(), 0, chave);
+    assert.deepEqual(await page.evaluate(() => ["PF", "PJ"].map(t => window.fontesDoAssunto.daPessoa({ chave: "cetesb_areas_contaminadas" }, t))), [false, true]);
 
     await abrir("localizar");
     assert.equal(await op("titular_telefone").count(), 0);

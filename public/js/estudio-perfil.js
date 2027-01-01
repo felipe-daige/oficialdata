@@ -2279,7 +2279,7 @@ export function createProfile({
         }
         function fontesDaCategoria(chave) {
             // A ficha desenha antes do catálogo, e a região dela também ainda não existe.
-            return catalogoInteiro.length ? window.fontesDoAssunto.listar(catalogoInteiro, chave, atalhosDe(chave), regiao?.uf) : [];
+            return catalogoInteiro.length ? window.fontesDoAssunto.listar(catalogoInteiro, chave, atalhosDe(chave), profileType, regiao?.uf) : [];
         }
         // Só abre a gaveta: quem confere o preço e confirma é a pessoa, lá dentro.
         async function completarCom(titulo, lista, simbolo, { origem, desmarcar = false } = {}) {
@@ -2436,7 +2436,7 @@ export function createProfile({
             const linhasDaFicha = new Set(all(".pfLinha").map(el => el.dataset.linha));
             const topics = new Map();
             for (const c of catalog) {
-                if (linhasDaFicha.has(c.chave) || presets.has(c.chave) || results.has(c.chave) || catalogOnly.has(c.chave) || !window.fontesDoAssunto.daPessoa(c)) continue;
+                if (linhasDaFicha.has(c.chave) || presets.has(c.chave) || results.has(c.chave) || catalogOnly.has(c.chave) || !window.fontesDoAssunto.daPessoa(c, profileType)) continue;
                 const title = categoriaDaFonte(c.chave);
                 if (!topics.has(title)) topics.set(title, []);
                 topics.get(title).push(c);

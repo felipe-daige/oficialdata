@@ -12,7 +12,9 @@ window.fontesDoAssunto = (() => {
   const fora = new Set(["credito_completo"]);
   // Só o que se responde pelo documento da ficha. A que exige placa, telefone, e-mail, nome, CIB, CAR, inscrição
   // ou endereço do imóvel pesquisa outra coisa, não esta pessoa.
-  const daPessoa = f => (f.requisitos || []).every(campo => ["uf", "municipio"].includes(campo));
+  // A CETESB só pesquisa pelo nome: em pessoa física traria homônimo.
+  const daPessoa = (f, tipo) => (f.requisitos || []).every(campo => ["uf", "municipio"].includes(campo))
+    && !(tipo === "PF" && f.chave === "cetesb_areas_contaminadas");
   const fechada = f => ["deposito", "indisponivel", "manutencao"].includes(f.estado);
   // Sem `ufs` no catálogo, a chave diz o estado: certidao_tjsp, certidao_mpsp. O TRF6 só atende Minas. Nacional devolve null.
   function estados({ chave, ufs }) {
@@ -23,13 +25,13 @@ window.fontesDoAssunto = (() => {
     return siglas.includes(uf) ? [uf] : null;
   }
   // Os atalhos da ficha primeiro, depois as outras, e por último as que não dá para pedir agora.
-  function todas(catalogo, assunto, atalhos = []) {
+  function todas(catalogo, assunto, atalhos = [], tipo) {
     const peso = f => (fechada(f) || f.estado === "restrita" ? 1000 : 0) + (atalhos.includes(f.chave) ? atalhos.indexOf(f.chave) : 500);
-    return catalogo.filter(f => !fora.has(f.chave) && daPessoa(f) && (atalhos.includes(f.chave) || window.categoriasEstudio.daFonte(f.chave) === assunto))
+    return catalogo.filter(f => !fora.has(f.chave) && daPessoa(f, tipo) && (atalhos.includes(f.chave) || window.categoriasEstudio.daFonte(f.chave) === assunto))
       .sort((a, b) => peso(a) - peso(b));
   }
   const doEstado = uf => f => !estados(f) || (!!uf && estados(f).includes(uf));
-  return { siglas, estados, fechada, daPessoa, todas, listar: (catalogo, assunto, atalhos, uf) => todas(catalogo, assunto, atalhos).filter(doEstado(uf)) };
+  return { siglas, estados, fechada, daPessoa, todas, listar: (catalogo, assunto, atalhos, tipo, uf) => todas(catalogo, assunto, atalhos, tipo).filter(doEstado(uf)) };
 })();
 "use strict";
 // Nome e desenho de cada família. A regra chave → família é do servidor (FamiliaEstudio).
@@ -608,7 +610,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         return;
       }
       if (completar) return montarCompletar({ ...comuns, enderecos: enderecos(perfil?.rede) }, espera);
-      const doAssunto = ({ uf }) => window.fontesDoAssunto.listar(catalogo, assunto, entrada.atalhos, uf).map(f => [f.chave, f.nome, f.esfera]);
+      const doAssunto = ({ uf }) => window.fontesDoAssunto.listar(catalogo, assunto, entrada.atalhos, tipo, uf).map(f => [f.chave, f.nome, f.esfera]);
       const fonte = !assunto && pedidas?.size === 1 && catalogo.find(f => pedidas.has(f.chave));
       chave ||= familiaDaFonte(fonte, tipo) || "avulsa";
       const creditoCompleto = chave === "credito" && completo(catalogo);
@@ -625,7 +627,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       };
       const info = {
         ...comuns, chave, def, creditoCompleto, voltar, motivo, descoberta, manual: chave === "processos" && !!pedidas?.size,
-        todas: assunto ? chave === "avulsa" && window.fontesDoAssunto.todas(catalogo, assunto, entrada.atalhos).some(f => estadosDaCertidao(f))
+        todas: assunto ? chave === "avulsa" && window.fontesDoAssunto.todas(catalogo, assunto, entrada.atalhos, tipo).some(f => estadosDaCertidao(f))
           : chave === "certidoes" && !!entrada.fixa && !pedidas?.size,
         regiao: { uf: entrada.uf, municipio: entrada.municipio },
         destaque: typeof destaque === "function" ? destaque(tipo) : destaque,
