@@ -827,7 +827,7 @@ it('PA só acende no Kit com a fonte liberada e todos os dados reais de PF', fun
     config([
         'advocacia.fontes_publicas_liberadas' => $aberta ? [$chave] : [],
         'advocacia.grupos' => ['judicial' => ['label' => 'Certidões judiciais', 'fontes' => [$chave]]],
-        'rpa.base_url' => 'http://tjpa-rpa.test',
+        'rpa.tjpa_processos.base_url' => 'http://tjpa-rpa.test',
         'rpa.token' => 'teste',
     ]);
     // Este caso exercita a disponibilidade real do TJPA antes de simular o núcleo do Kit.

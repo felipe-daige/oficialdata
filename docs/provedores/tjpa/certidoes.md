@@ -564,12 +564,10 @@ sintoma é idêntico ao de widget que não carregou, e foi o que custou a primei
 
 ### 11.3 🔴 O que falta para ligar, e o custo disso
 
-1. **O código de RPA mora na IMAGEM, não em bind-mount.** `docker/rpa/src/` só passa a valer
-   depois de publicar uma imagem que inclua os arquivos alterados e recriar o `rpa-1`. O
-   `Dockerfile.delta-foto-clip` atual copia só a ferramenta de captura. 🔴 **Recriar o `rpa-1` mata a sessão
-   logada do gov.br** (memória `project_rpa_imagem_diverge_working_tree` e
-   `project_chrome_login_govbr_confiavel`), que hoje sustenta ONR, JUCER e eproc. **É decisão do
-   Felipe, com janela escolhida** — não é passo de rotina.
+1. **O robô da certidão é o `rpa-tjpa`, o mesmo da consulta processual.** `docker/rpa/src/` só passa
+   a valer depois de publicar a imagem de `docker/rpa/Dockerfile.tjpa` com tag nova e recriar esse nó.
+   Ele não guarda login, então recriá-lo não afeta o gov.br. O `rpa-1` não tem as rotas
+   `/tjpa/certidao/*` e não precisa ser recriado. `RpaClient::baseUrlDe()` faz o roteamento.
 2. **A fonte `certidao_tjpa_civel` está no catálogo e no Kit da escritura do PA.** Ela pede
    Cível, tipo 1 (Distribuição de Feitos Cíveis). Para CPF exige nome, nome da mãe, nascimento
    (`birthdate` na aplicação), estado civil, nacionalidade e UF de nascimento. O robô seleciona
@@ -583,7 +581,7 @@ sintoma é idêntico ao de widget que não carregou, e foi o que custou a primei
 3. **As duas travas começam fechadas.** `ADVOCACIA_CERTIDAO_TJPA_CIVEL_HABILITADA` libera a fonte
    no catálogo e no Kit. No PA, além de nome, CPF e nascimento, o Kit pede `nome_mae`,
    `estado_civil`, `nacionalidade` e `uf_nascimento` de cada vendedor pessoa física.
-   `RPA_TJPA_PERMITIR_EMISSAO` autoriza o ato no robô `rpa`. A API `certidao-tjpa-civel` fica fechada
+   `RPA_TJPA_PERMITIR_EMISSAO` autoriza o ato no robô `rpa-tjpa`. A API `certidao-tjpa-civel` fica fechada
    na tabela de tribunais até prova real.
 4. **Retornos.** Com `erro: 0`, só vale negativa com PDF legível que confirme tipo, nome,
    CPF/CNPJ e nada consta. Com `erro: 1`, o TJPA informa processo encontrado e prazo de
@@ -609,6 +607,8 @@ capacidade por hora da cível também não foram medidas.
 - 2026-12-31 — A cível PF e o Kit do PA passaram a exigir nacionalidade brasileira e UF de nascimento. O robô seleciona a naturalidade por extenso e confere os dois campos antes de emitir. Revisão local, sem chamada ao TJPA.
 
 - 2026-12-31 — Estado civil real tornou-se obrigatório na cível PF e no Kit do PA. A seleção usa os rótulos medidos na ficha e para se a opção não estiver disponível. Sem nova chamada à origem.
+
+- 2026-12-31 — A certidão passa a rodar no nó `rpa-tjpa`. O pedido ia para o `rpa-1`, que não tem a rota.
 
 - 2026-12-31 — Cível tipo 1 registrada atrás de travas fechadas, com conferência de PDF e retorno de análise. Incluída só no Kit da escritura do PA entre as composições de relatório. Sem novas chamadas à origem.
 
