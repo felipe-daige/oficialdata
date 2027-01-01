@@ -54,6 +54,7 @@ async function cenario(width, parte = "completar") {
         if (pathname === base + "/ficha/" + pf.id) {
             const ficha = structuredClone(d.ficha[pf.id]);
             ficha.dados.historico = sim.historico || d.jaTem.dados.historico;
+            if (sim.certidoes) ficha.dados.leitura.certidoes = sim.certidoes;
             return json(ficha);
         }
         if (pathname === base + "/perfil/" + pf.id && req.method() === "POST") {
@@ -63,6 +64,8 @@ async function cenario(width, parte = "completar") {
             return json({ rede: { raiz: raiz.id, nos: [raiz], arestas: [] }, pessoas: { alvo: pf.id }, estado: {}, revisao: 0,
                 caso: sim.caso, finalidade_lgpd: sim.caso ? "Cobrança de Dívida" : null });
         }
+        // A primeira abertura guarda a visita, e só ela grava sozinha.
+        if (pathname === base + "/perfil/" + pf.id && req.method() === "PUT" && chaves(Object.keys(body)) === "visita") return json({});
         if (pathname === base + "/catalogo/" + pf.id) return json(sim.catalogo || d.catalogosPacote.plano);
         if (pathname === base + "/consultas/alvos") return json(body.previa ? d.alvos : d.confirmada);
         if (pathname === "/app/consulta/nova/fontes/calcular-custo") {
@@ -154,12 +157,16 @@ async function cenario(width, parte = "completar") {
         assert.equal(await page.locator("#pfV4 .odBotao.principal:not(.offerPrice):visible").count(), 1);
         const barra = page.locator(".pfActions");
         assert.equal(await barra.evaluate(e => getComputedStyle(e).position === "fixed"), width === 390);
-        assert.equal(await botao.evaluate(e => e.offsetHeight), width === 390 ? 48 : 44);
-        const medidor = page.locator(".pfMeter progress");
-        assert.ok(await medidor.isHidden());
-        assert.match(await page.locator(".pfMeter b").textContent(), new RegExp(`^${await medidor.getAttribute("value")} de ${await medidor.getAttribute("max")}$`));
+        // O botão não muda de tamanho: nem com o preço, nem com o que se marca.
+        const tamanho = () => botao.evaluate(e => [e.offsetWidth, e.offsetHeight]);
+        const inicial = await tamanho();
+        assert.equal(inicial[1], width === 390 ? 50 : 46);
+        if (width === 1440) assert.equal(inicial[0], 236);
+        const conta = page.locator("#pfConta"), medidor = conta.locator("progress");
+        assert.ok(await conta.isVisible());
+        assert.match(await conta.locator("b").textContent(), new RegExp(`^${await medidor.getAttribute("value")} de ${await medidor.getAttribute("max")} Consultas? Feitas?$`));
         await capturar("01-ficha");
-        await conferirLinhas(page);
+        await conferirLinhas(page, tamanho, inicial);
         await abrirFaltasFicha(page);
         assert.equal(await page.locator(".pfFalta .pfRow[data-completed]:visible").count(), 0);
         assert.equal(await page.locator("#pfFaltas details[open]").count(), await page.locator("#pfFaltas details").count());
@@ -203,8 +210,10 @@ async function cenario(width, parte = "completar") {
         cotacoes.length = 0;
         sim.categoria = false;
 
-        // No celular o botão de baixo completa a categoria aberta. No Resumo, a ficha toda.
-        if (width === 390) await irParaFicha(page, "resumo");
+        // Em Falta Consultar o botão azul leva as marcadas: sem nenhuma, espera. Nos assuntos, completa a ficha toda.
+        assert.ok(await botao.isDisabled());
+        assert.deepEqual(await tamanho(), inicial);
+        await irParaFicha(page, "bens");
         await botao.click();
         await g.locator(".atalhosCompletar").waitFor();
         await g.locator("#direct").waitFor();
@@ -373,41 +382,34 @@ async function cenario(width, parte = "completar") {
     }
 }
 
-// A faixa de cada categoria tem a mesma altura e mantém nome, contagem e seta separados.
-async function conferirLinhas(page) {
+// A linha de cada assunto tem a mesma altura e mantém ícone, nome, resposta e seta separados.
+async function conferirLinhas(page, tamanho, inicial) {
     const tela = page.viewportSize();
     for (const width of [1440, 768, 390, 360]) {
         await page.setViewportSize({ width, height: tela.height });
-        const seletor = "#pfMenu [data-pf-ir]:visible";
-        if (width <= 860) {
-            await page.locator("#pfMenu").waitFor({ state: "hidden" });
-            await page.getByRole("button", { name: "Categorias", exact: true }).click();
-        }
-        // O aviso de mudança de largura chega no quadro seguinte.
-        await page.locator(seletor).nth(width > 860 ? 10 : 11).waitFor();
-        const linhas = await page.locator(seletor).evaluateAll(lista => lista.map(cab => {
-            const r = cab.getBoundingClientRect();
-            const pecas = [...cab.children].map(el => el.getBoundingClientRect()).filter(box => box.width && box.height);
-            return { altura: r.height, largura: r.width, contem: pecas.every(p => p.left >= r.left - 1 && p.right <= r.right + 1),
-                separadas: pecas.every((p, i) => pecas.slice(i + 1).every(q => p.right <= q.left + 1 || q.right <= p.left + 1 || p.bottom <= q.top + 1 || q.bottom <= p.top + 1)) };
-        }));
-        assert.equal(linhas.length, width > 860 ? 11 : 12);
-        assert.ok(linhas.every(l => l.altura >= (width > 860 ? 42 : 44) && Math.abs(l.altura - linhas[0].altura) <= 2 && l.contem && l.separadas), JSON.stringify(linhas));
-        if (width <= 860) {
-            await page.keyboard.press("Escape");
-            await page.locator("#pfMenu").waitFor({ state: "hidden" });
-        }
+        // Os nove assuntos e, embaixo, Histórico, Relatório e Avisar.
+        const grupos = await page.locator("#pfMenu .pfAssuntos").evaluateAll(lista => lista.map(grupo => [...grupo.querySelectorAll(":scope > .pfAssunto")]
+            .filter(el => el.checkVisibility()).map(cab => {
+                const r = cab.getBoundingClientRect();
+                const pecas = [...cab.children].map(el => el.getBoundingClientRect()).filter(box => box.width && box.height);
+                return { altura: r.height, contem: pecas.every(p => p.left >= r.left - 1 && p.right <= r.right + 1),
+                    separadas: pecas.every((p, i) => pecas.slice(i + 1).every(q => p.right <= q.left + 1 || q.right <= p.left + 1 || p.bottom <= q.top + 1 || q.bottom <= p.top + 1)) };
+            })));
+        assert.deepEqual(grupos.map(g => g.length), [9, 3]);
+        for (const linhas of grupos) assert.ok(linhas.every(l => l.altura >= (width > 860 ? 40 : 44) && Math.abs(l.altura - linhas[0].altura) <= 2 && l.contem && l.separadas), width + " " + JSON.stringify(linhas));
     }
     await page.setViewportSize(tela);
-    await abrirCategoriaFicha(page, "dividas");
-    if (tela.width > 860) assert.ok(await page.locator('.pfSection[data-categoria="dividas"] [data-completar="dividas"]').isVisible());
-    else {
-        const completar = page.locator("#pfCompletar");
-        assert.equal(await completar.getAttribute("aria-label"), "Completar Dívidas e Protestos");
-        assert.equal(await completar.locator("span").first().innerText(), "Completar");
-        assert.ok(await completar.locator(".odBotaoPreco").isVisible());
-    }
-    if (tela.width > 860) assert.equal(await page.locator('.pfMenu [aria-current="page"]').innerText().then(t => t.split("\n")[0]), "Dívidas e Protestos");
+    // O assunto mostra o que falta nele. Marcar muda o botão azul para aquelas consultas, com o preço e sem mudar de tamanho.
+    await irParaFicha(page, "dividas");
+    if (tela.width > 860) assert.equal(await page.locator('.pfMenu [aria-current="page"] b').innerText(), "Dívidas e Protestos");
+    const marca = page.locator('.pfSection[data-categoria="dividas"] [data-fq-marca]:visible').first(), botao = page.locator("#pfCompletar");
+    await marca.click();
+    assert.equal(await marca.getAttribute("aria-pressed"), "true");
+    assert.match(await botao.innerText(), /^Consultar 1\s+(1 na Cota|R\$\s[\d.,]+)$/);
+    assert.deepEqual(await tamanho(), inicial);
+    await marca.click();
+    assert.match(await botao.innerText(), /^Completar Ficha\s+3 na Cota$/);
+    assert.deepEqual(await tamanho(), inicial);
 }
 // As linhas das consultas: nome sem o tribunal, resultado no centro, a própria cota ao lado do botão e o resto recolhido.
 async function conferirFontes(page, sim) {
@@ -423,6 +425,9 @@ async function conferirFontes(page, sim) {
         lido("certidao_stj", "Certidão STJ", "Nada Consta", "nao_encontrado", "12"), lido("certidao_tjsc", "Certidão TJSC", "Sem resposta", "", "11"),
         lido("certidao_tjto_geral_1g", "Certidão Geral: 1º grau, eproc (TJTO)", "Irregular", "irregular", "10"),
     ];
+    // O servidor resume as mesmas certidões para o quadro e para a busca.
+    sim.certidoes = sim.historico.map((h, i) => ({ id: i + 1, chave: h.chave, titulo: h.origem, orgao: h.origem.match(/\((TJ\w+)\)/)?.[1] || "Federal",
+        estado: { regular: "ok", documento: "ok", nao_encontrado: "ok", irregular: "at" }[h.indicador.estado] || "nao", rotulo: h.indicador.label, url: h.detalhes_url }));
     sim.catalogo = [
         fonte("cndt", "CNDT", { cota: diaria(12), preco_label: "Na Cota" }),
         fonte("certidao_tjrs_execucao_patrimonial", "Execuções Patrimoniais", { valor: 2.9, preco_label: "R$ 2,90" }),
@@ -436,6 +441,8 @@ async function conferirFontes(page, sim) {
     await page.evaluate(() => history.replaceState({}, ""));
     await page.reload();
     await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
+    // Escolher o assunto o mantém aberto quando a tela vira celular. O aberto sozinho volta para a lista.
+    await page.locator('#pfMenu [data-pf-ir="certidoes"]').click();
     const secao = await abrirCategoriaFicha(page, "certidoes");
     const linha = chave => secao.locator(`[data-linha=${chave}]`).first();
     const texto = async chave => {
@@ -467,9 +474,14 @@ async function conferirFontes(page, sim) {
     assert.ok(await antiga.isVisible());
     await secao.locator('details[data-pf-grupo="certidoes-sem"] summary').click();
     // A busca acha pelo nome inteiro e pelo tribunal, inclusive o que estava recolhido.
-    await page.fill("#pfFind", "certidão geral");
-    assert.ok(await page.locator('#pfBuscaResultados [data-linha="certidao_tjto_geral_1g"]').isVisible());
-    await page.fill("#pfFind", "");
+    for (const procura of ["certidão geral", "tjto"]) {
+        await page.locator("#pfMenu [data-pf-buscar]").click();
+        const busca = page.locator("dialog.gaveta[open]");
+        await busca.getByRole("searchbox", { name: "Buscar na Ficha" }).fill(procura);
+        assert.match(await busca.locator("[data-pf-achado]").innerText(), /^Certidão Geral: 1º grau, eproc \(TJTO\)\s+TJTO\s+Irregular$/i);
+        await busca.locator('[data-a="close"]').click();
+        await busca.waitFor({ state: "detached" });
+    }
     assert.ok(await secao.isVisible());
     assert.ok(await antiga.isHidden());
     await abrirCategoriaFicha(page, "certidoes", "sem");

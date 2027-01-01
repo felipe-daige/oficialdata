@@ -73,6 +73,7 @@
 <link rel="stylesheet" href="/css/estudio-imovel.css?v={{ filemtime(public_path('css/estudio-imovel.css')) }}">
 <script defer src="/js/estudio-maquete.js?v={{ filemtime(public_path('js/estudio-maquete.js')) }}"></script>
 <script defer src="/js/estudio-imovel.js?v={{ filemtime(public_path('js/estudio-imovel.js')) }}"></script>
+<link rel="stylesheet" href="/css/estudio-ficha-partes.css?v={{ filemtime(public_path('css/estudio-ficha-partes.css')) }}">
 <link rel="stylesheet" href="/css/estudio-ficha-pessoa.css?v={{ filemtime(public_path('css/estudio-ficha-pessoa.css')) }}">
 <link rel="stylesheet" href="/css/estudio-ficha-risco.css?v={{ filemtime(public_path('css/estudio-ficha-risco.css')) }}">
 <script id="investigacaoAssets" src="/js/estudio.js?v={{ filemtime(public_path('js/estudio.js')) }}" defer

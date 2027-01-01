@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-31
+atualizado: 2027-01-01
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -9,6 +9,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Minha Conta
 
+- [x] 01/01/2027 | **Ficha da Pessoa redesenhada.** A capa tem a mesma altura em toda ficha e traz um fato principal. Os nove assuntos mostram a resposta na própria lista (`leitura.menu`), e cada um abre com um quadro do que alerta, do que está bem e do que não foi consultado, com o círculo para marcar. Mais de cinco registros viram grupos com filtro (`estudio-ficha-partes.js`); a busca única da ficha é `estudio-ficha-busca.js`. Dado que diverge aceita a escolha da pessoa (`campos_escolhidos`, só entre os valores das fontes). A novidade se mede pela última visita e não conta anotação. Ficaram de fora: escolher a pessoa já no relatório, consultar vários vínculos de uma vez e levar a dívida para a calculadora, porque essas telas ainda não aceitam o dado. Teste: `tests/Browser/estudio-ficha-por-dentro.mjs`.
 - [x] 31/12/2026 | **Saldo: valores prontos de R$ 200, R$ 500 e R$ 1.000** (eram 50, 100 e 200). Sem saldo, o rodapé do pedido mostra quanto falta e **Fazer um Depósito**: o Pix da primeira consulta foi apagado (`docs/produtos/payments.md`).
 - [x] 31/12/2026 | **Checagem de Empresa agora se chama KYC e KYB** em todas as telas (Início, Relatórios, gaveta e lote), por decisão do Felipe. Só o nome mudou: rotas, chave `checagem`, preço e composição seguem iguais.
 - [x] 31/12/2026 | **Consulta fechada se explica antes de pedir acesso.** No Início, Matrícula e Pesquisa Prévia sem o primeiro depósito mostram cadeado e abrem uma gaveta com o que entregam e **Fazer um Depósito**, no lugar de "indisponível". Checagem de Empresa e os Conhecer restritos abrem a mesma gaveta, com **Pedir Acesso** no rodapé; o ícone do WhatsApp saiu do cartão. Textos em `ofertas` (`estudio-navegacao.js`).

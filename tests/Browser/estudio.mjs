@@ -1,5 +1,5 @@
 import { larguras } from "./cenarios.mjs";
-import { abrirCategoriaFicha, abrirFaltasFicha, abrirOfertasFicha, componentes, conferirCor, paginaCasos, conferirGaveta, escaparGaveta, leituraMinima } from "./estudio-componentes.mjs";
+import { abrirCategoriaFicha, abrirFaltasFicha, abrirOfertasFicha, componentes, conferirCor, paginaCasos, conferirGaveta, escaparGaveta, irParaFicha, leituraMinima } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -1410,8 +1410,6 @@ try {
             await p.click("#pfConsult");
             await p.waitForSelector(".gaveta .objetivos");
             await fecharGaveta();
-        } else {
-            assert.ok(await p.isVisible("#pfCompletar"), "No celular, Completar Ficha fica na barra de baixo em todas as abas");
         }
         await p.click('[data-view="0"]');
         await abrirOfertasFicha(p);
@@ -1816,6 +1814,18 @@ try {
         await p.unroute("**/estudio/ficha/1");
         await withHistory([{ ...alert("jucesp_nire_socio", "nao_encontrado"), indicador: { estado: "nao_encontrado", hex: "#64748b", label: "Não encontrado" } }]);
         assert.deepEqual(await p.locator("[data-categoria=vinculos] .odSelo[data-estado=ok]").allTextContents(), ["Nada Consta"]);
+        // A ficha que o servidor entrega traz a leitura: os assuntos viram telas e Completar Ficha segue na barra de baixo em todas.
+        await p.unroute("**/estudio/ficha/1");
+        await p.route("**/estudio/ficha/1", (r) => r.fulfill({ json: {
+            ...responses.ficha, dados: { ...responses.ficha.dados, leitura: { respostas: {}, menu: {}, perguntas: {}, passos: [] } },
+        } }));
+        await recarregar();
+        for (const vista of ["identidade", "localizar", "vinculos", "bens", "dividas", "credito", "processos", "certidoes", "integridade", "historico", "falta", "resumo"]) {
+            await irParaFicha(p, vista);
+            const caixa = await p.locator("#pfCompletar").boundingBox();
+            assert.ok(caixa && caixa.x >= 0 && caixa.x + caixa.width <= width, vista + " " + JSON.stringify(caixa));
+            if (width <= 860) assert.ok(caixa.y + caixa.height <= 900 && caixa.y > 800, "No celular, Completar Ficha fica na barra de baixo: " + vista);
+        }
         assert.deepEqual(errors, []);
         await p.close();
         console.log(width, "ok");

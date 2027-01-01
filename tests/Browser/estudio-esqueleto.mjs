@@ -29,7 +29,10 @@ const html = pagina("investigacao");
 const pessoa = { id: 3, nome: "Marina Prado", documento: "52998224725" };
 const ficha = {
     p: pessoa, origens: [],
-    dados: { situacao: "Regular", obito: "Sem registro de óbito", resumo: { idade: 42 }, historico: [], leitura: { respostas: { resumo: "1 consulta feita." }, menu: {}, perguntas: {}, passos: [] } },
+    dados: { situacao: "Regular", obito: "Sem registro de óbito", resumo: { idade: 42 }, historico: [
+        // Com uma resposta a ficha já não está vazia. A vazia põe as quatro perguntas de objetivo acima da lista.
+        { chave: "cndt", origem: "CNDT", estado: "Consultado", consultado_em: "21/12/2026 10:00 (Brasília)", detalhes_url: "/app/consulta/lote/31?fonte=cndt", indicador: { estado: "regular", label: "Regular", hex: "#047857" } },
+    ], leitura: { respostas: { resumo: "1 consulta feita." }, menu: {}, perguntas: {}, passos: [] } },
 };
 const nos = [
     { id: "raiz", rotulo: pessoa.nome, documento: pessoa.documento, tipo_pessoa: "PF", estado: "raiz" },
@@ -246,10 +249,15 @@ async function testarFicha({ page, segurar, capturar, medir }) {
     const catalogo = segurar("/catalogo/3");
     await page.goto(origem + base + "#perfil/3");
     await page.locator('.es-abertura[data-esqueleto] .pfMesa').waitFor({ state: "attached" });
-    const celular = page.viewportSize().width <= 860;
-    assert.equal(await page.locator("#pfMenu [data-pf-ir]:visible").count(), celular ? 0 : 11);
-    assert.equal(await page.locator('[popovertarget="pfMenu"]:visible').count(), celular ? 1 : 0);
-    assert.equal(await page.locator("#pfV4 .odAbas button").count(), 3);
+    // Os nove assuntos, o Histórico, o Relatório e o aviso já ocupam o lugar na espera, também no celular.
+    const linhas = () => page.locator("#pfMenu .pfAssunto:visible").evaluateAll(els => els.map(el => {
+        const { top, height } = el.getBoundingClientRect();
+        return [el.querySelector("b").textContent, Math.round(top), Math.round(height)];
+    }));
+    const naEspera = await linhas();
+    assert.equal(naEspera.length, 12);
+    assert.equal(await page.locator('[popovertarget="pfMenu"], #pfV4 .odAbas').count(), 0);
+    assert.ok(await page.locator("#pfMenu :is(button, a)").evaluateAll(els => els.every(el => el.inert)), "Nada se toca na espera");
     assert.equal(await page.locator(".pfSection[data-aberta]").count(), 0);
     // Mede o começo do conteúdo em relação à capa, que deve ocupar o mesmo espaço na espera.
     const altura = () => page.locator(".pfMesa").evaluate(el =>
@@ -260,6 +268,9 @@ async function testarFicha({ page, segurar, capturar, medir }) {
     await page.locator(".pfIdentity:not(.es-identidade)").waitFor({ state: "attached" });
     await capturar("ficha", "#pfV4", true);
     medir("ficha", inicio, await altura());
+    const prontas = await linhas();
+    assert.ok(prontas.length === 12 && prontas.every(([nome, top, height], i) => nome === naEspera[i][0]
+        && Math.abs(top - naEspera[i][1]) <= 2 && Math.abs(height - naEspera[i][2]) <= 2), JSON.stringify({ naEspera, prontas }));
     await abrirFaltasFicha(page);
     const secoes = { oferta: ".pfFalta .pfRow[data-preset=cadastro_pf]", regioes: ".pfFalta [data-local=cnd_estadual]" };
     await page.locator("#pfOptions[data-esqueleto]").waitFor({ state: "attached" });

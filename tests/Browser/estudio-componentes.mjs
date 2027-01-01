@@ -178,12 +178,20 @@ export async function escaparGaveta(page, origem) {
     });
 }
 
-// Na ficha nova, no celular, o menu abre pela barra de baixo.
+// Com leitura, a lista de assuntos é a entrada. No celular ela e o assunto são telas separadas,
+// e no computador o "resumo" é a própria lista, sempre à vista.
 export async function irParaFicha(page, chave) {
-    const item = page.locator(`#pfMenu [data-pf-ir="${chave}"]`);
-    if (!await item.isVisible()) await page.getByRole("button", { name: "Categorias", exact: true }).click();
-    await item.click();
-    await page.locator("#pfMenu:popover-open").waitFor({ state: "detached" });
+    const ficha = page.locator("#pfV4:not(.es-ficha)");
+    await ficha.waitFor();
+    if (await ficha.getAttribute("data-leitura") === null) return page.locator(`#pfMenu [data-pf-ir="${chave}"]`).click();
+    const menu = page.locator("#pfMenu");
+    if (!await menu.isVisible() && await ficha.getAttribute("data-vista") !== chave) {
+        await page.getByRole("button", { name: "Voltar para Ficha", exact: true }).click();
+        await menu.waitFor();
+    }
+    if (chave === "resumo" || await ficha.getAttribute("data-vista") === chave) return;
+    await (chave === "falta" ? page.locator("#pfConta") : menu.locator(`[data-pf-ir="${chave}"]`)).click();
+    await page.locator(`#pfV4[data-vista="${chave}"]`).waitFor();
 }
 
 // A lista compatível continua disponível em fichas sem leitura.
@@ -217,13 +225,19 @@ export async function abrirFaltasFicha(page) {
     const abrirTodas = page.locator('#pfFaltas details[data-pf-grupo="falta-todas"]:not([open]) > summary');
     if (await abrirTodas.count()) await abrirTodas.click();
 }
+// No celular, as ações da ficha com leitura ficam no topo da capa.
+async function abrirCapaFicha(page) {
+    if (await page.locator("#pfV4[data-leitura]").count() && page.viewportSize().width <= 860) await irParaFicha(page, "resumo");
+}
 export async function abrirNovaConsultaFicha(page) {
     const busca = page.locator("#pfSummaryConsult");
     if (await busca.isVisible()) return busca.click();
+    await abrirCapaFicha(page);
     await page.locator(".odAcoes:has(#pfMenuConsulta) > summary").click();
     await page.locator("#pfMenuConsulta").click();
 }
 export async function abrirOfertasFicha(page) {
+    await abrirCapaFicha(page);
     await page.locator(".odAcoes:has(#pfExtras) summary").click();
     await page.locator("#pfExtras").click();
     await page.locator(".pfOffers").waitFor();

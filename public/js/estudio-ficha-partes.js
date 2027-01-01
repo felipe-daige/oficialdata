@@ -1,0 +1,278 @@
+const ordem = ["at", "in", "ok", "nao", "falta"];
+const informado = valor => valor == null || valor === "" ? "Não Informado" : valor;
+const selo = (tom, texto) => window.seloResultado({ estado: tom === "in" ? "achou" : tom, texto: informado(texto) });
+const icone = (nome, icon = window.iconeEstudio) => nome ? `<span class="fqIcone" aria-hidden="true">${icon(nome)}</span>` : "";
+const circulo = icon => `<span class="fqCirculo" aria-hidden="true">${icone("check", icon)}</span>`;
+const botao = (classe, atributos, html) => `<button type="button" class="${classe}" ${atributos}>${html}</button>`;
+const texto = (esc, titulo, apoio) => `<span class="fqTexto"><b>${esc(informado(titulo))}</b>${apoio ? `<small>${esc(apoio)}</small>` : ""}</span>`;
+const preco = (ctx, valor) => valor == null || valor === "" ? "" :
+    `<span class="fqPreco">${ctx.pecas.esc(typeof valor === "number" ? ctx.pecas.dinheiro(valor) : valor)}</span>`;
+const atributo = (esc, valor) => esc(String(valor)).replace(/"/g, "&quot;");
+
+function quadro(ctx, chave, itens = ctx.quadros?.[chave] ?? []) {
+    const { esc, icon } = ctx.pecas;
+    const faltas = (ctx.faltas ?? []).filter(f => f.categoria === chave);
+    if (!itens.length && !faltas.length) return "";
+    const resultados = [...itens].sort((a, b) => ordem.indexOf(a.tom) - ordem.indexOf(b.tom)).map(item => {
+        const conteudo = texto(esc, item.titulo) + selo(item.tom, item.rotulo);
+        return item.abre == null ? `<div class="fqLinha">${conteudo}</div>`
+            : botao("fqLinha", `data-fq-abre="${atributo(esc, item.abre)}"`, conteudo + icone("arrow", icon));
+    });
+    const pendentes = faltas.map((f, i) => botao("fqLinha",
+        `data-fq-marca="${atributo(esc, f.chave)}" aria-pressed="${!!ctx.marcadas?.has(f.chave)}"${i >= 6 ? " hidden" : ""}`,
+        circulo(icon) + texto(esc, f.nome || f.titulo || f.fonte?.split(", ")[0] || f.pergunta) + selo("falta", "Não Consultado")));
+    const mais = faltas.length > 6 ? botao("fqLink", "data-fq-mais", "Ver Mais " + esc(faltas.length - 6)) : "";
+    return `<div class="fqQuadro"><div class="fqCaixa">${resultados.join("")}${pendentes.join("")}</div>${mais}</div>`;
+}
+
+function linha(ctx, item, atributos) {
+    const { esc, icon } = ctx.pecas;
+    const marca = item.selo ? selo(...item.selo) : "";
+    return botao("fqLinha", atributos, circulo(icon) + texto(esc, item.titulo, item.apoio)
+        + (item.valor != null ? `<b class="fqValor">${esc(item.valor)}</b>` : "") + marca + icone("arrow", icon));
+}
+
+function grupos(ctx, lista) {
+    const { esc, icon } = ctx.pecas;
+    const ativos = lista.filter(g => g.itens.length);
+    const total = ativos.reduce((n, g) => n + g.itens.length, 0);
+    if (!total) return "";
+    if (total <= 5) return ativos.map(g => `<section class="fqGrupo"><h3>${esc(g.titulo)}</h3><div class="fqCaixa">${g.itens.map(item =>
+        linha(ctx, item, `data-fq-item="${atributo(esc, item.id)}" aria-haspopup="dialog"`)).join("")}</div></section>`).join("");
+    const ponto = g => `<i data-fq-tom="${atributo(esc, g.tom)}"></i>`;
+    const barra = ativos.length > 1 ? `<div class="fqBarra" aria-hidden="true">${ativos.map(g => `<span style="flex-grow:${g.itens.length}">${ponto(g)}</span>`).join("")}</div>` : "";
+    return `<div class="fqGrupos">${barra}<div class="fqCaixa">${ativos.map(g =>
+        botao("fqLinha", `data-fq-grupo="${atributo(esc, g.id)}" aria-haspopup="dialog"`,
+            ponto(g) + texto(esc, g.titulo) + `<b>${esc(g.itens.length)}</b>` + icone("arrow", icon))).join("")}</div></div>`;
+}
+
+function bloco(html, classe = "fqPainel") {
+    const el = document.createElement("div");
+    el.className = classe;
+    el.innerHTML = html;
+    return el;
+}
+
+function abrirItem(ctx, item, origem, voltar) {
+    const { esc, icon } = ctx.pecas;
+    const acoes = (item.acoes ?? []).filter(a => typeof a?.fazer === "function");
+    if (!acoes.length && item.url && ctx.abrirResultado) {
+        acoes.push({ titulo: "Ver Consulta", icone: "doc", fazer: b => ctx.abrirResultado(item.url, b) });
+    }
+    const principal = acoes.find(a => a.principal) ?? acoes[0];
+    const campos = item.dados ?? [];
+    const dados = campos.length ? `<dl class="fqCaixa">${campos.map(([nome, valor]) =>
+        `<div><dt>${esc(nome)}</dt><dd>${esc(informado(valor))}</dd></div>`).join("")}</dl>` : "";
+    function acao(a) {
+        const destaque = a === principal;
+        return botao(destaque ? "fqPrincipal" : "fqLinha", `data-fq-acao="${acoes.indexOf(a)}"`,
+            icone(a.icone, icon) + texto(esc, a.titulo, a.apoio) + preco(ctx, a.preco) + (destaque ? "" : icone("arrow", icon)));
+    }
+    const outras = acoes.filter(a => a !== principal);
+    const corpo = bloco((item.selo && !campos.some(([, valor]) => valor === item.selo[1]) ? selo(...item.selo) : "") + dados
+        + (outras.length ? `<div class="fqCaixa">${outras.map(acao).join("")}</div>` : ""));
+    const pe = principal && bloco(acao(principal), "fqPe");
+    function executar(e) {
+        const b = e.target.closest("[data-fq-acao]");
+        if (b) acoes[b.dataset.fqAcao].fazer(b);
+    }
+    corpo.onclick = executar;
+    if (pe) pe.onclick = executar;
+    window.EstudioGaveta.abrir({ tamanho: "menor", titulo: informado(item.titulo), apoio: item.apoio, corpo, pe, origem, voltar });
+}
+
+const normalizar = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+function abrirGrupo(ctx, grupo, origem, { massa } = {}) {
+    const { esc, icon } = ctx.pecas;
+    const { itens } = grupo;
+    const gaveta = window.EstudioGaveta;
+    const escolhidos = new Set();
+    const corpo = bloco((itens.length > 8 ? '<input class="fqFiltro" type="search" placeholder="Filtrar" aria-label="Filtrar">' : "")
+        + (massa?.fazer ? '<div class="fqEscolha"></div>' : "")
+        + '<div class="fqLista"></div><span class="fqLeitor" role="status"></span>');
+    const filtro = corpo.querySelector("input");
+    const escolha = corpo.querySelector(".fqEscolha");
+    const lista = corpo.querySelector(".fqLista");
+    const aviso = corpo.querySelector("[role=status]");
+    const pe = bloco(botao("fqPrincipal", "disabled", ""), "fqPe");
+    const confirmar = pe.firstElementChild;
+    let varios = false, vistos = 12, indices = [];
+
+    function apoio() {
+        return varios ? `${escolhidos.size} de ${itens.length} escolhidos` : itens.length === 1 ? "1 item" : itens.length + " itens";
+    }
+    function atualizar() {
+        const n = escolhidos.size;
+        gaveta.apoio(apoio());
+        confirmar.disabled = !n;
+        confirmar.innerHTML = n ? icone(massa.icone, icon) + esc(massa.titulo) + " " + esc(n)
+            + preco(ctx, massa.preco?.([...escolhidos])) : "Escolha na Lista";
+        aviso.textContent = apoio();
+    }
+    function listar() {
+        const termo = normalizar(filtro?.value.trim() ?? "");
+        indices = [];
+        itens.forEach((item, i) => {
+            if (!termo || normalizar([item.titulo, item.apoio, item.valor, item.selo?.[1]].join(" ")).includes(termo)) indices.push(i);
+        });
+        const linhas = indices.slice(0, vistos).map(i => linha(ctx, itens[i], `data-fq-indice="${i}" `
+            + (varios ? `aria-pressed="${escolhidos.has(itens[i])}"` : 'aria-haspopup="dialog"')));
+        const resto = indices.length - vistos;
+        lista.innerHTML = linhas.length ? `<div class="fqCaixa">${linhas.join("")}</div>`
+            + (resto > 0 ? botao("fqLink", "data-fq-pagina", `Ver Mais ${Math.min(12, resto)} de ${resto}`) : "")
+            : '<p role="status">Nada com esse nome.</p>';
+        aviso.textContent = indices.length + " resultados";
+    }
+    function mostrar() {
+        gaveta.abrir({ tamanho: "menor", titulo: grupo.titulo, apoio: apoio(), corpo, pe: varios ? pe : null, origem });
+    }
+    function modo(ativo, focar = true) {
+        varios = ativo;
+        escolhidos.clear();
+        escolha.innerHTML = (varios ? botao("fqLink", "data-fq-todos", "Escolher Todos") : "")
+            + botao("fqLink", "data-fq-varios", varios ? "Cancelar" : "Escolher Vários");
+        listar();
+        gaveta.pe(varios ? pe : null);
+        atualizar();
+        if (focar) escolha.querySelector("button").focus();
+    }
+    if (filtro) filtro.oninput = () => {
+        vistos = 12;
+        listar();
+    };
+    function retorno(botao) {
+        // A gaveta troca o corpo inteiro. Reanexar o mesmo nó preserva filtro, paginação e seleção.
+        const y = corpo.parentElement.scrollTop;
+        return () => {
+            mostrar();
+            corpo.parentElement.scrollTop = y;
+            botao.focus({ preventScroll: true });
+        };
+    }
+    confirmar.onclick = async () => {
+        const voltar = retorno(confirmar);
+        const pedido = massa.fazer([...escolhidos], confirmar);
+        if (pedido?.then) await pedido;
+        if (!corpo.isConnected && gaveta.el.open && gaveta.el.querySelector('[data-a="back"]')?.hidden) {
+            gaveta.voltarPara(voltar);
+        }
+    };
+    corpo.onclick = e => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        const d = b.dataset;
+        if ("fqVarios" in d) return modo(!varios);
+        if ("fqTodos" in d) {
+            itens.forEach(item => escolhidos.add(item));
+            lista.querySelectorAll("[data-fq-indice]").forEach(el => el.setAttribute("aria-pressed", "true"));
+            return atualizar();
+        }
+        if ("fqPagina" in d) {
+            const primeiro = indices[vistos];
+            vistos += 12;
+            listar();
+            lista.querySelector(`[data-fq-indice="${primeiro}"]`).focus();
+            return;
+        }
+        if (!("fqIndice" in d)) return;
+        const item = itens[d.fqIndice];
+        if (varios) {
+            if (!escolhidos.delete(item)) escolhidos.add(item);
+            b.setAttribute("aria-pressed", String(escolhidos.has(item)));
+            return atualizar();
+        }
+        abrirItem(ctx, item, b, retorno(b));
+    };
+    mostrar();
+    if (escolha) modo(false, false);
+    else listar();
+}
+
+function chaveSugestao(ctx, chave) {
+    return "fq:sugestao:" + (ctx.pessoa?.id ?? ctx.pessoaId ?? ctx.nome) + ":" + chave;
+}
+
+function sugestao(ctx, chave, acao) {
+    if (!acao?.fazer) return "";
+    try {
+        if (sessionStorage.getItem(chaveSugestao(ctx, chave))) return "";
+    } catch { /* O navegador pode bloquear armazenamento de sessão. */ }
+    const { esc, icon } = ctx.pecas;
+    return `<div class="fqSugestao">${botao("fqLinha", `data-fq-sugestao="${atributo(esc, chave)}"`,
+        icone(acao.icone, icon) + texto(esc, acao.titulo, acao.motivo) + (preco(ctx, acao.preco) || icone("arrow", icon)))}
+        ${botao("fqFechar", 'data-fq-fechar aria-label="Não Sugerir"', icone("cross", icon))}</div>`;
+}
+
+const FOI = {
+    "Ligação": ["Como Foi a Ligação?", "Atendeu", "Não Atendeu", "Número Errado"],
+    WhatsApp: ["Respondeu no WhatsApp?", "Respondeu", "Não Respondeu", "Número Errado"],
+    "E-mail": ["Respondeu o E-mail?", "Respondeu", "Não Respondeu", "E-mail Voltou"],
+    Visita: ["Como Foi a Visita?", "Mora Aqui", "Ninguém Atendeu", "Não Mora Mais"],
+};
+
+function comoFoi(ctx, tipo, aoEscolher) {
+    if (!Object.hasOwn(FOI, tipo)) return;
+    const [titulo, ...opcoes] = FOI[tipo];
+    const { esc, icon } = ctx.pecas;
+    const corpo = bloco(`<div class="fqFoi">${opcoes.map((rotulo, i) => botao("fqResposta", `data-fq-resposta="${i}"`,
+        icone(["check", "clock", "cross"][i], icon) + `<b>${esc(rotulo)}</b>`)).join("")}</div>`
+        + botao("fqLink", "data-fq-escrever", icone("note", icon) + "Prefiro Escrever"));
+    corpo.onclick = e => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        window.EstudioGaveta.fechar();
+        aoEscolher(opcoes[b.dataset.fqResposta] ?? null);
+    };
+    window.EstudioGaveta.abrir({ tamanho: "menor", titulo, apoio: "Um toque e fica no Histórico", corpo });
+}
+
+function passos(etapas, feitas) {
+    const esc = valor => String(valor ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+    return `<ol class="fqPassos" aria-label="Etapas do Imóvel">${etapas.map((etapa, i) =>
+        `<li${i < feitas ? " data-fq-feita" : i === feitas ? ' aria-current="step"' : ""}>
+        <i aria-hidden="true">${i < feitas ? icone("check") : i + 1}</i>${i < feitas ? '<span class="fqLeitor">Concluída, </span>' : ""}${esc(etapa)}</li>`).join("")}</ol>`;
+}
+
+function ligar(el, ctx, mapa = {}) {
+    const grupo = id => mapa.grupos?.find(g => String(g.id) === id);
+    const itens = mapa.itens ?? mapa.grupos?.flatMap(g => g.itens) ?? [];
+    function clicar(e) {
+        const b = e.target.closest("button");
+        if (!b || !el.contains(b)) return;
+        const d = b.dataset;
+        if ("fqAbre" in d && Object.hasOwn(mapa.abre ?? {}, d.fqAbre)) return mapa.abre[d.fqAbre]?.(b);
+        if ("fqMarca" in d) {
+            ctx.marcar(d.fqMarca, b);
+            b.setAttribute("aria-pressed", String(!!ctx.marcadas?.has(d.fqMarca)));
+        } else if ("fqMais" in d) {
+            const outras = b.closest(".fqQuadro").querySelectorAll("[data-fq-marca][hidden]");
+            outras.forEach(outro => { outro.hidden = false; });
+            outras[0]?.focus();
+            b.remove();
+        } else if ("fqGrupo" in d) {
+            const g = grupo(d.fqGrupo);
+            if (g) abrirGrupo(ctx, g, b, { massa: g.massa });
+        } else if ("fqItem" in d) {
+            const item = itens.find(x => String(x.id) === d.fqItem);
+            if (item) abrirItem(ctx, item, b);
+        } else if ("fqSugestao" in d) {
+            mapa.sugestao?.fazer?.(b);
+        } else if ("fqFechar" in d) {
+            const cartao = b.closest(".fqSugestao");
+            const chave = cartao.querySelector("[data-fq-sugestao]").dataset.fqSugestao;
+            try {
+                sessionStorage.setItem(chaveSugestao(ctx, chave), "1");
+            } catch { /* Ainda é possível fechar o cartão. */ }
+            const botoes = [...el.querySelectorAll("button:enabled:not([hidden])")];
+            const posicao = botoes.indexOf(b);
+            const destino = botoes[posicao + 1] ?? botoes[posicao - 2] ?? ctx.botaoPrincipal?.();
+            cartao.remove();
+            destino?.focus({ preventScroll: true });
+        }
+    }
+    el.addEventListener("click", clicar);
+    return () => el.removeEventListener("click", clicar);
+}
+
+export const partes = { quadro, grupos, abrirGrupo, abrirItem, sugestao, comoFoi, passos, ligar };

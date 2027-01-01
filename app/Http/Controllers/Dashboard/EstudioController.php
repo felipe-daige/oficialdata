@@ -1300,7 +1300,7 @@ class EstudioController
         ];
     }
 
-    public function salvarPerfil(int $id, Request $request)
+    public function salvarPerfil(int $id, Request $request, FichaPessoa $fichas, LeituraDaFicha $leitura, \App\Services\Investigacao\IdentificacaoDaPessoa $identificacao)
     {
         $u = $this->conta();
         if ($request->boolean('visita')) {
@@ -1311,10 +1311,34 @@ class EstudioController
             return response()->json((object) []);
         }
         $dados = $request->validate(['revisao' => 'required|integer|min:0', 'nota' => 'nullable|string|max:10000', 'nome_escolhido' => 'sometimes|nullable|string|max:255',
+            'campos_escolhidos' => 'sometimes|array|max:40', 'campos_escolhidos.*' => 'nullable|string|max:255',
             'desfazer' => 'sometimes|boolean', 'tentativa' => 'nullable|string|max:255', 'marcas' => 'present|array|max:500', 'marcas.*' => 'string|in:confirmado,descartado,sem_resposta']);
         $q = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id]);
-        $pessoa = $q->firstOrFail(['perfil']);
+        $pessoa = $q->firstOrFail(['perfil', 'documento']);
         $anterior = json_decode($pessoa->perfil ?? '{}', true, flags: JSON_THROW_ON_ERROR);
+        $escolhas = $dados['campos_escolhidos'] ?? [];
+        $guardadas = $anterior['campos_escolhidos'] ?? [];
+        // Só confere o que mudou: a tela reenvia as escolhas antigas a cada anotação.
+        $novas = array_filter($escolhas, fn ($valor, $campo) => $valor !== null
+            && $valor !== ($campo === 'nome' ? $anterior['nome_escolhido'] ?? null : $guardadas[$campo] ?? null), ARRAY_FILTER_USE_BOTH);
+        if ($novas) {
+            $valores = $leitura->valoresDaIdentidade(
+                $fichas->paraDocumento($u, $pessoa->documento, comIndicadores: true, comBlocos: true, comCruzamentos: true),
+                $identificacao->daFicha($u, $pessoa->documento));
+            foreach ($novas as $campo => $valor) {
+                abort_unless(in_array($valor, $valores[$campo] ?? [], true), 422, 'Escolha um dos valores que as fontes trouxeram.');
+            }
+        }
+        // O nome já tem lugar próprio, lido no topo da ficha.
+        if (array_key_exists('nome', $escolhas)) {
+            $dados['nome_escolhido'] = $escolhas['nome'];
+            unset($escolhas['nome']);
+        }
+        if ($escolhas) {
+            $dados['campos_escolhidos'] = array_filter(array_replace($guardadas, $escolhas), fn ($valor) => $valor !== null);
+        } else {
+            unset($dados['campos_escolhidos']);
+        }
         $tentativas = $anterior['tentativas'] ?? [];
         $marcas = $anterior['marcas'] ?? [];
         if ($dados['desfazer'] ?? false) {
@@ -1335,9 +1359,9 @@ class EstudioController
             }
         }
         $tentativas = array_slice($tentativas, 0, 50);
-        // O nome escolhido e as visitas continuam guardados quando só a nota ou uma marca muda.
+        // As escolhas e as visitas continuam guardadas quando só a nota ou uma marca muda.
         $perfil = json_encode(['nota' => $dados['nota'] ?? '', 'marcas' => $dados['marcas'], 'tentativas' => $tentativas]
-            + array_intersect_key($dados, ['nome_escolhido' => true]) + $anterior, JSON_THROW_ON_ERROR);
+            + array_intersect_key($dados, ['nome_escolhido' => true, 'campos_escolhidos' => true]) + $anterior, JSON_THROW_ON_ERROR);
         abort_if(strlen($perfil) > 150000, 422);
         $revisao = $dados['revisao'] + 1;
         abort_unless($q->where('perfil_revisao', $dados['revisao'])->update(['perfil' => $perfil, 'perfil_revisao' => $revisao]), 409, 'Perfil alterado em outra janela. Reabra a ficha antes de editar.');
@@ -1374,9 +1398,11 @@ class EstudioController
             })];
 
         $dados['bens'] = $imoveis->cartoes($u, $p->documento);
-        $dados['leitura'] = app(LeituraDaFicha::class)->montar($u, $p, $f, $dados['bens'], $origens);
         // Só na ficha aberta por quem está logado na conta: não vai ao PDF nem à lista.
         $dados['informados'] = app(\App\Services\Investigacao\IdentificacaoDaPessoa::class)->daFicha($u, $p->documento);
+        $perfil = json_decode(DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])->value('perfil') ?? '{}', true) ?: [];
+        $escolhas = ($perfil['campos_escolhidos'] ?? []) + array_filter(['nome' => $perfil['nome_escolhido'] ?? null]);
+        $dados['leitura'] = app(LeituraDaFicha::class)->montar($u, $p, $f, $dados['bens'], $origens, $escolhas, $dados['informados']);
 
         $marcas = collect($dados['historico'])->pluck('chave')->merge($origens->pluck('fonte'))
             ->filter(fn ($chave) => is_string($chave) && preg_match('/^[a-z0-9_]+$/D', $chave))
