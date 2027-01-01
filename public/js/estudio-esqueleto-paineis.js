@@ -69,7 +69,7 @@
         const texto = (nome, pergunta, resto = "") => `<span class="conTexto"><b class="conNome">${nome}</b><span class="conPergunta">${pergunta}</span>${resto}</span>`;
         return `<div class="conPagina"><div class="conOferta"><section><h2>O Que Você Quer Saber?</h2><div class="conCards">${produtos.slice(0, n("produtos", produtos.length)).map(([tipo, nome, pergunta, cena], j) =>
                 `<button class="conCard" data-tipo="${tipo}" ${j < 2 ? 'aria-pressed="true"' : ""}><span class="conCena">${arte(cena)}</span>${texto(nome, pergunta, `<span class="conPreco">${barra(120)}</span>`)}
-                ${j < 2 ? `<span class="conCheck">${icone("check")}</span>` : seta}</button>`).join("")}</div></section>
+                ${j < 2 ? `<span class="odMarca"></span>` : seta}</button>`).join("")}</div></section>
             <section class="conSituacoes"><h2>Para Cada Situação</h2><div class="conLinhas">${situacoes.slice(0, n("situacoes", situacoes.length)).map(([nome, pergunta]) =>
                 `<button class="conLinha">${texto(nome, pergunta)}${seta}</button>`).join("")}</div></section></div>
             <div class="conFichas"><div class="conEspera"><div class="conEsperaAlvo">${linha(caixa(40) + `<span class="es-texto">${barra(150)}${barra(110)}</span>`)}</div>

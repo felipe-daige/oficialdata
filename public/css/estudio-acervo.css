@@ -40,7 +40,7 @@
 #odstudio b {
     font-weight: 600;
 }
-#odstudio :is(button, input, a):where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *):not(:where(.odBotao, .odLink, .odAba, .odPilula, .odCampo, .odOpcao, .odChave, .odAcoes *)) {
+#odstudio :is(button, input, a):where(:not(.gaveta *), .drawer .corpo *, .drawer .pe *):not(:where(.odMarca, .odBotao, .odLink, .odAba, .odPilula, .odCampo, .odOpcao, .odChave, .odAcoes *)) {
     appearance: none;
     font: inherit;
     letter-spacing: inherit;
@@ -528,14 +528,7 @@
 #odstudio .doption svg {
     color: var(--icone);
 }
-#odstudio .doption input {
-    appearance: auto;
-    width: 20px;
-    height: 20px;
-    flex: none;
-    accent-color: #1658d6;
-    cursor: pointer;
-}
+#odstudio .doption .odMarca { --marca: 24px; }
 #odstudio .doption:hover,
 #odstudio .doption:is(:hover, :focus-within, :has(input:checked)) svg,
 #odstudio :is(.line, .ditem):is(:hover, :focus-visible, [aria-expanded="true"]) > svg {
@@ -876,12 +869,6 @@ body.dark #odstudio {
 #odstudio .derr:not(:empty) {
     padding: 10px var(--g);
     color: var(--warm);
-}
-#odstudio .drawer .doption input {
-    width: 20px;
-    appearance: auto;
-    accent-color: var(--blue);
-    background: initial;
 }
 #odstudio .drawer .doption {
     font-weight: 400;

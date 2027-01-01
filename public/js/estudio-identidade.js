@@ -31,6 +31,14 @@ globalThis.identidadeEstudio = (() => {
         return `<span class="${layout} odAvatar" data-avatar="${id}" aria-hidden="true">${icone(id)}</span>`;
     }
 
+    // A lista que se redesenha ao marcar perde a transição do círculo; aqui ele gira no elemento novo.
+    function girarMarca(marca) {
+        if (!marca || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const ligada = marca.matches(':checked, [aria-pressed="true"] > *');
+        marca.animate(ligada ? [{ transform: "none", backgroundColor: "transparent" }, {}] : [{ transform: "rotate(360deg)" }, { transform: "none" }],
+            { duration: 300, easing: "cubic-bezier(.2, 1.7, .4, 1)" });
+    }
+
     // Pessoa: primeiro e último nome. Empresa: as duas primeiras palavras, porque a última costuma ser LTDA.
     function iniciais(nome, indicacao = "PF") {
         const palavras = (String(nome ?? "").match(/\p{L}+/gu) || []).filter((p, i) => !i || !/^(da|das|de|do|dos|e)$/i.test(p));
@@ -48,7 +56,7 @@ globalThis.identidadeEstudio = (() => {
     // O traço solto, para desenhos que montam o próprio <svg> (a arte do Início).
     const desenho = (indicacao) => desenhos[tipo(indicacao)] || "";
 
-    return { tipo, icone, avatar, iniciais, letras, desenho };
+    return { girarMarca, tipo, icone, avatar, iniciais, letras, desenho };
 })();
 
 // Data de documento e prova é inteira (26/12/2026). Lista usa Hoje, Ontem ou dia e mês com a hora.

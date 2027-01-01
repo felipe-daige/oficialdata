@@ -87,7 +87,7 @@
             if (!r.candidatos.length) { mensagem.textContent = 'Nenhum CPF compatível com o cadastro societário. Não é possível gerar o anexo.'; return; }
             r.candidatos.forEach(function (c) {
                 var label = document.createElement('label'); label.className = 'rel-socios-candidato';
-                var radio = document.createElement('input'); radio.type = 'radio'; radio.name = 'socio-cpf'; radio.value = c.documento; radio.required = true;
+                var radio = document.createElement('input'); radio.type = 'radio'; radio.className = 'odMarca'; radio.name = 'socio-cpf'; radio.value = c.documento; radio.required = true;
                 var texto = document.createElement('span'); texto.textContent = c.nome + separador + c.documento_formatado;
                 if (c.nascimento) { var nascimento = document.createElement('small'); nascimento.textContent = 'Nascimento: ' + c.nascimento; texto.appendChild(nascimento); }
                 label.append(radio, texto); $('candidatos').appendChild(label);
