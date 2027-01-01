@@ -142,10 +142,10 @@ function specsCertidaoDaTabela(): array
     ));
 }
 
-it('a tabela traz as 74 certidoes de caminho nosso, cada uma com fonte registrada e slug de certidao', function () {
+it('a tabela traz as 75 certidoes de caminho nosso, cada uma com fonte registrada e slug de certidao', function () {
     $specs = specsCertidaoDaTabela();
 
-    expect($specs)->toHaveCount(74);
+    expect($specs)->toHaveCount(75);
     foreach ($specs as $spec) {
         $fonte = app(\App\Services\Consultas\FonteRegistry::class)->get((string) $spec->chaveFonte());
         $linha = collect(config('api_tribunais.certidoes'))->firstWhere('slug', $spec->slug());
@@ -209,9 +209,22 @@ it('certidoes provadas em 21-22/11 respondem 401 e as sem prova seguem 404', fun
     $this->postJson('/v1/consultas/certidao-tjms-civel', [])->assertStatus(401);
     // TJTO exige login gov.br, TJRJ cível espera a etapa 2, o TJMT eleitoral 1º não concluiu a
     // verificação de homônimos e o TJRS recusou a inelegibilidade cível no CPF do dono.
-    foreach (['certidao-tjto-civel-primeiro-grau', 'certidao-tjrj-civel', 'certidao-tjmt-eleitoral-primeiro-grau', 'certidao-tjrs-inelegibilidade-civel'] as $slug) {
+    foreach (['certidao-tjto-civel-primeiro-grau', 'certidao-tjrj-civel', 'certidao-tjmt-eleitoral-primeiro-grau', 'certidao-tjrs-inelegibilidade-civel', 'certidao-tjpa-civel'] as $slug) {
         $this->postJson("/v1/consultas/{$slug}", [])->assertStatus(404);
     }
+});
+
+it('publica a cível do TJPA com dados exigidos no CPF e aviso de análise', function () {
+    $spec = app(CatalogoApisProprias::class)->porSlug('certidao-tjpa-civel');
+    $parametrosPf = collect($spec->parametros())
+        ->filter(fn (array $p) => str_contains($p['descricao'], 'Obrigatório quando'))
+        ->pluck('nome')->all();
+
+    expect($spec->chaveFonte())->toBe('certidao_tjpa_civel')
+        ->and($spec->integravel())->toBeFalse()
+        ->and($parametrosPf)->toBe(['nome', 'nome_mae', 'birthdate', 'estado_civil', 'nacionalidade', 'uf_nascimento'])
+        ->and(collect($spec->camposResposta())->pluck('caminho')->all())->toContain('processo_encontrado', 'prazo_dias_uteis')
+        ->and(implode(' ', $spec->descricao()))->toContain('análise pela Central de Certidão');
 });
 
 it('certidao so de PF do TJBA publica o municipio, que vai impresso como endereco', function () {

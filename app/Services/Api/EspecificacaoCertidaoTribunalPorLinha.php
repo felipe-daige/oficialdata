@@ -113,8 +113,8 @@ class EspecificacaoCertidaoTribunalPorLinha extends EspecificacaoApiBase impleme
             default => 'Aceita CPF e CNPJ. Para CNPJ basta o documento; para CPF, envie também os dados pessoais marcados como obrigatórios para CPF.',
         };
 
-        $paragrafos[] = 'A resposta traz o veredito lido do documento emitido pelo '.strtoupper($this->tribunal())
-            .' e o PDF da certidão. A origem não cobra: o preço paga a automação, o acompanhamento e o arquivamento.';
+        $paragrafos[] = 'Quando há emissão, a resposta traz a situação da certidão do '.strtoupper($this->tribunal())
+            .' e permite baixar o PDF. A origem não cobra pela certidão. O preço cobre a automação e o arquivamento.';
 
         return array_map(fn (string $p) => $this->limpo($p), $paragrafos);
     }
@@ -167,15 +167,17 @@ class EspecificacaoCertidaoTribunalPorLinha extends EspecificacaoApiBase impleme
 
     public function camposResposta(): array
     {
-        return $this->comDocumentoUrl([
-            ['caminho' => 'status', 'tipo' => 'string', 'descricao' => '`Negativa`, `Positiva`, `Em andamento` ou `Indeterminada`, lido do documento emitido.'],
+        $campos = [
+            ['caminho' => 'status', 'tipo' => 'string', 'descricao' => '`Negativa`, `Positiva`, `Em andamento` ou `Indeterminada` conforme o desfecho da consulta.'],
             // Anulável: o normalizado do TRF3 e do TRF6 traz só `status` (prova de 22/11/2026).
             ['caminho' => 'nada_consta', 'tipo' => 'boolean', 'descricao' => '`true` somente quando a certidão emitida é negativa; `false` quando positiva ou em análise. Alguns tribunais só declaram o `status`: aí vem `null`, e quem decide é o `status`.', 'nulo' => true],
             ['caminho' => 'certidao_codigo', 'tipo' => 'string', 'descricao' => 'Código de autenticação impresso no PDF, para conferência no portal do tribunal.', 'nulo' => true],
             ['caminho' => 'emissao_data', 'tipo' => 'date', 'descricao' => 'Data de emissão, em ISO-8601.', 'nulo' => true],
             ['caminho' => 'data_validade', 'tipo' => 'date', 'descricao' => 'Validade declarada pelo tribunal, em ISO-8601.', 'nulo' => true],
             ['caminho' => 'mensagem', 'tipo' => 'string', 'descricao' => 'Frase pronta para tela e para laudo, quando o tribunal a fornece.', 'nulo' => true],
-        ]);
+        ];
+
+        return $this->comDocumentoUrl(array_merge($campos, $this->linha()->campos));
     }
 
     public function exemploRequisicao(): array

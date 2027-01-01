@@ -970,6 +970,7 @@ services:
       # num tribunal, assinada em nome de uma pessoa nossa, e põe um servidor público a trabalhar.
       # Não tem desfazer. Falsa por padrão; só o Felipe liga, uma vez por vez.
       RPA_TJMG_PERMITIR_PROTOCOLO: ${RPA_TJMG_PERMITIR_PROTOCOLO:-false}
+      RPA_TJPA_PERMITIR_EMISSAO: ${RPA_TJPA_PERMITIR_EMISSAO:-false}
       RPA_TJMG_SESSAO_TETO_MS: ${RPA_TJMG_SESSAO_TETO_MS:-300000}
       RPA_TJMG_SESSOES_MAX: ${RPA_TJMG_SESSOES_MAX:-3}
       # 🔴 CNDT (TST) — emissão direta. Origem GRATUITA; a trava é de ATO (dirigir robô num sistema

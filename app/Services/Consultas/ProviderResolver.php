@@ -291,6 +291,7 @@ class ProviderResolver
         // TJES (certidão negativa de nada consta) no nó `rpa-tjes`. Origem GRATUITA e sem
         // captcha; o custo é banda do proxy residencial, exigido pelo `403` do balanceador.
         'rpa_tjes' => \App\Services\Consultas\Providers\RpaTjesProvider::class,
+        'rpa_tjpa_certidoes' => \App\Services\Consultas\Providers\RpaTjpaCertidoesProvider::class,
         // Certidão Unificada da Justiça Federal (CJF), caminho direto das `certidao_trf*`. Origem
         // GRATUITA e sem captcha a pagar (o reCAPTCHA v3 do portal está desligado no front).
         'rpa_cjf' => RpaCjfProvider::class,

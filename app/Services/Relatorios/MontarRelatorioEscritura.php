@@ -6,6 +6,7 @@ use App\Jobs\Relatorios\GerarRelatorioJob;
 use App\Models\ConsultaResultado;
 use App\Models\RelatorioPedido;
 use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
+use App\Services\Consultas\Fontes\Advocacia\CertidaoTjpaCivelFonte;
 use App\Support\Documento;
 use App\Support\NomeFonte;
 use App\Support\PdfReport;
@@ -278,6 +279,11 @@ class MontarRelatorioEscritura
     {
         $situacao = $this->leitor->situacao($dados, $chave);
         $bloco = $this->leitor->bloco($dados, $chave) ?? [];
+        if ($chave === CertidaoTjpaCivelFonte::CHAVE && ($bloco['processo_encontrado'] ?? null) === true) {
+            return ['chave' => $chave, 'documento' => $documento, 'orgao' => $orgao, 'pessoa' => $pessoa, 'emissao' => null,
+                'resultado' => 'Processo encontrado', 'emitida' => false, 'orientacao' => $bloco['mensagem'] ?? null, 'path' => null];
+        }
+
         $respondeu = in_array($situacao, [LeitorResultados::NEGATIVA, LeitorResultados::POSITIVA, LeitorResultados::INDETERMINADA], true);
         if ($chave === 'protestos') {
             $titulos = count($this->leitor->registros($dados, $chave));
@@ -314,6 +320,7 @@ class MontarRelatorioEscritura
             'cndt' => [$rotulos['cndt'], 'Tribunal Superior do Trabalho'],
             'protestos' => [$rotulos['protestos'], 'Base nacional de protestos'],
             'cnd_federal' => [NomeFonte::de($chave), 'Receita Federal e PGFN'],
+            CertidaoTjpaCivelFonte::CHAVE => [NomeFonte::de($chave), 'Tribunal de Justiça do Estado do Pará'],
             default => [NomeFonte::de($chave), self::tribunalDe($uf)],
         };
     }

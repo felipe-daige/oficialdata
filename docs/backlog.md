@@ -7,6 +7,7 @@ tags: [backlog]
 
 - [ ] 31/12/2026 | [Cível própria do TJSC](provedores/tjsc/certidoes.md) implementada com as duas travas fechadas. Falta homologar protocolo, PDF e entrega no Kit para PF e PJ nos dois graus.
 - [ ] Até 28/02/2027 | [Impostos da NFS-e: CBS no lugar de PIS e COFINS](produtos/admin/notas-fiscais.md#log). A emissão para em 01/03/2027 até atualizar.
+- [ ] 31/12/2026 | [Certidão cível do TJPA](provedores/tjpa/certidoes.md) registrada para PF e PJ e no Kit da escritura do PA, com travas fechadas. Falta conferir naturalidade e nacionalidade na tela PF, provar a negativa cível do tipo 1 e medir a retirada após análise.
 - [x] 31/12/2026 | Testes dos relatórios rurais não leem mais as contas liberadas do `.env` (`phpunit.xml` e `phpunit-api.xml`).
 - [x] 31/12/2026 | [`/v1/relatorios/opcoes` lê o catálogo uma vez por mapa](plataforma/api/relatorios.md#log): levava mais de 2 minutos.
 - [x] 31/12/2026 | [Máscara pelo tipo escolhido em Adicionar Alvo e teclado do iPhone com gaveta sobre página longa](produtos/investigacao/README.md#minha-conta).

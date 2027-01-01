@@ -135,6 +135,7 @@ class ResultadoDetalhePresenter
         'certidao_tjes',
         'certidao_tjes_civel_2g',
         'certidao_tjes_criminal_2g',
+        'certidao_tjpa_civel',
         'certidao_trf3_criminal',
         'certidao_trf3_eleitoral',
         'ceat_trt',
@@ -1205,6 +1206,7 @@ class ResultadoDetalhePresenter
         'certidao_tjes' => 'TJES',
         'certidao_tjes_civel_2g' => 'TJES-CIV-2G',
         'certidao_tjes_criminal_2g' => 'TJES-CRI-2G',
+        'certidao_tjpa_civel' => 'TJPA-CIV',
         'certidao_trf3' => 'TRF3',
         'certidao_trf3_direta' => 'TRF3',
         'certidao_trf3_criminal' => 'TRF3-CRI',
@@ -1223,6 +1225,7 @@ class ResultadoDetalhePresenter
     // indisponibilidade é na ORIGEM (governo/Caixa/etc.), não no OficialData. Público: fonte
     // única também do campo `orgao` do registro de certidões (CertidaoRegistro).
     public const ORGAO = [
+        'certidao_tjpa_civel' => 'O Tribunal de Justiça do Estado do Pará (TJPA)',
         'certidao_tjgo_civel_1g_pf' => 'O Tribunal de Justiça do Estado de Goiás',
         'certidao_tjgo_criminal_1g_pf' => 'O Tribunal de Justiça do Estado de Goiás',
         'certidao_tjgo_civel_2g_pf' => 'O Tribunal de Justiça do Estado de Goiás',

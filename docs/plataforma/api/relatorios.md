@@ -221,7 +221,9 @@ Composição única em `ComposicaoImovel` (`vendedorEscritura`, `imovelEscritura
   o que falta: `obrigatorios[]` (todos) e `alternativos[]` (grupos em que basta um, RG ou CIN). Campos em
   `vendedores[]`: `nome_mae`, `genero` (`M` ou `F`), `rg`, `cin_expedicao` (AAAA-MM-DD), `orgao_expedidor`, `uf_rg`,
   `nacionalidade` (por extenso, como "Brasileira"), `estado_civil` (`ComposicaoImovel::ESTADOS_CIVIS_KIT`) e
-  `municipio` (cidade onde mora, na UF de `uf`; só a BA). GO e RS exigem também `nascimento`. Falta de dado de vendedor CPF: `422` antes de
+  `municipio` (cidade onde mora, na UF de `uf`, só a BA). Com a fonte cível do TJPA liberada, o PA pede
+  `nome_mae`, `estado_civil`, `nacionalidade` (somente "Brasileira" ou "Brasileiro") e `uf_nascimento`
+  (sigla da UF onde nasceu, independente de `uf`). GO, RS e PA exigem também `nascimento`. Falta de dado de vendedor CPF: `422` antes de
   cobrar, com o nome do campo. Dado da UF do domicílio é opcional: sem ele, a cível de lá sai "Não incluída". Quem a
   matrícula mostrou não tem esses dados: a cível dele nessas UFs também sai "Não incluída", com onde pedir. Pasta
   pronta, esses campos são apagados do pedido e do contexto dos lotes. Quem integra e só lê `acesa` continua sem vender essas UFs.
@@ -747,6 +749,8 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
   Relatório gravado antes traz `detalhe: null`.
 
 ## Log
+
+- 2026-12-31: Kit do PA passa a pedir UF de nascimento e nacionalidade brasileira para CPF quando a cível do TJPA estiver liberada.
 
 - 2026-12-31: Kit da escritura com os dados a mais do vendedor (SP, AL, BA, ES, GO e RS): `acesa_com_dados` e `pede` em `escritura_ufs`.
 - 2026-12-31: `opcoes` lê as fontes no ar uma vez para montar `consultas_pessoa`, e não a cada documento, estado e tipo (972 vezes). Medido em produção, só leitura: o mapa foi de 197 s para 1,3 s, com a mesma saída.

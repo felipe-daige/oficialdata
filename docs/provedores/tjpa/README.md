@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-12-31
 owner: OficialData
 tags: [judicial, tribunal, tjpa]
 ---
@@ -12,6 +12,10 @@ tags: [judicial, tribunal, tjpa]
 Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trabalho: **PA**.
 
 ## Onde retomar
+
+**31/12/2026.** A certidão cível do tipo 1 está registrada para PF e PJ, inclusive no Kit
+da escritura do PA. As travas estão fechadas. Faltam prova real da negativa cível e medição
+da retirada após análise. [Contrato e travas](certidoes.md#113--o-que-falta-para-ligar-e-o-custo-disso)
 
 🟢 **02/11/2026 — o PA passou a ser o melhor candidato dos seis estados da frente de certidão.**
 `portal-certidao.tjpa.jus.br` (SPA Angular, 200 em 0,37 s, sem login na entrada) tem rotas de
@@ -73,9 +77,8 @@ vêm por default e **não** são parede, ao contrário do que esta ficha dizia e
 exige os mesmos campos; é padrão de mercado para certidão criminal de PF, e **nossa fonte vai
 exigir também**.
 
-Requisitos de alvo quando a fonte nascer: **PJ** = documento + razão social, ambos da cadastral
-gratuita, roda para qualquer CNPJ; **PF** = documento + nome + mãe + nascimento, com estado civil
-escolhido por nós.
+Requisitos de alvo da cível: **PJ** usa CNPJ numérico e razão social da cadastral gratuita.
+**PF** exige CPF, nome, nome da mãe, nascimento, estado civil, nacionalidade brasileira e UF de nascimento.
 
 Frente encerrada com **uma pergunta em aberto**: o **nível A** (PDF na hora) não foi provado,
 porque o alvo usado caiu em "processo encontrado". Não é incerteza de viabilidade — é uma emissão
@@ -102,6 +105,9 @@ a mais, em alvo nosso sem histórico no Pará, que fecha nível A, ressalva e gr
 
 ## Log
 
+- 2026-12-31 — Cível PF exige nacionalidade brasileira e UF de nascimento declarada. Falta confirmar a seleção no portal.
+
+- 2026-12-31 — Fonte cível do tipo 1 registrada com ativação separada da trava de emissão. Sem nova medição de origem.
 - 2026-11-03 — Catálogo completo por GET público (4 naturezas, 10 tipos) e os dois formulários lidos campo a campo; PJ pede só CNPJ + razão social e nenhuma tela de emissão mostra captcha. Custo R$ 0,00.
 - 2026-11-02 — Canal de certidões localizado; origem faz PF e PJ, quatro competências e emite a positiva. hCaptcha identificado. Custo R$ 0,00, sem emissão.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.

@@ -9,6 +9,7 @@ use App\Services\Consultas\DesfechoLoteResolver;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Dto\ResultadoFonte;
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\CertidaoTjpaCivelFonte;
 use App\Services\Consultas\Fontes\Advocacia\CibImovelFonte;
 use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
 use App\Services\Consultas\Fontes\Advocacia\PrefSpCcmFonte;
@@ -1284,6 +1285,13 @@ class ProcessarConsultaJob implements ShouldQueue
                 }
 
                 unset($bloco['comprovante_bytes_base64'], $dados[$fonte->chave()]['comprovante_bytes_base64']);
+
+                if ($arquivo === null && $fonte instanceof CertidaoTjpaCivelFonte && ($bloco['nada_consta'] ?? null) === true) {
+                    $mensagem = 'Não foi possível guardar o PDF da certidão do TJPA. Nada foi cobrado.';
+                    $resp = new RespostaProvider('fatal', 0, ['mensagem' => $mensagem], $mensagem, billable: false, semRetentativa: true);
+                    $dados = $fonte->normalizar($resp->raw, $resp->status);
+                    $bloco = $dados[$fonte->chave()];
+                }
 
                 // Sem emissão e sem documento da origem (nem o do robô, que já vem no bloco): o
                 // comprovante é nosso. Ver o comentário de `$semEmissao` acima.
