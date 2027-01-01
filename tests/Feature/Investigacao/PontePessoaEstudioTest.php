@@ -202,7 +202,6 @@ it('mostra o resultado gravado só pela chave interna na ficha, no histórico, n
         $this->postJson("$base/perfil/{$this->pessoaId}", ['caso' => $caso])->assertOk()->assertJsonFragment(['tipo_informacao' => 'telefone']);
         $this->postJson("$base/caso/$caso")->assertOk()->assertJsonPath('fichas.0.id', $this->pessoaId)
             ->assertJsonFragment(['tipo_informacao' => 'telefone']);
-        $this->getJson("$base/resumo/$caso")->assertOk()->assertJsonPath('fichas.0.id', $this->pessoaId);
     };
     $conferir();
     if ($tipo === 'participante') {

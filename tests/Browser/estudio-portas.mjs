@@ -1,10 +1,10 @@
 import { larguras, temas } from "./cenarios.mjs";
-// As quatro portas do Resumo do Caso: Casos, Ficha, Pessoas e Quadro. PRINTS=pasta guarda as telas.
+// As portas do caso: Casos, Ficha e Pessoas, e o que o topo do caso oferece. PRINTS=pasta guarda as telas.
 import assert from "node:assert/strict";
 import { readFileSync, mkdirSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { amostras } from "./estudio-amostras.mjs";
-import { componentes, leituraMinima, paginaCasos } from "./estudio-componentes.mjs";
+import { componentes, paginaCasos } from "./estudio-componentes.mjs";
 import { caminhoPublico, evidencias } from "../Frontend/support/caminhos.mjs";
 
 const base = "/app/investigacao/estudio";
@@ -31,29 +31,6 @@ const pessoas = [
 const raiz = { id: "raiz", rotulo: marina.nome, documento: marina.documento, tipo_pessoa: "PF", estado: "raiz" };
 
 const empresa = pessoas[1];
-const meio = { id: "telefone", tipo_informacao: "telefone", rotulo: "Telefone", sub: "(11) 90000-0000" };
-const outro = { id: "pf_" + pessoas[2].documento, rotulo: pessoas[2].nome, documento: pessoas[2].documento, tipo_pessoa: "PF" };
-const arestas = [raiz, outro].map((n, i) => ({ de: n.id, para: meio.id, fonte: "cadastro_quod",
-    apoios: [{ nome: "Cadastro Quod", data: i ? "20/12/2026" : "23/12/2026", lote: 400 + i, fonte: "cadastro_quod" }] }));
-const leitura = leituraMinima(marina);
-leitura.rastro = [
-    { tipo: "consulta", titulo: "Busca Nacional de Processos", meta: marina.nome, quem: "Ana Souza", quando: "24/12/2026 10:00",
-        selo: { texto: "1 Execução", estado: "Consta" }, prova: "42:busca_processual_nacional" },
-    { tipo: "pessoa_entrou", titulo: "Bia Entrou no Caso", meta: "Cônjuge de Marina", quem: "Bruno Lima", quando: "23/12/2026 09:02" },
-    { tipo: "arquivo", titulo: "Caso Arquivado", quem: "Ana Souza", quando: "22/12/2026 16:00" },
-    { tipo: "responsavel", titulo: "Responsável Definido", detalhe: "Bruno Lima", quem: "Ana Souza", quando: "22/12/2026 15:00" },
-    { tipo: "valor", titulo: "Valor da Dívida Alterado", meta: "R$ 52.000,00", quem: "Ana Souza", quando: "22/12/2026 14:00" },
-    { tipo: "matricula_lida", titulo: "Matrícula Lida por IA", meta: "Matrícula 48.213", quando: "21/12/2026 09:00" },
-    { tipo: "caso_criado", titulo: "Caso Criado", quando: "20/12/2026 08:00" },
-];
-leitura.perguntas.push({ ...leitura.perguntas[0], familia: "certidoes", icone: "certificado",
-    pergunta: "Há certidão positiva?", fato: "1 Fonte", fato_completo: "Sem Resposta de 1 Fonte", detalhe: "", tom: "neutro", fonte: null, novo: false,
-    sem_resposta: 1, selo: "Sem Resposta", consultas: [{ nome: "Receita Federal", estado: "Fora do Ar", fonte: "cnd_federal", prova: null }] });
-leitura.perguntas.push({ ...leitura.perguntas[0], familia: "bens", icone: "casa",
-    pergunta: "O que ele tem?", fato: "1 imóvel transferido", detalhe: "", novo: false, fonte: "Registro de Imóveis", consultas: [] });
-leitura.bens.saiu.push({ tipo: "imovel", titulo: "Matrícula 48.213", onde: "2º Registro de Imóveis de Campinas",
-    detalhe: "Doação em 12/04/2026", prova: "45:registradores_matricula", fonte: "Registro de Imóveis", data: "23/12/2026", selos: [] });
-
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 async function cenario(width, tema) {
     const celular = width <= 760;
@@ -75,24 +52,9 @@ async function cenario(width, tema) {
         if (r.request().method() === "POST" && /^\/perfil\/\d+$/.test(path)) await aguardoPerfil;
         if (path === "/lista") return json(q.get("modo") === "casos" ? paginaCasos(casos, q) : { pessoas, paginas: 1 });
         if (path === "/sincronizar") return json({ mais: false, apos: 0, alterado: false });
-        if (path === "/resumo/1" || path === "/resumo/2") {
-            const id = Number(path.split("/")[2]);
-            return json({ id, nome: listaCasos[id - 1].nome, layout: {}, revisao: 1, fichas: [{ id: marina.id, ...marina }],
-                leitura });
-        }
-        if (/^\/resumo\/\d+\/ligacoes$/.test(path))
-            return json({ rede: { raiz: "raiz", nos: [raiz, outro, meio], arestas },
-                pistas: [{ meio: meio.id, pessoas: [raiz.id, outro.id], tipo: "telefone", indicio: true, outros_casos: [] }],
-                pessoas: { raiz: marina.id, [outro.id]: pessoas[2].id }, fichas: [marina, pessoas[2]] });
-        if (r.request().method() === "PATCH" && path === "/caso/1") {
-            const { arquivado } = r.request().postDataJSON();
-            leitura.rastro = [{ tipo: "arquivo", titulo: arquivado ? "Caso Arquivado" : "Caso Desarquivado", quem: "Ana Souza",
-                quando: "24/12/2026 11:00" }, ...leitura.rastro];
-            return json({ arquivado: arquivado ? "2026-12-24T14:00:00Z" : null });
-        }
-        if (/^\/caso\/\d+$/.test(path))
-            return json({ id: 1, nome: listaCasos[0].nome, rede: { raiz: "raiz", nos: [raiz], arestas: [] },
-                pessoas: { raiz: marina.id }, pistas: [], historico: [], layout: {}, revisao: 1 });
+        const caso = listaCasos.find(c => path === "/caso/" + c.id);
+        if (caso) return json({ ...caso, rede: { raiz: "raiz", nos: [raiz], arestas: [] }, pessoas: { raiz: marina.id }, fichas: [marina],
+            outros_alvos: { itens: [], mais: false }, pistas: [], historico: [], layout: {}, revisao: 1 });
         if (path === "/ficha/" + empresa.id) return json({ ...dados.ficha[marina.id], p: empresa, casos: empresa.casos_lista });
         if (path === "/perfil/" + empresa.id) return json({ ...dados.perfil[marina.id], caso: 1, rede: {
             raiz: "empresa", nos: [{ id: "empresa", documento: empresa.documento, tipo_pessoa: "PJ", rotulo: empresa.nome }], arestas: [] } });
@@ -114,12 +76,13 @@ async function cenario(width, tema) {
             .map(el => [el.textContent.trim(), el.getBoundingClientRect().height]).filter(([, h]) => h < 44));
         assert.deepEqual(baixos, [], `${seletor} abaixo de 44 px`);
     };
-    const noResumo = async id => {
-        await p.locator("#rsmTitulo").waitFor();
-        assert.equal(new URL(p.url()).hash, "#resumo/" + id);
+    const noCaso = async id => {
+        await p.waitForURL("**#caso/" + id);
+        await p.locator("button.qPerson.root").waitFor();
+        assert.match(await p.innerText("#studioHeading"), new RegExp(listaCasos[id - 1].nome));
     };
 
-    // 1. Casos: a prévia na linha leva ao Resumo. Depois, a gaveta de uma pergunta.
+    // 1. Casos: a prévia na linha leva ao caso.
     await p.goto("http://localhost" + base + "#casos");
     await p.mouse.move(width - 2, 2);
     const avatar = p.locator('tr[data-caso="1"] [data-iniciais]');
@@ -132,68 +95,12 @@ async function cenario(width, tema) {
     await p.locator('tr[data-caso="1"] .casoMais').click();
     await alvo44(".casoDestinos a, .casoMais");
     await print("casos");
-    await p.locator(".casoVerResumo").click();
-    await noResumo(1);
-    await p.getByRole("button", { name: "Há processos contra ele?" }).click();
-    const gaveta = p.locator("dialog.gaveta[open]");
-    await gaveta.locator(".rsmGaveta").first().waitFor();
-    assert.match(await gaveta.innerText(), /Há processos contra ele\?[\s\S]*1 execução ativa/i);
-    await p.keyboard.press("Escape");
-    await gaveta.waitFor({ state: "detached" });
+    await p.locator(".casoQuadro").click();
+    await noCaso(1);
 
-    const fecharGaveta = async () => {
-        await p.keyboard.press("Escape");
-        await gaveta.waitFor({ state: "detached" });
-    };
-    const certidoes = p.locator('[data-rsm="pergunta"][data-familia="certidoes"]');
-    await certidoes.scrollIntoViewIfNeeded();
-    assert.equal(await certidoes.locator(".odLinhaFato").innerText(), "1 Fonte");
-    assert.equal(await certidoes.locator(".odSelo").innerText(), "Sem Resposta");
-    await print("card-sem-resposta");
-    await certidoes.click();
-    await gaveta.locator("button[data-fonte=cnd_federal]").first().waitFor();
-    assert.match(await gaveta.innerText(), /Sem Resposta de 1 Fonte/);
-    await print("sem-resposta");
-    await fecharGaveta();
-    await p.locator('[data-rsm="pergunta"][data-familia="bens"]').click();
-    const matricula = gaveta.locator(".rsmBem").first();
-    assert.match(await matricula.innerText(), /Registro de Imóveis, 23\/12/);
-    await fecharGaveta();
-    if (celular) {
-        await p.locator('[data-dobra="Pistas"]').click();
-        await p.locator('[data-dobra="Rastro"]').click();
-    }
-    const comparar = p.locator("button.rsmPista").first();
-    await comparar.waitFor();
-    await p.locator(".rsmPista .rsmSelo").getByText("Indício", { exact: true }).first().waitFor();
-    assert.equal(await p.locator(".rsmRastroItem").count(), 3);
-    await p.locator(".rsmRastroTodos").click();
-    assert.equal(await p.locator(".rsmRastroItem").count(), leitura.rastro.length);
-    assert.match(await p.innerText(".rsmRastro"), /por Ana Souza/);
-    await p.locator(".rsmPista").first().evaluate(e => e.scrollIntoView({ block: "start" }));
-    await print("pistas-rastro");
-    await p.locator(".rsmRastro").evaluate(e => e.scrollIntoView({ block: "center" }));
-    await print("rastro");
-    // Arquivar põe o registro no Rastro sem recarregar. Desfazer devolve o caso e registra também.
-    const antes = leitura.rastro;
-    const gestao = async (botao, titulo) => {
-        await botao.click();
-        await p.locator(".rsmRastroItem").first().filter({ hasText: titulo }).waitFor();
-    };
-    await p.locator(".rsmTopo summary").click();
-    await gestao(p.locator('[data-act="arquivar"]:visible'), "Caso Arquivado");
-    assert.equal(await p.locator(".rsmRastroItem").count(), antes.length + 1);
-    await gestao(p.getByRole("button", { name: "Desfazer" }), "Caso Desarquivado");
-    leitura.rastro = antes;
-    await comparar.click();
-    await gaveta.getByRole("heading", { name: "Comparar Fontes" }).waitFor();
-    assert.equal(await gaveta.locator("[data-apoio]").count(), 2);
-    await print("comparar-fontes");
-    await fecharGaveta();
-
-    // 2. Ficha: cada caso da pessoa tem a própria linha de Resumo nas ações.
+    // 2. Ficha: cada caso da pessoa tem a própria linha nas ações.
     const esqueleto = p.locator(".es-abertura");
-    const acoes = p.locator(".odAcoes:has(#pfPrint)"), resumos = acoes.locator('a[href^="#resumo/"]');
+    const acoes = p.locator(".odAcoes:has(#pfPrint)"), linhasCaso = acoes.locator('a[href^="#caso/"]');
     const esperarFicha = async pessoa => {
         await esqueleto.waitFor({ state: "detached" });
         await p.locator("#pfV4 h1").filter({ hasText: pessoa.nome }).waitFor({ state: "attached" });
@@ -211,30 +118,30 @@ async function cenario(width, tema) {
         assert.ok(Math.abs(await capa() - espera) <= 1, `Capa muda de altura: ${espera} e ${await capa()}`);
         assert.equal(await p.locator("#pfV4 :is(.pfCaso, .odAbas, #pfResumo)").count(), 0);
         if (pessoa === empresa) {
-            assert.deepEqual(await resumos.evaluateAll(as => as.map(a => a.getAttribute("href"))), ["#resumo/1"]);
+            assert.deepEqual(await linhasCaso.evaluateAll(as => as.map(a => a.getAttribute("href"))), ["#caso/1"]);
             await print("empresa");
         }
     }
-    const conferirResumos = async () => {
+    const conferirCasos = async () => {
         await acoes.locator("summary").click();
-        assert.deepEqual(await resumos.evaluateAll(as => as.map(a => a.getAttribute("href"))), ["#resumo/1", "#resumo/2"]);
-        for (const [i, caso] of listaCasos.entries()) assert.match(await resumos.nth(i).innerText(), new RegExp("Resumo do Caso\\s+" + caso.nome));
+        assert.deepEqual(await linhasCaso.evaluateAll(as => as.map(a => a.getAttribute("href"))), ["#caso/1", "#caso/2"]);
+        for (const [i, caso] of listaCasos.entries()) assert.match(await linhasCaso.nth(i).innerText(), new RegExp("Abrir Caso\\s+" + caso.nome));
         await alvo44(".odAcoesLista a, .odAcoesLista button");
     };
-    await conferirResumos();
+    await conferirCasos();
     await print("ficha");
     await p.reload();
     await esperarFicha(marina);
-    await conferirResumos();
-    await resumos.nth(1).click();
-    await noResumo(2);
+    await conferirCasos();
+    await linhasCaso.nth(1).click();
+    await noCaso(2);
 
     // 3. Pessoas: um caso abre direto, dois ou mais mostram a lista, nenhum diz "Sem caso".
     await ir("pessoas");
     const linha = id => p.locator(".pessoaLinha").filter({ has: p.locator(`[data-row="${id}"]`) });
     await linha(marina.id).waitFor();
     assert.equal(await linha(903).locator(".pessoaSemCaso").innerText(), "Sem caso");
-    assert.equal(await linha(902).locator("a.pessoaCaso").getAttribute("href"), "#resumo/1");
+    assert.equal(await linha(902).locator("a.pessoaCaso").getAttribute("href"), "#caso/1");
     assert.equal((await linha(marina.id).locator("summary").innerText()).trim(), "2 Casos");
     await alvo44(".pessoaCaso");
     await linha(marina.id).locator("summary").click();
@@ -249,18 +156,12 @@ async function cenario(width, tema) {
     assert.equal(await p.locator(".pessoaCasos[open]").count(), 0);
     await linha(marina.id).locator("summary").click();
     await linha(marina.id).getByRole("link", { name: "Compra de Imóvel" }).click();
-    await noResumo(2);
+    await noCaso(2);
 
-    // 4. Quadro: as abas Resumo e Quadro no lugar do link pequeno.
-    await p.locator(".rsmAbas").getByRole("link", { name: "Quadro" }).click();
-    await p.locator(".qPerson.root").waitFor();
-    const abas = p.locator(".rsmAbas:visible");
-    assert.equal(await abas.count(), 1);
-    assert.deepEqual(await abas.locator("a").allInnerTexts(), ["Resumo", "Quadro"]);
-    assert.equal(await abas.locator("[aria-current=page]").innerText(), "Quadro");
+    // 4. O topo do caso, sem as abas e sem o Resumo.
+    assert.equal(await p.locator(".rsmAbas, .qAbas, a[href^='#resumo']").count(), 0);
     assert.equal(await p.getAttribute("#studioHeading .studioBack", "href"), "#casos");
-    assert.equal(await p.locator("#summaryCase").count(), 0);
-    await alvo44(".rsmAbas a");
+    await alvo44("#studioActions > *, #studioActions summary");
     const fora = await p.locator("#studioActions > *").evaluateAll(els => els.filter(el => el.getBoundingClientRect().right > innerWidth).length);
     assert.equal(fora, 0, "Ações do Quadro dentro da tela");
     // No celular a Nova investigação sai do topo e o nome do caso ganha o lugar.
@@ -280,12 +181,13 @@ async function cenario(width, tema) {
         return linhas <= 2.1;
     }), "Título do Quadro passou de duas linhas");
     await print("quadro");
-    await abas.getByRole("link", { name: "Resumo" }).click();
-    await noResumo(1);
+    // O endereço antigo do Resumo cai no caso.
+    await ir("resumo/1");
+    await noCaso(1);
 
     assert.deepEqual(erros, []);
     await p.close();
-    console.log(width, tema, "Resumo, gaveta da pergunta e as quatro portas OK");
+    console.log(width, tema, "Casos, Ficha, Pessoas e o topo do caso OK");
 }
 
 try {

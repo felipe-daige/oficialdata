@@ -266,7 +266,7 @@ export function permitirDesfazer(ui, r, rota, aoDesfazer, mensagem) {
 }
 
 export function casoAtual() {
-  const id = Number(location.hash.match(/^#(?:caso|resumo)\/(\d+)/)?.[1]);
+  const id = Number(location.hash.match(/^#caso\/(\d+)/)?.[1]);
   if (!id) return null;
   const elemento = document.querySelector(`[data-caso-atual="${id}"]`);
   return { id, nome: elemento?.dataset.casoNome };
@@ -350,12 +350,12 @@ export function seletorCaso(ui, estado, destino, aoTrocar) {
   mostrar();
   if (estado.caso && !estado.caso.nome) {
     const caso = estado.caso;
-    pedir("/resumo/" + caso.id).then(dados => {
+    pedir("/caso/" + caso.id).then(dados => {
       if (atual() && caso === estado.caso) {
         caso.nome = dados.nome;
         g.apoio(apoio());
         if (!destino.querySelector("input")) mostrar();
       }
-    }).catch(() => {}); // O ID do caso continua visível se o resumo estiver indisponível.
+    }).catch(() => {}); // O ID do caso continua visível se o nome estiver indisponível.
   }
 }

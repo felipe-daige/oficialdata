@@ -198,7 +198,7 @@
     }
     function api(path, data, method = data ? "POST" : "GET") {
         const read = method === "GET" || method === "POST" &&
-            (/^\/(perfil|caso)\/\d+$/.test(path) || /^\/resumo\/\d+\/ligacoes$/.test(path) || path === "/consultas/historico");
+            (/^\/(perfil|caso)\/\d+$/.test(path) || path === "/consultas/historico");
         if (!read) {
             return send(path, data, method).then((value) => {
                 if (path !== "/sincronizar" || value.alterado) invalidate();
@@ -206,9 +206,9 @@
             });
         }
         const key = method + " " + path + (data ? JSON.stringify(data) : "");
-        // Toda abertura de resumo ou quadro registra a leitura. A lista de casos
+        // Toda abertura de quadro registra a leitura. A lista de casos
         // precisa refletir esse marcador e o fim de lotes na próxima visita.
-        const reusable = /^\/(perfil|ficha)\/\d+$|^\/resumo\/\d+\/ligacoes$|^\/lista\?(?!modo=casos\b)/.test(path);
+        const reusable = /^\/(perfil|ficha)\/\d+$|^\/lista\?(?!modo=casos\b)/.test(path);
         if (reusable) {
             const cached = saved(key);
             if (cached) return Promise.resolve(structuredClone(cached));
@@ -344,7 +344,7 @@
         const link = e.target.closest('a[href^="#perfil/"]');
         if (!link || link.target || link.hasAttribute("download")) return;
         const linha = link.closest("tr[data-caso], tr[data-previa]")?.dataset;
-        const caso = link.dataset.caso || linha?.caso || linha?.previa || location.hash.match(/^#(?:caso|resumo)\/(\d+)/)?.[1];
+        const caso = link.dataset.caso || linha?.caso || linha?.previa || location.hash.match(/^#caso\/(\d+)/)?.[1];
         if (!caso) return;
         e.preventDefault();
         abrirFicha(link.hash.split("/")[1], caso);
@@ -750,7 +750,7 @@
             return profile ??= module.createProfile({ ...helpers, contextoPerfil, profileTrail, wide, fieldKey, sourceKeys, agreement, parentRoles, badgeStyle, offerAmount });
         const criar = () => module.createBoard({
             ...helpers, render, goalFor, heading, tabsFor, setMode,
-            ofertasQuadro: workspace.ofertasQuadro, observarLotes: workspace.observarLotes,
+            ofertasQuadro: workspace.ofertasQuadro, observarLotes: workspace.observarLotes, anotacaoDo: workspace.anotacaoDo,
         });
         // A ficha na gaveta tem o próprio estado. Abrir por cima de um quadro não troca o caso dele.
         return fichaSolta ? solta ??= criar() : board ??= criar();
@@ -797,6 +797,12 @@
         let [name, id, objective] = (
             location.hash.slice(1) || "inicio"
         ).split("/");
+        // O Resumo do Caso saiu. Link antigo abre o Quadro.
+        if (name === "resumo") {
+            name = "caso";
+            history.replaceState(history.state, "", "#caso/" + Number(id));
+            objective = undefined;
+        }
         if (name === "alertas" && alertas) {
             fundo = location.hash;
             return alertas.sincronizar();
@@ -817,7 +823,7 @@
             )
         )
             profileTrail.length = 0;
-        const section = ["perfil", "imovel", "nome"].includes(name) ? "pessoas" : ["caso", "resumo"].includes(name) ? "casos" : ["resultado", "matricula"].includes(name) ? "consultas" : name;
+        const section = ["perfil", "imovel", "nome"].includes(name) ? "pessoas" : name === "caso" ? "casos" : ["resultado", "matricula"].includes(name) ? "consultas" : name;
         all("#routes a").forEach((a) => {
             const selected = a.hash === "#" + section;
             a.classList.toggle("selected", selected);
@@ -865,7 +871,7 @@
             });
         }
         if (!legacy) {
-            const montada = workspace.show(name, id);
+            const montada = workspace.show(name);
             if (consulta) workspace.verConsulta(consulta.id, consulta.fonte, { fundo });
             return montada;
         }

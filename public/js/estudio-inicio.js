@@ -175,12 +175,12 @@ window.estudioInicio = (() => {
             conhecidos = [...lista, ...abertos];
             voltar.innerHTML = abertos.length ? '<span class="inicioRotulo">Voltar a</span>' + abertos.map(c => {
                 const [titulo] = identidade(c);
-                return `<a class="inicioPilula" href="#resumo/${Number(c.id)}" title="${esc(titulo)}">${avatar(c)}<span>${esc(titulo)}</span></a>`;
+                return `<a class="inicioPilula" href="#caso/${Number(c.id)}" title="${esc(titulo)}">${avatar(c)}<span>${esc(titulo)}</span></a>`;
             }).join("") + '<a class="inicioPilula inicioVerCasos" href="#casos">Ver Casos</a>' : "";
             ler();
             casos.innerHTML = lista.map(c => {
                 const [titulo, detalhe] = identidade(c);
-                return linha("#resumo/" + Number(c.id), avatar(c), titulo, detalhe, c.estado, "Abrir caso " + titulo);
+                return linha("#caso/" + Number(c.id), avatar(c), titulo, detalhe, c.estado, "Abrir caso " + titulo);
             }).join("") || linha("#casos", cinza("novo"), "Nenhum Caso Ainda", "Investigue um nome ou documento para abrir o primeiro.", "");
             mudou.innerHTML = mudancas.map(m => linha(MONITORAMENTO + "#mudanca/" + m.id, cinza("mudou"), nome(m.nome), m.titulo, m.quando)).join("")
                 || linha(MONITORAMENTO + "#acompanhar", cinza("acompanhar"), "Nada Novo por Enquanto", "Acompanhe uma pessoa ou empresa.", "");
