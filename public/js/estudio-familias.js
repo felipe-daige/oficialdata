@@ -8,24 +8,28 @@ window.consultaRecenteEstudio = consultaRecente;
 // Todas as fontes de uma categoria para a ficha. A gaveta e o número do botão leem daqui.
 window.fontesDoAssunto = (() => {
   const siglas = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
-  // A ficha já tem o documento, e o Crédito Completo é um pacote, não uma fonte.
-  const fora = new Set(["busca_cpf_por_nome", "credito_completo"]);
+  // O Crédito Completo é um pacote, não uma fonte.
+  const fora = new Set(["credito_completo"]);
+  // Só o que se responde pelo documento da ficha. A que exige placa, telefone, e-mail, nome, CIB, CAR, inscrição
+  // ou endereço do imóvel pesquisa outra coisa, não esta pessoa.
+  const daPessoa = f => (f.requisitos || []).every(campo => ["uf", "municipio"].includes(campo));
   const fechada = f => ["deposito", "indisponivel", "manutencao"].includes(f.estado);
   // Sem `ufs` no catálogo, a chave diz o estado: certidao_tjsp, certidao_mpsp. O TRF6 só atende Minas. Nacional devolve null.
   function estados({ chave, ufs }) {
     if (ufs?.length) return ufs;
     if (chave.startsWith("certidao_trf6")) return ["MG"];
+    if (chave.startsWith("jucesp_")) return ["SP"];
     const uf = chave.match(/^certidao_(?:tj|mp)([a-z]{2})(?:_|$)/)?.[1].toUpperCase();
     return siglas.includes(uf) ? [uf] : null;
   }
   // Os atalhos da ficha primeiro, depois as outras, e por último as que não dá para pedir agora.
   function todas(catalogo, assunto, atalhos = []) {
     const peso = f => (fechada(f) || f.estado === "restrita" ? 1000 : 0) + (atalhos.includes(f.chave) ? atalhos.indexOf(f.chave) : 500);
-    return catalogo.filter(f => !fora.has(f.chave) && (atalhos.includes(f.chave) || window.categoriasEstudio.daFonte(f.chave) === assunto))
+    return catalogo.filter(f => !fora.has(f.chave) && daPessoa(f) && (atalhos.includes(f.chave) || window.categoriasEstudio.daFonte(f.chave) === assunto))
       .sort((a, b) => peso(a) - peso(b));
   }
   const doEstado = uf => f => !estados(f) || (!!uf && estados(f).includes(uf));
-  return { siglas, estados, fechada, todas, listar: (catalogo, assunto, atalhos, uf) => todas(catalogo, assunto, atalhos).filter(doEstado(uf)) };
+  return { siglas, estados, fechada, daPessoa, todas, listar: (catalogo, assunto, atalhos, uf) => todas(catalogo, assunto, atalhos).filter(doEstado(uf)) };
 })();
 "use strict";
 // Nome e desenho de cada família. A regra chave → família é do servidor (FamiliaEstudio).

@@ -2436,7 +2436,7 @@ export function createProfile({
             const linhasDaFicha = new Set(all(".pfLinha").map(el => el.dataset.linha));
             const topics = new Map();
             for (const c of catalog) {
-                if (linhasDaFicha.has(c.chave) || presets.has(c.chave) || results.has(c.chave) || catalogOnly.has(c.chave)) continue;
+                if (linhasDaFicha.has(c.chave) || presets.has(c.chave) || results.has(c.chave) || catalogOnly.has(c.chave) || !window.fontesDoAssunto.daPessoa(c)) continue;
                 const title = categoriaDaFonte(c.chave);
                 if (!topics.has(title)) topics.set(title, []);
                 topics.get(title).push(c);
