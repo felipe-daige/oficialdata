@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-12-31
 owner: OficialData
 tags: [judicial, tribunal, tjpa, certidao, contrato]
 ---
@@ -329,7 +329,7 @@ Consequência prática para quando a fonte nascer:
 | Pessoa | Requisitos de alvo |
 |---|---|
 | **PJ** | `documento` + `razao_social` — ambos saem da cadastral gratuita. **Roda para qualquer CNPJ.** |
-| **PF** | `documento` + `nome` + **`nome_mae`** + **`data_nascimento`**; `estado_civil` é escolha nossa no select; naturalidade e nacionalidade usam o default da origem |
+| **PF** | `documento` + `nome` + **`nome_mae`** + **`data_nascimento`** + **`estado_civil`** real do consultado. Naturalidade e nacionalidade usam os valores padrão da origem. |
 
 Ou seja: **PJ é a fonte barata e universal; PF depende de perfil durável enriquecido**, exatamente
 como as demais certidões criminais do catálogo.
@@ -574,20 +574,46 @@ sintoma é idêntico ao de widget que não carregou, e foi o que custou a primei
 ### 11.3 🔴 O que falta para ligar, e o custo disso
 
 1. **O código de RPA mora na IMAGEM, não em bind-mount.** `docker/rpa/src/` só passa a valer
-   depois de reconstruir a imagem e recriar o `rpa-1`. 🔴 **Recriar o `rpa-1` mata a sessão
+   depois de publicar uma imagem que inclua os arquivos alterados e recriar o `rpa-1`. O
+   `Dockerfile.delta-foto-clip` atual copia só a ferramenta de captura. 🔴 **Recriar o `rpa-1` mata a sessão
    logada do gov.br** (memória `project_rpa_imagem_diverge_working_tree` e
    `project_chrome_login_govbr_confiavel`), que hoje sustenta ONR, JUCER e eproc. **É decisão do
    Felipe, com janela escolhida** — não é passo de rotina.
-2. **A fonte vendável não existe ainda**: falta a classe `Fonte`, o registro no
-   `FonteRegistry`, o preço e a entrada no catálogo avulso. De propósito: `pronta()` não se abre
-   antes de a rota responder no contêiner de verdade.
-3. **Ressalvas no card** (§10.4), em especial a de que na criminal o "nada consta" é de condenação
-   com **trânsito em julgado**, não de processo em curso.
+2. **A fonte `certidao_tjpa_civel` está no catálogo e no Kit da escritura do PA.** Ela pede
+   Cível, tipo 1 (Distribuição de Feitos Cíveis). Para CPF exige nome, nome da mãe, nascimento
+   (`birthdate` na aplicação) e o estado civil real. Sem o estado civil, a consulta é recusada
+   antes de chamar o robô, sem cobrança. O robô seleciona e confere o rótulo equivalente antes
+   de emitir. Se ele não estiver disponível na tela, a consulta termina sem emissão e sem cobrança.
+   Os rótulos medidos na conferência PF são CASADO, SOLTEIRO, DIVORCIADO, UNIÃO ESTÁVEL, SEPARADO,
+   VIÚVO e NÃO INFORMADO ([smokes](smokes.md)). No Kit, Separado judicialmente corresponde a
+   SEPARADO. A fonte exige uma declaração real, portanto NÃO INFORMADO é recusado.
+   Para CNPJ exige razão social. O valor de tabela é R$ 1,00
+   (`CONSULTA_CREDITOS_CERTIDAO_TJPA_CIVEL`). O custo de referência é R$ 0,05 pelo portão antes
+   da emissão (§9.5).
+3. **As duas travas começam fechadas.** `ADVOCACIA_CERTIDAO_TJPA_CIVEL_HABILITADA` libera a fonte
+   no catálogo e no Kit, que passa a pedir nome da mãe e estado civil além de nome, CPF e nascimento.
+   `RPA_TJPA_PERMITIR_EMISSAO` autoriza o ato no robô `rpa`. A API `certidao-tjpa-civel` fica fechada
+   na tabela de tribunais até prova real.
+4. **Retornos.** Com `erro: 0`, só vale negativa com PDF legível que confirme tipo, nome,
+   CPF/CNPJ e nada consta. Com `erro: 1`, o TJPA informa processo encontrado e prazo de
+   5 dias úteis para análise. O cliente recebe essa informação e a orientação de protocolar na
+   Central de Certidão. A tentativa registrada em §3.4 parou antes de protocolar. O que chega
+   depois do prazo e como retirar o documento seguem sem medição. Outros erros, timeout ou
+   PDF divergente deixam a certidão indisponível e devolvem o valor.
+5. **Naturalidade e nacionalidade no CPF.** A OficialData não envia esses campos ao robô.
+   Na conferência, ele deixa os valores que a tela carrega, medidos como naturalidade Pará
+   e nacionalidade BRASIL. O POST de emissão para CPF do tipo 1 não foi medido. Falta
+   confirmar quais valores o portal envia nesse POST e como tratar quem tem outros dados.
 
-Enquanto nada disso acontece, a trava `RPA_TJPA_PERMITIR_EMISSAO` fica desligada e as rotas
-existem sem emitir.
+A prova de PDF em §10 é criminal. O PDF negativo cível do tipo 1, o alcance que ele declara e
+o fluxo de emissão PF e PJ no tipo 1 ainda precisam de prova real. Latência ponta a ponta e
+capacidade por hora da cível também não foram medidas.
 
 ## Log
+
+- 2026-12-31 — Estado civil real tornou-se obrigatório na cível PF e no Kit do PA. A seleção usa os rótulos medidos na ficha e para se a opção não estiver disponível. Sem nova chamada à origem.
+
+- 2026-12-31 — Cível tipo 1 registrada atrás de travas fechadas, com conferência de PDF e retorno de análise. Incluída só no Kit da escritura do PA entre as composições de relatório. Sem novas chamadas à origem.
 
 - 2026-11-03 (7ª parte) — **Porte para produção escrito**: driver genérico de hCaptcha de
   canvas, módulo do TJPA com as 5 etapas, trava de ato, 6 rotas, `resolverCoordenadas`,

@@ -1299,17 +1299,18 @@ class RpaClient
      * 🔴 A porta é `/solicitacao-certidao`. A tela de emissão é CONFERÊNCIA e chega com o
      * documento `disabled`: robô que comece por ela trava em silêncio.
      *
-     * Para CPF, a origem também exige a data de nascimento já nesta tela.
+     * Para CPF, a origem também exige a data de nascimento já nesta tela. Para emissão,
+     * `$exigirEmissao` confere a trava antes de abrir a sessão.
      *
      * @return array<string, mixed> `{sessao, expiraEmMs}`
      */
-    public function tjpaCertidaoAbrir(string $documento, string $tipoPessoa = 'CNPJ', ?string $nascimento = null): array
+    public function tjpaCertidaoAbrir(string $documento, string $tipoPessoa = 'CNPJ', ?string $nascimento = null, bool $exigirEmissao = false): array
     {
         return $this->chamar('post', '/tjpa/certidao/abrir', array_filter([
             'documento' => preg_replace('/\D/', '', $documento),
             'tipo_pessoa' => strtoupper($tipoPessoa),
             'nascimento' => $nascimento,
-        ], static fn ($v) => $v !== null && $v !== ''));
+        ], static fn ($v) => $v !== null && $v !== '') + ($exigirEmissao ? ['exigir_emissao' => true] : []));
     }
 
     /**
@@ -1372,6 +1373,7 @@ class RpaClient
         string $tipoCertidao = '',
         array $campos = [],
         ?int $timeout = null,
+        ?string $estadoCivil = null,
     ): array {
         return $this->chamar('post', '/tjpa/certidao/emitir', [
             'sessao' => $sessao,
@@ -1379,7 +1381,7 @@ class RpaClient
             'natureza' => $natureza,
             'tipo_certidao' => $tipoCertidao,
             'campos' => $campos,
-        ], $timeout);
+        ] + ($estadoCivil !== null ? ['estado_civil' => $estadoCivil] : []), $timeout);
     }
 
     /** Devolve a aba ao contêiner sem esperar o varredor. Idempotente. @return array<string, mixed> */

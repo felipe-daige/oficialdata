@@ -60,8 +60,13 @@ class TjpaCertidaoService
         string $tipoCertidao = '',
         ?string $nascimento = null,
         array $campos = [],
+        ?string $estadoCivil = null,
     ): array {
-        $abertura = $this->rpa->tjpaCertidaoAbrir($documento, $tipoPessoa, $nascimento);
+        if (strtoupper($tipoPessoa) === 'CPF' && blank($estadoCivil)) {
+            throw new RuntimeException('O TJPA exige estado civil para emitir certidão de pessoa física.');
+        }
+
+        $abertura = $this->rpa->tjpaCertidaoAbrir($documento, $tipoPessoa, $nascimento, exigirEmissao: true);
         $sessao = (string) ($abertura['sessao'] ?? '');
 
         if ($sessao === '') {
@@ -77,13 +82,16 @@ class TjpaCertidaoService
                 'tjpa',
             );
 
-            $this->rpa->tjpaCertidaoPesquisar($sessao);
+            $pesquisa = $this->rpa->tjpaCertidaoPesquisar($sessao);
+            if (($pesquisa['estado'] ?? null) !== 'SUCESSO') {
+                return $pesquisa;
+            }
 
-            $saida = $this->rpa->tjpaCertidaoEmitir($sessao, $razaoSocial, $natureza, $tipoCertidao, $campos);
+            $saida = $this->rpa->tjpaCertidaoEmitir($sessao, $razaoSocial, $natureza, $tipoCertidao, $campos, estadoCivil: $estadoCivil);
             $saida['rodadas_captcha'] = $rodadas;
 
-            Log::info('tjpa: certidão emitida', [
-                'documento' => $documento,
+            Log::info('tjpa: resultado da emissão', [
+                'tipo_pessoa' => $tipoPessoa,
                 'tem_processo' => $saida['temProcesso'] ?? null,
                 'codigo' => $saida['codigoValidacao'] ?? null,
                 'rodadas' => $rodadas,

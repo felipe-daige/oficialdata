@@ -6,7 +6,9 @@ use App\Models\ConsultaResultado;
 use App\Models\ProvedorCusto;
 use App\Models\RelatorioPedido;
 use App\Models\User;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\CertidaoTjpaCivelFonte;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoFonte;
 use App\Services\Relatorios\CoberturaRelatorio;
 use App\Services\Relatorios\ComposicaoImovel;
@@ -818,6 +820,55 @@ it('estado que já sai com nome e nascimento não pede nada a mais', function ()
 
     expect($mapa['RJ'])->toMatchArray(['acesa' => true, 'acesa_com_dados' => true, 'pede' => ['obrigatorios' => [], 'alternativos' => []]])
         ->and($mapa['MS'])->toMatchArray(['acesa' => false, 'acesa_com_dados' => false, 'pede' => ['obrigatorios' => [], 'alternativos' => []]]);
+});
+
+it('PA só acende no Kit com a fonte liberada, nascimento, nome da mãe e estado civil', function (bool $aberta) {
+    $chave = CertidaoTjpaCivelFonte::CHAVE;
+    config([
+        'advocacia.fontes_publicas_liberadas' => $aberta ? [$chave] : [],
+        'advocacia.grupos' => ['judicial' => ['label' => 'Certidões judiciais', 'fontes' => [$chave]]],
+        'rpa.base_url' => 'http://tjpa-rpa.test',
+        'rpa.token' => 'teste',
+    ]);
+    // Este caso exercita a disponibilidade real do TJPA antes de simular o núcleo do Kit.
+    app()->forgetInstance(CatalogoFontesAvulsas::class);
+    $disponiveis = app(CatalogoFontesAvulsas::class)->chavesDisponiveis();
+    expect(in_array($chave, $disponiveis, true))->toBe($aberta);
+    r2Catalogo([...KIT_NUCLEO_SP, ...$disponiveis]);
+    $composicao = app(ComposicaoImovel::class);
+    $dados = ['nascimento' => '1980-05-17', 'nome_mae' => 'Maria Lima', 'estado_civil' => 'Casado'];
+
+    expect($composicao->mapaEscritura()['PA'])->toMatchArray([
+        'acesa' => false,
+        'acesa_com_dados' => $aberta,
+        'pede' => ['obrigatorios' => $aberta ? ['nome_mae', 'estado_civil'] : [], 'alternativos' => []],
+    ])->and($composicao->vendedorEscritura('PF', 'PA', null, array_diff_key($dados, ['estado_civil' => true]))['PA'])
+        ->not->toContain($chave)
+        ->and($composicao->vendedorEscritura('PF', 'PA', null, array_diff_key($dados, ['nome_mae' => true]))['PA'])
+        ->not->toContain($chave)
+        ->and(in_array($chave, $composicao->vendedorEscritura('PF', 'PA', null, $dados)['PA'], true))->toBe($aberta)
+        ->and(config('relatorios.imovel.escritura.civel.PA'))->toBe([$chave])
+        ->and(config('relatorios.tj.PA'))->toBeNull();
+})->with(['aberta' => [true], 'fechada' => [false]]);
+
+it('mostra o processo encontrado pelo TJPA no Kit sem oferecer PDF', function () {
+    Storage::fake('local');
+    r2Catalogo(KIT_NUCLEO_SP);
+    $dono = User::factory()->create();
+    $chave = CertidaoTjpaCivelFonte::CHAVE;
+    $mensagem = 'O TJPA informa 5 dias úteis para análise na Central de Certidão.';
+    $pedido = kitParaMontar($dono, [$chave => [
+        'status' => 'Em andamento', 'processo_encontrado' => true, 'mensagem' => $mensagem, 'comprovante_arquivo' => null,
+    ]]);
+    $comp = (array) $pedido->fresh()->composicao;
+    $comp['pessoas'][0]['fontes'] = ['PA' => [$chave]];
+    $pedido->update(['composicao' => $comp]);
+
+    $linha = collect(app(MontarRelatorioEscritura::class)->documentos($pedido))->firstWhere('chave', $chave);
+
+    expect($linha)->toMatchArray([
+        'resultado' => 'Processo encontrado', 'emitida' => false, 'path' => null, 'orientacao' => $mensagem,
+    ]);
 });
 
 it('recusa antes de cobrar quando falta dado do vendedor, e diz qual', function () {

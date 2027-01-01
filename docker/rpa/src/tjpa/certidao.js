@@ -25,6 +25,8 @@
  */
 import { mkdir, readFile, readdir, rm } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 
 import { CODIGO, ESTADO, FalhaRpa } from '../erros.js';
 import {
@@ -42,6 +44,8 @@ import { log } from '../log.js';
 
 const PORTAL = () => config.tjpa?.portal ?? 'https://portal-certidao.tjpa.jus.br';
 const ENTRADA = () => `${PORTAL()}/solicitacao-certidao`;
+const TITULO_CIVEL = 'CERTIDÃO DE DISTRIBUIÇÃO DE FEITOS CÍVEIS';
+const executar = promisify(execFile);
 
 /** Teto de vida da aba. Cada etapa o renova: a classificação externa leva ~15 s por rodada. */
 const TETO_MS = 6 * 60 * 1000;
@@ -66,55 +70,51 @@ const pegar = (id) => {
   return s;
 };
 
-/**
- * Preenche o documento tecla a tecla.
- *
- * 🔴 O `p-inputmask` do PrimeNG **perde a primeira tecla** numa corrida com a inicialização da
- * máscara: `63112970000107` virou `31.129.700/0010-76`. Clicar no centro e `Ctrl+A`+`Home` não
- * resolvem. O que resolve é digitar o primeiro caractere SOZINHO, esperar, e só então o resto —
- * conferindo o valor na tela, porque o defeito é intermitente.
- */
-const preencherDocumento = async (page, documento, tipoPessoa) => {
+const selecionarTipoPessoa = async (page, tipoPessoa) => {
   await page.evaluate((t) => {
     const alvo = [...document.querySelectorAll('*')]
       .find((n) => n.children.length === 0 && (n.textContent || '').trim() === t);
     (alvo?.closest('button,label,div[role="radio"],.p-button') ?? alvo)?.click();
   }, tipoPessoa);
   await dorme(1200);
+};
 
-  const campos = await page.$$('input[type="text"]');
-
-  if (campos.length === 0) {
-    throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, 'a tela de entrada do TJPA não trouxe campo de documento');
+/**
+ * Preenche documento ou nascimento tecla a tecla. O p-inputmask perde a primeira tecla
+ * enquanto inicia a máscara. Digita a primeira, espera e confere o valor ao final.
+ */
+const preencherMascara = async (page, campo, digitos, rotulo) => {
+  if (!campo) {
+    throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, `a tela de entrada do TJPA não trouxe campo de ${rotulo}`);
   }
 
   for (let tentativa = 1; tentativa <= 3; tentativa++) {
-    await campos[0].focus();
+    await campo.focus();
     await page.keyboard.down('Control');
     await page.keyboard.press('KeyA');
     await page.keyboard.up('Control');
     await page.keyboard.press('Delete');
     await dorme(250);
-    await page.keyboard.type(documento[0], { delay: 0 });
+    await page.keyboard.type(digitos[0], { delay: 0 });
     await dorme(350 * tentativa);
 
-    for (const d of documento.slice(1)) {
+    for (const d of digitos.slice(1)) {
       await page.keyboard.type(d, { delay: 70 });
     }
 
     await dorme(300);
-    const valor = await campos[0].evaluate((n) => n.value);
+    const valor = await campo.evaluate((n) => n.value);
 
-    if (valor.replace(/\D/g, '') === documento) { return true; }
+    if (valor.replace(/\D/g, '') === digitos) { return; }
 
-    log.aviso('tjpa: a máscara deformou o documento, repetindo', { tentativa, valor });
+    log.aviso('tjpa: a máscara deformou o campo, repetindo', { tentativa, rotulo });
   }
 
-  return false;
+  throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `a máscara do TJPA deformou ${rotulo}`, { recuperavel: true });
 };
 
 /** Abre o dropdown pelo RÓTULO INTERNO e escolhe a opção pelo texto. */
-const escolherNoDropdown = async (page, marca, procurado, rotulo) => {
+const escolherNoDropdown = async (page, marca, procurado, rotulo, { exato = false, confirmar = false } = {}) => {
   const alvo = await page.evaluateHandle((m) => {
     const cands = [...document.querySelectorAll('p-dropdown, p-select, .p-dropdown, .p-select')];
 
@@ -152,14 +152,18 @@ const escolherNoDropdown = async (page, marca, procurado, rotulo) => {
   }
 
   const querido = procurado && procurado !== '' ? procurado : itens[0];
-  const opcao = await page.evaluateHandle((p) => {
+  const opcao = await page.evaluateHandle((p, igualdade) => {
     const o = document.querySelector('.p-select-overlay, .p-dropdown-panel, .p-select-panel, .p-overlay, [role="listbox"]');
 
     return o
       ? [...o.querySelectorAll('.p-select-option, .p-dropdown-item, li[role="option"], [role="option"]')]
-        .find((x) => (x.textContent || '').toUpperCase().includes(String(p).toUpperCase())) ?? null
+        .find((x) => {
+          const texto = (x.textContent || '').trim().toUpperCase();
+          const esperado = String(p).toUpperCase();
+          return igualdade ? texto === esperado : texto.includes(esperado);
+        }) ?? null
       : null;
-  }, querido);
+  }, querido, exato);
   const op = opcao.asElement();
 
   if (!op) {
@@ -175,6 +179,13 @@ const escolherNoDropdown = async (page, marca, procurado, rotulo) => {
   await page.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
   await dorme(900);
 
+  if (confirmar) {
+    const selecionado = await el.$eval('.p-dropdown-label, .p-select-label', (n) => n.textContent.trim().toUpperCase());
+    if (selecionado !== querido.toUpperCase()) {
+      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `o TJPA não confirmou o valor informado para ${rotulo}`);
+    }
+  }
+
   return { escolhido: querido, opcoes: itens };
 };
 
@@ -182,9 +193,14 @@ const escolherNoDropdown = async (page, marca, procurado, rotulo) => {
 
 export const abrirSessaoTjpa = async ({ documento, tipoPessoa = 'CNPJ', nascimento = null }) => {
   const doc = String(documento ?? '').replace(/\D/g, '');
+  const dn = String(nascimento ?? '').replace(/\D/g, '');
 
   if (doc === '') {
     throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'documento é obrigatório');
+  }
+
+  if (tipoPessoa === 'CPF' && dn.length !== 8) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'data de nascimento é obrigatória para CPF no TJPA');
   }
 
   if (sessoes.size >= MAXIMO_SESSOES) {
@@ -217,35 +233,26 @@ export const abrirSessaoTjpa = async ({ documento, tipoPessoa = 'CNPJ', nascimen
     page.on('response', async (res) => {
       const url = res.url();
 
-      if (!url.includes('/api/portalcertidao/')) { return; }
+      if (res.request().method() !== 'POST' || !url.includes('/api/portalcertidao/')) { return; }
 
       let caminho = '';
       try { caminho = new URL(url).pathname; } catch { caminho = url; }
+      if (!/\/portalcertidao\/certidao(Civel|Criminal|Eleitoral|Advocacial)\/?$/i.test(caminho)) { return; }
 
       let corpo = null;
       try { corpo = await res.json(); } catch { corpo = null; }
 
-      respostas.push({ status: res.status(), caminho, corpo });
+      respostas.push({ status: res.status(), caminho, corpo, pedido: res.request().postData() });
     });
 
     await page.goto(ENTRADA(), { waitUntil: 'networkidle2', timeout: 60000 });
     await dorme(2500);
 
-    if (!await preencherDocumento(page, doc, tipoPessoa)) {
-      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'a máscara do TJPA deformou o documento em 3 tentativas', { recuperavel: true });
-    }
-
-    if (tipoPessoa === 'CPF' && nascimento) {
-      const campos = await page.$$('input[type="text"]');
-
-      if (campos[1]) {
-        const dn = String(nascimento).replace(/\D/g, '');
-        await campos[1].focus();
-        await page.keyboard.type(dn[0], { delay: 0 });
-        await dorme(350);
-
-        for (const d of dn.slice(1)) { await page.keyboard.type(d, { delay: 70 }); }
-      }
+    await selecionarTipoPessoa(page, tipoPessoa);
+    const [campoDocumento, campoNascimento] = await page.$$('input[type="text"]');
+    await preencherMascara(page, campoDocumento, doc, 'documento');
+    if (tipoPessoa === 'CPF') {
+      await preencherMascara(page, campoNascimento, dn, 'data de nascimento');
     }
 
     await armarCaixa(page);
@@ -400,7 +407,9 @@ export const pesquisarSessaoTjpa = async ({ sessao }) => {
  * Emite. 🔴 **É ATO**, e por isso tem trava própria (`RPA_TJPA_PERMITIR_EMISSAO`), como o TJMG e
  * a JUCER — mesmo sendo gratuita na origem, é pedido real em nome de alguém.
  */
-export const emitirSessaoTjpa = async ({ sessao, razaoSocial = '', natureza = '', tipoCertidao = '', campos = {} }) => {
+export const emitirSessaoTjpa = async ({
+  sessao, razaoSocial = '', natureza = '', tipoCertidao = '', campos = {}, estadoCivil = '',
+}) => {
   const s = pegar(sessao);
   const { page } = s;
 
@@ -411,28 +420,37 @@ export const emitirSessaoTjpa = async ({ sessao, razaoSocial = '', natureza = ''
     );
   }
 
-  if (s.tipoPessoa === 'CNPJ') {
-    const rs = await page.$('input[formcontrolname="razaoSocial"]');
-
-    if (rs && razaoSocial !== '') {
-      await rs.focus();
-      await page.keyboard.type(String(razaoSocial), { delay: 45 });
-    }
+  const civel = tipoCertidao === TITULO_CIVEL;
+  const civilDeclarado = estadoCivil.trim().toUpperCase();
+  if (s.tipoPessoa === 'CPF' && (!civilDeclarado || civilDeclarado === 'NÃO INFORMADO' || civilDeclarado === 'NAO INFORMADO')) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'o estado civil informado é obrigatório para CPF no TJPA');
   }
 
-  for (const [nome, valor] of Object.entries(campos)) {
+  const preenchimento = s.tipoPessoa === 'CNPJ' ? { ...campos, razaoSocial } : campos;
+
+  for (const [nome, valor] of Object.entries(preenchimento)) {
+    if (String(valor) === '') { continue; }
     const campo = await page.$(`input[formcontrolname="${nome}"]`);
 
-    if (campo && String(valor) !== '') {
+    if (campo) {
       await campo.focus();
+      await page.keyboard.down('Control');
+      await page.keyboard.press('KeyA');
+      await page.keyboard.up('Control');
       await page.keyboard.type(String(valor), { delay: 45 });
+    } else if (civel) {
+      throw new FalhaRpa(CODIGO.SELETOR_AUSENTE, `o TJPA não trouxe o campo ${nome} na conferência`);
     }
   }
 
   await dorme(700);
-  const nat = await escolherNoDropdown(page, 'Natureza', natureza, 'Natureza da Certidão');
+  const nat = await escolherNoDropdown(page, 'Natureza', natureza, 'Natureza da Certidão', { exato: civel });
   await dorme(2000);
-  const tip = await escolherNoDropdown(page, 'Tipo de Certidão', tipoCertidao, 'Tipo de Certidão');
+  const tip = await escolherNoDropdown(page, 'Tipo de Certidão', tipoCertidao, 'Tipo de Certidão', { exato: civel });
+
+  if (s.tipoPessoa === 'CPF') {
+    await escolherNoDropdown(page, 'Estado Civil', civilDeclarado, 'Estado Civil', { exato: true, confirmar: true });
+  }
 
   const alvo = await page.evaluateHandle(() => [...document.querySelectorAll('button')]
     .find((b) => /emitir/i.test(b.textContent || '') && !b.disabled) ?? null);
@@ -455,16 +473,29 @@ export const emitirSessaoTjpa = async ({ sessao, razaoSocial = '', natureza = ''
     await dorme(1500);
     emissao = s.respostas
       .slice(antes)
-      .find((r) => /certidao(Civel|Criminal|Eleitoral|Advocacial)/i.test(r.caminho) && r.corpo?.data) ?? null;
+      .find((r) => !civel || /\/certidaoCivel\/?$/i.test(r.caminho)) ?? null;
   }
 
   if (!emissao) {
     throw new FalhaRpa(CODIGO.TIMEOUT, 'a origem não respondeu à emissão dentro da espera', { recuperavel: true });
   }
 
-  const dados = emissao.corpo.data ?? {};
-  const temProcesso = Number(dados.erro ?? 0) !== 0;
+  const dados = emissao.corpo?.data;
+  if (emissao.status !== 200 || (dados?.erro !== 0 && dados?.erro !== 1)) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'a origem não informou um desfecho reconhecido para a certidão');
+  }
+
+  if (civel) {
+    let pedido;
+    try { pedido = JSON.parse(emissao.pedido ?? 'null'); } catch { pedido = null; }
+    if (Number(pedido?.idTipoCertidao) !== 1 || String(pedido?.documento ?? '').replace(/\D/g, '') !== s.documento) {
+      throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'a emissão do TJPA divergiu do tipo ou do documento solicitado');
+    }
+  }
+
+  const temProcesso = dados.erro === 1;
   let documentoBase64 = null;
+  let textoPdf = null;
   let arquivo = null;
 
   if (!temProcesso) {
@@ -482,9 +513,14 @@ export const emitirSessaoTjpa = async ({ sessao, razaoSocial = '', natureza = ''
     }
 
     if (arquivo) {
-      documentoBase64 = (await readFile(`${s.pasta}/${arquivo}`)).toString('base64');
+      const pdf = `${s.pasta}/${arquivo}`;
+      documentoBase64 = (await readFile(pdf)).toString('base64');
+      if (civel) {
+        const leitura = await executar('pdftotext', ['-layout', pdf, '-'], { timeout: 15000 });
+        textoPdf = leitura.stdout;
+      }
     } else {
-      log.aviso('tjpa: emissão sem processo, mas o PDF não apareceu no disco', { sessao });
+      throw new FalhaRpa(CODIGO.TIMEOUT, 'o PDF da certidão não foi baixado pelo navegador');
     }
   }
 
@@ -504,6 +540,7 @@ export const emitirSessaoTjpa = async ({ sessao, razaoSocial = '', natureza = ''
     naturezasOferecidas: nat.opcoes,
     tiposOferecidos: tip.opcoes,
     documentoBase64,
+    textoPdf,
     nomeArquivo: arquivo,
     rodadasCaptcha: s.rodadas,
     bruto: dados,
