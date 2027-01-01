@@ -4,7 +4,6 @@ namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
 use App\Services\Consultas\Fontes\FonteSollosBase;
-use App\Support\Consultas\ExigeDeposito;
 
 /**
  * Renda presumida e classe econômica — Sollos #83 (só CPF, R$ 0,12).
@@ -35,15 +34,12 @@ class RendaPresumidaFonte extends FonteSollosBase implements FonteSemComprovante
     public function aplicavelPara(array $alvo): bool
     {
         return parent::aplicavelPara($alvo)
-            && $this->tipoPessoa($alvo) === 'PF'
-            && ! ExigeDeposito::bloqueada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null);
+            && $this->tipoPessoa($alvo) === 'PF';
     }
 
     public function motivoIndisponivel(array $alvo): string
     {
-        return ExigeDeposito::bloqueada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null)
-            ? ExigeDeposito::MOTIVO
-            : 'Esta consulta é só para CPF.';
+        return 'Esta consulta é só para CPF.';
     }
 
     protected function idConsulta(string $tipoPessoa): string

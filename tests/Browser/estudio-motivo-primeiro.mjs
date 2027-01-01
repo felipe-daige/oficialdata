@@ -2,7 +2,7 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { abrirNovaConsultaFicha, abrirCategoriaFicha, componentes, justificar } from "./estudio-componentes.mjs";
+import { conferirTamanhoFixo, abrirNovaConsultaFicha, abrirCategoriaFicha, componentes, justificar } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const dados = amostras();
@@ -181,7 +181,7 @@ async function cenario(width, falhaNacional = false) {
             assert.equal(cotacoes.length, antes + 1);
             const salva = familia("localizar");
             assert.ok(await salva.isDisabled());
-            assert.match(await salva.innerText(), /Consultado em 21\/12\/2026\. Não cobra de novo\.\s+Já Tem/);
+            assert.match(await salva.innerText(), /Consultado em 21\/12\/2026\s+Já Tem/);
             assert.equal(await familia("processos").getAttribute("aria-pressed"), "false");
             assert.equal(await g.locator("#marcadas, #total").count(), 0);
             assert.match(await enviar.innerText(), /^Consultar as 3, R\$\s11,62$/);
@@ -218,6 +218,8 @@ async function cenario(width, falhaNacional = false) {
             await g.getByRole("button", { name: /^Tirar Bens/ }).click();
             await marcadas("dividas", "credito");
             await conferir(0, [...dividas, credito]);
+            await conferirTamanhoFixo(g);
+            erros.length = 0; // As combinações do teste de tamanho não têm amostra de preço.
             await fechar();
             sim.perfil = null;
         }

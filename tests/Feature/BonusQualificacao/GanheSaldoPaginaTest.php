@@ -57,7 +57,7 @@ it('envio válido não credita e a página vira acompanhamento', function () {
     $this->get('/app/ganhe-saldo')->assertOk()
         ->assertDontSee('data-bonus-formulario', false)
         ->assertSee('Em análise')
-        ->assertSee('só são liberadas depois do primeiro depósito');
+        ->assertDontSee('primeiro depósito');
 });
 
 it('reenvio devolve 409 sem somar', function () {

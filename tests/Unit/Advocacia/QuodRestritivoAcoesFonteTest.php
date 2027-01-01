@@ -19,13 +19,12 @@ beforeEach(function () {
     $this->fonte = new QuodRestritivoAcoesFonte;
 });
 
-it('registra a fonte interna com gate de depósito e sem venda avulsa', function () {
+it('registra a fonte interna sem venda avulsa', function () {
     // tests/Pest.php mexe nas listas no beforeEach: aqui vale a config versionada.
     $versionada = require config_path('advocacia.php');
 
     expect(app(FonteRegistry::class)->get($this->fonte->chave()))->toBeInstanceOf(QuodRestritivoAcoesFonte::class)
         ->and($this->fonte->custoCreditos())->toBe(0.89)
-        ->and($versionada['fontes_exigem_deposito'])->toContain('quod_restritivo_acoes')
         // Liberada só para o `pronta()` responder dentro do KYC.
         ->and($versionada['fontes_publicas_liberadas'])->toContain('quod_restritivo_acoes');
 

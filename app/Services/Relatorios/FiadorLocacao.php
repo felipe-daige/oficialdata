@@ -5,7 +5,6 @@ namespace App\Services\Relatorios;
 use App\Models\User;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte;
-use App\Support\Consultas\ExigeDeposito;
 use App\Support\Documento;
 
 /**
@@ -20,7 +19,7 @@ class FiadorLocacao
 {
     public const PORTAO = 'O relatório com fiador ainda não está à venda.';
 
-    public const INDISPONIVEL = 'A matrícula do cartório está fora do ar agora. Peça o relatório sem fiador ou tente de novo mais tarde.';
+    public const INDISPONIVEL = 'A matrícula do cartório está pausada no momento. Peça o relatório sem fiador ou tente de novo mais tarde.';
 
     public function __construct(private PedidoRelatorioImovel $imovel, private FonteRegistry $registry) {}
 
@@ -106,11 +105,8 @@ class FiadorLocacao
     }
 
     /** Motivo que impede pedir a matrícula do fiador agora, ou null. Checado ANTES do débito. */
-    public function bloqueio(User $owner, array $fiador, bool $isento): ?string
+    public function bloqueio(User $owner, array $fiador): ?string
     {
-        if (! $isento && ExigeDeposito::bloqueada('registradores_matricula', (int) $owner->id)) {
-            return ExigeDeposito::MOTIVO;
-        }
         // Fonte pausada ou com o breaker aberto: o lote a excluiria e o cliente pagaria sem ato.
         if (! in_array('registradores_matricula', app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->chavesDisponiveis(), true)) {
             return self::INDISPONIVEL;

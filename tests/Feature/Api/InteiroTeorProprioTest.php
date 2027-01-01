@@ -34,7 +34,7 @@ beforeEach(function () {
         'consultas.registradores.direta.certidao.somente_admin' => false,
         'consultas.registradores.direta.certidao.limite_pedidos' => -1,
         'advocacia.fontes_publicas_liberadas' => ['registradores_certidao_direta'],
-        'advocacia.fontes_exigem_deposito' => [], 'advocacia.fontes_em_manutencao' => []]);
+        'advocacia.fontes_em_manutencao' => []]);
     $this->mock(CaixaOnr::class)->shouldReceive('motivoSemCaixa')->andReturnNull();
     $cotacao = $this->mock(CotacaoRiDigital::class);
     $cotacao->shouldReceive('municipios')->andReturn(['JARAGUÁ DO SUL']);

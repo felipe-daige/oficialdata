@@ -92,7 +92,7 @@ final class ResumoPergunta
             return $tipo === 'PF' ? 'Não atende CPF.' : 'Não atende CNPJ.';
         }
         if (CatalogoFontesAvulsas::emManutencao($chave) || in_array($chave, (array) config('consultas.fontes_pausadas', []), true)) {
-            return 'Em manutenção.';
+            return 'Pausada.';
         }
         if (isset($bloqueadas[$chave])) {
             return 'Venda bloqueada: '.$bloqueadas[$chave];

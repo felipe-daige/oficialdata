@@ -22,8 +22,7 @@ Padrão geral: [padrao-de-implementacao.md](padrao-de-implementacao.md). Produto
 | `cliente_id` | não | Omitido, a empresa própria |
 
 Orçamento sem cobrança: `POST /v1/orcamento/kyc-empresa`, mesmo corpo, devolve o preço das partes disponíveis agora.
-Parte que o aceite recusaria (`cobrancas` sem o primeiro depósito) sai de `partes` e do preço e vem em
-`indisponiveis` (`[{parte, motivo}]`): o total é o que o aceite cobra pedindo sem ela.
+`indisponiveis` continua na resposta, sempre vazio desde 01/01/2027: nenhuma parte depende mais do primeiro depósito.
 
 `202` com `protocolo`; o resultado sai em `GET /v1/consultas/{protocolo}` (webhook como nas demais),
 com `veredito` (`sem_apontamentos`, `com_apontamentos`, `incompleto`), `resumo`, `blocos`, `partes` e
@@ -34,7 +33,7 @@ fechamento do CNPJ (só em lote com `resultado_resumo.kyc`).
 
 | Resposta | Quando | Cobra |
 |---|---|---|
-| `402` | saldo insuficiente, ou `cobrancas` sem o primeiro depósito (`ExigeDeposito`) | não |
+| `402` | saldo insuficiente | não |
 | `602` | nenhuma parte paga pedida está no ar | não |
 
 ## Blocos e fontes

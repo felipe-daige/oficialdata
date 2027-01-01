@@ -143,7 +143,7 @@ class RetryConsultaService
                 // e num `erro_participante` a marca antiga sobrevive intacta, o settlement lê
                 // "entregue" e a cobrança fica de pé sem uma única chamada ao provedor.
                 $foraDoAr = $this->registry->indisponivel($chave)
-                    || \App\Support\Consultas\ExigeDeposito::bloqueada($chave, (int) $lote->user_id);
+                    || \App\Support\Consultas\ProtestosNoAcordo::fechada($chave, (int) $lote->user_id);
 
                 // Entrada extra que a fonte exige (`advocacia.requisitos_alvo`: matrícula do
                 // imóvel, SQL, CAR, ano…) e que NÃO está no contexto persistido do alvo. A
@@ -377,7 +377,7 @@ class RetryConsultaService
         $fontes = (array) $lote->fontes_selecionadas;
         $fontes = array_values(array_filter(
             $fontes,
-            fn ($chave) => ! \App\Support\Consultas\ExigeDeposito::bloqueada((string) $chave, (int) $lote->user_id),
+            fn ($chave) => ! \App\Support\Consultas\ProtestosNoAcordo::fechada((string) $chave, (int) $lote->user_id),
         ));
 
         return $this->precosVendaMemo[$memo] ??= $this->espelharCaminhosDiretos(

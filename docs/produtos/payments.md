@@ -67,9 +67,8 @@ Na publicação, sincronizar os preços mensal e anual do registro `integrador` 
 O Pix da primeira consulta (20/11 a 31/12/2026, piso de R$ 5) foi apagado por decisão do Felipe. Toda
 conta paga pelo depósito mínimo ou por assinatura.
 
-- `ExigeDeposito` continua abrindo cartório e Cenprot para a conta **sem saldo**: ela vê o preço e só
-  consulta depois de depositar. A conta da Ficha do Imóvel depende disso. Quem tem saldo sem nunca ter
-  depositado (bônus, trial legado, crédito manual) segue travado.
+- A trava do primeiro depósito em cartório, crédito e Protestos saiu em 01/01/2027: toda consulta
+  depende só de saldo (ver [camada de consultas](../plataforma/camada-consultas/README.md)).
 - O pedido avulso da Ficha do Imóvel segue pagando o valor exato no Pix (`pedidoExato`), com o piso do
   Asaas de R$ 5 (`PricingCatalogService::MINIMO_PIX`).
 

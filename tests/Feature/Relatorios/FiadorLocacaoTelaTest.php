@@ -16,7 +16,6 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 beforeEach(function () {
     Bus::fake([GerarRelatorioJob::class]);
     config()->set('relatorios.inquilino.fiador.liberado_para', 'admin');
-    config()->set('advocacia.fontes_exigem_deposito', []);
     FiadorTeste::catalogo();
     FiadorTeste::matricula();
 });

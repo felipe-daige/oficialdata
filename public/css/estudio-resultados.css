@@ -679,8 +679,8 @@
 .gaveta .empresaEncontrada + .empresaEncontrada { animation-delay: .2s; }
 .gaveta :is(.empresaEncontrada, .manutencaoBens) b { font-size: 16px; font-weight: 600; }
 .gaveta .manutencaoBens b { display: flex; gap: 8px; align-items: center; }
-.gaveta .manutencaoBens svg { width: 18px; height: 18px; }
-.gaveta .empresaEncontrada span, .gaveta .manutencaoBens span {
+.gaveta .manutencaoBens b svg { width: 18px; height: 18px; }
+.gaveta .empresaEncontrada span {
   flex: none;
   padding: 4px 9px;
   font-size: 14px;
@@ -689,8 +689,6 @@
   background: var(--acao-suave, var(--pale));
   color: var(--link, var(--blue));
 }
-.gaveta .manutencaoBens span { color: var(--atencao); background: var(--atencao-fundo); }
-.dark .gaveta .manutencaoBens span { color: var(--atencao); background: var(--atencao-fundo); }
 .gaveta .resultadoBens .notaBens { padding: 10px 12px; border-bottom: 1px solid var(--pauta, var(--edge)); }
 .gaveta .resultadoBens .camposFonte { padding: 3px 0; min-width: 0; flex: 1; }
 .gaveta .pedirMatricula {

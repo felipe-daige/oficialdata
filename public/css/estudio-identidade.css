@@ -32,7 +32,7 @@
 }
 
 /* Selo único de resultado: verde nada consta, azul achou, âmbar precisa olhar, cinza sem resposta,
-   girando consultando e tracejado falta consultar. O desenho é o de `seloResultado`. */
+   girando consultando, tracejado falta consultar e âmbar com pausa é consulta pausada. O desenho é o de `seloResultado`. */
 .odSelo.odSelo {
     display: inline-flex;
     align-items: center;
@@ -67,7 +67,7 @@
 .odSelo.odSelo > span { overflow: hidden; margin: 0; padding: 2px 0; color: inherit; font: inherit; text-overflow: ellipsis; white-space: nowrap; }
 .odSelo.odSelo b { display: inline; margin: 0; color: inherit; font: 700 14px/1 Archivo, sans-serif; }
 .odSelo[data-estado="ok"] { --selo-tinta: var(--ok); --selo-fundo: var(--ok-fundo); }
-.odSelo[data-estado="at"] { --selo-tinta: var(--atencao); --selo-fundo: var(--atencao-fundo); }
+.odSelo:is([data-estado="at"], [data-estado="pausada"]) { --selo-tinta: var(--atencao); --selo-fundo: var(--atencao-fundo); }
 /* Vermelho só em Restrição Encontrada, nos Relatórios. */
 .odSelo[data-estado="rs"] { --selo-tinta: var(--perigo); --selo-fundo: var(--perigo-fundo); }
 .odSelo[data-estado="achou"] { --selo-tinta: var(--ink); --selo-fundo: var(--icone-bloco-fundo); --selo-icone: var(--icone-bloco); }

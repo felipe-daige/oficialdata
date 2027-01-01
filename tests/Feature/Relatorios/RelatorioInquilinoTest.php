@@ -99,21 +99,6 @@ it('R4 aplica o desconto do plano sem descer do custo', function () {
     expect($piso['total'])->toBe($piso['custo_estimado']);
 });
 
-it('R4 sem primeiro depósito recusa antes de cobrar', function () {
-    Illuminate\Support\Facades\Bus::fake();
-    relInqCatalogo();
-    config()->set('advocacia.fontes_exigem_deposito', ['credito_score_pf', 'credito_score_pj']);
-    $admin = User::factory()->create(['is_admin' => true]);
-    app(App\Services\SaldoService::class)->add($admin, 100, type: 'manual_add', description: 'teste');
-
-    expect(fn () => app(RelatorioPedidoService::class)->abrir($admin, $admin, [
-        'tipo' => 'inquilino', 'documento' => '52998224725', 'tipo_pessoa' => 'PF', 'ufs' => ['MS'],
-        'finalidade' => 'Análise cadastral e de crédito para locação de imóvel', 'aluguel' => 2500,
-    ]))->toThrow(RuntimeException::class, App\Support\Consultas\ExigeDeposito::MOTIVO);
-    expect(RelatorioPedido::count())->toBe(0)
-        ->and(app(App\Services\SaldoService::class)->getBalance($admin->fresh()))->toBe(100.0);
-});
-
 if (! function_exists('relInqFatos')) {
     /** Fatos de um pretendente limpo, renda 4× o aluguel — a base que cada teste suja num ponto. */
     function relInqFatos(array $troca = []): array
@@ -405,7 +390,6 @@ it('R4 exige aluguel, aceite e UF', function () {
 
 it('R4 admin pede, paga uma vez e o segundo clique devolve o mesmo pedido', function () {
     Illuminate\Support\Facades\Bus::fake();
-    config()->set('advocacia.fontes_exigem_deposito', []);
     $admin = User::factory()->create(['is_admin' => true]);
     app(App\Services\SaldoService::class)->add($admin, 100, type: 'manual_add', description: 'teste');
     $this->actingAs($admin)->get('/app/relatorios')->assertOk()->assertSee('id="rel-novo-inquilino"', false);

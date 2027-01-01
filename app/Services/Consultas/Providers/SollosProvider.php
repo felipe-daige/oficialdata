@@ -44,7 +44,7 @@ class SollosProvider implements ConsultaProvider
 
         $token = (string) config('consultas.providers.sollos.token');
         if ($token === '') {
-            return new RespostaProvider('fatal', 0, [], 'Sollos sem token configurado.', billable: false);
+            return new RespostaProvider('fatal', 0, [], 'Consulta sem credencial configurada.', billable: false);
         }
 
         $base = rtrim((string) config('consultas.providers.sollos.base_url'), '/');
@@ -190,7 +190,7 @@ class SollosProvider implements ConsultaProvider
     {
         $texto = trim((string) ($body['resultados']['error'] ?? $body['message'] ?? $body['error'] ?? ''));
 
-        return $texto !== '' ? $texto : 'Sollos respondeu HTTP '.$codigo.'.';
+        return $texto !== '' ? $texto : 'A origem respondeu HTTP '.$codigo.'.';
     }
 
     /** Preço de tabela da consulta na conta (`consultas.providers.sollos.precos`), em R$. */

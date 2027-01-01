@@ -2,6 +2,7 @@
 
 use App\Models\AdminActionLog;
 use App\Models\Cliente;
+use App\Models\SaldoTransacao;
 use App\Models\User;
 use App\Services\Accounts\AccountService;
 use App\Services\Admin\AdminAcaoService;
@@ -21,7 +22,6 @@ beforeEach(function () {
     ligarRevendasTeste();
     config([
         'consulta_alvo.publico' => true,
-        'advocacia.fontes_exigem_deposito' => [],
         'support.comercial_whatsapp_url' => 'https://wa.me/5500012345678',
         'relatorios.liberado_para' => 'todos',
         'relatorios.conhecer.liberado_para' => 'admin',
@@ -110,13 +110,10 @@ it('aplica a chave do admin a uma fonte comum, libera a conta e volta ao padrão
     Http::assertNothingSent();
 });
 
-it('mostra a restrita como restrita mesmo antes do primeiro depósito', function () {
-    config(['advocacia.fontes_exigem_deposito' => ['cndt', 'serasa']]);
+it('mostra a restrita como restrita a quem nunca depositou', function () {
     app(ComercialParametroService::class)->definirFonteRestrita('cndt', true, $this->admin->id);
-    // Saldo dado pelo admin, sem depósito: é quem o ExigeDeposito trava.
     $this->titular->forceFill(['credits' => 150])->save();
     $this->actingAs($this->titular);
-    expect(App\Support\Consultas\ExigeDeposito::bloqueada('cndt', $this->titular->id))->toBeTrue();
     $itens = collect($this->getJson('/app/investigacao/estudio/consultas')->assertOk()->json('itens'))->keyBy('chave');
     foreach (['cndt', 'serasa', 'credito_completo'] as $chave) {
         expect($itens[$chave]['estado'])->toBe('restrita', $chave)->and($itens[$chave]['valor'] ?? null)->toBeNull();
@@ -124,24 +121,22 @@ it('mostra a restrita como restrita mesmo antes do primeiro depósito', function
     expect(app(CatalogoFontesAvulsas::class)->chavesDisponiveis())->not->toContain('cndt');
 });
 
-it('diz que a matrícula abre com o primeiro depósito em vez de indisponível', function () {
-    config(['advocacia.fontes_exigem_deposito' => ['registradores_matricula', 'pesquisa_previa_bens']]);
+it('não separa quem depositou de quem só recebeu saldo', function () {
+    ligarRevendasTeste();
+    ligarRpaTeste();
     $this->titular->forceFill(['credits' => 150])->save();
-    $this->actingAs($this->titular);
-    $base = '/app/investigacao/estudio';
-    $matricula = fn () => collect($this->getJson("$base/consultas?modo=atalhos")->assertOk()->json('itens'))->firstWhere('chave', 'registradores_matricula');
-    $this->getJson("$base/inicio")->assertOk()->assertJsonPath('atalhos.matricula.estado', 'deposito')
-        ->assertJsonPath('atalhos.previa.estado', 'deposito');
-    expect($matricula())->toMatchArray(['disponivel' => false, 'deposito' => true]);
+    $ler = fn () => $this->actingAs($this->titular->fresh())->getJson('/app/investigacao/estudio/consultas')->assertOk()->json('itens');
+    $semDeposito = $ler();
+    SaldoTransacao::create(['user_id' => $this->titular->id, 'amount' => 1, 'balance_after' => 151, 'type' => 'purchase', 'description' => 'Teste']);
+    app()->forgetScopedInstances();
 
-    config(['advocacia.fontes_exigem_deposito' => []]);
-    $this->getJson("$base/inicio")->assertOk()->assertJsonMissingPath('atalhos.matricula.estado');
-    expect($matricula())->not->toHaveKey('deposito');
+    expect(collect($semDeposito)->pluck('estado', 'chave')->all())->toBe(collect($ler())->pluck('estado', 'chave')->all())
+        ->and(collect($semDeposito)->pluck('estado')->unique()->all())->toContain('disponivel')->not->toContain('deposito');
     Http::assertNothingSent();
 });
 
-it('manda à ficha a categoria inteira, com a que espera depósito e a fora do ar fechadas', function () {
-    config(['advocacia.fontes_exigem_deposito' => ['cadastro_quod'], 'consultas.fontes_pausadas' => ['cadastro_pf']]);
+it('manda à ficha a categoria inteira, com a fora do ar pausada', function () {
+    config(['consultas.fontes_pausadas' => ['cadastro_pf']]);
     $this->titular->forceFill(['credits' => 150])->save();
     $this->actingAs($this->titular);
     $pessoa = DB::table('pessoas')->insertGetId([
@@ -151,8 +146,8 @@ it('manda à ficha a categoria inteira, com a que espera depósito e a fora do a
 
     $abertas = $ler('');
     $inteiro = $ler('?fechadas=1');
-    expect($abertas)->not->toHaveKeys(['cadastro_quod', 'cadastro_pf'])
-        ->and($inteiro->all())->toMatchArray(['cadastro_quod' => 'deposito', 'cadastro_pf' => 'indisponivel'])
+    expect($abertas)->toHaveKey('cadastro_quod', 'disponivel')->not->toHaveKey('cadastro_pf')
+        ->and($inteiro->all())->toMatchArray(['cadastro_quod' => 'disponivel', 'cadastro_pf' => 'indisponivel'])
         ->and($inteiro->only($abertas->keys())->all())->toBe($abertas->all())
         // As certidões por tipo são pedidas em tela própria.
         ->and($inteiro)->not->toHaveKey('registradores_certidao_onus');

@@ -25,7 +25,7 @@ beforeEach(function () {
         'monitoramento_processos.vigilancia_parte.habilitada' => true,
         'monitoramento_processos.vigilancia_parte.tjsp.habilitado' => false,
         'advocacia.fontes_publicas_liberadas' => ['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau'],
-        'advocacia.fontes_sensiveis' => [], 'advocacia.fontes_exigem_deposito' => []]);
+        'advocacia.fontes_sensiveis' => []]);
     $this->user = usuarioNoPlano('free');
     Account::firstOrCreate(['owner_user_id' => $this->user->id], ['nome' => 'Conta de teste']);
     $this->cliente = Cliente::create(['user_id' => $this->user->id, 'documento' => '00000000000191',

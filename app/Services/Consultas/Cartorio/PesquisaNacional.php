@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Services\Relatorios\AlvoRelatorio;
 use App\Services\Relatorios\LoteRelatorio;
 use App\Services\SaldoService;
-use App\Support\Consultas\ExigeDeposito;
 use App\Support\Consultas\MargemOnrResolver;
 use App\Support\Consultas\PrecoOnr;
 use App\Support\Documento;
@@ -121,7 +120,6 @@ class PesquisaNacional
             return $ja;
         }
         $this->exigir(self::habilitadaPara($ator), 'A pesquisa nacional ainda não está disponível.');
-        $this->exigir(! ExigeDeposito::bloqueada(self::FONTE, $dono->id), ExigeDeposito::MOTIVO);
         $documento = (string) Documento::normalizar((string) ($dados['documento'] ?? ''));
         $this->exigir($documento !== '' && Documento::valido($documento), 'Informe um CPF ou CNPJ válido.');
         $precos = $this->precos($dono, $canal);

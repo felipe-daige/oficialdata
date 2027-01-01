@@ -141,7 +141,7 @@
         return ({
             cadastro_quod: "Quod",
             cadastro_pf: "Receita Federal",
-            renda_presumida: "Sollos",
+            renda_presumida: "Renda Presumida",
             confirmacao_veicular: "Confirmação Veicular",
             titular_telefone: "Titular do Telefone",
             investigativa_cpf: "Fonte privada",

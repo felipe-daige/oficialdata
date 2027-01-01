@@ -54,7 +54,7 @@ const FORNECEDOR = /quod|sollos|serasa|boa ?vista|infosimples|bigdata|assertiva|
 const whatsapp = "https://wa.me/5500012345678?text=Pedir%20acesso";
 const vazio = { casos: [], voltar: [], mudancas: [], atalhos: { ...completo.atalhos,
     processos: { estado: "restrita", nome: "Busca Processual Nacional", pedir_acesso_url: whatsapp },
-    matricula: { estado: "deposito" },
+    matricula: { estado: "manutencao" },
     checagem: { estado: "restrita", nome: "KYC e KYB", pedir_acesso_url: whatsapp } }, logos: completo.logos };
 const familias = [["localizar", "Contatos"], ["bens", "Bens"], ["dividas", "Dívidas e Protestos"],
     ["vinculos", "Vínculos"], ["processos", "Processos"], ["certidoes", "Certidões"], ["rural", "Imóvel Rural"]];
@@ -100,7 +100,7 @@ try {
                 ], paginas: 1 });
                 if (pathname === base + "/consultas" && searchParams.get("modo") === "atalhos")
                     return json({ minimo: 10, itens: [{ chave: "registradores_matricula", nome: "Matrícula",
-                        ...(cenario === vazio ? { disponivel: false, deposito: true } : { disponivel: true, valor: 25 }) }] });
+                        ...(cenario === vazio ? { disponivel: false } : { disponivel: true, valor: 25 }) }] });
                 if (pathname === base + "/emolumentos")
                     return json({ SP: { previa: 7.62, medido_em: "2026-09-25", municipios: {} } });
                 if (pathname === "/favicon.ico" || pathname.startsWith("/fonts/")) return route.abort();
@@ -379,11 +379,11 @@ try {
             assert.equal(await atalho("checagem").isVisible(), true);
             // A consulta fechada abre a gaveta que explica o que ela entrega; o WhatsApp fica lá dentro.
             await foto("5-fechadas");
+            assert.match(await atalho("matricula").locator("[data-selo]").textContent(), /Pausada/);
             await atalho("matricula").click();
             const gaveta = p.locator("dialog.gaveta[open]");
-            await gaveta.getByText("Abre com o Primeiro Depósito").waitFor();
-            assert.equal(await gaveta.getByRole("link", { name: "Fazer um Depósito" }).getAttribute("href"), base + "#conta/saldo/depositar");
-            await foto("6-matricula-deposito");
+            await gaveta.getByText("Esta consulta está pausada no momento").waitFor();
+            await foto("6-matricula-pausada");
             await gaveta.getByRole("button", { name: "Fechar Painel" }).click();
             await gaveta.waitFor({ state: "hidden" });
             await atalho("checagem").click();
@@ -394,7 +394,7 @@ try {
             await foto("7-checagem-restrita");
             // Aberta de outro lugar, como a ficha do imóvel, a matrícula dá a mesma explicação.
             await p.evaluate(() => window.estudioAcervo.alvos.direta(0));
-            await gaveta.getByText("Abre com o Primeiro Depósito").waitFor();
+            await gaveta.getByText("Esta consulta está pausada no momento").waitFor();
             await gaveta.getByRole("button", { name: "Fechar Painel" }).click();
             await gaveta.waitFor({ state: "hidden" });
             await atalho("checagem").click();

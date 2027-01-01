@@ -232,7 +232,6 @@ it('oferece as quatro bases de Crédito Completo só no Estúdio administrativo'
     config([
         'consultas.sollos_ativo' => true,
         'consultas.providers.sollos.token' => 'teste-sintetico',
-        'advocacia.fontes_exigem_deposito' => [],
         'advocacia.fontes_publicas_liberadas' => [...config('advocacia.fontes_publicas_liberadas'), 'protestos'],
     ]);
     $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);

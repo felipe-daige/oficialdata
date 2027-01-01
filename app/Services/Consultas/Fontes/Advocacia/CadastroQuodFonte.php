@@ -4,7 +4,6 @@ namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
 use App\Services\Consultas\Fontes\FonteSollosBase;
-use App\Support\Consultas\ExigeDeposito;
 
 /**
  * Cadastro no bureau de crédito Quod — Sollos #118 (CPF, R$ 0,59) / #119 (CNPJ, R$ 0,79).
@@ -36,19 +35,6 @@ class CadastroQuodFonte extends FonteSollosBase implements FonteSemComprovanteDa
     public function chave(): string
     {
         return 'cadastro_quod';
-    }
-
-    public function aplicavelPara(array $alvo): bool
-    {
-        return parent::aplicavelPara($alvo)
-            && ! ExigeDeposito::bloqueada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null);
-    }
-
-    public function motivoIndisponivel(array $alvo): string
-    {
-        return ExigeDeposito::bloqueada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null)
-            ? ExigeDeposito::MOTIVO
-            : parent::motivoIndisponivel($alvo);
     }
 
     protected function idConsulta(string $tipoPessoa): string

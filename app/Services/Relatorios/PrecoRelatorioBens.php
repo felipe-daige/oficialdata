@@ -17,9 +17,6 @@ class PrecoRelatorioBens
         $precos = $this->composicao->precosPorUf($owner);
         foreach ($ufs as $uf) {
             if (! isset($precos[$uf])) {
-                if (\App\Support\Consultas\ExigeDeposito::bloqueada('pesquisa_previa_bens', $owner->id)) {
-                    throw new \RuntimeException(\App\Support\Consultas\ExigeDeposito::MOTIVO);
-                }
                 throw new \RuntimeException('UF sem preço disponível para pesquisa de imóveis.');
             }
         }

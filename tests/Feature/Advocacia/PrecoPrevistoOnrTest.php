@@ -169,18 +169,6 @@ it('certidão aberta não promete o fluxo orçado que ainda não existe', functi
     expect($texto)->toContain('ainda não atendemos')->toContain('nada é cobrado')->not->toContain('R$ 59,90');
 });
 
-it('sem depósito, a certidão já à venda não aparece como prevista', function () {
-    config(['consultas.registradores.certidoes_tipo.habilitado' => true, 'consultas.registradores.certidoes_tipo.somente_admin' => false,
-        'advocacia.fontes_exigem_deposito' => ['registradores_certidao_onus']]);
-    // Saldo sem depósito (bônus ou crédito manual): é esse que a trava barra; saldo zero paga por Pix.
-    $u = User::factory()->create(['credits' => 50, 'cnpj' => '19131243000197', 'cpf' => null]);
-    $c = ppCard('registradores_certidao_onus', $u->id);
-    expect($c['estado'])->not->toBe('em_breve')->and($c['orcamento_disponivel'])->toBeFalse()->and($c['preco_taxa'])->toBe(39.9);
-    $html = $this->actingAs($u)->get('/app/consultas')->assertOk()->getContent();
-    preg_match('~<label class="fonte-opt(?:(?!</label>).)*?Certidão de ônus do imóvel.*?</label>~s', $html, $card);
-    expect($card)->not->toBeEmpty()->and($card[0])->toContain('+ cartório')->not->toContain('>previsto <')->not->toContain('Ver preço e pedir');
-});
-
 it('dividir a condição entre os cards de um catálogo não muda preço nem texto', function (?string $plano) {
     $id = $plano === null ? null : usuarioNoPlano($plano)->id;
     $condicoes = [];

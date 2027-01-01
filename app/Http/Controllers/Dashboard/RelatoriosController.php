@@ -26,7 +26,6 @@ use App\Services\Relatorios\TrilhaRelatorio;
 use App\Support\AccountContext;
 use App\Support\BuscaAlvos;
 use App\Support\Consultas\AcordoComercial;
-use App\Support\Consultas\ExigeDeposito;
 use App\Support\Cpf;
 use App\Support\Documento;
 use App\Support\FonteSensivel;
@@ -618,9 +617,6 @@ class RelatoriosController extends Controller
             $emolumentoFiador = $fiador !== null ? app(\App\Services\Relatorios\FiadorLocacao::class)->emolumento($fiador) : 0.0;
             $preco = $this->pedidos->precificar($this->owner(), $tipo, $ufs, $identificacao['uf'], $tipoRelatorio, (int) ($validated['empresas_extras'] ?? 0), (int) ($validated['aprofundar_empresas'] ?? 0),
                 fiador: $fiador, emolumentoFiador: $emolumentoFiador, conhecer: $conhecer, creditoCompleto: (bool) ($validated['credito_completo'] ?? false));
-            if ($conhecer['credito'] ?? false) {
-                $this->pedidos->validarDepositoConhecer($this->owner(), $tipo);
-            }
         } catch (\RuntimeException $e) {
             $mensagem = $conhecer === null || $this->mensagemDoConhecer($e) ? $e->getMessage() : 'Não foi possível calcular o preço agora. Tente de novo.';
 
@@ -797,9 +793,6 @@ class RelatoriosController extends Controller
                 $oferta = $this->ofertaConhecer($tipo, $conhecer['credito']);
                 $motivo ??= $oferta['credito']['motivo'];
                 $fontes[$tipo] = $oferta['fontes'];
-                if ($conhecer['credito']) {
-                    $this->pedidos->validarDepositoConhecer($this->owner(), $tipo);
-                }
                 $preco = $this->pedidos->precificar($this->owner(), $tipo, [], conhecer: $conhecer);
                 $precos[$tipo] = $preco['total'];
                 $adicionais[$tipo] = ($preco['credito_completo'] ?? 0) * $pagos[$tipo];
@@ -911,8 +904,6 @@ class RelatoriosController extends Controller
         $motivo = null;
         if (! $this->composicao->scoreDisponivel($pessoa)) {
             $motivo = RelatorioPedidoService::CREDITO_INDISPONIVEL;
-        } elseif (ExigeDeposito::algumaBloqueada((array) config('relatorios.conhecer.credito.'.$pessoa, []), (int) $this->owner()->id)) {
-            $motivo = ExigeDeposito::MOTIVO;
         }
 
         return [
@@ -924,7 +915,7 @@ class RelatoriosController extends Controller
     /** No Conhecer só vai para a tela o que nós escrevemos; erro de banco ou de dentro fica no log. */
     private function mensagemDoConhecer(\RuntimeException $e): bool
     {
-        $propria = in_array($e->getMessage(), [ExigeDeposito::MOTIVO, RelatorioPedidoService::CREDITO_INDISPONIVEL, CreditoRelatorio::INDISPONIVEL], true);
+        $propria = in_array($e->getMessage(), [\App\Support\Consultas\ProtestosNoAcordo::MOTIVO, RelatorioPedidoService::CREDITO_INDISPONIVEL, CreditoRelatorio::INDISPONIVEL], true);
         if (! $propria && $e->getMessage() !== 'saldo_insuficiente') {
             Log::error('relatorio: Conhecer falhou no orçamento ou no pedido', ['user_id' => $this->owner()->id, 'erro' => $e->getMessage()]);
         }
