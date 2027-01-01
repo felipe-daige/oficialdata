@@ -1,0 +1,821 @@
+<?php
+
+namespace App\Services\Investigacao;
+
+use App\Models\BemEncontrado;
+use App\Models\Certidao;
+use App\Services\Arquivos\ArquivoUsuarioService;
+use App\Services\Investigacao\Cruzamento\ExtratorAtomos;
+use App\Services\Investigacao\Cruzamento\Normalizador;
+use App\Services\Relatorios\Conhecer\ComposicaoConhecer;
+use App\Services\Relatorios\LeitorResultados;
+use App\Support\CertidaoBadge;
+use App\Support\DataBr;
+use App\Support\Dinheiro;
+use App\Support\Documento;
+use App\Support\Estudio\FamiliaEstudio;
+use App\Support\FonteSensivel;
+use App\Support\Mapas\EnderecoTexto;
+use App\Support\Monitoramento\TribunalCnj;
+use App\Support\NomeFonte;
+use App\Support\Parentesco;
+use App\Support\Pdf\ResultadoFonte;
+use App\Support\Pdf\TextoComprovante;
+use App\Support\Reports\LaudoPessoa;
+use App\Support\Uf;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
+
+final class LeituraDaFicha
+{
+    public function __construct(private LeitorResultados $leitor, private ArquivoUsuarioService $arquivos) {}
+
+    public function montar(int $conta, object $pessoa, array $ficha, array $cartoes, iterable $origens): array
+    {
+        $documento = Documento::normalizar($pessoa->documento);
+        $pj = strlen($documento) === 14;
+        $historico = $fontes = $porCategoria = $recentes = $respondidas = $metadados = [];
+        foreach ($ficha['historico'] as $linha) {
+            $chave = $linha['chave'];
+            if (! FonteSensivel::visivelNoEstudio($chave)) {
+                continue;
+            }
+
+            $recentes[$chave] ??= $linha;
+            $categoria = FamiliaEstudio::categoria($chave);
+            $porCategoria[$categoria][$chave] ??= $linha;
+            if ($this->respondeu($linha)) {
+                $respondidas[$chave] ??= $linha;
+            }
+
+            $nome = $linha['origem'];
+            $data = TextoComprovante::data($linha['consultado_em']);
+            $url = $linha['detalhes_url'];
+            $pdf = empty($linha['comprovante_estado']) && ! empty($linha['bloco']['comprovante_arquivo'])
+                ? $linha['comprovante_url'] : null;
+            $sigla = config("orgaos.siglas.{$chave}") ?: $nome;
+            $fonte = ['chave' => $chave, 'sigla' => $sigla, 'nome' => $nome, 'data' => $data, 'autor' => null, 'url' => $url, 'pdf' => $pdf];
+            $fontes[$categoria][$chave] ??= $fonte;
+            if ($this->respondeu($linha)) {
+                $metadados[$chave] ??= Arr::only($fonte, ['chave', 'nome', 'data', 'url']);
+            }
+            $historico[] = ['tipo' => 'consulta', 'icone' => 'doc', 'titulo' => $linha['titulo'],
+                'apoio' => $linha['resultado_rotulo'] ?? $linha['estado'], 'autor' => null, 'em' => $data, 'url' => $url];
+        }
+
+        foreach ($origens as $origem) {
+            if (($origem->fonte && ! FonteSensivel::visivelNoEstudio($origem->fonte)) || in_array($origem->tipo, ['consulta', 'alvo'], true)) {
+                continue;
+            }
+            $historico[] = ['tipo' => 'descoberta', 'icone' => 'rede', 'titulo' => $origem->papel ?: 'Vínculo Encontrado',
+                'apoio' => $origem->partida, 'autor' => null, 'em' => TextoComprovante::data($origem->created_at),
+                'url' => $origem->partida_id ? '#perfil/'.$origem->partida_id : null];
+        }
+        usort($historico, fn ($a, $b) => TextoComprovante::ordemData($b['em']) <=> TextoComprovante::ordemData($a['em']));
+
+        $identidade = $this->identidade($ficha, $respondidas['cadastro']['bloco'] ?? [], $metadados);
+        $contatos = $this->contatos($respondidas);
+        [$vinculos, $empresas] = $this->vinculos($respondidas, $pj, $documento);
+        [$bens, $donas] = $this->bens($conta, $documento, $cartoes);
+        $dividas = $this->dividas($recentes, $donas);
+        $credito = $this->credito($ficha, $respondidas, $dividas['uniao'] ?? null);
+        [$processos, $falhasProcessos] = $this->processos($porCategoria['processos'] ?? [], $ficha['resumo']['nome'] ?? $pessoa->nome ?? '');
+        $certidoes = $this->certidoes($conta, $documento, $porCategoria['certidoes'] ?? [], $ficha['historico']);
+        $integridade = $this->integridade($recentes, $empresas);
+        foreach ($certidoes ?? [] as $certidao) {
+            $chave = $certidao['chave'];
+            $fontes['certidoes'][$chave] ??= ['chave' => $chave, 'sigla' => $certidao['orgao'], 'nome' => $certidao['titulo'],
+                'data' => $certidao['emitida_em'], 'autor' => null, 'url' => $certidao['url'], 'pdf' => null];
+            $fontes['certidoes'][$chave]['pdf'] = $certidao['pdf'] ?? $fontes['certidoes'][$chave]['pdf'];
+        }
+
+        $divergencias = count(array_filter(array_merge(...array_column($identidade['grupos'] ?? [], 'campos')), fn ($campo) => $campo['diverge']));
+        $falta = fn (string $categoria) => isset($porCategoria[$categoria])
+            && ! array_intersect_key($porCategoria[$categoria], $respondidas) ? 'Sem resposta das fontes consultadas.' : null;
+        $contar = fn (int $n, string $um, string $muitos) => $n === 1 ? "1 {$um}" : "{$n} {$muitos}";
+        $status = $ficha['situacao'] ?? null;
+        $idade = $ficha['resumo']['idade'] ?? null;
+        $nome = $ficha['resumo']['nome'] ?? null;
+        $sexo = Str::lower((string) (collect($ficha['campos_estudio'])->firstWhere('label', 'Sexo')['valor'] ?? ''));
+        $feminino = in_array($sexo, ['feminino', 'f'], true);
+        $masculino = in_array($sexo, ['masculino', 'm'], true);
+        $re = $pj ? 'parte ré' : ($feminino ? 'ré' : ($masculino ? 'réu' : 'parte ré'));
+        $respostaProcessos = null;
+        if ($processos !== null) {
+            $n = $processos['total'];
+            $respostaProcessos = match (true) {
+                $processos['re'] > 0 && $n === 1 => "É {$re} no único processo encontrado.",
+                $processos['re'] > 0 => "É {$re} em {$processos['re']} de {$n} processos.",
+                $n === 1 => 'Encontramos 1 processo.',
+                $n > 1 => "Encontramos {$n} processos.",
+                in_array('tem', array_column($processos['ufs'], 'estado'), true) => 'Há processos sem contagem informada.',
+                $falhasProcessos > 0 => null,
+                default => 'Nenhum processo nos tribunais que responderam.',
+            };
+            if ($processos['ativos'] > 0) {
+                $respostaProcessos .= $processos['ativos'] === 1 ? ' 1 segue em andamento.' : " {$processos['ativos']} seguem em andamento.";
+            }
+            if ($falhasProcessos > 0) {
+                $respostaProcessos = trim($respostaProcessos.' '.($falhasProcessos === 1 ? 'Uma fonte ficou sem resposta.' : "{$falhasProcessos} fontes ficaram sem resposta."));
+            }
+        }
+        $respostaDividas = match (true) {
+            ($dividas['total'] ?? 0) > 0 => Dinheiro::brl($dividas['total']).' em dívidas registradas.',
+            ! empty($dividas['itens']) => $contar(count($dividas['itens']), 'registro de dívida', 'registros de dívida').'.',
+            $dividas !== null => 'Nenhuma dívida nas fontes que responderam.',
+            default => $falta('dividas'),
+        };
+        $certidoesAtencao = array_filter($certidoes ?? [], fn ($c) => $c['estado'] === 'at');
+        $certidoesEmitidas = array_filter($certidoes ?? [], fn ($c) => in_array($c['estado'], ['ok', 'at'], true));
+        $listas = $integridade['listas'] ?? [];
+        $apontamentos = count(array_filter($listas, fn ($l) => $l['estado'] === 'at'));
+        $listasSem = count(array_filter($listas, fn ($l) => $l['estado'] === 'nao'));
+        $negativacoes = $credito['negativacoes'] ?? null;
+        $respostas = [
+            'identidade' => match (true) {
+                $divergencias > 0 => $contar($divergencias, 'dado diverge', 'dados divergem').' entre as fontes.',
+                $status !== null => ($pj ? 'Empresa' : 'CPF').' com situação '.mb_strtolower($status).'.',
+                $identidade !== null => 'Há dados de identificação na ficha.',
+                default => $falta('identidade'),
+            },
+            'localizar' => $contatos ? $contar(count($contatos), 'contato encontrado', 'contatos encontrados').'.' : $falta('localizar'),
+            'vinculos' => $vinculos !== null ? $contar(count($vinculos['nos']), 'vínculo encontrado', 'vínculos encontrados').'.' : $falta('vinculos'),
+            'bens' => match (true) {
+                $donas !== [] => $contar(count($donas), 'imóvel confirmado na matrícula', 'imóveis confirmados na matrícula').'.',
+                $bens !== null => $contar(count($bens), 'imóvel encontrado', 'imóveis encontrados').'.',
+                ($respondidas['pesquisa_previa_bens']['bloco']['nada_consta'] ?? null) === true => 'Nenhum imóvel na pesquisa prévia.',
+                default => $falta('bens'),
+            },
+            'dividas' => $respostaDividas,
+            'credito' => match (true) {
+                isset($credito['score']) => 'Score '.$credito['score'].($negativacoes > 0 ? ', com '.$contar($negativacoes, 'negativação', 'negativações') : '').'.',
+                $negativacoes > 0 => $contar($negativacoes, 'negativação', 'negativações').'.',
+                $negativacoes === 0 => 'Sem negativações nas bases que responderam.',
+                isset($credito['renda']) => 'Renda presumida de '.Dinheiro::brl($credito['renda']).'.',
+                default => $falta('credito'),
+            },
+            'processos' => $respostaProcessos,
+            'certidoes' => match (true) {
+                count($certidoesAtencao) > 0 => $contar(count($certidoesAtencao), 'certidão pede', 'certidões pedem').' atenção.',
+                count($certidoesEmitidas) > 0 => $contar(count($certidoesEmitidas), 'certidão disponível', 'certidões disponíveis').'.',
+                $certidoes === null => null,
+                in_array('vai', array_column($certidoes, 'estado'), true) => 'Há certidão em emissão.',
+                default => 'Sem resposta para as certidões pedidas.',
+            },
+            'integridade' => match (true) {
+                $apontamentos > 0 => $contar($apontamentos, 'lista trouxe', 'listas trouxeram').' apontamentos.',
+                $listasSem > 0 => $contar($listasSem, 'lista ficou', 'listas ficaram').' sem resposta.',
+                $listas !== [] => 'Nada consta nas listas consultadas.',
+                default => null,
+            },
+        ];
+        $debitos = array_filter($dividas['itens'] ?? [], fn ($d) => $d['fora'] !== 'pago');
+        $atencoes = [
+            'identidade' => $divergencias > 0, 'dividas' => (bool) $debitos, 'credito' => ($credito['atencao'] ?? false) || $negativacoes > 0,
+            'processos' => ($processos['re'] ?? 0) > 0 || $falhasProcessos > 0, 'certidoes' => (bool) $certidoesAtencao,
+            'integridade' => $apontamentos > 0,
+        ];
+        $destaques = array_filter(array_intersect_key($respostas, array_filter($atencoes)));
+        $conclusao = implode(' ', array_slice(array_values($destaques), 0, 2));
+        $respostas = ['resumo' => $conclusao ?: (array_values(array_filter($respostas))[0] ?? null)] + $respostas;
+        $menu = [];
+        foreach ($respostas as $categoria => $resposta) {
+            $menu[$categoria] = ['texto' => match (true) {
+                $categoria === 'resumo' => $resposta ? 'O Que Importa' : 'Comece por Aqui',
+                default => $resposta ? Str::ucfirst(rtrim(Str::before($resposta, '. '), '.')) : 'Não Consultado',
+            }, 'atencao' => $atencoes[$categoria] ?? false];
+        }
+        // O endereço responde melhor que o telefone a "Onde Achar?".
+        ksort($contatos);
+        $primeiroContato = collect($contatos)->first(fn ($_, $c) => str_starts_with($c, 'endereco|')) ?? Arr::first($contatos);
+        $perguntas = [
+            'quem' => $nome || $status ? ['valor' => $nome ?? $status, 'apoio' => $idade !== null ? "{$idade} anos" : $status] : null,
+            'onde' => $pj ? ($vinculos ? ['valor' => $contar(count($vinculos['nos']), 'vínculo societário', 'vínculos societários'), 'apoio' => null] : null)
+                : ($primeiroContato ? ['valor' => $primeiroContato, 'apoio' => $respostas['localizar']] : null),
+            'tem' => $respostas['bens'] ? ['valor' => rtrim($respostas['bens'], '.'), 'apoio' => null] : null,
+            'deve' => $respostaDividas ? ['valor' => rtrim($respostaDividas, '.'), 'apoio' => ($dividas['uniao'] ?? 0) > 0
+                ? Dinheiro::brl($dividas['uniao']).' à União' : null] : null,
+        ];
+        $passos = [];
+        foreach ($cartoes as $cartao) {
+            if (isset($bens[$cartao['bem_id']]) && ($atalho = $cartao['atalho'] ?? null)) {
+                $passos['bens'] = ['categoria' => 'bens', 'titulo' => $atalho['titulo'], 'apoio' => $cartao['titulo'],
+                    'acao' => ['tipo' => 'categoria', 'chave' => 'bens']];
+                break;
+            }
+        }
+        foreach (array_filter($atencoes) as $categoria => $atencao) {
+            $passos[$categoria] ??= ['categoria' => $categoria, 'titulo' => 'Ver '.match ($categoria) {
+                'dividas' => 'Dívidas', 'credito' => 'Crédito', 'certidoes' => 'Certidões', default => Str::ucfirst($categoria),
+            }, 'apoio' => $respostas[$categoria], 'acao' => ['tipo' => 'categoria', 'chave' => $categoria]];
+        }
+
+        return compact('respostas', 'menu', 'perguntas', 'identidade', 'vinculos', 'bens', 'dividas', 'credito', 'processos', 'certidoes', 'integridade')
+            + ['passos' => array_slice(array_values($passos), 0, 3), 'historico' => $historico ?: null,
+                'fontes' => $fontes ? array_map('array_values', $fontes) : null];
+    }
+
+    private function respondeu(array $linha): bool
+    {
+        return ($linha['estado'] === 'Consultado' || $linha['chave'] === 'cadastro' && ! empty($linha['bloco']['razao_social']))
+            && ($linha['indicador']['estado'] ?? null) !== 'atencao'
+            && empty($linha['bloco']['sem_emissao'])
+            && ! in_array(Str::slug((string) ($linha['bloco']['status_consulta'] ?? '')), ['indeterminado', 'indeterminada', 'nao-consultada', 'fatal', 'retry', 'em-emissao'], true)
+            && ! preg_match('/^(indetermin|indispon|timeout|erro|falha|pendente|fora do ar|sem resposta)/i', (string) ($linha['bloco']['status'] ?? ''));
+    }
+
+    private function identidade(array $ficha, array $cadastro, array $fontes): ?array
+    {
+        $grupos = ['Registro' => [], 'Dados Pessoais' => [], 'Atividade' => [], 'Sede' => []];
+        $campos = $ficha['campos_estudio'];
+        $cadastro['atividade_principal'] ??= collect($cadastro['cnaes'] ?? [])->firstWhere('principal', true)['descricao'] ?? null;
+        if (is_array($cadastro['endereco'] ?? null)) {
+            $cadastro['endereco'] = str_replace(' · ', ', ', EnderecoTexto::formatar($cadastro['endereco']));
+        }
+        if (($capital = Dinheiro::lerReais($cadastro['capital_social'] ?? null)) !== null) {
+            $cadastro['capital_social'] = Dinheiro::brl($capital);
+        }
+        foreach ([
+            'razao_social' => 'Razão Social', 'nome_fantasia' => 'Nome Fantasia', 'situacao_cadastral' => 'Situação',
+            'data_inicio_atividade' => 'Abertura', 'abertura' => 'Abertura', 'atividade_principal' => 'Atividade Principal',
+            'porte' => 'Porte', 'capital_social' => 'Capital', 'endereco' => 'Endereço',
+        ] as $chave => $label) {
+            if (is_scalar($cadastro[$chave] ?? null) && filled($cadastro[$chave])) {
+                $campos[] = ['label' => $label, 'valor' => $label === 'Abertura' ? TextoComprovante::data($cadastro[$chave]) : (string) $cadastro[$chave],
+                    'fontes' => [['chave' => 'cadastro']]];
+            }
+        }
+        foreach ($ficha['cruzamentos']['identidade'] ?? [] as $cruzamento) {
+            $label = match ($cruzamento['campo']) {
+                'nome' => 'Nome', 'nascimento' => 'Nascimento', 'situacao' => 'Situação', default => null,
+            };
+            if ($label === null) {
+                continue;
+            }
+            foreach ($cruzamento['valores'] as $valor) {
+                $campos[] = ['label' => $label, 'valor' => $label === 'Nascimento' ? TextoComprovante::data($valor['valor']) : $valor['valor'],
+                    'fontes' => array_map(fn ($chave) => compact('chave'), $valor['fontes'])];
+            }
+        }
+        foreach ($campos as $campo) {
+            $valor = $campo['valor'];
+            $rotulo = $campo['label'];
+            if ($valor === null) {
+                continue;
+            }
+            $chave = Str::slug($rotulo, '_');
+            $grupo = match ($rotulo) {
+                'Nome', 'Nome civil', 'Nome social', 'Razão Social', 'Nome Fantasia', 'Situação', 'Abertura', 'Inscrição no CPF' => 'Registro',
+                'Atividade Principal', 'Porte', 'Capital', 'Profissão', 'Fonte de renda' => 'Atividade',
+                'Endereço' => 'Sede',
+                default => 'Dados Pessoais',
+            };
+            $normalizado = Str::lower(Str::ascii(Str::squish($valor)));
+            foreach ($campo['fontes'] as $fonte) {
+                if (FonteSensivel::visivelNoEstudio($fonte['chave'])) {
+                    $grupos[$grupo][$chave]['rotulo'] = Str::title($rotulo);
+                    $grupos[$grupo][$chave]['valores'][$normalizado]['valor'] ??= $valor;
+                    $grupos[$grupo][$chave]['valores'][$normalizado]['fontes'][$fonte['chave']] = $fontes[$fonte['chave']]
+                        ?? ['chave' => $fonte['chave'], 'nome' => $fonte['origem'] ?? $fonte['chave'],
+                            'data' => TextoComprovante::data($fonte['consultado_em'] ?? null), 'url' => $fonte['detalhes_url'] ?? null];
+                }
+            }
+        }
+        $saida = [];
+        foreach (array_filter($grupos) as $titulo => $grupo) {
+            $campos = [];
+            foreach ($grupo as $chave => $campo) {
+                $valores = array_values(array_map(fn ($v) => ['valor' => $v['valor'], 'fontes' => array_values($v['fontes'])], $campo['valores']));
+                $diverge = count($valores) > 1;
+                $campos[] = ['chave' => $chave, 'rotulo' => $campo['rotulo'], 'valor' => $diverge ? null : $valores[0]['valor'],
+                    'diverge' => $diverge, 'valores' => $valores, 'consultar' => null];
+            }
+            $saida[] = compact('titulo', 'campos');
+        }
+
+        return $saida ? ['grupos' => $saida] : null;
+    }
+
+    private function contatos(array $respondidas): array
+    {
+        $extrator = new ExtratorAtomos;
+        $normalizador = new Normalizador;
+        $contatos = [];
+        foreach (Arr::only($respondidas, ['cadastro_quod', 'investigativa_cpf', 'cadastro_pf', 'cadastro', 'titular_telefone', 'titular_email']) as $chave => $linha) {
+            foreach ($extrator->extrair($chave, $linha['bloco']) as $atomo) {
+                if (in_array($atomo->tipo, ['telefone', 'email', 'endereco'], true) && ($chave !== 'titular_telefone' || $atomo->tipo === 'telefone')) {
+                    $contatos[$atomo->tipo.'|'.$normalizador->chave($atomo)] ??= $atomo->valor;
+                }
+            }
+            if ($chave === 'cadastro') {
+                $b = $linha['bloco'];
+                $b['telefone'] ??= $b['telefone_1'] ?? null;
+                if (is_array($b['endereco'] ?? null)) {
+                    $b['endereco'] = str_replace(' · ', ', ', EnderecoTexto::formatar($b['endereco']));
+                }
+                foreach (['telefone', 'email', 'endereco'] as $tipo) {
+                    if (is_string($b[$tipo] ?? null) && filled($b[$tipo])) {
+                        $contatos[$tipo.'|'.$b[$tipo]] = $b[$tipo];
+                    }
+                }
+            }
+        }
+
+        return $contatos;
+    }
+
+    private function vinculos(array $respondidas, bool $pj, string $documento): array
+    {
+        $cadastro = $respondidas['cadastro']['bloco'] ?? [];
+        $participacao = $respondidas['participacao_societaria']['bloco'] ?? [];
+        $privada = $respondidas['investigativa_cpf']['bloco'] ?? [];
+        $nos = $ligados = $empresas = [];
+        $papeis = $pj ? ['qsa' => $cadastro['qsa'] ?? []] : [
+            'participacoes' => $participacao['participacoes'] ?? [], 'encerradas' => $participacao['encerradas'] ?? [],
+            'parentes' => $privada['parentes'] ?? [],
+        ];
+        if (! $pj) {
+            foreach (['mae' => 'Mãe', 'pai' => 'Pai'] as $campo => $parentesco) {
+                if (filled($privada[$campo] ?? null)) {
+                    $papeis['parentes'][] = ['nome' => $privada[$campo], 'parentesco' => $parentesco];
+                }
+            }
+        }
+        if (! array_filter($papeis)) {
+            return [null, []];
+        }
+
+        $grafo = app(GrafoService::class);
+        $porSocio = [];
+        foreach ($papeis as $tipo => $itens) {
+            foreach (array_filter((array) $itens, 'is_array') as $item) {
+                $publicado = (string) ($item['cnpj'] ?? $item['cpf_cnpj'] ?? $item['cpf'] ?? '');
+                $doc = Documento::normalizar($publicado);
+                $nome = $item['nome'] ?? $item['razao_social'] ?? null;
+                if (! str_contains($publicado, '*') && ($tipo !== 'qsa' || strlen($doc) === 14) && in_array(strlen($doc), [11, 14], true)) {
+                    $id = $grafo->idPessoa($doc);
+                } elseif ($tipo === 'qsa' && is_string($nome) && filled($nome)) {
+                    $id = $grafo->idMascarado($publicado, $nome);
+                } elseif ($tipo === 'parentes' && is_string($nome) && filled($nome)) {
+                    $id = $grafo->idInformacao('pessoa_relacionada', $nome.'|'.$grafo->idPessoa($documento));
+                } else {
+                    continue;
+                }
+
+                $nos[$id] ??= ['percentual' => is_numeric($item['percentual'] ?? null) ? (float) $item['percentual'] : null,
+                    'desde' => TextoComprovante::data($item['data_entrada'] ?? null),
+                    'situacao' => $item['situacao_cadastral'] ?? null,
+                    'motivo' => $tipo === 'parentes' ? (Parentesco::rotulo($item['parentesco'] ?? null) ?? 'Parente citado pela fonte.') : ($item['qualificacao']
+                        ?? ($tipo === 'encerradas' ? 'Participação Encerrada' : 'Participação Societária'))];
+                if (in_array($tipo, ['participacoes', 'encerradas'], true) && strlen($doc) === 14 && filled($nome)) {
+                    $empresas[$doc] = ['nome' => $nome, 'documento' => Documento::formatar($doc), 'verificada' => false, 'perfil' => null];
+                    foreach (array_filter((array) ($item['socios'] ?? []), 'is_array') as $socio) {
+                        $docSocio = (string) ($socio['cpf_cnpj'] ?? '');
+                        if (! str_contains($docSocio, '*') && Documento::valido($docSocio)) {
+                            $porSocio[$grafo->idPessoa($docSocio)][] = $id;
+                        }
+                    }
+                }
+            }
+        }
+        foreach ($porSocio as $socio => $ids) {
+            if (isset($nos[$socio])) {
+                foreach (array_unique($ids) as $empresa) {
+                    $ligados[] = ['de' => $socio, 'para' => $empresa, 'motivo' => 'O Quadro Societário cita esta pessoa.'];
+                }
+            }
+        }
+
+        return [$nos ? compact('nos', 'ligados') : null, array_values($empresas)];
+    }
+
+    private function bens(int $conta, string $documento, array $cartoes): array
+    {
+        if ($cartoes === []) {
+            return [null, []];
+        }
+
+        $registros = BemEncontrado::doUsuario($conta)->where('alvo_documento', $documento)
+            ->whereIn('id', array_column($cartoes, 'bem_id'))->get(['id', 'fonte', 'detalhes'])->keyBy('id');
+        $bens = $donas = [];
+        foreach ($cartoes as $cartao) {
+            $id = $cartao['bem_id'];
+            $registro = $registros->get($id);
+            if ($registro === null || ! FonteSensivel::visivelNoEstudio((string) $registro->fonte)) {
+                continue;
+            }
+            $leitura = $registro->detalhes['matricula_explicada'] ?? [];
+            $etapa = match ($cartao['situacao']) {
+                'confirmado' => 'dona', 'foi' => 'vendeu', default => isset($leitura['leitura_id']) ? 'lida' : 'achado',
+            };
+            $onus = array_values(array_filter((array) ($leitura['onus'] ?? []), 'is_string'));
+            $bens[$id] = ['etapa' => $etapa, 'valor' => Dinheiro::lerReais($leitura['valor'] ?? null), 'ano' => null,
+                'penhora' => ($leitura['onus_conhecidos'] ?? false) ? (bool) preg_grep('/^penhora$/iu', $onus) : null,
+                'onus' => $onus, 'lida_em' => TextoComprovante::data($leitura['emitido_em'] ?? null)];
+            if ($etapa === 'dona') {
+                $donas[$id] = $cartao['titulo'];
+            }
+        }
+
+        return [$bens ?: null, $donas];
+    }
+
+    private function dividas(array $recentes, array $donas): ?array
+    {
+        $itens = $efeitos = $porFonte = [];
+        $respondeu = $uniaoAberta = $temUniao = false;
+        $uniao = null;
+        $cadin = ['cadin_nacional', 'sefaz_sp_cadin', 'sefaz_mg_cadin', 'pref_sp_cadin'];
+        foreach (['pgfn_devedores', 'protestos', 'pge_sp_divida_ativa', ...$cadin] as $chave) {
+            $linha = $recentes[$chave] ?? null;
+            if ($linha === null || ! $this->respondeu($linha)) {
+                continue;
+            }
+            $divida = $linha['divida'] ?? null;
+            if (in_array($chave, $cadin, true)) {
+                $situacao = $this->leitor->situacao([$chave => $linha['bloco']], $chave);
+                $divida = match ($situacao) {
+                    LeitorResultados::POSITIVA => ['nada' => false, 'valor' => Dinheiro::lerReais($linha['bloco']['valor_total'] ?? null)],
+                    LeitorResultados::NEGATIVA => ['nada' => true],
+                    default => null,
+                };
+            }
+            if ($divida === null) {
+                continue;
+            }
+            $respondeu = true;
+            if ($divida['nada']) {
+                if ($chave === 'pgfn_devedores') {
+                    $uniao = 0;
+                }
+
+                continue;
+            }
+            $bloco = $linha['bloco'];
+            $lista = $bloco['registros'] ?? $bloco['protestos'] ?? (isset($bloco['data_protesto']) ? [$bloco] : []);
+            $debitos = [];
+            foreach (array_filter((array) $lista, 'is_array') as $grupo) {
+                foreach (array_filter((array) ($grupo['debitos'] ?? [$grupo]), 'is_array') as $registro) {
+                    $debitos[] = $registro + ['descricao' => $grupo['descricao'] ?? null];
+                }
+            }
+            if ($debitos === []) {
+                $debitos[] = ['valor' => $divida['valor'], 'situacao' => $bloco['situacao'] ?? null];
+            }
+            $daUniao = [];
+            foreach ($debitos as $i => $r) {
+                $credor = $r['credor'] ?? $r['nome_credor'] ?? null;
+                $credor = is_string($credor) && filled($credor) ? $credor : null;
+                $situacao = $r['situacao'] ?? $r['tipo_situacao'] ?? $r['status'] ?? null;
+                $pago = ($r['pago'] ?? false) === true || ($r['cancelado'] ?? false) === true
+                    || in_array(Str::slug((string) $situacao), ['pago', 'paga', 'cancelado', 'cancelada', 'liquidado', 'liquidada', 'quitado', 'quitada'], true);
+                if ($situacao === null && $pago) {
+                    $situacao = ($r['cancelado'] ?? false) === true ? 'Cancelado' : 'Pago';
+                }
+                $repetido = $chave === 'protestos' && $temUniao
+                    && preg_match('/^(?:pgfn|(?:procuradoria geral da )?fazenda nacional|uniao fazenda nacional|pgfn fazenda nacional)(?: pgfn)?$/', Str::slug((string) $credor, ' '));
+                $valor = Dinheiro::lerReais($r['valor_protestado'] ?? $r['valor_divida'] ?? $r['normalizado_valor_atualizado']
+                    ?? $r['normalizad_valor_atualizado'] ?? $r['valor_atualizado'] ?? $r['valor'] ?? $r['total'] ?? null);
+                $data = TextoComprovante::data($r['data_protesto'] ?? $r['data_inscricao'] ?? $r['desde'] ?? $r['inscrita_em'] ?? $r['data_informacao'] ?? null);
+                // O CADIN pode listar a mesma inscrição já publicada na dívida ativa.
+                $soma = ! $pago && ! $repetido && $valor !== null && ! in_array($chave, $cadin, true);
+                if ($soma) {
+                    $porFonte[$chave] = ($porFonte[$chave] ?? 0) + $valor;
+                }
+                if ($chave === 'pgfn_devedores' && ! $pago) {
+                    $temUniao = true;
+                    // A Lista de Devedores traz os débitos em cobrança. Parcelados e suspensos
+                    // publicados à parte ficam fora dos efeitos.
+                    $aberta = ! preg_match('/suspens|parcelad|garantid/i', (string) ($r['tipo_situacao'] ?? $situacao));
+                    $uniaoAberta = $uniaoAberta || $aberta;
+                    $daUniao[] = $valor;
+                }
+                $itens[] = ['id' => $chave.'-'.$linha['resultado_id'].'-'.$i,
+                    'titulo' => $credor ?? $r['receita'] ?? $r['descricao'] ?? $r['orgao_responsavel'] ?? $r['origem'] ?? $linha['titulo'],
+                    'fonte' => $chave, 'origem' => $linha['origem'], 'valor' => $valor,
+                    'data' => $data === null ? null : substr($data, 6).'-'.substr($data, 3, 2), 'situacao' => $situacao,
+                    'soma' => $soma, 'fora' => $pago ? 'pago' : ($repetido ? 'repetido' : null), 'url' => $linha['detalhes_url']];
+            }
+            if ($chave === 'pgfn_devedores') {
+                $uniao = ! $daUniao ? 0 : (in_array(null, $daUniao, true) ? null : round(array_sum($daUniao), 2));
+            }
+        }
+        if (! $respondeu) {
+            return null;
+        }
+        if ($uniaoAberta) {
+            $efeitos[] = ['bom' => false, 'texto' => 'A CND Federal pode sair positiva enquanto a dívida com a União estiver aberta.', 'categoria' => 'certidoes'];
+            foreach ($donas as $imovel) {
+                $efeitos[] = ['bom' => false, 'texto' => "Se vender {$imovel} agora, a União pode contestar a venda.", 'categoria' => 'bens'];
+            }
+        }
+        $total = count($porFonte) > 1 ? null : round(reset($porFonte) ?: 0, 2);
+
+        return compact('total', 'uniao', 'itens', 'efeitos');
+    }
+
+    private function credito(array $ficha, array $respondidas, ?float $uniao): ?array
+    {
+        $bases = collect($ficha['credito_reunido']['bases'] ?? []);
+        $boavista = $respondidas['credito_score_pf'] ?? $respondidas['credito_score_pj'] ?? null;
+        $base = $bases->first(fn ($b) => $b['chave'] === 'boavista' && isset($b['score']))
+            ?? $bases->first(fn ($b) => $b['chave'] === 'serasa' && FonteSensivel::visivelNoEstudio('serasa') && isset($b['score']));
+        $score = $base['score'] ?? $boavista['credito']['score'] ?? null;
+        $neg = $boavista['credito']['negativacoes'] ?? null;
+        $resultado = $ficha['credito_reunido'] ?? null;
+        $negativacoes = $neg['total'] ?? null;
+        if ($resultado !== null && FonteSensivel::visivelNoEstudio('serasa') && $bases->contains('respondeu', true)) {
+            $negativacoes = max((int) ($resultado['quantidade'] ?? 0), (int) $bases->max('quantidade'), $negativacoes ?? 0);
+            if ($negativacoes === 0 && ! $resultado['nada']) {
+                $negativacoes = null;
+            }
+        } elseif ($negativacoes === 0 && ! ($neg['nada'] ?? false)) {
+            $negativacoes = null;
+        }
+        $renda = Dinheiro::lerReais($respondidas['renda_presumida']['bloco']['renda_presumida'] ?? null);
+        if ($score === null && $negativacoes === null && $renda === null) {
+            return null;
+        }
+
+        $faixa = $score['faixa'] ?? null;
+        $desde = collect($neg['registros'] ?? [])->pluck('inclusao')->map(TextoComprovante::data(...))->filter()
+            ->sortBy(TextoComprovante::ordemData(...))->first();
+
+        return ['score' => $score['valor'] ?? null, 'maximo' => $score['escala']['maximo']
+            ?? (is_numeric($boavista['bloco']['score_maximo'] ?? null) ? (int) $boavista['bloco']['score_maximo'] : null), 'faixa' => $faixa,
+            // Só o score. Os mesmos cortes do parecer de locação: a faixa da origem vale mais que o número.
+            'atencao' => filled($faixa) ? (bool) preg_match('/baix|regular|médio|alto risco|risco alto/iu', $faixa) : $score !== null && $score['valor'] <= 500,
+            'biro' => $score !== null ? ($base['nome'] ?? $boavista['origem']) : null, 'renda' => $renda,
+            'renda_origem' => $renda !== null ? $respondidas['renda_presumida']['origem'] : null,
+            'negativacoes' => $negativacoes, 'negativado' => $negativacoes > 0 ? ($resultado['total'] ?? null) ?: ($neg['valor'] ?? null) : null,
+            'desde' => $desde, 'divida_uniao' => $uniao];
+    }
+
+    private function processos(array $fontes, string $nome): array
+    {
+        if ($fontes === []) {
+            return [null, 0];
+        }
+
+        $zero = ['total' => 0, 're' => 0, 'autora' => 0, 'ativos' => 0];
+        $ufs = array_fill_keys(Uf::TODAS, ['estado' => 'nao', 'consultado_em' => null] + $zero + ['tribunais' => []]);
+        $todos = $tribunais = $sem_uf = [];
+        $falhas = 0;
+        foreach ($fontes as $chave => $linha) {
+            $sigla = ComposicaoConhecer::tribunal($chave);
+            $nomeTribunal = $sigla ? strtoupper($sigla) : $linha['origem'];
+            $uf = $this->ufDoTribunal($sigla);
+            $dados = [$chave => $linha['bloco']];
+            $registros = array_values(array_filter($this->leitor->registros($dados, $chave), 'is_array'));
+            $publicado = $linha['bloco']['total_registros'] ?? $linha['bloco']['total_processos'] ?? null;
+            $total = max(count($registros), is_numeric($publicado) ? (int) $publicado : 0);
+            $situacao = $this->leitor->situacao($dados, $chave);
+            $respondeu = $this->respondeu($linha) && ($total > 0 || $situacao === LeitorResultados::NEGATIVA
+                || is_numeric($publicado) && (int) $publicado === 0
+                || is_array($linha['bloco']['processos'] ?? $linha['bloco']['registros'] ?? $linha['bloco']['resultados'] ?? null));
+            $falhas += (int) ! $respondeu;
+            $ids = [];
+            if ($respondeu) {
+                foreach ($registros as $i => $r) {
+                    $numero = preg_replace('/\D/', '', (string) ($r['processo'] ?? $r['numero'] ?? $r['numero_processo'] ?? $r['numero_cnj'] ?? $r['cnj'] ?? ''));
+                    $id = strlen($numero) === 20 ? $numero : "{$chave}:{$i}";
+                    $recurso = preg_match('/segundo_grau|_g2$|^(stj|tst|tse|stf)$|_(stj|tst|tse|stf)$/', $chave) === 1;
+                    $papel = LaudoPessoa::papel($r, $nome, $recurso)
+                        ?? LaudoPessoa::papel(['classe' => $r['classe'] ?? '', 'parte_consultada' => ResultadoFonte::papel($r).':'], $nome, $recurso);
+                    $ativo = ResultadoFonte::ativo($r);
+                    $ids[$id] = true;
+                    $todos[$id] ??= ['papeis' => [], 'ativo' => false, 'valor' => null];
+                    if ($papel !== null) {
+                        $todos[$id]['papeis'][$papel] = true;
+                    }
+                    if ($ativo) {
+                        $todos[$id]['ativo'] = true;
+                        $todos[$id]['valor'] ??= Dinheiro::lerReais($r['normalizado_valor_acao'] ?? $r['normalizado_valor_causa']
+                            ?? $r['valor_acao'] ?? $r['valor_causa'] ?? $r['valor'] ?? null);
+                    }
+                }
+            }
+            $grupo = $sigla ?? $chave;
+            $tribunais[$grupo] ??= ['uf' => $uf, 'nome' => $nomeTribunal, 'chave' => $chave, 'url' => $linha['detalhes_url'],
+                'em' => TextoComprovante::data($linha['consultado_em']), 'falhou' => false, 'ids' => [], 'total_fonte' => 0,
+                'positivo' => false];
+            $t = &$tribunais[$grupo];
+            $t['falhou'] = $t['falhou'] || ! $respondeu;
+            $t['ids'] += $ids;
+            if ($respondeu) {
+                $t['total_fonte'] = max($t['total_fonte'], $total);
+                $t['positivo'] = $t['positivo'] || $situacao === LeitorResultados::POSITIVA;
+            }
+            unset($t);
+        }
+
+        $contagem = function (array $ids) use ($todos, $zero) {
+            $conta = $zero;
+            foreach ($ids as $id => $presente) {
+                $p = $todos[$id];
+                $papel = count($p['papeis']) === 1 ? array_key_first($p['papeis']) : null;
+                $conta['total']++;
+                $conta['re'] += (int) ($papel === 'cobrada');
+                $conta['autora'] += (int) ($papel === 'autora');
+                $conta['ativos'] += (int) $p['ativo'];
+            }
+
+            return $conta;
+        };
+        $porUf = [];
+        $semNumero = 0;
+        foreach ($tribunais as $t) {
+            $conta = $contagem($t['ids']);
+            $extra = max(0, $t['total_fonte'] - $conta['total']);
+            $conta['total'] += $extra;
+            $semNumero += $extra;
+            $item = Arr::only($t, ['nome', 'chave', 'url']) + $conta;
+            if ($t['uf'] === null) {
+                $sem_uf[] = $item;
+
+                continue;
+            }
+            $uf = $t['uf'];
+            $ufs[$uf]['tribunais'][] = $item;
+            if (TextoComprovante::ordemData($t['em']) > TextoComprovante::ordemData($ufs[$uf]['consultado_em'])) {
+                $ufs[$uf]['consultado_em'] = $t['em'];
+            }
+            $ufs[$uf]['estado'] = match (true) {
+                $conta['total'] > 0 || $t['positivo'] || $ufs[$uf]['estado'] === 'tem' => 'tem',
+                $t['falhou'] || $ufs[$uf]['estado'] === 'sem' => 'sem',
+                default => 'nada',
+            };
+            $porUf[$uf]['ids'] = ($porUf[$uf]['ids'] ?? []) + $t['ids'];
+            $porUf[$uf]['extra'] = ($porUf[$uf]['extra'] ?? 0) + $extra;
+        }
+        foreach ($porUf as $uf => $grupo) {
+            $conta = $contagem($grupo['ids']);
+            $conta['total'] += $grupo['extra'];
+            $ufs[$uf] = array_replace($ufs[$uf], $conta);
+        }
+        $conta = $contagem(array_fill_keys(array_keys($todos), true));
+        $conta['total'] += $semNumero;
+        $valores = array_column(array_filter($todos, fn ($p) => $p['ativo'] && $p['papeis'] === ['cobrada' => true]), 'valor');
+
+        return [$conta + ['sem_lado' => $conta['total'] - $conta['re'] - $conta['autora'],
+            'valor_re_ativos' => $valores !== [] && ! in_array(null, $valores, true) ? round(array_sum($valores), 2) : null, 'ufs' => $ufs, 'sem_uf' => $sem_uf], $falhas];
+    }
+
+    private function ufDoTribunal(?string $sigla): ?string
+    {
+        if ($sigla && preg_match('/^tjm?([a-z]{2})$/', $sigla, $m) && in_array($uf = strtoupper($m[1]), Uf::TODAS, true)) {
+            return $uf;
+        }
+
+        if ($sigla && preg_match('/^trf([1-6])$/', $sigla, $m)) {
+            $ufs = TribunalCnj::ufs('4.0'.$m[1]);
+
+            return count($ufs) === 1 ? $ufs[0] : null;
+        }
+
+        return match ($sigla) {
+            'tjdft' => 'DF',
+            'trt1' => 'RJ', 'trt2', 'trt15' => 'SP', 'trt3' => 'MG', 'trt4' => 'RS', 'trt5' => 'BA', 'trt6' => 'PE',
+            'trt7' => 'CE', 'trt9' => 'PR', 'trt12' => 'SC', 'trt13' => 'PB', 'trt16' => 'MA', 'trt17' => 'ES', 'trt18' => 'GO',
+            'trt19' => 'AL', 'trt20' => 'SE', 'trt21' => 'RN', 'trt22' => 'PI', 'trt23' => 'MT', 'trt24' => 'MS',
+            default => null,
+        };
+    }
+
+    private function certidoes(int $conta, string $documento, array $linhas, array $historico): ?array
+    {
+        $regionais = $this->certidoesPorLugar($historico);
+        $certidoes = [];
+        $arquivo = Certidao::where('user_id', $conta)
+            ->whereRaw(Documento::sqlChave('alvo_documento').' = ?', [$documento])
+            ->with('lote:id,user_id')->orderByDesc('emitida_em')->orderByDesc('id')->get();
+        foreach ($arquivo as $certidao) {
+            $chave = $certidao->tipo;
+            if (! FonteSensivel::visivelNoEstudio($chave) || isset($certidoes[$chave]) || isset($regionais[$chave])) {
+                continue;
+            }
+            $path = (string) $certidao->arquivo_path;
+            $pdf = filled($path) && str_starts_with($path, 'comprovantes/'.$conta.'/') && ! str_contains($path, '..')
+                ? route('app.arquivos.download', $this->arquivos->identificador($path)) : null;
+            $url = (int) $certidao->lote?->user_id === $conta
+                ? route('app.consulta.lote.show', ['id' => $certidao->consulta_lote_id]).'?fonte='.rawurlencode($chave) : null;
+            $certidoes[$chave] = ['id' => $certidao->id, 'titulo' => NomeFonte::de($chave) ?? $chave,
+                'orgao' => $certidao->orgao ?: $chave] + compact('pdf', 'url', 'chave')
+                + $this->validadeDaCertidao($certidao->status ?: 'Emitida', $certidao->emitida_em, $certidao->valida_ate);
+        }
+        foreach (array_diff_key($linhas, $certidoes, $regionais) as $chave => $l) {
+            if (FamiliaEstudio::daFonte($chave) !== 'certidoes') {
+                continue;
+            }
+            $emissao = ($l['bloco']['status'] ?? null) === CertidaoBadge::STATUS_EM_ANDAMENTO
+                || ($l['bloco']['status_consulta'] ?? null) === 'EM_EMISSAO';
+            $estado = $l['estado'] === 'Consulta em andamento' || $emissao ? 'vai' : 'nao';
+            $rotulo = $estado === 'vai' ? 'Em Emissão' : 'Sem Resposta';
+            if ($this->respondeu($l) && ($l['resultado_rotulo'] ?? null)) {
+                $rotulo = $l['resultado_rotulo'];
+                $estado = ($l['indicador']['estado'] ?? null) === 'irregular' ? 'at' : $this->estadoCertidao($rotulo);
+            }
+            $certidoes[$chave] = ['id' => $chave, 'titulo' => $l['titulo'], 'orgao' => $l['origem'], 'emitida_em' => null,
+                'valida_ate' => null, 'dias' => null, 'prazo' => null, 'pdf' => null, 'url' => $l['detalhes_url']] + compact('estado', 'rotulo', 'chave');
+        }
+        $certidoes = array_merge(array_values($certidoes), ...array_map('array_values', array_values($regionais)));
+        $ordem = ['at' => 0, 'nao' => 1, 'vai' => 2, 'ok' => 3];
+        usort($certidoes, fn ($a, $b) => [$ordem[$a['estado']], $a['dias'] ?? PHP_INT_MAX] <=> [$ordem[$b['estado']], $b['dias'] ?? PHP_INT_MAX]);
+
+        return $certidoes ?: null;
+    }
+
+    /** A tabela de certidões guarda só a última de cada tipo. As por estado e município vêm das próprias consultas. */
+    private function certidoesPorLugar(array $historico): array
+    {
+        $lugares = [];
+        foreach ($historico as $l) {
+            $chave = $l['chave'];
+            $uf = $l['bloco']['uf'] ?? null;
+            if (! in_array($chave, ['cnd_estadual', 'cnd_municipal'], true) || ! is_string($uf) || $uf === '') {
+                continue;
+            }
+            $municipio = $chave === 'cnd_municipal' ? ($l['bloco']['municipio'] ?? null) : null;
+            $lugar = ($municipio ? Str::title(mb_strtolower($municipio)).'/' : '').strtoupper($uf);
+            $emitida = $this->respondeu($l) && filled($l['bloco']['status'] ?? null);
+            // A resposta mais recente vale. A tentativa que falhou só aparece quando não há nenhuma.
+            if (isset($lugares[$chave][$lugar]) && ($lugares[$chave][$lugar]['emitida'] || ! $emitida)) {
+                continue;
+            }
+            $lugares[$chave][$lugar] = compact('emitida', 'uf', 'municipio') + ['linha' => $l];
+        }
+        foreach ($lugares as $chave => $porLugar) {
+            foreach ($porLugar as $lugar => ['emitida' => $emitida, 'uf' => $uf, 'municipio' => $municipio, 'linha' => $l]) {
+                $emissao = DataBr::parse((string) ($l['bloco']['emissao_data'] ?? '')) ?? DataBr::parse((string) TextoComprovante::data($l['consultado_em']));
+                $validade = DataBr::parse((string) ($l['bloco']['data_validade'] ?? ''));
+                $dias = config("certidoes.validade_default_dias.{$chave}");
+                $validade ??= $emissao && is_numeric($dias) ? $emissao->copy()->addDays((int) $dias) : null;
+                $lugares[$chave][$lugar] = ['id' => $chave.'-'.$lugar, 'titulo' => $l['titulo'].', '.$lugar, 'orgao' => $l['origem'],
+                    'pdf' => $emitida && empty($l['comprovante_estado']) && ! empty($l['bloco']['comprovante_arquivo']) ? $l['comprovante_url'] : null,
+                    'url' => $l['detalhes_url']] + compact('chave', 'uf', 'municipio')
+                    + ($emitida ? $this->validadeDaCertidao((string) $l['bloco']['status'], $emissao, $validade)
+                        : ['estado' => 'nao', 'rotulo' => 'Sem Resposta', 'emitida_em' => null, 'valida_ate' => null, 'dias' => null, 'prazo' => null]);
+            }
+        }
+
+        return $lugares;
+    }
+
+    private function validadeDaCertidao(string $rotulo, ?CarbonInterface $emitida, ?CarbonInterface $validade): array
+    {
+        $estado = $this->estadoCertidao($rotulo);
+        if ($estado === 'nao') {
+            $rotulo = Str::title(CertidaoBadge::classificar($rotulo)['label']);
+            $validade = null;
+        }
+        $dias = $validade ? (int) today()->diffInDays($validade->copy()->startOfDay(), false) : null;
+
+        return ['estado' => $estado === 'ok' && $dias !== null && $dias <= 15 ? 'at' : $estado, 'rotulo' => $rotulo, 'dias' => $dias,
+            'prazo' => $emitida && $validade ? (int) $emitida->copy()->startOfDay()->diffInDays($validade->copy()->startOfDay(), false) : null,
+            'emitida_em' => $emitida?->format('d/m/Y'), 'valida_ate' => $validade?->format('d/m/Y')];
+    }
+
+    /** A certidão que a origem não conseguiu emitir não acusa nem libera ninguém. */
+    private function estadoCertidao(string $rotulo): string
+    {
+        return match (CertidaoBadge::classificar($rotulo)['hex']) {
+            CertidaoBadge::HEX_IRREGULAR => 'at',
+            CertidaoBadge::HEX_INDETERMINADO, CertidaoBadge::HEX_NEUTRO, CertidaoBadge::HEX_NAO_ENCONTRADA => 'nao',
+            default => 'ok',
+        };
+    }
+
+    private function integridade(array $linhas, array $empresas): ?array
+    {
+        $listas = [];
+        foreach ($linhas as $chave => $l) {
+            if ($chave === 'pep_cgu' || ! SancaoEstudio::ehFonte($chave)) {
+                continue;
+            }
+            $respondeu = $this->respondeu($l);
+            $situacao = $this->leitor->situacao([$chave => $l['bloco']], $chave);
+            $sancao = $l['sancao'] ?? null;
+            $negativa = $situacao === LeitorResultados::NEGATIVA && ! empty($l['bloco']);
+            if ($respondeu && in_array($chave, ['certidao_tcu', 'cgu_cnc', 'cgu_cnc_agente_publico'], true) && $sancao !== null) {
+                foreach ($sancao['registros'] as $base) {
+                    [$estado, $rotulo] = $base['selo'];
+                    $listas[] = ['nome' => $base['titulo'], 'orgao' => $base['tipo'] ?: $l['origem'],
+                        'data' => TextoComprovante::data($l['consultado_em']), 'estado' => $estado, 'rotulo' => $rotulo, 'url' => $l['detalhes_url']];
+                }
+
+                continue;
+            }
+
+            [$estado, $rotulo] = match (true) {
+                $respondeu && ($sancao['total'] ?? 0) > 0 => ['at', $sancao['selo'][1] ?? 'Consta'],
+                $respondeu && $negativa => ['ok', 'Nada Consta'],
+                default => ['nao', 'Sem Resposta'],
+            };
+            $listas[] = ['nome' => $l['titulo'], 'orgao' => $l['origem'], 'data' => TextoComprovante::data($l['consultado_em']),
+                'estado' => $estado, 'rotulo' => $rotulo, 'url' => $l['detalhes_url']];
+        }
+
+        return $listas || $empresas ? compact('listas', 'empresas') : null;
+    }
+}

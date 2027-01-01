@@ -1,4 +1,4 @@
-// Checagem de Empresa no Estúdio: a gaveta de Relatórios e a tela do lote.
+// KYC e KYB no Estúdio: a gaveta de Relatórios e a tela do lote.
 // O preço, a cobrança e o lote são do KYC de empresa (/app/consultas/kyc-empresa).
 import { reconhecer } from "./estudio-alvo.js";
 import { esc, icone, montar, pedir } from "./estudio-alvo-ui.js";
@@ -34,7 +34,7 @@ function extrair(texto) {
 }
 
 function abrirChecagem(origem) {
-  const ui = montar({ titulo: "Checagem de Empresa", apoio: "Relatório Pronto", arte: "integridade", origem });
+  const ui = montar({ titulo: "KYC e KYB", apoio: "Relatório Pronto", arte: "integridade", origem });
   ui.corpo.classList.add("chkGaveta");
   ui.corpo.innerHTML = `
     <div class="chkFaixa">${icone("clock")}<span><strong>Pronto em Até 5 Minutos ou o Valor Volta</strong>
@@ -49,12 +49,12 @@ function abrirChecagem(origem) {
         <input type="file" accept=".csv,.txt,text/csv,text/plain" hidden data-arquivo>
       </div>
       <p class="chkReconhecidas" id="chkReconhecidas" role="status"></p>
-      <ul class="chkEmpresas" aria-label="Empresas da Checagem"></ul>
+      <ul class="chkEmpresas" aria-label="Empresas da Lista"></ul>
       <p class="chkMais" hidden></p>
       <p class="chkForaDoAr" role="status" hidden></p>
     </div>
     <div class="chkGrupo">
-      <p class="chkRotulo">O Que Checar</p>
+      <p class="chkRotulo">O Que Vem na Consulta</p>
       <ul class="chkInclui">${inclui(origem.dataset.tribunais || 38).map(([chave, rotulo]) =>
         `<li><span class="relIco cinza">${categoriasEstudio.icone(chave)}</span><span>${rotulo}</span></li>`).join("")}</ul>
     </div>`;
@@ -71,7 +71,7 @@ function abrirChecagem(origem) {
     if (!valida && !impedimento && n) impedimento = "Calculando o Valor";
     botao.disabled = false;
     ui.g.pe(window.rodapePedidoEstudio({
-      botao, acao: "Checar " + plural(n, "Empresa", "Empresas"), quantidade: n ? 1 : 0,
+      botao, acao: "Consultar " + plural(n, "Empresa", "Empresas"), quantidade: n ? 1 : 0,
       // Enquanto recalcula, a estimativa pelo último preço por CNPJ; o botão só libera com o valor novo.
       custo: cotacao ? Math.round((valida ? cotacao.total : cotacao.por_cnpj * n) * 100) : undefined, prazo: "Até 5 Min",
       impedimento: n ? impedimento : "Cole ao Menos um CNPJ",
@@ -137,7 +137,7 @@ function abrirChecagem(origem) {
     lista.innerHTML = itens.slice(0, VISIVEIS).map(([cnpj, { nome }]) => `<li>
       <span class="relIco cinza">${categoriasEstudio.icone("cadastro")}</span>
       <span class="chkQuem"><span class="chkNome" title="${esc(nome || "")}">${esc(nome ||
-        (nome === "" ? "Não Achada na Receita" : nome === false ? "Nome Confirmado ao Checar" : "Buscando o Nome"))}</span>
+        (nome === "" ? "Não Achada na Receita" : nome === false ? "Nome Confirmado ao Consultar" : "Buscando o Nome"))}</span>
         <span class="rot">${cnpjFormatado(cnpj)}</span></span>
       <button type="button" class="chkTirar" data-tirar="${cnpj}" aria-label="Tirar ${cnpjFormatado(cnpj)} da Lista">${icone("cross")}</button>
     </li>`).join("");
@@ -245,7 +245,7 @@ function prepararRelatorios() {
   if (location.hash === "#checagem" && document.querySelector("[data-checagem]")) {
     history.replaceState(null, "", location.pathname + location.search);
     abrirChecagem(document.querySelector("[data-checagem]"));
-  }
+  } else if (location.hash === "#checagem") document.querySelector('[data-consulta-fechada="checagem"]')?.click();
 }
 
 function prepararLote(conteudo) {

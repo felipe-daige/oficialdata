@@ -897,11 +897,7 @@
                     pronto([{ view, f }, { info, error }]) {
                         if (error) throw error;
                         view.show(el, f, info);
-                        if (objective === "bens") {
-                            const bens = el.querySelector('[data-categoria="bens"]');
-                            if (bens && !bens.hasAttribute("data-aberta")) bens.querySelector(".odCatAbre").click();
-                            bens?.scrollIntoView({ block: "start" });
-                        }
+                        if (objective === "bens") el.querySelector('.pfMenu [data-pf-ir="bens"]')?.click();
                     },
                 });
                 return;

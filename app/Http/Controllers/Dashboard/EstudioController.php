@@ -21,6 +21,7 @@ use App\Services\Investigacao\CadastroPessoaEstudio;
 use App\Services\Investigacao\FichaPessoa;
 use App\Services\Investigacao\FontesInvestigacaoCompleta;
 use App\Services\Investigacao\ImovelEstudio;
+use App\Services\Investigacao\LeituraDaFicha;
 use App\Services\Investigacao\LeituraDoCaso;
 use App\Services\Investigacao\LigadosDaPessoa;
 use App\Services\Investigacao\ListaCasosEstudio;
@@ -35,6 +36,7 @@ use App\Services\SaldoService;
 use App\Support\AccountContext;
 use App\Support\Consultas\ContadorCota;
 use App\Support\Consultas\EscopoUfFonte;
+use App\Support\Consultas\ExigeDeposito;
 use App\Support\Consultas\FontesRetiradas;
 use App\Support\Consultas\FranquiaConsumo;
 use App\Support\Consultas\MarcaCnd;
@@ -43,6 +45,7 @@ use App\Support\FonteSensivel;
 use App\Support\Kyc\ComposicaoKycEmpresa;
 use App\Support\Kyc\PrecoKyc;
 use App\Support\LogoMiniatura;
+use App\Support\Mapas\PreviaLocalizacao;
 use App\Support\Pdf\Ficha;
 use App\Support\RegistroImoveisApresentacao;
 use App\Support\TrilhaConta;
@@ -156,6 +159,8 @@ class EstudioController
             foreach ($grupo['fontes'] as $f) {
                 if ($f['estado'] === 'restrita') {
                     $fontes[$f['chave']] = $this->camposRestricao($f);
+                } elseif ($f['motivo_manutencao'] === ExigeDeposito::MOTIVO) {
+                    $fontes[$f['chave']] = ['estado' => 'deposito'];
                 } elseif ($f['selecionavel']) {
                     $fontes[$f['chave']] = $consumo($f);
                 }
@@ -169,7 +174,7 @@ class EstudioController
             ? $busca + ['nome' => $busca['titulo']]
             : $consumo($busca + ['preco_sob_consulta' => false, 'preco_a_partir_de' => false]));
         $atalhos['checagem'] = FonteSensivel::restrita(FonteSensivel::CHECAGEM_EMPRESA)
-            ? FonteSensivel::ofertaRestrita('Checagem de Empresa') + ['nome' => 'Checagem de Empresa']
+            ? FonteSensivel::ofertaRestrita('KYC e KYB') + ['nome' => 'KYC e KYB']
             : ($dono->ownedAccount ? ['valor' => app(PrecoKyc::class)->cotar($dono->ownedAccount), 'minimo' => false, 'cota' => null] : null);
 
         return $atalhos;
@@ -528,6 +533,9 @@ class EstudioController
                     'esfera' => $f['esfera_label'],
                     'disponivel' => $ativa, 'preco' => $ativa ? $this->precoVitrine($f) : ($f['selecionavel'] ? 'Indisponível' : $f['estado_label']),
                 ];
+                if ($modo === 'atalhos' && $f['motivo_manutencao'] === ExigeDeposito::MOTIVO) {
+                    $item['deposito'] = true;
+                }
                 if ($modo === 'lista') {
                     unset($item['cap_gratuito'], $item['disponivel'], $item['marca']['fundo']);
                     $item = array_filter($item, static fn ($v) => $v !== null && $v !== [] && $v !== false);
@@ -1238,7 +1246,18 @@ class EstudioController
             ->filter(fn ($chave) => is_string($chave) && preg_match('/^[a-z0-9_]+$/D', $chave))
             ->unique()->mapWithKeys(fn ($chave) => [$chave => $this->marcaFonte($catalogo, $chave)]);
 
-        return response()->json($dados + ['estado' => json_decode($pessoa->perfil), 'revisao' => $pessoa->perfil_revisao])->header('Cache-Control', 'private, no-store');
+        $estado = json_decode($pessoa->perfil);
+
+        return response()->json($dados + ['estado' => $estado, 'visita' => $estado->{'visita_'.auth()->id()} ?? null, 'revisao' => $pessoa->perfil_revisao])->header('Cache-Control', 'private, no-store');
+    }
+
+    /** Satélite do endereço da ficha. A fachada é outra imagem paga: só vem quando a pessoa abre o endereço. */
+    public function localizacao(Request $request, int $id, string $token, PreviaLocalizacao $previas)
+    {
+        abort_unless(DB::table('pessoas')->where(['user_id' => $this->conta(), 'id' => $id])->exists(), 404);
+        abort_if(($previa = $previas->resolverPorToken($token, $request->boolean('fachada'))) === null, 404);
+
+        return response()->json($previa)->header('Cache-Control', 'private, no-store');
     }
 
     private function locaisCnd(array $rede, string $documento, int $conta): array
@@ -1284,7 +1303,14 @@ class EstudioController
     public function salvarPerfil(int $id, Request $request)
     {
         $u = $this->conta();
-        $dados = $request->validate(['revisao' => 'required|integer|min:0', 'nota' => 'nullable|string|max:10000',
+        if ($request->boolean('visita')) {
+            // A visita não muda a revisão: abrir o Histórico não pode recusar a edição de outra janela.
+            abort_unless(DB::table('pessoas')->where(['user_id' => $u, 'id' => $id])
+                ->update(['perfil->visita_'.auth()->id() => now()->toISOString()]), 404);
+
+            return response()->json((object) []);
+        }
+        $dados = $request->validate(['revisao' => 'required|integer|min:0', 'nota' => 'nullable|string|max:10000', 'nome_escolhido' => 'sometimes|nullable|string|max:255',
             'desfazer' => 'sometimes|boolean', 'tentativa' => 'nullable|string|max:255', 'marcas' => 'present|array|max:500', 'marcas.*' => 'string|in:confirmado,descartado,sem_resposta']);
         $q = DB::table('pessoas')->where(['user_id' => $u, 'id' => $id]);
         $pessoa = $q->firstOrFail(['perfil']);
@@ -1309,7 +1335,9 @@ class EstudioController
             }
         }
         $tentativas = array_slice($tentativas, 0, 50);
-        $perfil = json_encode(['nota' => $dados['nota'] ?? '', 'marcas' => $dados['marcas'], 'tentativas' => $tentativas], JSON_THROW_ON_ERROR);
+        // O nome escolhido e as visitas continuam guardados quando só a nota ou uma marca muda.
+        $perfil = json_encode(['nota' => $dados['nota'] ?? '', 'marcas' => $dados['marcas'], 'tentativas' => $tentativas]
+            + array_intersect_key($dados, ['nome_escolhido' => true]) + $anterior, JSON_THROW_ON_ERROR);
         abort_if(strlen($perfil) > 150000, 422);
         $revisao = $dados['revisao'] + 1;
         abort_unless($q->where('perfil_revisao', $dados['revisao'])->update(['perfil' => $perfil, 'perfil_revisao' => $revisao]), 409, 'Perfil alterado em outra janela. Reabra a ficha antes de editar.');
@@ -1331,7 +1359,7 @@ class EstudioController
             ->get(['p.id as partida_id', 'l.id as lote', 'o.fonte', 'o.tipo', 'o.papel', 'o.created_at', 'i.nome', 'o.investigacao_id', 'p.nome as partida', 'p.documento as partida_doc']);
         $origens = $origens->reject(fn ($o) => is_string($o->fonte) && ! FonteSensivel::visivelNoEstudio($o->fonte))->values();
         $procedencia = app(LigadosDaPessoa::class)->procedencia($p, $origens);
-        $f = $fichas->paraDocumento($u, $p->documento, comIndicadores: true, comCruzamentos: true);
+        $f = $fichas->paraDocumento($u, $p->documento, comIndicadores: true, comBlocos: true, comCruzamentos: true);
         // Os registros das sanções só vão na resposta mais recente de cada fonte, a única que a tela abre.
         $vistas = [];
         $dados = $this->resumoFicha($f, $p->documento) + array_intersect_key($f, ['credito_reunido' => true, 'cruzamentos' => true]) + [
@@ -1346,6 +1374,7 @@ class EstudioController
             })];
 
         $dados['bens'] = $imoveis->cartoes($u, $p->documento);
+        $dados['leitura'] = app(LeituraDaFicha::class)->montar($u, $p, $f, $dados['bens'], $origens);
         // Só na ficha aberta por quem está logado na conta: não vai ao PDF nem à lista.
         $dados['informados'] = app(\App\Services\Investigacao\IdentificacaoDaPessoa::class)->daFicha($u, $p->documento);
 

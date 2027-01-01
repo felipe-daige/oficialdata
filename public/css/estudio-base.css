@@ -607,6 +607,12 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 .odChip.ok { background: var(--ok-fundo); color: var(--ok); }
 .odChip.atencao { background: var(--atencao-fundo); color: var(--atencao); }
 .odChip.erro { background: var(--perigo-fundo); color: var(--perigo); }
+/* O círculo de marcar do Estúdio. Vale para o checkbox e para a marca das linhas da gaveta (.ck). */
+.odMarca, .gaveta .ck { box-sizing: border-box; flex: none; width: var(--marca, 34px); height: var(--marca, 34px); margin: 0; border: 1.5px solid var(--blue); border-radius: 50%; background: var(--paper) center / 58% no-repeat; transition: background-color .2s, border-color .2s, transform .3s cubic-bezier(.2, 1.7, .4, 1); }
+.odMarca { appearance: none; cursor: pointer; }
+.odMarca:is(:checked, :indeterminate), .gaveta .op[aria-pressed="true"] .ck { border-color: var(--acao); background-color: var(--acao); }
+.odMarca:checked, .gaveta .op[aria-pressed="true"] .ck { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.500 4.500 4.500L19 7.500'/%3E%3C/svg%3E"); transform: rotate(360deg); }
+.odMarca:indeterminate { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='white' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E"); }
 .odContador { min-height: 22px; min-width: 22px; padding: 0 6px; border-radius: 999px; background: var(--acao); color: white; }
 .odLogo { display: inline-grid; place-items: center; flex: none; width: var(--logo, 32px); height: var(--logo, 32px); border: 1px solid var(--edge); border-radius: 8px; background: white; object-fit: contain; padding: 3px; }
 .odLogo img { width: 100%; height: 100%; object-fit: contain; }

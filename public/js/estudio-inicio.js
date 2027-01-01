@@ -13,7 +13,7 @@ window.estudioInicio = (() => {
         ["vinculos", "Ver Vínculos", "goal:3"], ["processos", "Processos", "goal:4"], ["certidoes", "Certidões", "goal:5"],
         ["rural", "Ver Imóvel Rural", "goal:6", "Imóvel Rural"], ["previa", "Pesquisa Prévia", "fees:0", "Pesquisa"],
         ["matricula", "Ver Matrícula", "fees:1", "Matrícula"],
-        ["checagem", "Checar Empresa", "/app/relatorios/historico?estudio=1#checagem", "Checagem"],
+        ["checagem", "KYC e KYB", "/app/relatorios/historico?estudio=1#checagem"],
         ["acompanhar", "Acompanhar", MONITORAMENTO + "#acompanhar"], ["novo", "Novo Caso", "new"],
     ];
     // A dica de cada atalho, na ordem da lista acima.
@@ -115,7 +115,6 @@ window.estudioInicio = (() => {
             let acesos = 0;
             area.querySelectorAll(".inicioAtalho").forEach((el, i) => {
                 const dica = t?.acesos[i];
-                if (el.classList.contains("odLinhaRestrita")) return;
                 el.classList.toggle("inicioAceso", !!dica);
                 el.classList.toggle("inicioApagado", !!t && !dica);
                 el.querySelector(".inicioDica").textContent = dica || PADRAO[i];
@@ -153,18 +152,21 @@ window.estudioInicio = (() => {
                 if (LIVRES.includes(chave)) continue;
                 const fonte = consumo[chave];
                 const item = selo.closest(".inicioAtalho");
-                // Categoria nunca fica restrita: ela abre outras consultas além da fonte do selo.
-                const restrita = fonte?.estado === "restrita";
-                if (restrita && !item.dataset.goal) {
-                    const linha = document.createElement("div");
-                    linha.className = "inicioAtalho odLinhaRestrita";
-                    linha.dataset.atalho = chave;
-                    item.replaceWith(linha);
-                    linha.append(...item.childNodes);
-                    selo.innerHTML = window.acessoRestrito(fonte);
+                // Categoria nunca fica fechada: ela abre outras consultas além da fonte do selo.
+                const fechada = ["restrita", "deposito"].includes(fonte?.estado);
+                if (fechada && !item.dataset.goal) {
+                    // O atalho segue clicável: a gaveta explica a consulta e como abrir.
+                    item.dataset.fechada = fonte.estado;
+                    item.onclick = e => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        window.conhecerConsulta(chave, fonte, { origem: item });
+                    };
+                    const estado = fonte.estado === "deposito" ? "Após Depósito" : "Restrita";
+                    selo.innerHTML = `<span class="odChip neutro" role="img" aria-label="${estado}">${window.iconeEstudio("cadeado")}<span>${estado}</span></span>`;
                     continue;
                 }
-                selo.innerHTML = (fonte && !restrita && window.seloFonteEstudio(fonte, { periodo: false })) || '<span class="inicioLivre">Ver Opções</span>';
+                selo.innerHTML = (fonte && !fechada && window.seloFonteEstudio(fonte, { periodo: false })) || '<span class="inicioLivre">Ver Opções</span>';
             }
             conhecidos = [...lista, ...abertos];
             voltar.innerHTML = abertos.length ? '<span class="inicioRotulo">Voltar a</span>' + abertos.map(c => {

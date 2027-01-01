@@ -348,7 +348,7 @@ class CompraFichaController extends Controller
     private function respostaPreco(array $preco, ?\App\Models\User $conta): JsonResponse
     {
         $pix = (float) ($preco['pix'] ?? $preco['total']);
-        $minimo = (float) \App\Services\PricingCatalogService::MINIMO_PRIMEIRA_CONSULTA;
+        $minimo = (float) \App\Services\PricingCatalogService::MINIMO_PIX;
 
         return response()->json(['nosso' => $this->brl($preco['nosso']), 'cartorio' => $this->brl($preco['emolumento']), 'total' => $this->brl($preco['total']),
             // Pix abaixo do mínimo do Asaas sai no mínimo; a diferença fica no saldo da conta.

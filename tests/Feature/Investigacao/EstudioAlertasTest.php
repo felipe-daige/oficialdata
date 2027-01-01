@@ -147,6 +147,22 @@ it('liga trilha, resultado, ficha e saldo somente a destinos próprios do Estúd
     $this->getJson(ESTUDIO_ALERTAS.'?q=Empresa%20Aurora')->assertOk()->assertJsonPath('rows.0.id', $trilha->id);
 });
 
+it('leva a renovação da certidão para a gaveta de consulta com a fonte e a pessoa', function () {
+    $ficha = DB::table('pessoas')->insertGetId(['user_id' => $this->admin->id, 'documento' => '52998224725', 'nome' => 'Ana Ribeiro']);
+    $alerta = fn (string $documento, ?string $fonte) => alertaDoEstudio($this->admin, 'certidao_renovacao_pausada', [
+        'detalhes' => ['documento' => $documento, 'certidao_tipo' => $fonte], 'cliente_id' => null])->id;
+    $comFonte = $alerta('529.982.247-25', 'cnd_federal');
+    $semFonte = $alerta('52998224725', null);
+    $cartorio = $alerta('52998224725', 'registradores_certidao');
+
+    $rows = collect($this->getJson(ESTUDIO_ALERTAS)->assertOk()->json('rows'))->keyBy('id');
+    expect($rows[$comFonte]['acao'])->toMatchArray(['rotulo' => 'Renovar', 'href' => AlertasEstudio::BASE.'#perfil/'.$ficha])
+        ->and($rows[$comFonte]['acao']['consulta'])->toMatchArray(['pessoaId' => $ficha, 'documento' => '52998224725', 'fonte' => 'cnd_federal'])
+        ->and($rows[$semFonte]['acao']['consulta'])->toMatchArray(['pessoaId' => $ficha, 'familia' => 'certidoes'])->not->toHaveKey('fonte')
+        ->and($rows[$cartorio]['acao'])->not->toHaveKey('consulta');
+    expect(ConsultaLote::count())->toBe(0);
+});
+
 it('reaproveita preferências, calcula automático e preserva regras personalizadas e específicas', function () {
     config(['services.evolution.avisos_ativo' => true]);
     $this->admin->forceFill(['telefone' => '11987654321', 'telefone_verificado_em' => now()->subDay(), 'alertas_monitoramento' => true])->save();

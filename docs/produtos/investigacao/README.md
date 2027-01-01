@@ -9,6 +9,9 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Minha Conta
 
+- [x] 31/12/2026 | **Saldo: valores prontos de R$ 200, R$ 500 e R$ 1.000** (eram 50, 100 e 200). Sem saldo, o rodapé do pedido mostra quanto falta e **Fazer um Depósito**: o Pix da primeira consulta foi apagado (`docs/produtos/payments.md`).
+- [x] 31/12/2026 | **Checagem de Empresa agora se chama KYC e KYB** em todas as telas (Início, Relatórios, gaveta e lote), por decisão do Felipe. Só o nome mudou: rotas, chave `checagem`, preço e composição seguem iguais.
+- [x] 31/12/2026 | **Consulta fechada se explica antes de pedir acesso.** No Início, Matrícula e Pesquisa Prévia sem o primeiro depósito mostram cadeado e abrem uma gaveta com o que entregam e **Fazer um Depósito**, no lugar de "indisponível". Checagem de Empresa e os Conhecer restritos abrem a mesma gaveta, com **Pedir Acesso** no rodapé; o ícone do WhatsApp saiu do cartão. Textos em `ofertas` (`estudio-navegacao.js`).
 - [x] 30/12/2026 | **Saídas para a tela antiga.** Resolvem dentro do Estúdio: Certificado Digital (gaveta no Perfil, `minha-empresa/certificado` em JSON, a senha nunca volta), OAB e partes vigiadas (gavetas em `estudio-processos-fontes.js`, com `GET /app/oab/{id}` e `GET /app/vigilancia/{id}`), parar de renovar e de acompanhar no Monitoramento, extrato completo (`?linhas=`), documento do caso aberto só pelo nome (Quadro) e a consulta que falha ao abrir na gaveta (`#resultado/{id}`). Grupos do Monitoramento não vieram: nenhum foi criado. Ainda abrem a tela antiga: contratar ou trocar de plano e a revisão de consultas com campos extras no Catálogo. A lista vigiada está em `EstudioSemTelaAntigaTest`.
 - [x] 31/12/2026 | **Máscara pelo tipo escolhido em Adicionar Alvo.** Tocar em CPF, CNPJ, Telefone ou Placa aplica a máscara a cada tecla (`mascarar`, em `estudio-alvo.js`) e mantém o teclado do tipo enquanto se digita. Apagar não refaz a máscara, e um nome digitado ali segue como nome. O CPF da ficha só com nome também ganhou máscara.
 - [x] 31/12/2026 | **Teclado do iPhone com gaveta sobre página longa.** `estudio-navegacao.js` só devolvia a página curta ao lugar. Com uma gaveta aberta a página está travada, então agora volta para a posição de antes do teclado em qualquer altura. Falta conferir no aparelho.
@@ -42,6 +45,9 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 Log 24/12/2026: o Novo Caso deixou a barra de cima do Início e virou um dos atalhos.
 
 ## Ficha da Pessoa
+
+- **Log 31/12/2026.** A ficha inclui `dados.leitura` com os dados da conta já arquivados, os processos reunidos pelo número CNJ e as certidões com validade e PDF quando disponíveis.
+- **Log 31/12/2026.** A ficha abre com uma capa que destaca o principal achado. No celular, a barra de baixo abre Categorias, completa a ficha ou a categoria aberta e leva às anotações. Contatos, mapa e vínculos podem ser conferidos na própria ficha, e cada fonte mantém seus valores de dívida separados.
 
 - [x] 31/12/2026 | A Ficha leve abre no Resumo em tela larga e em categorias recolhidas no celular. O menu reúne as consultas faltantes. A busca mantém a vista anterior ao ser limpa, e a ficha preserva grupos e rolagem ao atualizar.
 - **Log 31/12/2026.** `GET /app/investigacao/estudio/ficha/{id}` inclui `dados.cruzamentos` com confirmações e divergências dos resultados visíveis já lidos na conta. A consulta reversa contribui com o número consultado. Contatos e sócios em comum vêm da rede da ficha e abrem na gaveta.
@@ -3632,6 +3638,9 @@ quadro (que também troca o título da investigação quando ele era o nome abre
 
 ## Log de progresso
 
+- 31/12/2026. A Identidade mostra os dados digitados mesmo sem consulta. O painel preserva cada valor e sua origem, com o selo **Diverge** quando há diferença além de acentos, caixa e pontuação.
+
+- 2026-12-31. A leitura da ficha chegou às outras telas: o Resultado mostra o lado da pessoa em cada processo, se está ativo, a emissão da certidão e o botão PDF; Alertas renova a certidão pela gaveta de consulta; Processos diz Parte Autora ou Parte Ré; e o PDF da ficha ganhou Como a Dívida Cresceu e O Que Isso Muda.
 - 2026-12-30. Início no celular: só a busca e os doze atalhos, todos à vista. Saíram o Ver Mais e O Que Mudou; retomar um caso fica no Voltar a, na faixa. O botão Investigar tem 4 px de folga em toda a volta, e o canto dele acompanha o do campo.
 - 2026-12-30. Perfil **Estúdio** (`users.perfil = 'estudio'`, `User::PERFIL_ESTUDIO`): abre o Estúdio e o Estúdio de Processos sem ser admin, entra nele no login e as telas antigas levam a ele (`SoEstudio`, lista fechada; `?estudio=1`, fetch e sub-rotas passam). O portão do Estúdio é `User::podeAcessarEstudio()` (admin ou este perfil). O que é só de admin dentro do Estúdio continua fechado para o perfil. Primeira conta: a de testes do Felipe (764).
 - 2026-12-30. Integridade mostra cada registro (CEIS, CNEP, CEPIM, leniência, improbidade, TCU e as demais listas) na Ficha, na gaveta, na página e na folha da fonte, com vigência e fundamentação legal; as certidões consolidadas do TCU e da CGU mostram cada base. Peças: `SancaoEstudio` e `sancaoEstudio`. As linhas da gaveta saíam vazias porque o bloco salvo não traz as colunas da fonte. O detalhe de dívida, que o `EstudioController::ficha` filtrava, passa a chegar à Ficha. Teste: `tests/Browser/estudio-sancoes.mjs`.

@@ -30,6 +30,7 @@ Pendente: certidões do tribunal; Justiça Federal, Trabalho e Eleitoral da UF s
 
 ## Documentos neste diretório
 
+- [Certidão cível de distribuição](certidoes.md) — medição de 31/12/2026, interrompida por bloqueio de acesso.
 - [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
 - [Smokes](smokes.md): ledger das provas por grau e tipo de documento.
 - Contratos e provas por sistema nos links abaixo; pendência não significa integração entregue.

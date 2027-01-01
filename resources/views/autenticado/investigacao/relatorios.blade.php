@@ -38,7 +38,10 @@
                     <p class="relDesc" title="{{ $cartao['descricao'] }}">{{ $cartao['descricao'] }}</p>
                     <div class="relPe">
                         @if(($cartao['estado'] ?? null) === 'restrita')
-                            <x-acesso-restrito :nome="$cartao['nome']" :oferta="$cartao" />
+                            <span class="relPreco"><span class="odChip neutro"><span data-icon="cadeado"></span>Restrita</span></span>
+                            <button type="button" class="odBotao relBotao" data-consulta-fechada="{{ $cartao['tipo'] }}" data-acesso="{{ $cartao['pedir_acesso_url'] }}"
+                                aria-haspopup="dialog" aria-label="Ver Mais sobre {{ $cartao['nome'] }}">Ver Mais</button>
+                            <span class="relSeta" data-icon="arrow"></span>
                         @else
                         <div class="relPreco">
                             <p class="rot">{{ $cartao['rotulo'] }}</p>

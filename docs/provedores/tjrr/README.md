@@ -37,6 +37,7 @@ teto de tempo (BB: 260 s, 5 captchas, 101 processos, 75 unidades pendentes). Pro
 
 ## Documentos neste diretório
 
+- [Certidão cível de distribuição](certidoes.md) — medição por leitura do portal, do JavaScript e da norma em 31/12/2026.
 - [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
 - [Smokes](smokes.md): ledger das medições e gastos de captcha.
 - Contratos e provas por sistema nos links abaixo; pendência não significa integração entregue.

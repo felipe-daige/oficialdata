@@ -251,7 +251,7 @@
                 ${row.novo ? '<span class="odChip atencao">Novo</span>' : ""}
                 ${href ? `<span class="odBotao alertasAcao" aria-hidden="true">${esc(row.acao.rotulo)}</span>` : ""}`;
             return `<li class="alertasLinha">
-                ${href ? `<a class="alertasDadosLinha" href="${esc(href)}" aria-label="${esc(row.acao.rotulo)}: ${titulo}">${conteudo}</a>` : `<div class="alertasDadosLinha">${conteudo}</div>`}
+                ${href ? `<a class="alertasDadosLinha" href="${esc(href)}"${row.acao.consulta ? ` data-renovar="${Number(row.id)}" aria-haspopup="dialog"` : ""} aria-label="${esc(row.acao.rotulo)}: ${titulo}">${conteudo}</a>` : `<div class="alertasDadosLinha">${conteudo}</div>`}
                 <button type="button" class="odBotao icone alertasVisto" aria-label="Marcar como Visto: ${titulo}" data-visto="${Number(row.id)}"${pendente ? " disabled" : ""}>${icone("check")}</button>
             </li>`;
         }
@@ -378,6 +378,14 @@
                 pagina = 1;
                 atualizarPilulas(dados?.contagens);
                 carregar();
+            }
+            const renovar = e.target.closest("[data-renovar]");
+            const alvos = window.estudioAcervo?.alvos;
+            // A gaveta mostra o preço e pede a confirmação. Nada é consultado neste clique.
+            if (renovar && alvos && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+                e.preventDefault();
+                const { consulta } = dados.rows.find(row => row.id === Number(renovar.dataset.renovar)).acao;
+                alvos.consultarPessoa({ ...consulta, origem: renovar });
             }
             if (visto) alterar("/vistos", { ids: [Number(visto.dataset.visto)] }, visto);
             if (e.target.closest("[data-tentar]")) carregar();

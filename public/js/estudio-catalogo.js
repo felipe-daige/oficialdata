@@ -176,7 +176,7 @@ window.estudioCatalogo = function ({
       alvo: j, valor: db[i].v, cota: db[i].cota,
     })));
     const lines = new Map(cells.map(([i, j], n) => [i + ":" + j, estimate.linhas[n]]));
-    const variable = cells.some(([i]) => db[i].flex);
+    const variable = cells.some(([i], n) => db[i].flex && !estimate.linhas[n].coberta);
     // Total zero: os selos dizem a cota de cada eixo já com a escolha, ou grátis. O cartório na
     // cota espera o registro.
     const cost = !cells.length ? "A Confirmar" : estimate.aCotar ? "Sob Consulta"
@@ -512,12 +512,15 @@ window.estudioCatalogo = function ({
     renderTotals();
   }
   function renderTotals() {
-    const { rows, skip, cost, unidades } = calc(),
+    const { rows, skip, cost, unidades, total, aCotar } = calc(),
       text = sel.length ? sel.length + (sel.length === 1 ? " serviço" : " serviços") : "Escolha uma consulta",
       selected = lista.who.length,
       ready = sel.length && selected && rows.length,
       step = !sel.length ? "catalog" : !selected ? "people" : !rows.length ? "people" : "review",
-      label = !sel.length
+      precoNoBotao = ready && total > 0 && !aCotar,
+      label = precoNoBotao
+        ? "Consultar " + rows.length + ", " + cost
+        : !sel.length
         ? "Escolher Consultas"
         : !selected
           ? "Escolher Ficha"
@@ -529,14 +532,14 @@ window.estudioCatalogo = function ({
       (sel.length
         ? btn("chosen", text + " " + I("down"), "blue")
         : '<span class="muted">Total Estimado</span>') +
-      '<span class="amount">' +
+      (precoNoBotao ? "" : '<span class="amount">' +
       cost +
-      "</span></div>" +
+      "</span>") + "</div>" +
       btn(
         step,
-        label + I("next"),
+        esc(label) + I("next"),
         "odBotao principal full",
-        !sel.length ? "disabled" : "",
+        !sel.length ? "disabled" : precoNoBotao ? "data-preco" : "",
       ) +
       '<div class="mini">' +
       (skip.length
@@ -565,14 +568,14 @@ window.estudioCatalogo = function ({
             : sel.length
               ? text
               : "Nenhuma consulta") +
-          "</small><b>" +
+          "</small>" + (precoNoBotao ? "" : "<b>" +
           cost +
-          "</b></span>" +
+          "</b>") + "</span>" +
           I("up"),
         "",
       ) + (!sel.length
         ? btn("people", (selected ? "Editar Fichas" : "Escolher Ficha") + I("users"), "odBotao principal")
-        : btn(step, label + I("next"), "odBotao principal"));
+        : btn(step, esc(label) + (precoNoBotao ? "" : I("next")), "odBotao principal", precoNoBotao ? "data-preco" : ""));
   }
   const situacoesHistorico = [["tudo", "Tudo"], ["andamento", "Em Andamento"], ["prontas", "Prontas"], ["sem_resposta", "Sem Resposta"]];
   // A primeira pintura usa os controles reais, antes de ligar os eventos

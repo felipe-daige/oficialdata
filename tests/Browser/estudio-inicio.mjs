@@ -54,7 +54,8 @@ const FORNECEDOR = /quod|sollos|serasa|boa ?vista|infosimples|bigdata|assertiva|
 const whatsapp = "https://wa.me/5500012345678?text=Pedir%20acesso";
 const vazio = { casos: [], voltar: [], mudancas: [], atalhos: { ...completo.atalhos,
     processos: { estado: "restrita", nome: "Busca Processual Nacional", pedir_acesso_url: whatsapp },
-    checagem: { estado: "restrita", nome: "Checagem de Empresa", pedir_acesso_url: whatsapp } }, logos: completo.logos };
+    matricula: { estado: "deposito" },
+    checagem: { estado: "restrita", nome: "KYC e KYB", pedir_acesso_url: whatsapp } }, logos: completo.logos };
 const familias = [["localizar", "Contatos"], ["bens", "Bens"], ["dividas", "Dívidas e Protestos"],
     ["vinculos", "Vínculos"], ["processos", "Processos"], ["certidoes", "Certidões"], ["rural", "Imóvel Rural"]];
 
@@ -98,7 +99,8 @@ try {
                     { id: 1, nome: "Marina Teles Andrade", documento: "52998224725", papel: "Alvo", fonte: "Busca direta", casos: 1 },
                 ], paginas: 1 });
                 if (pathname === base + "/consultas" && searchParams.get("modo") === "atalhos")
-                    return json({ minimo: 10, itens: [{ chave: "registradores_matricula", disponivel: true, valor: 25, nome: "Matrícula" }] });
+                    return json({ minimo: 10, itens: [{ chave: "registradores_matricula", nome: "Matrícula",
+                        ...(cenario === vazio ? { disponivel: false, deposito: true } : { disponivel: true, valor: 25 }) }] });
                 if (pathname === base + "/emolumentos")
                     return json({ SP: { previa: 7.62, medido_em: "2026-09-25", municipios: {} } });
                 if (pathname === "/favicon.ico" || pathname.startsWith("/fonts/")) return route.abort();
@@ -195,14 +197,14 @@ try {
             assert.ok(encaixe.altura >= 44, "O botão continua fácil de tocar");
             if (celular) {
                 assert.deepEqual(nomes, ["Localizar", "Buscar Bens", "Ver Dívidas", "Ver Vínculos", "Processos", "Certidões", "Imóvel Rural", "Pesquisa",
-                    "Matrícula", "Checagem", "Acompanhar", "Novo Caso"]);
+                    "Matrícula", "KYC e KYB", "Acompanhar", "Novo Caso"]);
                 assert.equal(await visiveis(".inicioSelo"), 0, "No celular os atalhos não têm selo");
                 assert.deepEqual(await p.locator(".inicioVoltar a").evaluateAll(els => els.filter(el => el.checkVisibility()).map(el => el.innerText)),
                     ["Marina Teles Andrade", "Ver Casos"]);
                 assert.equal(await p.locator(".inicioListas").isVisible(), false, "No celular, só os atalhos");
             } else {
                 assert.deepEqual(nomes, ["Localizar", "Buscar Bens", "Ver Dívidas", "Ver Vínculos", "Processos", "Certidões",
-                    "Ver Imóvel Rural", "Pesquisa Prévia", "Ver Matrícula", "Checar Empresa", "Acompanhar", "Novo Caso"]);
+                    "Ver Imóvel Rural", "Pesquisa Prévia", "Ver Matrícula", "KYC e KYB", "Acompanhar", "Novo Caso"]);
                 const linhas = await p.locator(".inicioAtalho").evaluateAll(els => new Set(els.map(el => Math.round(el.getBoundingClientRect().top))).size);
                 assert.equal(linhas, 2, "Doze atalhos em duas linhas");
                 assert.match(await atalho("localizar").innerText(), /Na Cota/);
@@ -371,15 +373,38 @@ try {
 
             // Sem casos nem mudanças, a linha de Voltar a some e as listas convidam a começar.
             cenario = vazio;
+            const relatoriosAntes = navegacoes.filter(n => n.startsWith("/app/relatorios")).length;
             await abrir();
             assert.equal(await p.locator(".inicioVoltar").isVisible(), false);
             assert.equal(await atalho("checagem").isVisible(), true);
-            assert.equal(await atalho("checagem").evaluate(el => el.tagName), "DIV");
-            const acesso = atalho("checagem").getByRole("link", { name: "Pedir Acesso a Checagem de Empresa" });
+            // A consulta fechada abre a gaveta que explica o que ela entrega; o WhatsApp fica lá dentro.
+            await foto("5-fechadas");
+            await atalho("matricula").click();
+            const gaveta = p.locator("dialog.gaveta[open]");
+            await gaveta.getByText("Abre com o Primeiro Depósito").waitFor();
+            assert.equal(await gaveta.getByRole("link", { name: "Fazer um Depósito" }).getAttribute("href"), base + "#conta/saldo/depositar");
+            await foto("6-matricula-deposito");
+            await gaveta.getByRole("button", { name: "Fechar Painel" }).click();
+            await gaveta.waitFor({ state: "hidden" });
+            await atalho("checagem").click();
+            const acesso = gaveta.getByRole("link", { name: "Pedir Acesso a KYC e KYB" });
+            await acesso.waitFor();
+            assert.match(await gaveta.innerText(), /Dívida Ativa da União/);
+            assert.deepEqual(navegacoes.filter(n => n.startsWith("/app/relatorios")).length, relatoriosAntes);
+            await foto("7-checagem-restrita");
+            // Aberta de outro lugar, como a ficha do imóvel, a matrícula dá a mesma explicação.
+            await p.evaluate(() => window.estudioAcervo.alvos.direta(0));
+            await gaveta.getByText("Abre com o Primeiro Depósito").waitFor();
+            await gaveta.getByRole("button", { name: "Fechar Painel" }).click();
+            await gaveta.waitFor({ state: "hidden" });
+            await atalho("checagem").click();
+            await acesso.waitFor();
             assert.equal(await acesso.getAttribute("href"), whatsapp);
             assert.equal(await acesso.getAttribute("target"), "_blank");
             assert.equal(await acesso.getAttribute("rel"), "noopener");
-            assert.ok((await acesso.boundingBox()).height >= (celular ? 48 : 44));
+            assert.ok((await acesso.boundingBox()).height >= 48);
+            await gaveta.getByRole("button", { name: "Fechar Painel" }).click();
+            await gaveta.waitFor({ state: "hidden" });
             const convite = p.locator(".inicioMudou .inicioLinha");
             assert.equal(await convite.count(), 1);
             assert.match(await convite.textContent(), /Nada Novo por Enquanto/);

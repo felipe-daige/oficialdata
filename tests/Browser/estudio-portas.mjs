@@ -195,32 +195,37 @@ async function cenario(width, tema) {
     const esqueleto = p.locator(".es-abertura");
     segurarPerfil();
     await ir("perfil/" + empresa.id);
-    await esqueleto.locator(".es-identidade[data-pronta]").waitFor();
+    await esqueleto.locator(".es-identidade[data-pronta]").waitFor({ state: "attached" });
     assert.equal(await esqueleto.locator(".pfCaso").count(), 0);
     liberarPerfil();
     await esqueleto.waitFor({ state: "detached" });
-    await p.locator("#pfV4 h1").filter({ hasText: empresa.nome }).waitFor();
+    await p.locator("#pfV4 h1").filter({ hasText: empresa.nome }).waitFor({ state: "attached" });
     await print("empresa");
     segurarPerfil();
     await ir("perfil/" + marina.id);
     await esqueleto.locator(".pfCaso[aria-hidden=true]").waitFor({ state: "attached" });
     liberarPerfil();
     const aba = p.locator("#pfV4 #pfResumo");
-    // No celular o caso fica no resto do cabeçalho, que abre pelos selos.
+    // No celular, o seletor aparece abaixo da capa do Resumo.
     await p.locator("#pfV4 #pfCaso").waitFor({ state: "attached" });
     assert.deepEqual((await p.locator("#pfV4 .odAbas > *").allInnerTexts()).map(t => t.trim()),
-        ["Ficha", "Resumo", "Quadro", "Origens", "Anotações"]);
+        ["Ficha", "Resumo", "Quadro", "Histórico"]);
     assert.equal(await aba.getAttribute("href"), "#resumo/1");
     await p.selectOption("#pfCaso", "2");
     assert.equal(await aba.getAttribute("href"), "#resumo/2");
-    assert.equal(await p.innerText("#pfCasoConta"), "2 de 2 casos");
-    await alvo44("#pfV4 .odAbas > *, #pfCaso");
+    assert.equal(await p.locator("#pfCasoConta").textContent(), "2 de 2 casos");
+    await alvo44("#pfV4 .odAbas > :visible, #pfCaso");
     await print("ficha");
     await p.reload();
     await p.locator("#pfCaso").waitFor({ state: "attached" });
     assert.equal(await p.inputValue("#pfCaso"), "2");
     assert.equal(await aba.getAttribute("href"), "#resumo/2");
-    await aba.click();
+    // No celular o Resumo do Caso fica nas ações da ficha.
+    if (await aba.isVisible()) await aba.click();
+    else {
+        await p.locator(".odAcoes:has(#pfMenuCaso) summary").click();
+        await p.locator("#pfMenuCaso").click();
+    }
     await noResumo(2);
 
     // 3. Pessoas: um caso abre direto, dois ou mais mostram a lista, nenhum diz "Sem caso".

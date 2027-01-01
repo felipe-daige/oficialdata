@@ -140,7 +140,7 @@ async function conferirEscolher({ p, width, height, sim, gaveta, motivo, sair, c
         sim.cotacao = { ...dupla, custo_total_reais: 29.8, saldo_suficiente: false, saldo_disponivel_reais: 15.2 };
         await abrir([quod, privada]);
         await motivo();
-        const pix = gaveta.getByRole("link", { name: /Pagar R\$\s14,60 com Pix/ });
+        const pix = gaveta.getByRole("link", { name: "Fazer um Depósito" });
         await pix.waitFor();
         assert.equal(await pix.getAttribute("href"), "/app/investigacao/estudio#conta/saldo/depositar");
         assert.match(await situacao.locator(".precoAviso").innerText(), /^Faltam R\$\s14,60\s+Seu saldo é R\$\s15,20$/);

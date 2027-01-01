@@ -56,6 +56,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       const oferta = source(data, k);
       if (oferta?.estado === "restrita")
         return abrir(contexto, `<div class="passo">${window.acessoRestrito(oferta)}</div>`, "");
+      if (oferta?.deposito && !data.itens.some(f => f.disponivel && f.chave === "registradores_certidao"))
+        return window.conhecerConsulta("matricula", { estado: "deposito" }, { gaveta });
       if (!source(data, k)?.disponivel && !(k === 0 && source(data, 4)?.disponivel))
         throw Error("Esta consulta está indisponível para a conta. Escolha outra fonte no catálogo.");
       escolher(contexto, data, i, k === 4 || (k === 0 && !source(data, 0)?.disponivel), entrada);
@@ -828,6 +830,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         } else btn.ariaPressed = String(btn.ariaPressed !== "true");
         contexto.aoMarcar?.(btn, opcoes[j], botoes);
         atualizar();
+        if (btn.ariaPressed === "true") window.pingoEstudio(btn.querySelector(".ck"), botao);
       };
     });
     const escolhas = [...f.querySelectorAll(".motivosConsulta button")];
