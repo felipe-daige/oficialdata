@@ -258,3 +258,31 @@ it('trava de ato no robô recusa antes de passar pelo captcha', function () {
         ->and($bloco['status'])->toBe('INDISPONIVEL');
     Http::assertSentCount(1);
 });
+
+/** Redação do PDF real de CPF (31/12/2026), com pessoa fictícia. */
+function tjpaNegativaPfReal(string $nome, string $cpf, string $nascimento, string $natural, string $verbo = 'NÃO CONSTAM'): string
+{
+    return "                PODER JUDICIÁRIO\n       TRIBUNAL DE JUSTIÇA DO ESTADO DO PARÁ\n\n      CERTIDÃO DE DISTRIBUIÇÃO DE FEITOS CÍVEIS\n\n\n"
+        ."CERTIFICAMOS, na forma da lei, que, consultando os sistemas processuais do\nTribunal de Justiça do Estado do Pará, até a presente data e hora, {$verbo}\nem nome de :\n\n"
+        ."{$nome} , brasileiro(a), filho(a) de ANA EXEMPLO e\nJOSE EXEMPLO DA SILVA, nascido(a) aos {$nascimento}, natural de {$natural},\n"
+        ."inscrito no CPF sob o n° {$cpf} distribuição de feitos cíveis.\n\nObservações:\n";
+}
+
+it('lê a negativa de CPF na redação real e recusa quando um dado do titular diverge', function (array $troca, string $esperado) {
+    $alvo = ['documento' => '11144477735', 'nome' => 'Maria Exemplo', 'nome_mae' => 'Ana Exemplo', 'birthdate' => '1980-02-01',
+        'estado_civil' => 'Casado', 'nacionalidade' => 'Brasileira', 'uf_nascimento' => 'MS'];
+    $t = $troca + ['nome' => 'MARIA EXEMPLO', 'cpf' => '111.444.777-35', 'nascimento' => '01/02/1980', 'natural' => 'Mato Grosso do Sul', 'verbo' => 'NÃO CONSTAM'];
+    $saida = ['textoPdf' => tjpaNegativaPfReal($t['nome'], $t['cpf'], $t['nascimento'], $t['natural'], $t['verbo'])] + tjpaNegativaSimulada('Maria Exemplo', '11144477735');
+    $servico = Mockery::mock(App\Services\Tjpa\TjpaCertidaoService::class);
+    $servico->shouldReceive('emitir')->once()->andReturn($saida);
+
+    expect((new RpaTjpaCertidoesProvider($servico))->consultar(CertidaoTjpaCivelFonte::CHAVE, $alvo)->status)->toBe($esperado);
+})->with([
+    'confere' => [[], 'sucesso'],
+    'CPF sem pontuação' => [['cpf' => '11144477735'], 'sucesso'],
+    'outro nome' => [['nome' => 'MARIA EXEMPLO DE SOUZA'], 'fatal'],
+    'outro CPF' => [['cpf' => '529.982.247-25'], 'fatal'],
+    'outro nascimento' => [['nascimento' => '02/02/1980'], 'fatal'],
+    'outra naturalidade' => [['natural' => 'Pará'], 'fatal'],
+    'consta' => [['verbo' => 'CONSTAM'], 'fatal'],
+]);

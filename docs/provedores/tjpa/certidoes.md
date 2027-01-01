@@ -608,6 +608,20 @@ capacidade por hora da cível também não foram medidas.
 
 - 2026-12-31 — Estado civil real tornou-se obrigatório na cível PF e no Kit do PA. A seleção usa os rótulos medidos na ficha e para se a opção não estiver disponível. Sem nova chamada à origem.
 
+- 2026-12-31 — **Negativa cível de CPF emitida e lida.** Felipe emitiu a dele pelo navegador. O texto traz
+  nacionalidade, filiação, nascimento e naturalidade entre o nome e o CPF, e o leitor a recusava. Agora ele
+  confere nome, CPF, nascimento e naturalidade. Validade de 90 dias, 1º e 2º graus, juizados e justiça militar.
+  - **Tela `/emissao-complemento`**, só na cível do tipo 1 (CPF e CNPJ): parte (Réu 1, Autor 2, Ambos 3),
+    arquivados e segredo de justiça. "Emitir" só abre essa tela; quem pede é "Gerar Certidão". O robô marca Réu,
+    Não e Não, e confere o pedido enviado. **O PDF não imprime esse escopo.**
+  - "Solicitação em andamento" para o mesmo documento interrompe a emissão.
+  - No CPF, os campos ficam abaixo da dobra e o clique caía fora da janela (a falha de 03/11). O robô rola até
+    o campo. Estado Civil vazio mostra "--" e passou a ser achado pelo controle.
+  - Ensaio com pessoa fictícia na tela real, com o envio barrado no navegador: o pedido saiu completo e certo.
+  - 🔴 **O captcha não passou** na tentativa do robô: 2 rodadas e parou, com enunciados que não tratamos
+    (arrastar pares, seguir animal em movimento, item que se transforma). Taxa de sucesso não medida. Sem isso,
+    não ligar o PA.
+
 - 2026-12-31 — A certidão passa a rodar no nó `rpa-tjpa`. O pedido ia para o `rpa-1`, que não tem a rota.
 
 - 2026-12-31 — Cível tipo 1 registrada atrás de travas fechadas, com conferência de PDF e retorno de análise. Incluída só no Kit da escritura do PA entre as composições de relatório. Sem novas chamadas à origem.

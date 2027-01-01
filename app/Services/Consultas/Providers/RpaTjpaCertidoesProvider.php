@@ -11,11 +11,18 @@ use App\Services\Consultas\Fontes\Advocacia\CertidaoTjpaCivelFonte;
 use App\Services\Tjpa\TjpaCertidaoService;
 use App\Support\DataBr;
 use App\Support\Documento;
+use App\Support\Uf;
 use Illuminate\Support\Str;
 use RuntimeException;
 
 class RpaTjpaCertidoesProvider implements ConsultaProvider
 {
+    /** Redação da negativa de CPF, medida no PDF real de 31/12/2026: a qualificação fica entre o nome e o CPF. */
+    private const DECLARACAO_PF = '~\bNAO CONSTAM EM NOME DE\s*:?\s*(?<nome>[^:;,]{1,180}?)\s*,\s*BRASILEIR[OA](?:\(A\))?,'
+        .'\s*FILH[OA](?:\(A\))? DE [^:;,]{1,380},\s*NASCID[OA](?:\(A\))? AOS (?<nascimento>\d{2}/\d{2}/\d{4}),'
+        .'\s*NATURAL DE (?<natural>[^:;,]{1,40}?),\s*INSCRIT[OA](?:\(A\))? NO CPF SOB O N[O.]?\s*'
+        .'(?<cpf>\d{3}\.\d{3}\.\d{3}-\d{2}|\d{11}),?\s*DISTRIBUICAO DE FEITOS CIVEIS\b~';
+
     public function __construct(private TjpaCertidaoService $certidoes) {}
 
     public function nome(): string
@@ -114,13 +121,20 @@ class RpaTjpaCertidoesProvider implements ConsultaProvider
         }
 
         // Nome e documento precisam identificar o sujeito da mesma declaração de nada consta.
-        // O modelo da negativa cível ainda não foi medido. Se a redação divergir, recuse o PDF.
+        // Se a redação divergir, recuse o PDF.
         $texto = $this->texto(preg_replace('/\bn\h*[º°]/iu', 'no', $textoPdf) ?? $textoPdf);
         $rotulo = $pedido->pf() ? 'CPF' : 'CNPJ';
         $padraoDoc = $pedido->pf() ? '(?:\d{3}\.\d{3}\.\d{3}-\d{2}|\d{11})' : '(?:\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}|\d{14})';
         $declaracao = '~\b(?:NAO|NADA) CONSTAM?\b(?:(?!\bCONSTAM?\b)[^;:.]){0,240}?\bEM NOME DE\s*:?\s*'
             .'([^:;]{1,180}?),?\s+(?:INSCRIT[OA] N[OA]\s+)?'.$rotulo
             .'\s*(?:SOB\s+(?:O\s+)?)?(?:N(?:O|UMERO)?\.?\s*)?:?\s*('.$padraoDoc.')\b~u';
+
+        if ($pedido->pf() && preg_match(self::DECLARACAO_PF, $texto, $pf)) {
+            return $this->texto($pf['nome'], nome: true) === $this->texto($pedido->nome, nome: true)
+                && Documento::normalizar($pf['cpf']) === $pedido->documento
+                && $pf['nascimento'] === $pedido->nascimentoBr()
+                && $this->texto($pf['natural'], nome: true) === $this->texto((string) Uf::nome($pedido->ufNascimento), nome: true);
+        }
 
         if (! preg_match($declaracao, $texto, $achado)) {
             return false;
