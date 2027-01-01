@@ -4,7 +4,6 @@ namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
 use App\Services\Consultas\Fontes\FonteSollosBase;
-use App\Support\Consultas\ExigeDeposito;
 
 /**
  * Score de crédito + negativações pela Sollos — base das duas consultas do mesmo layout SCPC
@@ -46,16 +45,11 @@ abstract class CreditoScoreFonteBase extends FonteSollosBase implements FonteSem
     public function aplicavelPara(array $alvo): bool
     {
         return parent::aplicavelPara($alvo)
-            && in_array($this->tipoPessoa($alvo), $this->aceitaPessoa(), true)
-            && ! ExigeDeposito::bloqueada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null);
+            && in_array($this->tipoPessoa($alvo), $this->aceitaPessoa(), true);
     }
 
     public function motivoIndisponivel(array $alvo): string
     {
-        if (ExigeDeposito::bloqueada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null)) {
-            return ExigeDeposito::MOTIVO;
-        }
-
         return $this->aceitaPessoa() === ['PF'] ? 'Esta consulta é só para CPF.' : 'Esta consulta é só para CNPJ.';
     }
 

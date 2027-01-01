@@ -3,7 +3,7 @@ const valorFonte = new Intl.NumberFormat("pt-BR", { style: "currency", currency:
 const porMesFonte = (n, estimado) => n > 0 ? valorFonte.format(n) + " por mês" + (estimado ? ", estimado" : "") : "Sem custo";
 const tituloDe = (texto) => texto.replace(/^./, (letra) => letra.toUpperCase());
 const textoBusca = (texto) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const situacaoFonte = (nome) => `<span class="odChip ${nome === "Ativa" ? "ok" : "atencao"}">${esc(nome)}</span>`;
+const situacaoFonte = (nome) => nome === "Pausada" ? seloResultado({ estado: "pausada", texto: nome }) : seloResultado({ estado: nome === "Ativa" ? "ok" : "at", texto: nome });
 const COBERTURA = { completa: "Busca Completa", parcial: "Busca Parcial", intimacoes: "Só Intimações" };
 
 // Troca uma marcação e devolve o novo estado. O leitor de tela lê o mesmo atributo que pinta a opção.

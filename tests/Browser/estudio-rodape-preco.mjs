@@ -196,7 +196,7 @@ async function conferir(width, height) {
 
     await abrir("localizar", { [quod]: { valor: 4.9, cota: cheia } }, { custo: 4.9 });
     await verificar("cota-acabou", tema, "Consultar pelo Saldo, R$ 4,90", []);
-    assert.equal(limpar(await g.innerText()).split("R$ 4,90").length, 2, "Um único preço no botão");
+    assert.equal(limpar(await g.innerText()).split("R$ 4,90").length, 3, "O preço fica na linha marcada e no botão");
     assert.equal(await pe.locator(".precoAviso strong").innerText(), "A cota de hoje acabou");
     assert.equal(await pe.getByRole("link", { name: "Ver Planos com Cota Maior" }).getAttribute("href"), "/app/planos?estudio=1");
     await fechar();

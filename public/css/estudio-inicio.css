@@ -556,11 +556,13 @@ body.dark #odstudio .inicioAtalho.inicioAceso {
         display: none;
     }
     /* A consulta fechada fica com o cadeado no fim da linha; o leitor de tela lê o nome do selo. */
-    #odstudio .inicioAtalho[data-fechada] { gap: 8px; }
-    #odstudio .inicioAtalho[data-fechada] .inicioNome { flex: 1; }
-    #odstudio .inicioAtalho[data-fechada] .inicioSelo { display: flex; flex: none; min-height: 0; }
+    #odstudio .inicioAtalho:is([data-fechada], [data-pausada]) { gap: 8px; }
+    #odstudio .inicioAtalho:is([data-fechada], [data-pausada]) .inicioNome { flex: 1; }
+    #odstudio .inicioAtalho:is([data-fechada], [data-pausada]) .inicioSelo { display: flex; flex: none; min-height: 0; }
     #odstudio .inicioAtalho[data-fechada] .odChip { height: auto; min-height: 0; padding: 0; background: none; color: var(--sub); }
     #odstudio .inicioAtalho[data-fechada] .odChip > span { display: none; }
+    #odstudio .inicioAtalho[data-pausada] .odSelo.odSelo { width: 28px; padding: 0; justify-content: center; }
+    #odstudio .inicioAtalho[data-pausada] .odSelo.odSelo > span { display: none; }
     #odstudio .inicioCurto {
         display: inline;
     }

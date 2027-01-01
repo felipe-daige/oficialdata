@@ -8,7 +8,6 @@ use App\Services\Relatorios\FiadorLocacao;
 use App\Services\Relatorios\PedidoRelatorioImovel;
 use App\Services\Relatorios\PrecoRelatorioInquilino;
 use App\Services\Relatorios\RelatorioPedidoService;
-use App\Support\Consultas\ExigeDeposito;
 use Illuminate\Support\Facades\Bus;
 use Tests\Support\FiadorTeste;
 
@@ -22,7 +21,6 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 beforeEach(function () {
     Bus::fake([GerarRelatorioJob::class]);
     config()->set('relatorios.inquilino.fiador.liberado_para', 'todos');
-    config()->set('advocacia.fontes_exigem_deposito', []);
     FiadorTeste::catalogo();
     FiadorTeste::matricula();
 });
@@ -110,9 +108,8 @@ it('portão fechado recusa o fiador antes de cobrar', function () {
         ->and((float) $cliente->fresh()->credits)->toBe(500.0);
 });
 
-it('cartório sem cotação ou venda bloqueada recusa antes do débito', function (?float $emolumento, ?string $bloqueio, array $exigem, string $mensagem) {
+it('cartório sem cotação ou venda bloqueada recusa antes do débito', function (?float $emolumento, ?string $bloqueio, string $mensagem) {
     FiadorTeste::matricula($emolumento, $bloqueio);
-    config()->set('advocacia.fontes_exigem_deposito', $exigem);
     $dono = User::factory()->create(['credits' => 500]);
     config()->set('relatorios.liberado_para', 'todos');
     config()->set('relatorios.inquilino.liberado_para', 'todos');
@@ -122,9 +119,8 @@ it('cartório sem cotação ou venda bloqueada recusa antes do débito', functio
     expect(RelatorioPedido::count())->toBe(0)
         ->and((float) $dono->fresh()->credits)->toBe(500.0);
 })->with([
-    'sem cotação' => [null, null, [], PedidoRelatorioImovel::SEM_COTACAO],
-    'matrícula já pedida' => [FiadorTeste::EMOLUMENTO, 'Esta matrícula já foi pedida nesta plataforma.', [], 'Esta matrícula já foi pedida nesta plataforma.'],
-    'sem primeiro depósito' => [FiadorTeste::EMOLUMENTO, null, ['registradores_matricula'], ExigeDeposito::MOTIVO],
+    'sem cotação' => [null, null, PedidoRelatorioImovel::SEM_COTACAO],
+    'matrícula já pedida' => [FiadorTeste::EMOLUMENTO, 'Esta matrícula já foi pedida nesta plataforma.', 'Esta matrícula já foi pedida nesta plataforma.'],
 ]);
 
 it('pedido com fiador debita o total uma vez e guarda o fiador', function () {

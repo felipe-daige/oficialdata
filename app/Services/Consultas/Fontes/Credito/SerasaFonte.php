@@ -4,7 +4,6 @@ namespace App\Services\Consultas\Fontes\Credito;
 
 use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
 use App\Services\Consultas\Fontes\FonteSollosBase;
-use App\Support\Consultas\ExigeDeposito;
 use App\Support\DataBr;
 use App\Support\Dinheiro;
 use Illuminate\Support\Str;
@@ -24,19 +23,6 @@ class SerasaFonte extends FonteSollosBase implements FonteSemComprovanteDaOrigem
     public function custoCreditos(): float
     {
         return (float) config('consultas.fontes.serasa', 5.49);
-    }
-
-    public function aplicavelPara(array $alvo): bool
-    {
-        return parent::aplicavelPara($alvo)
-            && ! ExigeDeposito::bloqueada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null);
-    }
-
-    public function motivoIndisponivel(array $alvo): string
-    {
-        return ExigeDeposito::bloqueada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null)
-            ? ExigeDeposito::MOTIVO
-            : parent::motivoIndisponivel($alvo);
     }
 
     public function colunasComprovante(): array

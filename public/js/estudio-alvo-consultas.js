@@ -212,14 +212,9 @@ export function consultar(ui, alvo, destino, vigente) {
       return;
     }
     const fonte = encontrar(chave) || (tipo === "imovel" && encontrar("registradores_certidao"));
-    if (!fonte && tipo === "imovel" && dados?.itens.some(item => item.chave === chave && item.deposito))
-      return window.conhecerConsulta("matricula", { estado: "deposito" }, { gaveta: ui.g });
     if (!fonte) {
       if (dados) {
-        const manutencao = dados.itens.some(f => f.chave === chave && f.estado === "manutencao");
-        const mensagem = tipo === "placa" && manutencao ? "Dono do Veículo está em manutenção. Tente novamente mais tarde." :
-          "Esta consulta está indisponível para a conta no momento.";
-        oferta.innerHTML = aviso(mensagem, "atencao");
+        oferta.innerHTML = seloPausada() + aviso("Esta consulta está pausada no momento. Tente novamente mais tarde.", "atencao");
       }
       ui.pe("Fechar", ui.g.fechar);
       return;

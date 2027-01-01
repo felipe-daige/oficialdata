@@ -105,7 +105,7 @@ it('a API devolve 602 sem cobrar, sem lote e sem sair para a rede', function () 
         'user_id' => $owner->id, 'tipo_pessoa' => 'PJ', 'documento' => '11222333000181',
         'nome' => 'Integrador', 'razao_social' => 'Integrador', 'is_empresa_propria' => true, 'ativo' => true,
     ]);
-    // Saldo de COMPRA: libera as fontes de emolumento (`ExigeDeposito`), e é o que torna "nenhuma
+    // Saldo de COMPRA: é o que torna "nenhuma
     // transação nova" uma asserção de dinheiro, não de conta vazia.
     app(SaldoService::class)->add($owner, 500.0, type: 'purchase', description: 'Teste');
     $texto = app(TokenApiService::class)->emitir($conta, $owner, 'ERP', ['consultas:visualizacao-matricula'])['texto'];

@@ -46,7 +46,7 @@ $chaves = ['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau'];
 config(['varredura_judicial.pessoas_lancamento' => ['PF', 'PJ'],
     'advocacia.fontes_publicas_liberadas' => $chaves,
     'advocacia.fontes_em_manutencao' => [], 'consultas.fontes_pausadas' => [],
-    'consultas.janelas_portal.ativo' => false, 'advocacia.fontes_exigem_deposito' => []]);
+    'consultas.janelas_portal.ativo' => false]);
 app()->instance(FonteRegistry::class, new FonteRegistry([
     new TjspEsajPrimeiroGrauFonte, new TjspEsajSegundoGrauFonte,
 ]));

@@ -38,7 +38,6 @@ use App\Services\SaldoService;
 use App\Support\AccountContext;
 use App\Support\Consultas\ContadorCota;
 use App\Support\Consultas\EscopoUfFonte;
-use App\Support\Consultas\ExigeDeposito;
 use App\Support\Consultas\FontesRetiradas;
 use App\Support\Consultas\FranquiaConsumo;
 use App\Support\Consultas\MarcaCnd;
@@ -161,8 +160,8 @@ class EstudioController
             foreach ($grupo['fontes'] as $f) {
                 if ($f['estado'] === 'restrita') {
                     $fontes[$f['chave']] = $this->camposRestricao($f);
-                } elseif ($f['motivo_manutencao'] === ExigeDeposito::MOTIVO) {
-                    $fontes[$f['chave']] = ['estado' => 'deposito'];
+                } elseif (in_array($f['estado'], ['indisponivel', 'manutencao'], true)) {
+                    $fontes[$f['chave']] = ['estado' => $f['estado']];
                 } elseif ($f['selecionavel']) {
                     $fontes[$f['chave']] = $consumo($f);
                 }
@@ -535,9 +534,6 @@ class EstudioController
                     'esfera' => $f['esfera_label'],
                     'disponivel' => $ativa, 'preco' => $ativa ? $this->precoVitrine($f) : ($f['selecionavel'] ? 'Indisponível' : $f['estado_label']),
                 ];
-                if ($modo === 'atalhos' && $f['motivo_manutencao'] === ExigeDeposito::MOTIVO) {
-                    $item['deposito'] = true;
-                }
                 if ($modo === 'lista') {
                     unset($item['cap_gratuito'], $item['disponivel'], $item['marca']['fundo']);
                     $item = array_filter($item, static fn ($v) => $v !== null && $v !== [] && $v !== false);
@@ -1562,14 +1558,11 @@ class EstudioController
                 $pausada = $familias && $chave === 'historico_veicular' && $f['estado'] === 'manutencao';
                 $fonte = $registry->get($chave);
                 if (! $f['selecionavel'] && ! $pausada && $f['estado'] !== 'restrita') {
-                    // A ficha mostra a categoria inteira: a que espera o depósito e a fora do ar vêm fechadas, com o motivo.
+                    // A ficha mostra a categoria inteira: a que está parada vem com o selo Pausada.
                     if (! $fechadas || $fonte === null || ! in_array($f['estado'], ['indisponivel', 'manutencao'], true)
                         || $fonte instanceof FonteDaTelaPropria || $fonte instanceof RegistradoresCadeiaDominialFonte
                         || ! in_array($tipo, $f['tipos_pessoa'], true)) {
                         continue;
-                    }
-                    if ($f['motivo_manutencao'] === ExigeDeposito::MOTIVO) {
-                        $f['estado'] = 'deposito';
                     }
                 }
                 $itens[] = $this->camposEscolher($f) + [

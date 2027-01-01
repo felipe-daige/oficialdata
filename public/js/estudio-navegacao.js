@@ -27,24 +27,19 @@
         previa: ["Pesquisa Prévia", "bens", "Ache os imóveis ligados a um CPF ou CNPJ no Estado que você escolher.",
             [["matricula", "Número das Matrículas"], ["localizar", "Cartório de Cada Imóvel"]]],
     };
-    // A gaveta da consulta fechada. Restrita pede acesso pelo WhatsApp; a de cartório abre com o primeiro depósito.
+    // A gaveta da consulta fechada. Restrita pede acesso pelo WhatsApp.
     window.conhecerConsulta = (chave, oferta, { gaveta = window.EstudioGaveta, origem } = {}) => {
         const [titulo, selo, frase, itens] = ofertas[chave];
-        const deposito = oferta.estado === "deposito";
-        const titular = document.body.dataset.titular !== "0";
         const molde = document.createElement("template");
         molde.innerHTML = `<div class="passo ofertaConsulta"><p>${frase}</p>
             <h3>O Que Você Recebe</h3>
             <ul>${itens.map(([icone, texto]) => `<li>${categoriasEstudio.icone(icone)}<span>${texto}</span></li>`).join("")}</ul>
-            <div class="ofertaFechada">${window.iconeEstudio("cadeado")}<span><b>${deposito ? "Abre com o Primeiro Depósito" : "Consulta Restrita"}</b>
-                <span>${deposito ? "O cartório cobra na hora e não devolve. Por isso, saldo de cortesia não paga este pedido."
-                    : "Fale com a nossa equipe para liberar na sua conta."}</span></span></div></div>
-            ${!deposito ? `<a class="agir zap" href="${escaparAcesso(oferta.pedir_acesso_url)}" target="_blank" rel="noopener"
-                aria-label="Pedir Acesso a ${titulo}">${window.iconeWhatsapp}<span>Pedir Acesso</span></a>`
-                : titular ? '<a class="odBotao principal grande" href="/app/investigacao/estudio#conta/saldo/depositar">Fazer um Depósito</a>'
-                    : '<p class="ofertaMembro">Peça ao titular da conta para depositar.</p>'}`;
+            <div class="ofertaFechada">${window.iconeEstudio("cadeado")}<span><b>Consulta Restrita</b>
+                <span>Fale com a nossa equipe para liberar na sua conta.</span></span></div></div>
+            <a class="agir zap" href="${escaparAcesso(oferta.pedir_acesso_url)}" target="_blank" rel="noopener"
+                aria-label="Pedir Acesso a ${titulo}">${window.iconeWhatsapp}<span>Pedir Acesso</span></a>`;
         const [corpo, pe] = molde.content.children;
-        gaveta.abrir({ titulo, selo, apoio: deposito ? "Cartório" : "Restrita", tamanho: "menor", corpo, pe, origem });
+        gaveta.abrir({ titulo, selo, apoio: "Restrita", tamanho: "menor", corpo, pe, origem });
     };
     // Cartões do servidor: <button data-consulta-fechada="checagem" data-acesso="link do WhatsApp">.
     document.addEventListener("click", e => {

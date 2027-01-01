@@ -13,7 +13,6 @@ use App\Services\Consultas\Exceptions\SaldoInsuficiente;
 use App\Services\Consultas\ExecutarLoteAvulsoService;
 use App\Support\Api\RespostaApi;
 use App\Support\Cnpj;
-use App\Support\Consultas\ExigeDeposito;
 use App\Support\Consultas\MargemOnrResolver;
 use App\Support\Documento;
 use App\Support\Kyc\ComposicaoKycEmpresa;
@@ -69,14 +68,7 @@ class KycEmpresaController extends Controller
         }
         ['documento' => $documento, 'partes' => $partes, 'cliente_id' => $clienteIdPedido] = $pedido;
 
-        // Recusa na porta: sem isto a parte de cobranças sairia calada do lote.
         $bureau = in_array('cobrancas', $partes, true);
-        if ($bureau && ExigeDeposito::bloqueada('quod_restritivo_acoes', (int) $dono->id)) {
-            return RespostaApi::erroTransporte(402, ExigeDeposito::MOTIVO, [
-                'A parte `cobrancas` só abre depois do primeiro depósito. Deposite ou peça sem ela em `blocos`.',
-            ], $request);
-        }
-
         $clienteId = $this->resolvedor->clienteDoAlvo($dono, $clienteIdPedido);
         if ($this->resolvedor->alvoExistente($dono, $documento) === null && $clienteId === null) {
             return RespostaApi::erroTransporte(422, 'Alvo sem cliente associado.', [
@@ -144,9 +136,7 @@ class KycEmpresaController extends Controller
     }
 
     /**
-     * `POST /v1/orcamento/kyc-empresa`: o mesmo preço e a mesma matriz do aceite, sem executar. Parte que o
-     * aceite recusaria (`cobrancas` sem o primeiro depósito, `402`) sai do preço e vem em `indisponiveis`,
-     * com o motivo: o total é o que o aceite cobra pedindo sem ela.
+     * `POST /v1/orcamento/kyc-empresa`: o mesmo preço e a mesma matriz do aceite, sem executar.
      */
     public function orcamento(Request $request): JsonResponse
     {
@@ -166,12 +156,6 @@ class KycEmpresaController extends Controller
         }
         ['documento' => $documento, 'partes' => $partes] = $pedido;
 
-        $indisponiveis = [];
-        if (in_array('cobrancas', $partes, true) && ExigeDeposito::bloqueada('quod_restritivo_acoes', (int) $conta->owner_user_id)) {
-            $partes = array_values(array_diff($partes, ['cobrancas']));
-            $indisponiveis[] = ['parte' => 'cobrancas', 'motivo' => ExigeDeposito::MOTIVO];
-        }
-
         $alvo = ['tipo' => 'orcamento', 'id' => 0, 'documento' => $documento, 'tipo_pessoa' => 'PJ',
             'user_id' => (int) $conta->owner_user_id, 'canal' => MargemOnrResolver::CANAL_API];
         $fontes = $partes === [] ? [] : MatrizKycEmpresa::montar($partes, [$alvo])->fontesDe($alvo);
@@ -181,7 +165,7 @@ class KycEmpresaController extends Controller
             'alvo' => ['documento' => '***'.substr($documento, -4), 'tipo_pessoa' => 'PJ'],
             'partes' => $partes,
             'disponivel' => $disponivel,
-            'indisponiveis' => $indisponiveis,
+            'indisponiveis' => [], // Vazio desde 01/01/2027; fica pelo contrato.
             'preco' => [
                 'total' => $disponivel ? $this->preco->precificar($conta, $partes, [$fontes])[0]['total'] : null,
                 'moeda' => 'BRL',

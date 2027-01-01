@@ -88,7 +88,6 @@ continuam acessíveis no histórico e não geram nova cobrança.
 - `data_vencimento` volta igual a `data_protesto` na origem (medido): não publicar as duas.
 - Nenhuma variante informa credor/apresentante (campos vazios, medido): não prometer "quem
   protestou".
-- A consulta está em `advocacia.fontes_exigem_deposito`. A regra também vale na API.
 
 ### 3.3 Preço por faixa — decisão
 

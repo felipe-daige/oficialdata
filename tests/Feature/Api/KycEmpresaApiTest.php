@@ -137,16 +137,16 @@ it('sem escopo 403, saldo insuficiente 402 e conta que não é admin 404, sempre
     expect(ConsultaLote::count())->toBe(0);
 });
 
-it('cobranças sem o primeiro depósito recusa na porta; sem elas o KYC sai', function () {
-    config(['advocacia.fontes_exigem_deposito' => ['quod_restritivo_acoes']]);
+it('conta que nunca depositou compra cobranças e vê o pacote inteiro no orçamento', function () {
     [$owner, $texto] = contaKyc(tipoSaldo: 'manual_add');
 
-    $r = postarKyc($texto)->assertStatus(402);
-    expect(json_encode($r->json(), JSON_UNESCAPED_UNICODE))->toContain('primeiro depósito')
-        ->and(ConsultaLote::count())->toBe(0);
+    $orcamento = test()->withHeaders(['Authorization' => "Bearer {$texto}"])
+        ->postJson('/v1/orcamento/kyc-empresa', ['cpf_cnpj' => CNPJ_KYC])->assertOk();
+    expect($orcamento->json('data.0.partes'))->toContain('cobrancas')
+        ->and($orcamento->json('data.0.indisponiveis'))->toBe([]);
 
-    postarKyc($texto, ['blocos' => ['processos']])->assertStatus(202);
-    expect(debitadoKyc($owner))->toBe(1.90);
+    postarKyc($texto)->assertStatus(202);
+    expect(debitadoKyc($owner))->toBe((float) $orcamento->json('data.0.preco.total'));
 });
 
 it('só processos: cobra a parte e roda cadastro mais os tribunais', function () {
@@ -240,22 +240,4 @@ it('orçamento cota o mesmo valor do aceite, sem lote nem débito, e `cnpj` vale
         ->and($r->json('data.0.disponivel'))->toBeTrue()
         ->and(debitadoKyc($owner))->toBe(0.0)
         ->and(ConsultaLote::count())->toBe(0);
-});
-
-it('orçamento sem o primeiro depósito tira cobranças do preço e diz o motivo, como o aceite', function () {
-    config(['advocacia.fontes_exigem_deposito' => ['quod_restritivo_acoes']]);
-    [$owner, $texto] = contaKyc(tipoSaldo: 'manual_add');
-    $orcar = fn (array $corpo) => test()->withHeaders(['Authorization' => "Bearer {$texto}"])
-        ->postJson('/v1/orcamento/kyc-empresa', ['cpf_cnpj' => CNPJ_KYC] + $corpo)->assertOk();
-
-    $pacote = $orcar([]);
-    $soCobrancas = $orcar(['blocos' => ['cobrancas']]);
-    postarKyc($texto, ['blocos' => $pacote->json('data.0.partes')])->assertStatus(202);
-
-    expect($pacote->json('data.0.partes'))->toBe(['dividas', 'trabalhista', 'processos'])
-        ->and($pacote->json('data.0.indisponiveis'))->toBe([['parte' => 'cobrancas', 'motivo' => 'Disponível depois do primeiro depósito de saldo na conta.']])
-        ->and((float) $pacote->json('data.0.preco.total'))->toBe(2.70)
-        ->and(debitadoKyc($owner))->toBe(2.70)
-        ->and($soCobrancas->json('data.0.disponivel'))->toBeFalse()
-        ->and($soCobrancas->json('data.0.preco.total'))->toBeNull();
 });

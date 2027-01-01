@@ -64,7 +64,6 @@ beforeEach(function () {
             (array) config('advocacia.fontes_publicas_liberadas', []),
             ['cadastro_quod', 'investigativa_cpf'],
         ))),
-        'advocacia.fontes_exigem_deposito' => [],
     ]);
 });
 
@@ -216,16 +215,6 @@ it('não usa resultado de outra conta com o mesmo CPF', function () {
 
     expect($bloco['endereco_provavel'] ?? null)->toBeNull()
         ->and($bloco['convite']['fonte'])->toBe('cadastro_quod');
-});
-
-it('não convida para fonte que a conta ainda não pode comprar', function () {
-    // Saldo de bônus sem depósito: é o caso que a regra trava (saldo zero paga por Pix e passa).
-    config(['advocacia.fontes_exigem_deposito' => ['cadastro_quod']]);
-    $user = User::factory()->create();
-    $user->forceFill(['credits' => 10])->save();
-    $resultado = epResultado($user, epAlvo($user), ['investigativa_cpf' => epLocalizacao(['RUA A, 1 -  - CENTRO, CAMPINAS-SP 13010000'])]);
-
-    expect(epBloco($resultado, 'investigativa_cpf')['convite'] ?? null)->toBeNull();
 });
 
 it('desenha o bloco e o convite na tela do resultado', function () {

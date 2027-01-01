@@ -83,7 +83,8 @@ it('monta o Início com os casos e as mudanças da própria conta e nada de outr
             'localizar', 'bens', 'dividas', 'vinculos', 'certidoes', 'rural', 'previa', 'matricula', 'processos', 'checagem',
         ]);
     foreach (array_filter($res->json('atalhos')) as $chave => $consumo) {
-        expect(array_keys($consumo))->toBe(['valor', 'minimo', 'cota'], $chave);
+        // A fonte parada vem só com o estado: é dela o selo Pausada.
+        expect(array_keys($consumo))->toBeIn([['valor', 'minimo', 'cota'], ['estado']], $chave);
     }
 
     // A outra conta também só vê o que é dela.

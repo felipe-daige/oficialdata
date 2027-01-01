@@ -32,17 +32,17 @@ class ProtestosFonte extends FonteSollosBase implements FonteSemComprovanteDaOri
         return 'protestos';
     }
 
-    /** Cenprot Nacional só depois do primeiro depósito — regra em `ExigeDeposito`. */
+    /** O acordo personalizado pode fechar esta consulta. */
     public function aplicavelPara(array $alvo): bool
     {
         return parent::aplicavelPara($alvo)
-            && ! \App\Support\Consultas\ExigeDeposito::bloqueada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null);
+            && ! \App\Support\Consultas\ProtestosNoAcordo::fechada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null);
     }
 
     public function motivoIndisponivel(array $alvo): string
     {
-        return \App\Support\Consultas\ExigeDeposito::bloqueada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null)
-            ? \App\Support\Consultas\ExigeDeposito::MOTIVO
+        return \App\Support\Consultas\ProtestosNoAcordo::fechada($this->chave(), isset($alvo['user_id']) ? (int) $alvo['user_id'] : null)
+            ? \App\Support\Consultas\ProtestosNoAcordo::MOTIVO
             : parent::motivoIndisponivel($alvo);
     }
 

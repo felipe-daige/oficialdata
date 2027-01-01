@@ -2,7 +2,7 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { abrirFamilia, componentes, conferirCaixa, conferirCor, justificar, usarAlvo } from "./estudio-componentes.mjs";
+import { conferirTamanhoFixo, abrirFamilia, componentes, conferirCaixa, conferirCor, justificar, usarAlvo } from "./estudio-componentes.mjs";
 import { amostras, porPessoa } from "./estudio-amostras.mjs";
 
 const dados = amostras();
@@ -370,6 +370,9 @@ async function cenario(width) {
         await selecionar(botao);
         assert.equal(await gaveta.locator("h2").innerText(), titulo);
         assert.deepEqual(await selecionadas(), chaves, botao);
+        // Nos Processos, marcar a Busca Nacional desmarca os tribunais: a ida e volta não é neutra.
+        if (botao !== "goal:4") await conferirTamanhoFixo(gaveta);
+        assert.deepEqual(await selecionadas(), chaves, botao);
         // Falta o motivo, não os dados: só a UF dos bens e o nascimento da Certidão Federal seguram o botão.
         assert.equal(await gaveta.locator("#sendOrder").innerText(), {
             "goal:1": "Preencha o Estado da Consulta para Continuar", "goal:5": "Preencha a Data para Continuar",
@@ -388,7 +391,7 @@ async function cenario(width) {
         }
         if (botao === "goal:1") {
             assert.ok(await opcao("historico_veicular").isDisabled());
-            assert.match(await opcao("historico_veicular").innerText(), /Em manutenção/);
+            assert.match(await opcao("historico_veicular").innerText(), /Pausada/);
         }
         if (botao === "goal:5") {
             assert.equal(await gaveta.locator(".op:visible").count(), 6);
@@ -414,7 +417,7 @@ async function cenario(width) {
     await inicio();
     await selecionar("goal:0");
     assert.deepEqual(await selecionadas(), []);
-    assert.match(await opcao(quod).innerText(), /Consultado em 21\/12\. Marque para atualizar\./);
+    assert.match(await opcao(quod).innerText(), /Consultado em 21\/12/);
     assert.match(await gaveta.locator(".jaTem a").getAttribute("href"), /^\/app\/consulta\/lote\/\d+\?fonte=cadastro_quod/);
     await sair();
     sim.historico = false;

@@ -217,7 +217,7 @@ function corpoInquilino(array $s = []): array
 
 function r4Api(string $portaoFiador = 'admin'): void
 {
-    config(['relatorios.inquilino.liberado_para' => 'todos', 'relatorios.inquilino.fiador.liberado_para' => $portaoFiador, 'advocacia.fontes_exigem_deposito' => []]);
+    config(['relatorios.inquilino.liberado_para' => 'todos', 'relatorios.inquilino.fiador.liberado_para' => $portaoFiador]);
     Tests\Support\FiadorTeste::catalogo();
     // O `beforeEach` troca o registro por um mock vazio; o R4 precisa do real para o custo das fontes.
     app()->forgetInstance(FonteRegistry::class);
