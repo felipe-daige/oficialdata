@@ -475,6 +475,7 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTjesFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTjesCivel2gFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CertidaoTjesCriminal2gFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\CertidaoTjpaCivelFonte,
 
             new \App\Services\Consultas\Fontes\Advocacia\TjspFalenciasFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjspInventariosFonte,

@@ -382,12 +382,12 @@ it('inquilino sem aceite, sem aluguel ou com fiador incompleto responde 422 sem 
 /* Kit da escritura pela API (modo=escritura do relatório do imóvel). Cartório e catálogo falsos. */
 
 /** Núcleo do kit disponível em SP e a certidão de inteiro teor cotada em `$inteiro`. */
-function kitApi(float $inteiro = 76.98, ?string $bloqueio = null): void
+function kitApi(float $inteiro = 76.98, ?string $bloqueio = null, array $adicionais = []): void
 {
     // SP aceso de laboratório: em produção a cível do TJSP exige gênero e RG, que o kit não pede.
     config(['advocacia.requisitos_pf.certidao_tjsp_civel' => ['nome'], 'advocacia.requisitos_pf_alternativos.certidao_tjsp_civel' => []]);
     $cat = Mockery::mock(CatalogoFontesAvulsas::class)->makePartial();
-    $cat->shouldReceive('chavesDisponiveis')->andReturn(['registradores_certidao', 'certidao_tjsp_civel', 'certidao_trf', 'cndt', 'protestos']);
+    $cat->shouldReceive('chavesDisponiveis')->andReturn(['registradores_certidao', 'certidao_tjsp_civel', 'certidao_trf', 'cndt', 'protestos', ...$adicionais]);
     $cat->shouldReceive('aceitaTipo')->andReturn(true);
     $cat->shouldReceive('fonteDe')->andReturn(null);
     $cat->shouldReceive('precificar')->andReturnUsing(fn () => ['precos' => [], 'total' => 0.0, 'bruto' => 0.0, 'desconto_reais' => 0.0, 'kit' => null]);
@@ -452,11 +452,35 @@ it('opções trazem o mapa do kit', function () {
         ->and($r->json('data.0.escritura_ufs.SP.vem'))->toContain('Certidão de inteiro teor da matrícula');
 });
 
-it('o log de requisições não guarda RG nem filiação', function () {
-    $m = new App\Http\Middleware\LogHttpRequests;
-    $limpo = (new ReflectionMethod($m, 'sanitizeData'))->invoke($m, ['vendedores' => [['rg' => '1234567', 'nome_mae' => 'ANA', 'genero' => 'F']], 'cargo' => 'corretor']);
+it('Kit no PA valida a UF de nascimento e recusa nacionalidade estrangeira antes do pedido', function () {
+    kitApi(adicionais: ['certidao_tjpa_civel']);
+    [, , $t] = contaRelatorios();
+    $corpo = corpoKit(['imovel' => ['matricula' => '48213', 'cartorio' => '4', 'municipio' => 'Belém', 'uf' => 'PA']]);
+    $corpo['vendedores'][0] += ['nome_mae' => 'ANA LIMA', 'estado_civil' => 'Casado', 'nacionalidade' => 'Brasileira'];
+    $rota = '/v1/relatorios/relatorio-imovel';
 
-    expect($limpo)->toBe(['vendedores' => [['rg' => '[REDACTED]', 'nome_mae' => '[REDACTED]', 'genero' => '[REDACTED]']], 'cargo' => 'corretor']);
+    $this->postJson($rota, $corpo, hRelatorios($t))->assertStatus(422)
+        ->assertJsonPath('errors.0', 'Para o kit em PA, informe também de cada vendedor pessoa física: UF de nascimento.');
+    $corpo['vendedores'][0]['uf_nascimento'] = 'XX';
+    $this->postJson($rota, $corpo, hRelatorios($t))->assertStatus(422);
+    $corpo['vendedores'][0]['uf_nascimento'] = 'mg';
+    $corpo['vendedores'][0]['nacionalidade'] = 'Argentino';
+    $this->postJson($rota, $corpo, hRelatorios($t))->assertStatus(422)
+        ->assertJsonPath('errors.0', 'Para o kit em PA, informe também de cada vendedor pessoa física: nacionalidade brasileira (única aceita pelo TJPA).');
+    expect(RelatorioPedido::count())->toBe(0);
+
+    $corpo['vendedores'][0]['nacionalidade'] = 'Brasileira';
+    $id = $this->postJson($rota, $corpo, hRelatorios($t))->assertStatus(202)->json('data.0.protocolo');
+    expect(data_get(RelatorioPedido::findOrFail($id)->composicao, 'opcoes.vendedores.0'))->toMatchArray([
+        'uf_nascimento' => 'MG', 'nacionalidade' => 'Brasileira',
+    ]);
+});
+
+it('o log de requisições não guarda RG, filiação nem UF de nascimento', function () {
+    $m = new App\Http\Middleware\LogHttpRequests;
+    $limpo = (new ReflectionMethod($m, 'sanitizeData'))->invoke($m, ['vendedores' => [['rg' => '1234567', 'nome_mae' => 'ANA', 'genero' => 'F', 'uf_nascimento' => 'SP']], 'cargo' => 'corretor']);
+
+    expect($limpo)->toBe(['vendedores' => [['rg' => '[REDACTED]', 'nome_mae' => '[REDACTED]', 'genero' => '[REDACTED]', 'uf_nascimento' => '[REDACTED]']], 'cargo' => 'corretor']);
 });
 
 it('kit em estado que pede mais dados recusa sem eles e abre com eles', function () {

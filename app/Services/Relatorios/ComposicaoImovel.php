@@ -5,8 +5,11 @@ namespace App\Services\Relatorios;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Cartorio\LeituraMatricula;
 use App\Services\Consultas\Contracts\FonteProcessual;
+use App\Services\Consultas\Dto\TjpaCertidaoConsultaV1;
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Fontes\Advocacia\CertidaoTjpaCivelFonte;
 use App\Services\Consultas\Fontes\Advocacia\PdpjProcessosFonte;
+use App\Support\Uf;
 use Carbon\CarbonImmutable;
 
 /**
@@ -79,13 +82,14 @@ class ComposicaoImovel
         'uf_rg' => 'UF do RG',
         'nacionalidade' => 'nacionalidade (por exemplo, brasileira)',
         'estado_civil' => 'estado civil',
+        'uf_nascimento' => 'UF de nascimento',
         'municipio' => 'cidade onde mora',
     ];
 
     /** Exigência que a fonte faz pelo alvo e não declara em `advocacia.requisitos_pf`: o TJBA imprime o endereço. */
     private const EXIGIDOS_NO_KIT = ['certidao_tjba_civel' => ['municipio']];
 
-    /** Estados civis que os três TJs que pedem o campo (AL, BA e RS) reconhecem. */
+    /** Estados civis aceitos no pedido do Kit. */
     public const ESTADOS_CIVIS_KIT = ['Solteiro', 'Casado', 'Separado judicialmente', 'Divorciado', 'Viúvo', 'União estável'];
 
     /** O que o mapa do kit mostra por estado, na ordem da pasta. Texto lido pelo cliente. */
@@ -378,7 +382,14 @@ class ComposicaoImovel
         foreach ($exige['obrigatorios'] as $campo) {
             if (blank($dados[$campo] ?? null)) {
                 $falta[] = self::DADOS_EXTRAS_KIT[$campo];
+            } elseif ($campo === 'uf_nascimento' && ! Uf::valida($dados[$campo])) {
+                $falta[] = 'UF de nascimento válida';
             }
+        }
+        if (strtoupper($uf) === 'PA' && in_array('nacionalidade', $exige['obrigatorios'], true)
+            && filled($dados['nacionalidade'] ?? null)
+            && ! TjpaCertidaoConsultaV1::brasileira($dados['nacionalidade'])) {
+            $falta[] = 'nacionalidade brasileira (única aceita pelo TJPA)';
         }
         if ($exige['alternativos'] !== [] && ! collect($exige['alternativos'])->contains(
             fn (array $grupo) => collect($grupo)->every(fn (string $campo) => filled($dados[$campo] ?? null)))) {
@@ -453,6 +464,12 @@ class ComposicaoImovel
             return $civel;
         }
 
+        // O PA também pode entrar como domicílio opcional em um pedido de outra UF.
+        if (in_array(CertidaoTjpaCivelFonte::CHAVE, $civel, true)
+            && (! TjpaCertidaoConsultaV1::brasileira($dados['nacionalidade'] ?? null) || ! Uf::valida($dados['uf_nascimento'] ?? null))) {
+            $civel = array_diff($civel, [CertidaoTjpaCivelFonte::CHAVE]);
+        }
+
         $campos = ['nome', ...(filled($dados['nascimento'] ?? null) ? ['birthdate'] : []),
             ...array_keys(array_filter(array_intersect_key($dados, self::DADOS_EXTRAS_KIT), 'filled'))];
 
@@ -468,10 +485,11 @@ class ComposicaoImovel
         return self::saiCom($chave, self::DADOS_VENDEDOR_KIT);
     }
 
-    /** @return array<string, string> uma pessoa com tudo o que o kit sabe pedir, para perguntar o que a UF alcança */
+    /** @return array<string, string> valores fictícios apenas para simular a cobertura no mapa e no catálogo */
     public static function dadosCompletosKit(): array
     {
-        return array_fill_keys(['nascimento', ...array_keys(self::DADOS_EXTRAS_KIT)], '1');
+        return ['nacionalidade' => 'Brasileira', 'uf_nascimento' => 'MG']
+            + array_fill_keys(['nascimento', ...array_keys(self::DADOS_EXTRAS_KIT)], '1');
     }
 
     /** @param  list<string>  $campos  o que se tem da pessoa */

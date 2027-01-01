@@ -792,6 +792,7 @@ return [
         'certidao_tjes' => 'tjes',
         'certidao_tjes_civel_2g' => 'tjes',
         'certidao_tjes_criminal_2g' => 'tjes',
+        'certidao_tjpa_civel' => 'tjpa',
         'certidao_trf3' => 'trf3',
         // Mesmo defeito de novo (ver nota abaixo): a marca `tjsc` já existia (usada pelas fontes
         // de PROCESSO), só faltava esta linha pra certidão herdar o mesmo logo.

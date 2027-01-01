@@ -137,3 +137,13 @@ it('a fonte está no registro, reconhece o 8.14 e entra na busca por documento',
         ->and($f->aplicavelPara(['documento' => '60746948000112']))->toBeTrue()
         ->and($f->provider())->toBe('tjpa_processos');
 });
+
+it('a certidão do TJPA vai ao mesmo nó, e não ao robô do gov.br, que não tem a rota', function () {
+    config(['rpa.base_url' => 'http://rpa:3000', 'rpa.token' => 't']);
+    Illuminate\Support\Facades\Http::preventStrayRequests();
+    Illuminate\Support\Facades\Http::fake(['http://rpa-tjpa:3000/tjpa/certidao/descartar' => Illuminate\Support\Facades\Http::response(['ok' => true])]);
+
+    app(App\Services\Rpa\RpaClient::class)->tjpaCertidaoDescartar('s-1');
+
+    Illuminate\Support\Facades\Http::assertSent(fn ($r) => $r->url() === 'http://rpa-tjpa:3000/tjpa/certidao/descartar');
+});

@@ -17,6 +17,7 @@ use App\Support\Consultas\ExigeDeposito;
 use App\Support\Documento;
 use App\Support\EscopoConsulta;
 use App\Support\Relatorios\AgendaVigia;
+use App\Support\Uf;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -633,6 +634,7 @@ class PedidoRelatorioImovel
         $texto = fn (string $campo) => trim(preg_replace('/\s+/u', ' ', (string) ($v[$campo] ?? '')) ?? '');
         $genero = strtoupper($texto('genero'));
         $ufRg = strtoupper($texto('uf_rg'));
+        $ufNascimento = Uf::normalizar($texto('uf_nascimento'));
         $rg = preg_replace('/\D/', '', $texto('rg'));
 
         return array_filter([
@@ -643,6 +645,7 @@ class PedidoRelatorioImovel
             'cin_expedicao' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $texto('cin_expedicao')) ? $texto('cin_expedicao') : '',
             'orgao_expedidor' => mb_strtoupper(mb_substr($texto('orgao_expedidor'), 0, 20)),
             'uf_rg' => in_array($ufRg, ComposicaoEssencial::UFS, true) ? $ufRg : '',
+            'uf_nascimento' => Uf::valida($ufNascimento) ? $ufNascimento : '',
             // Só a que a tabela do TJAL conhece: fora dela a certidão não sai, e o cliente saberia depois de pagar.
             'nacionalidade' => isset((NacionalidadesTjal::CODIGOS + ['brasileiro' => '1'])[mb_strtolower(Str::ascii($texto('nacionalidade')))])
                 ? $texto('nacionalidade') : '',

@@ -143,6 +143,7 @@ return [
         'certidao_tjes' => ['razao_social'],
         'certidao_tjes_civel_2g' => ['razao_social'],
         'certidao_tjes_criminal_2g' => ['razao_social'],
+        'certidao_tjpa_civel' => ['razao_social'],
         'certidao_tjgo_civel_2g_pj' => ['razao_social'],
         'certidao_tjgo_criminal_2g_pj' => ['razao_social'],
         'certidao_tjms_crime_militar' => ['razao_social'],

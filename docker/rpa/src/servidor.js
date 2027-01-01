@@ -749,6 +749,10 @@ const rotas = {
    * com pedido de cartório — nem fazer um esperar atrás do outro.
    */
   'POST /tjpa/certidao/abrir': async (corpo) => {
+    if (corpo.exigir_emissao === true && !config.tjpa.permitirEmissao) {
+      throw new FalhaRpa(CODIGO.FONTE_EM_MANUTENCAO, 'emissão no TJPA está desligada por configuração');
+    }
+
     const documento = String(corpo.documento ?? '').replace(/\D/g, '');
     const tipoPessoa = String(corpo.tipo_pessoa ?? corpo.tipoPessoa ?? 'CNPJ').toUpperCase();
 
@@ -840,6 +844,9 @@ const rotas = {
       natureza: corpo.natureza ?? '',
       tipoCertidao: corpo.tipo_certidao ?? corpo.tipoCertidao ?? '',
       campos: corpo.campos ?? {},
+      estadoCivil: String(corpo.estado_civil ?? '').trim(),
+      naturalidade: String(corpo.naturalidade ?? '').trim(),
+      nacionalidade: String(corpo.nacionalidade ?? '').trim(),
     }));
   },
 

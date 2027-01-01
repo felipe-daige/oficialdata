@@ -242,6 +242,16 @@ return [
         ['familia' => 'certidao', 'tribunal' => 'tjes', 'grau' => 2, 'uf' => 'ES', 'estado' => 'do Espírito Santo', 'site' => 'https://www.tjes.jus.br/', 'chave_fonte' => 'certidao_tjes_civel_2g', 'slug' => 'certidao-tjes-civel-segundo-grau', 'aberta' => true],
         // Prova 22/11/2026: negativa, código 2026671387, PDF com o CNPJ da casa.
         ['familia' => 'certidao', 'tribunal' => 'tjes', 'grau' => 2, 'uf' => 'ES', 'estado' => 'do Espírito Santo', 'site' => 'https://www.tjes.jus.br/', 'chave_fonte' => 'certidao_tjes_criminal_2g', 'slug' => 'certidao-tjes-criminal-segundo-grau', 'aberta' => true],
+        // Estadual, sem seleção de grau. O grau da linha é exigido pela tabela; o slug é próprio.
+        [
+            'familia' => 'certidao', 'tribunal' => 'tjpa', 'grau' => 1, 'uf' => 'PA', 'estado' => 'do Pará',
+            'site' => 'https://portal-certidao.tjpa.jus.br/', 'chave_fonte' => 'certidao_tjpa_civel',
+            'slug' => 'certidao-tjpa-civel', 'aberta' => false,
+            'campos' => [
+                ['caminho' => 'processo_encontrado', 'tipo' => 'boolean', 'descricao' => 'O TJPA informou processo encontrado e indicou análise pela Central de Certidão.', 'nulo' => true],
+                ['caminho' => 'prazo_dias_uteis', 'tipo' => 'integer', 'descricao' => 'Prazo informado pelo TJPA para análise após protocolar na Central.', 'nulo' => true],
+            ],
+        ],
         // Prova 22/11/2026 no CPF do dono: negativa, código 102288268700, PDF com o CPF.
         ['familia' => 'certidao', 'tribunal' => 'tjgo', 'grau' => 1, 'uf' => 'GO', 'estado' => 'de Goiás', 'site' => 'https://www.tjgo.jus.br/', 'chave_fonte' => 'certidao_tjgo_civel_1g_pf', 'slug' => 'certidao-tjgo-civel-primeiro-grau-pf', 'aberta' => true],
         // Prova 22/11/2026 no CPF do dono: negativa, código 102688248709, PDF com o CPF.

@@ -178,6 +178,7 @@ class ComprovanteArquivador
         'certidao_tjes' => 'TJES: 1ª instância (cível, criminal, militar, fiscal, recuperação)',
         'certidao_tjes_civel_2g' => 'TJES: Cível, 2ª instância',
         'certidao_tjes_criminal_2g' => 'TJES: Criminal, 2ª instância',
+        'certidao_tjpa_civel' => 'TJPA: Distribuição de Feitos Cíveis',
         'certidao_tjto_civel_1g' => 'TJTO: Cível, 1º grau',
         'certidao_tjto_criminal_1g' => 'TJTO: Criminal, 1º grau',
         'certidao_tjto_falencia_1g' => 'TJTO: Falência e Recuperações, 1º grau',

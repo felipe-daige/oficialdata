@@ -1314,9 +1314,9 @@ services:
   rpa-tjpa:
     # 🔴 Imagem LOCAL no host (padrão da frota rpa — a base do rpa-tjes também é local, não está no
     # registry). `restart: unless-stopped` + imagem local sobrevive a reboot. Se for podada, rebuild:
-    #   docker build -f docker/rpa/Dockerfile.tjpa -t felipedaige/oficialdata:rpa-20261115-tjpa-amd64 docker/rpa
+    #   docker build -f docker/rpa/Dockerfile.tjpa -t felipedaige/oficialdata:rpa-20261231-tjpa-a-amd64 docker/rpa
     # `docker compose build rpa-tjpa` sempre com número novo na tag (nunca reconstruir a mesma).
-    image: felipedaige/oficialdata:rpa-20261115-tjpa-amd64
+    image: felipedaige/oficialdata:rpa-20261231-tjpa-a-amd64  # + certidão cível (rotas /tjpa/certidao/*). Volta: rpa-20261115-tjpa-amd64
     restart: unless-stopped
     init: true
     mem_limit: 1g
@@ -1332,6 +1332,8 @@ services:
       HOME: /tmp
       # Proxy GLOBAL do Chrome desligado: a rota abre a ponte por pedido, com IP residencial novo.
       RPA_PROXY_ATIVO: "false"
+      # Emissão da certidão cível: ato em nome do cliente. Só o Felipe liga.
+      RPA_TJPA_PERMITIR_EMISSAO: ${RPA_TJPA_PERMITIR_EMISSAO:-false}
       RPA_TJPA_PROXY_HOST: ${RPA_PROXY_RESIDENCIAL_HOST:-}
       RPA_TJPA_PROXY_PORTA: ${RPA_PROXY_RESIDENCIAL_PORTA:-}
       RPA_TJPA_PROXY_USUARIO: ${RPA_PROXY_RESIDENCIAL_USUARIO:-}

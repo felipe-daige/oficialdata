@@ -17,6 +17,7 @@ use App\Support\Api\EscoposApi;
 use App\Support\Api\RespostaApi;
 use App\Support\Reports\MarcaCliente;
 use App\Support\Reports\MarcaPdf;
+use App\Support\Uf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -403,6 +404,7 @@ class RelatoriosApiController extends Controller
             'vendedores.*.uf_rg' => ['nullable', Rule::in(ComposicaoEssencial::UFS)],
             'vendedores.*.nacionalidade' => ['nullable', 'string', 'max:60'],
             'vendedores.*.estado_civil' => ['nullable', Rule::in(ComposicaoImovel::ESTADOS_CIVIS_KIT)],
+            'vendedores.*.uf_nascimento' => ['nullable', 'string', Uf::regra('UF de nascimento')],
             'vendedores.*.municipio' => ['nullable', 'string', 'max:100'],
         ])));
     }
