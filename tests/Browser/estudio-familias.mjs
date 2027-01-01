@@ -2,7 +2,7 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { abrirFamilia, componentes, conferirCaixa, conferirCor, justificar, usarAlvo } from "./estudio-componentes.mjs";
+import { conferirTamanhoFixo, abrirFamilia, componentes, conferirCaixa, conferirCor, justificar, usarAlvo } from "./estudio-componentes.mjs";
 import { amostras, porPessoa } from "./estudio-amostras.mjs";
 
 const dados = amostras();
@@ -369,6 +369,9 @@ async function cenario(width) {
     for (const [botao, titulo, chaves] of casos) {
         await selecionar(botao);
         assert.equal(await gaveta.locator("h2").innerText(), titulo);
+        assert.deepEqual(await selecionadas(), chaves, botao);
+        // Nos Processos, marcar a Busca Nacional desmarca os tribunais: a ida e volta não é neutra.
+        if (botao !== "goal:4") await conferirTamanhoFixo(gaveta);
         assert.deepEqual(await selecionadas(), chaves, botao);
         // Falta o motivo, não os dados: só a UF dos bens e o nascimento da Certidão Federal seguram o botão.
         assert.equal(await gaveta.locator("#sendOrder").innerText(), {

@@ -2,7 +2,7 @@ import { larguras } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, separadoresVisiveis, justificar, abrirCategoriaFicha, abrirFaltasFicha, irParaFicha } from "./estudio-componentes.mjs";
+import { conferirTamanhoFixo, componentes, separadoresVisiveis, justificar, abrirCategoriaFicha, abrirFaltasFicha, irParaFicha } from "./estudio-componentes.mjs";
 import { amostras, porPessoa } from "./estudio-amostras.mjs";
 
 // Completar Ficha: o botão da ficha, os atalhos de marcação, o cartório à parte,
@@ -588,6 +588,9 @@ async function conferirAssunto(page, sim, cotacoes, width, capturar) {
         assert.equal(await page.locator("#toast[data-estado=falhou]:visible").count(), 0, chave);
         assert.deepEqual(await g.locator("#options .op").evaluateAll(els => els.filter(el => el.offsetHeight > 110)
             .map(el => el.offsetHeight + " " + el.innerText)), [], chave + ": linha torta");
+        assert.deepEqual(await g.locator("#options .op .apoio").evaluateAll(els => els.filter(el => el.scrollWidth > el.clientWidth + 1)
+            .map(el => el.textContent)), [], chave + ": apoio cortado");
+        if (chave !== "processos") await conferirTamanhoFixo(g);
     };
     const fechar = async () => {
         await g.locator('[data-a="close"]').click();

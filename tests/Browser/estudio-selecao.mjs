@@ -287,6 +287,13 @@ try {
         await registry.click();
         assert.match(await page.locator("#cart").textContent(), /Sob Consulta/);
         await registry.click();
+        // Marcar uma consulta não muda a altura de nenhuma linha do Catálogo.
+        const alturas = () => list.locator(".service").evaluateAll(els => els.map(el => el.offsetHeight));
+        const soltas = await alturas();
+        for (const linha of [quota, registry]) for (let vez = 0; vez < 2; vez++) {
+            await linha.click();
+            assert.deepEqual(await alturas(), soltas, "marcar muda a altura das linhas do Catálogo");
+        }
         await page.locator('[data-a="kits"]').click();
         await page.locator('[data-a="kit:1"]').click();
         assert.equal(await page.locator("#drawer h2").innerText(), "Consultas Escolhidas");

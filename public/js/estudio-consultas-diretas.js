@@ -169,8 +169,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
   }
   function linhaPacote(grupo, primeiraOpcional) {
     const { chave, arte, nome, disponivel, marcada, salva } = grupo;
-    const data = salva?.data ? "Consultado em " + salva.data + ". " : "";
-    const descricao = salva ? data + "Não cobra de novo." : grupo.descricao;
+    const descricao = salva ? salva.data ? "Consultado em " + salva.data : "Não cobra de novo" : grupo.descricao;
     const classe = salva ? " consultada" : grupo.falta === false ? " recente" : "";
     // No celular vale o subtítulo curto, para a linha caber sem cortar.
     const curta = !salva && grupo.curta && grupo.curta !== descricao;

@@ -2,7 +2,7 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { abrirNovaConsultaFicha, abrirCategoriaFicha, componentes, justificar } from "./estudio-componentes.mjs";
+import { conferirTamanhoFixo, abrirNovaConsultaFicha, abrirCategoriaFicha, componentes, justificar } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const dados = amostras();
@@ -218,6 +218,8 @@ async function cenario(width, falhaNacional = false) {
             await g.getByRole("button", { name: /^Tirar Bens/ }).click();
             await marcadas("dividas", "credito");
             await conferir(0, [...dividas, credito]);
+            await conferirTamanhoFixo(g);
+            erros.length = 0; // As combinações do teste de tamanho não têm amostra de preço.
             await fechar();
             sim.perfil = null;
         }
