@@ -45,6 +45,8 @@ class RpaTjpaCertidoesProvider implements ConsultaProvider
                 nascimento: $pedido->nascimentoBr(),
                 campos: $pedido->pf() ? ['nomePessoa' => $pedido->nome, 'nomeMae' => $pedido->nomeMae] : [],
                 estadoCivil: $pedido->estadoCivilNoPortal(),
+                nacionalidade: $pedido->nacionalidade,
+                ufNascimento: $pedido->ufNascimento,
             );
         } catch (RuntimeException) {
             return $this->indisponivel();

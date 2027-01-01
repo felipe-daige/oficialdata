@@ -41,6 +41,7 @@ import {
 import { abrirChromeHonesto } from '../navegador-honesto.js';
 import { config } from '../config.js';
 import { log } from '../log.js';
+import { conferirOrigemPf } from './origem-pf.js';
 
 const PORTAL = () => config.tjpa?.portal ?? 'https://portal-certidao.tjpa.jus.br';
 const ENTRADA = () => `${PORTAL()}/solicitacao-certidao`;
@@ -114,8 +115,8 @@ const preencherMascara = async (page, campo, digitos, rotulo) => {
 };
 
 /** Abre o dropdown pelo RÓTULO INTERNO e escolhe a opção pelo texto. */
-const escolherNoDropdown = async (page, marca, procurado, rotulo, { exato = false, confirmar = false } = {}) => {
-  const alvo = await page.evaluateHandle((m) => {
+const escolherNoDropdown = async (page, marca, procurado, rotulo, { exato = false, confirmar = false, campo = null } = {}) => {
+  const alvo = campo ?? await page.evaluateHandle((m) => {
     const cands = [...document.querySelectorAll('p-dropdown, p-select, .p-dropdown, .p-select')];
 
     return cands.find((e) => (e.innerText || '').toLowerCase().includes(m.toLowerCase())) ?? null;
@@ -408,7 +409,7 @@ export const pesquisarSessaoTjpa = async ({ sessao }) => {
  * a JUCER — mesmo sendo gratuita na origem, é pedido real em nome de alguém.
  */
 export const emitirSessaoTjpa = async ({
-  sessao, razaoSocial = '', natureza = '', tipoCertidao = '', campos = {}, estadoCivil = '',
+  sessao, razaoSocial = '', natureza = '', tipoCertidao = '', campos = {}, estadoCivil = '', naturalidade = '', nacionalidade = '',
 }) => {
   const s = pegar(sessao);
   const { page } = s;
@@ -450,6 +451,7 @@ export const emitirSessaoTjpa = async ({
 
   if (s.tipoPessoa === 'CPF') {
     await escolherNoDropdown(page, 'Estado Civil', civilDeclarado, 'Estado Civil', { exato: true, confirmar: true });
+    await conferirOrigemPf(page, naturalidade, nacionalidade, escolherNoDropdown);
   }
 
   const alvo = await page.evaluateHandle(() => [...document.querySelectorAll('button')]

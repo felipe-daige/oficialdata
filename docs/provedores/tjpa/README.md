@@ -78,7 +78,7 @@ exige os mesmos campos; é padrão de mercado para certidão criminal de PF, e *
 exigir também**.
 
 Requisitos de alvo da cível: **PJ** usa CNPJ numérico e razão social da cadastral gratuita.
-**PF** usa CPF, nome, nome da mãe, nascimento e estado civil informado pelo cliente.
+**PF** exige CPF, nome, nome da mãe, nascimento, estado civil, nacionalidade brasileira e UF de nascimento.
 
 Frente encerrada com **uma pergunta em aberto**: o **nível A** (PDF na hora) não foi provado,
 porque o alvo usado caiu em "processo encontrado". Não é incerteza de viabilidade — é uma emissão
@@ -104,6 +104,8 @@ a mais, em alvo nosso sem histórico no Pará, que fecha nível A, ressalva e gr
 - [ ] Registrar lacunas e próximo passo; não chamar inventário documental de cobertura integral.
 
 ## Log
+
+- 2026-12-31 — Cível PF exige nacionalidade brasileira e UF de nascimento declarada. Falta confirmar a seleção no portal.
 
 - 2026-12-31 — Fonte cível do tipo 1 registrada com ativação separada da trava de emissão. Sem nova medição de origem.
 - 2026-11-03 — Catálogo completo por GET público (4 naturezas, 10 tipos) e os dois formulários lidos campo a campo; PJ pede só CNPJ + razão social e nenhuma tela de emissão mostra captcha. Custo R$ 0,00.

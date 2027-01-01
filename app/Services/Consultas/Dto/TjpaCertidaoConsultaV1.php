@@ -4,6 +4,7 @@ namespace App\Services\Consultas\Dto;
 
 use App\Support\DataBr;
 use App\Support\Documento;
+use App\Support\Uf;
 use Illuminate\Support\Str;
 
 final readonly class TjpaCertidaoConsultaV1
@@ -14,6 +15,8 @@ final readonly class TjpaCertidaoConsultaV1
         public ?string $nomeMae,
         public ?string $nascimento,
         public ?string $estadoCivil,
+        public ?string $nacionalidade,
+        public ?string $ufNascimento,
     ) {}
 
     public static function doAlvo(array $alvo): self
@@ -27,6 +30,8 @@ final readonly class TjpaCertidaoConsultaV1
             $pf ? trim((string) ($alvo['nome_mae'] ?? '')) : null,
             $pf ? trim((string) ($alvo['birthdate'] ?? $alvo['data_nascimento'] ?? '')) : null,
             $pf ? trim((string) ($alvo['estado_civil'] ?? '')) : null,
+            $pf ? trim((string) ($alvo['nacionalidade'] ?? '')) : null,
+            $pf ? Uf::normalizar((string) ($alvo['uf_nascimento'] ?? '')) : null,
         );
     }
 
@@ -53,7 +58,13 @@ final readonly class TjpaCertidaoConsultaV1
             && Documento::valido($this->documento)
             && $this->nome !== ''
             && (! $this->pf() || (filled($this->nomeMae) && $this->nascimentoBr() !== null
-                && $this->estadoCivilNoPortal() !== null));
+                && $this->estadoCivilNoPortal() !== null
+                && self::brasileira($this->nacionalidade) && Uf::valida($this->ufNascimento)));
+    }
+
+    public static function brasileira(?string $nacionalidade): bool
+    {
+        return in_array(mb_strtolower(trim((string) $nacionalidade)), ['brasileira', 'brasileiro'], true);
     }
 
     /** Rótulos medidos no formulário PF (docs/provedores/tjpa/smokes.md). */

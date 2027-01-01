@@ -822,7 +822,7 @@ it('estado que já sai com nome e nascimento não pede nada a mais', function ()
         ->and($mapa['MS'])->toMatchArray(['acesa' => false, 'acesa_com_dados' => false, 'pede' => ['obrigatorios' => [], 'alternativos' => []]]);
 });
 
-it('PA só acende no Kit com a fonte liberada, nascimento, nome da mãe e estado civil', function (bool $aberta) {
+it('PA só acende no Kit com a fonte liberada e todos os dados reais de PF', function (bool $aberta) {
     $chave = CertidaoTjpaCivelFonte::CHAVE;
     config([
         'advocacia.fontes_publicas_liberadas' => $aberta ? [$chave] : [],
@@ -836,19 +836,24 @@ it('PA só acende no Kit com a fonte liberada, nascimento, nome da mãe e estado
     expect(in_array($chave, $disponiveis, true))->toBe($aberta);
     r2Catalogo([...KIT_NUCLEO_SP, ...$disponiveis]);
     $composicao = app(ComposicaoImovel::class);
-    $dados = ['nascimento' => '1980-05-17', 'nome_mae' => 'Maria Lima', 'estado_civil' => 'Casado'];
+    $extras = ['nome_mae', 'nacionalidade', 'estado_civil', 'uf_nascimento'];
+    $dados = ['nascimento' => '1980-05-17', 'nome_mae' => 'Maria Lima', 'estado_civil' => 'Casado',
+        'nacionalidade' => 'Brasileira', 'uf_nascimento' => 'MG'];
 
     expect($composicao->mapaEscritura()['PA'])->toMatchArray([
         'acesa' => false,
         'acesa_com_dados' => $aberta,
-        'pede' => ['obrigatorios' => $aberta ? ['nome_mae', 'estado_civil'] : [], 'alternativos' => []],
-    ])->and($composicao->vendedorEscritura('PF', 'PA', null, array_diff_key($dados, ['estado_civil' => true]))['PA'])
-        ->not->toContain($chave)
-        ->and($composicao->vendedorEscritura('PF', 'PA', null, array_diff_key($dados, ['nome_mae' => true]))['PA'])
-        ->not->toContain($chave)
+        'pede' => ['obrigatorios' => $aberta ? $extras : [], 'alternativos' => []],
+    ])->and($composicao->vendedorEscritura('PF', 'SP', 'PA', array_replace($dados, ['nacionalidade' => 'Argentina'])))
+        ->not->toHaveKey('PA')
         ->and(in_array($chave, $composicao->vendedorEscritura('PF', 'PA', null, $dados)['PA'], true))->toBe($aberta)
         ->and(config('relatorios.imovel.escritura.civel.PA'))->toBe([$chave])
         ->and(config('relatorios.tj.PA'))->toBeNull();
+
+    foreach (['nascimento', ...$extras] as $campo) {
+        $parciais = array_diff_key($dados, [$campo => true]);
+        expect($composicao->vendedorEscritura('PF', 'PA', null, $parciais)['PA'])->not->toContain($chave);
+    }
 })->with(['aberta' => [true], 'fechada' => [false]]);
 
 it('mostra o processo encontrado pelo TJPA no Kit sem oferecer PDF', function () {
@@ -928,16 +933,19 @@ it('pessoa achada na matrícula sem os dados do TJ sai na pasta com onde pedir',
 it('pasta pronta apaga do pedido os dados a mais do vendedor', function () {
     kitSemRequerente();
     $dono = User::factory()->create();
-    $pedido = kitParaMontar($dono, ['cndt' => ['status' => 'Negativa']], ['rg' => '123456789', 'nome_mae' => 'ANA DA SILVA', 'genero' => 'F']);
+    $extras = ['rg' => '123456789', 'nome_mae' => 'ANA DA SILVA', 'genero' => 'F',
+        'uf_nascimento' => 'SP', 'nacionalidade' => 'Brasileira', 'estado_civil' => 'Casado'];
+    $pedido = kitParaMontar($dono, ['cndt' => ['status' => 'Negativa']], $extras);
     $resultado = ConsultaResultado::where('consulta_lote_id', $pedido->composicao['pessoas'][0]['lotes'][0])->sole();
-    $resultado->update(['resultado_dados' => $resultado->resultado_dados + ['_alvo_contexto' => ['documento' => R2_CPF, 'rg' => '123456789', 'nome_mae' => 'ANA DA SILVA']]]);
+    $resultado->update(['resultado_dados' => $resultado->resultado_dados + ['_alvo_contexto' => ['documento' => R2_CPF] + $extras]]);
     app(MontarRelatorioEscritura::class)->gerar($pedido);
     $vendedor = data_get($pedido->fresh()->composicao, 'opcoes.vendedores.0');
 
     expect($resultado->fresh()->resultado_dados['_alvo_contexto'])->toBe(['documento' => R2_CPF])
         ->and($resultado->fresh()->resultado_dados)->toHaveKey('cndt');
 
-    expect($vendedor)->toHaveKeys(['documento', 'nome'])->not->toHaveKeys(['rg'])->not->toHaveKeys(['nome_mae'])->not->toHaveKeys(['genero']);
+    expect($vendedor)->toHaveKeys(['documento', 'nome'])
+        ->and(array_intersect_key($vendedor, $extras))->toBe([]);
 });
 
 it('os dados que a API aceita são os que a própria fonte do tribunal aceita', function (string $uf, string $classe, array $dados) {
@@ -952,6 +960,7 @@ it('os dados que a API aceita são os que a própria fonte do tribunal aceita', 
     'AL' => ['AL', App\Services\Consultas\Fontes\Advocacia\TjalCivelFonte::class, ['genero' => 'F', 'nacionalidade' => 'Brasileira', 'estado_civil' => 'Viúvo', 'rg' => '1234567']],
     'BA' => ['BA', App\Services\Consultas\Fontes\Advocacia\TjbaCivelFonte::class, ['nome_mae' => 'ANA', 'rg' => '1234567', 'orgao_expedidor' => 'SSP', 'nacionalidade' => 'Brasileira', 'estado_civil' => 'Casado', 'municipio' => 'Salvador']],
     'ES' => ['ES', App\Services\Consultas\Fontes\Advocacia\CertidaoTjesFonte::class, ['nome_mae' => 'ANA']],
+    'PA' => ['PA', CertidaoTjpaCivelFonte::class, ['nome_mae' => 'ANA', 'nacionalidade' => 'Brasileira', 'estado_civil' => 'Casado', 'uf_nascimento' => 'SP']],
     'RS' => ['RS', App\Services\Consultas\Fontes\Advocacia\TjrsCivelFonte::class, ['nome_mae' => 'ANA', 'rg' => '1234567', 'orgao_expedidor' => 'SSP', 'uf_rg' => 'RS']],
 ]);
 

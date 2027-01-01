@@ -164,6 +164,15 @@ it('recusa CPF sem estado civil antes de abrir sessão', function () {
         ->toThrow(RuntimeException::class, 'exige estado civil');
 });
 
+it('recusa naturalidade ou nacionalidade sem suporte antes da sessão e do captcha', function (?string $uf, ?string $nacionalidade) {
+    $rpa = Mockery::mock(RpaClient::class);
+    $rpa->shouldNotReceive('tjpaCertidaoAbrir');
+
+    expect(fn () => (new TjpaCertidaoService($rpa))->emitir('52998224725', 'CPF', estadoCivil: 'CASADO',
+        nacionalidade: $nacionalidade, ufNascimento: $uf))
+        ->toThrow(RuntimeException::class, 'nacionalidade brasileira e UF de nascimento válida');
+})->with([[null, 'Brasileira'], ['XX', 'Brasileira'], ['MG', null], ['MG', 'Argentina']]);
+
 it('devolve a aba mesmo quando a emissão estoura', function () {
     $rpa = Mockery::mock(RpaClient::class);
     $descartou = false;

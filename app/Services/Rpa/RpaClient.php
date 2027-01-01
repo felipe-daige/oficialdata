@@ -1374,6 +1374,8 @@ class RpaClient
         array $campos = [],
         ?int $timeout = null,
         ?string $estadoCivil = null,
+        ?string $naturalidade = null,
+        ?string $nacionalidade = null,
     ): array {
         return $this->chamar('post', '/tjpa/certidao/emitir', [
             'sessao' => $sessao,
@@ -1381,7 +1383,11 @@ class RpaClient
             'natureza' => $natureza,
             'tipo_certidao' => $tipoCertidao,
             'campos' => $campos,
-        ] + ($estadoCivil !== null ? ['estado_civil' => $estadoCivil] : []), $timeout);
+        ] + array_filter([
+            'estado_civil' => $estadoCivil,
+            'naturalidade' => $naturalidade,
+            'nacionalidade' => $nacionalidade,
+        ], fn ($valor) => $valor !== null), $timeout);
     }
 
     /** Devolve a aba ao contêiner sem esperar o varredor. Idempotente. @return array<string, mixed> */

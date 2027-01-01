@@ -4,7 +4,9 @@ namespace App\Services\Tjpa;
 
 use App\Services\Captcha\DesafioNaAba;
 use App\Services\Captcha\TwoCaptcha;
+use App\Services\Consultas\Dto\TjpaCertidaoConsultaV1;
 use App\Services\Rpa\RpaClient;
+use App\Support\Uf;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
@@ -61,9 +63,17 @@ class TjpaCertidaoService
         ?string $nascimento = null,
         array $campos = [],
         ?string $estadoCivil = null,
+        ?string $nacionalidade = null,
+        ?string $ufNascimento = null,
     ): array {
-        if (strtoupper($tipoPessoa) === 'CPF' && blank($estadoCivil)) {
-            throw new RuntimeException('O TJPA exige estado civil para emitir certidão de pessoa física.');
+        $pf = strtoupper($tipoPessoa) === 'CPF';
+        if ($pf) {
+            if (blank($estadoCivil)) {
+                throw new RuntimeException('O TJPA exige estado civil para emitir certidão de pessoa física.');
+            }
+            if (! TjpaCertidaoConsultaV1::brasileira($nacionalidade) || ! Uf::valida($ufNascimento)) {
+                throw new RuntimeException('A consulta do TJPA exige nacionalidade brasileira e UF de nascimento válida.');
+            }
         }
 
         $abertura = $this->rpa->tjpaCertidaoAbrir($documento, $tipoPessoa, $nascimento, exigirEmissao: true);
@@ -87,7 +97,12 @@ class TjpaCertidaoService
                 return $pesquisa;
             }
 
-            $saida = $this->rpa->tjpaCertidaoEmitir($sessao, $razaoSocial, $natureza, $tipoCertidao, $campos, estadoCivil: $estadoCivil);
+            $saida = $this->rpa->tjpaCertidaoEmitir(
+                $sessao, $razaoSocial, $natureza, $tipoCertidao, $campos,
+                estadoCivil: $estadoCivil,
+                naturalidade: $pf ? Uf::nome($ufNascimento) : null,
+                nacionalidade: $pf ? 'BRASIL' : null,
+            );
             $saida['rodadas_captcha'] = $rodadas;
 
             Log::info('tjpa: resultado da emissão', [

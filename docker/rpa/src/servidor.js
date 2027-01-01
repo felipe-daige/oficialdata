@@ -845,6 +845,8 @@ const rotas = {
       tipoCertidao: corpo.tipo_certidao ?? corpo.tipoCertidao ?? '',
       campos: corpo.campos ?? {},
       estadoCivil: String(corpo.estado_civil ?? '').trim(),
+      naturalidade: String(corpo.naturalidade ?? '').trim(),
+      nacionalidade: String(corpo.nacionalidade ?? '').trim(),
     }));
   },
 

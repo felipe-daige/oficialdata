@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-11-03
+atualizado: 2026-12-31
 owner: OficialData
 tags: [provedor, evidencias, tjpa]
 ---
@@ -227,3 +227,9 @@ residencial). Contrato em [processos.md](processos.md).
   consulta deu `status=sucesso price=0`, card `Positiva total=2`, polo passivo `BANCO BRADESCO SA`.
 - Nossos CNPJ (`63112970000107`) e o BB (`00000000000191`) por documento: BB **não** serve de alvo — o
   padrão de zeros tripa uma assinatura do F5 com mais frequência; CNPJ de dígitos variados é o normal.
+
+## 2026-12-31 — Cível PF, revisão local da conferência
+
+O código passou a selecionar a naturalidade declarada e verificar BRASIL na tela.
+Custo R$ 0,00. Sem execução de testes ou chamada à origem. A medição de 03/11 cobre os
+valores iniciais. A seleção de outra UF e o POST de emissão cível PF seguem sem prova.

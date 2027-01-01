@@ -1763,7 +1763,7 @@ return [
         'certidao_tjes' => ['nome', 'nome_mae'],
         'certidao_tjes_civel_2g' => ['nome', 'nome_mae'],
         'certidao_tjes_criminal_2g' => ['nome', 'nome_mae'],
-        'certidao_tjpa_civel' => ['nome', 'nome_mae', 'birthdate', 'estado_civil'],
+        'certidao_tjpa_civel' => ['nome', 'nome_mae', 'birthdate', 'estado_civil', 'nacionalidade', 'uf_nascimento'],
         'certidao_tjgo_civel_1g_pf' => ['nome', 'nome_mae', 'birthdate'],
         'certidao_tjgo_criminal_1g_pf' => ['nome', 'nome_mae', 'birthdate'],
 
@@ -3110,6 +3110,7 @@ return [
             'uf_escopo' => ['PA'],
             'tipos_pessoa' => ['PF', 'PJ'],
             'especificidades' => [
+                ['rotulo' => 'Pessoa física', 'peso' => 4, 'texto' => 'Para CPF, a consulta aceita apenas nacionalidade brasileira. Informe a UF onde a pessoa nasceu.'],
                 ['rotulo' => 'Análise pelo TJPA', 'peso' => 4, 'texto' => 'Quando há processo encontrado, o tribunal informa prazo de 5 dias úteis para análise. Nessa situação, a solicitação deve ser protocolada na Central de Certidão do TJPA. O resultado da consulta vem sem PDF.'],
             ],
         ],

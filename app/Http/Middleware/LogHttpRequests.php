@@ -47,6 +47,7 @@ class LogHttpRequests
         'cin_expedicao',
         'orgao_expedidor',
         'uf_rg',
+        'uf_nascimento',
         'nacionalidade',
         'estado_civil',
         'genero',

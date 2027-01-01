@@ -21,7 +21,7 @@ tags: [judicial, tribunal, tjpa]
 | Pessoa | Exige |
 |---|---|
 | PJ | CNPJ numérico e razão social, que pode vir da consulta cadastral. |
-| PF | CPF, nome completo, nome da mãe, data de nascimento (`birthdate`) e estado civil real (`estado_civil`). |
+| PF | CPF, nome completo, nome da mãe, data de nascimento (`birthdate`), estado civil (`estado_civil`), nacionalidade brasileira (`nacionalidade`) e sigla da UF de nascimento (`uf_nascimento`). |
 
 O preço de tabela começa em R$ 1,00 e o custo de referência do portão é R$ 0,05.
 A negativa exige o PDF conferido. Processo encontrado vem com orientação de análise pela Central

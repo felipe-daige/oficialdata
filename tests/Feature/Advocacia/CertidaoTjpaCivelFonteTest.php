@@ -2,6 +2,7 @@
 
 use App\Jobs\ProcessarConsultaJob;
 use App\Models\ConsultaResultado;
+use App\Services\Consultas\Aplicabilidade\AplicabilidadeMatriz;
 use App\Services\Consultas\Dto\ResultadoFonte;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTjpaCivelFonte;
@@ -86,7 +87,8 @@ function tjpaConsultaNoMotor(array $alvo): array
 
 it('envia os dados de PF e confere a negativa cível', function (string $estadoCivil, string $rotulo) {
     $alvo = ['documento' => '529.982.247-25', 'nome' => 'Ana Júlia de Lima', 'nome_mae' => 'Maria Lima',
-        'birthdate' => '1980-05-17', 'estado_civil' => $estadoCivil];
+        'birthdate' => '1980-05-17', 'estado_civil' => $estadoCivil, 'uf' => 'PA',
+        'uf_nascimento' => 'sp', 'nacionalidade' => 'Brasileira'];
     $emissao = tjpaNegativaSimulada('ANA JÚLIA DE LIMA', $alvo['documento']);
     tjpaRoboSimulado($emissao);
 
@@ -99,6 +101,8 @@ it('envia os dados de PF e confere a negativa cível', function (string $estadoC
         'sessao' => 'sessao-teste', 'razao_social' => '', 'natureza' => 'Cível', 'tipo_certidao' => CertidaoTjpaCivelFonte::TITULO,
         'campos' => ['nomePessoa' => 'Ana Júlia de Lima', 'nomeMae' => 'Maria Lima'],
         'estado_civil' => $rotulo,
+        'naturalidade' => 'São Paulo',
+        'nacionalidade' => 'BRASIL',
     ]);
     Http::assertSent(fn (Request $r) => $r->url() === TJPA_PORTA.'descartar');
     expect($bloco)->toMatchArray([
@@ -120,7 +124,8 @@ it('envia a razão social de PJ e arquiva o PDF oficial no motor', function () {
     $bloco = tjpaConsultaNoMotor($alvo)[CertidaoTjpaCivelFonte::CHAVE];
 
     Http::assertSent(fn (Request $r) => $r->url() === TJPA_PORTA.'emitir'
-        && $r['razao_social'] === 'Empresa Exemplo Ltda' && $r['campos'] === [] && ! isset($r['estado_civil']));
+        && $r['razao_social'] === 'Empresa Exemplo Ltda' && $r['campos'] === []
+        && ! array_intersect_key($r->data(), array_flip(['estado_civil', 'naturalidade', 'nacionalidade'])));
     expect($bloco['status'])->toBe('Negativa')
         ->and($bloco)->not->toHaveKey('comprovante_bytes_base64')
         ->and(Storage::disk('local')->get($bloco['comprovante_arquivo']))->toBe(base64_decode($emissao['documentoBase64']));
@@ -141,17 +146,19 @@ it('estorna e não publica a negativa se o PDF não puder ser arquivado', functi
         ->and($dados['_fontes_meta'][$chave]['status'])->toBe('fatal');
 });
 
-it('estorna quando o robô não encontra a opção de estado civil', function () {
-    tjpaRoboSimulado(['estado' => 'FALHA', 'codigo' => 'FORMA_INESPERADA', 'mensagem' => 'Estado civil não disponível na tela.']);
+it('estorna quando o robô não confirma os dados de PF', function (string $campo) {
+    tjpaRoboSimulado(['estado' => 'FALHA', 'codigo' => 'FORMA_INESPERADA', 'mensagem' => "Divergência de {$campo}."]);
     [$bloco, $resultado] = tjpaRodarConsulta([
         'documento' => '52998224725', 'nome' => 'Ana de Lima', 'nome_mae' => 'Maria Lima',
         'birthdate' => '1980-05-17', 'estado_civil' => 'Viúva',
+        'uf_nascimento' => 'PA', 'nacionalidade' => 'Brasileira',
     ]);
 
-    Http::assertSent(fn (Request $r) => $r->url() === TJPA_PORTA.'emitir' && $r['estado_civil'] === 'VIÚVO');
+    Http::assertSent(fn (Request $r) => $r->url() === TJPA_PORTA.'emitir' && $r['estado_civil'] === 'VIÚVO'
+        && $r['naturalidade'] === 'Pará' && $r['nacionalidade'] === 'BRASIL');
     expect($resultado->ehFalhaEstornavel())->toBeTrue()
         ->and($bloco)->toMatchArray(['status' => 'INDISPONIVEL', 'nada_consta' => null]);
-});
+})->with(['estado civil', 'naturalidade', 'nacionalidade']);
 
 it('informa processo encontrado e orientação de análise sem criar documento ou prometer retirada', function () {
     tjpaRoboSimulado(['estado' => 'SUCESSO', 'bruto' => ['erro' => 1, 'idSolicitacao' => 123]]);
@@ -196,6 +203,7 @@ it('recusa erro, timeout e PDF divergente sem cobrança ou veredito', function (
 
 it('recusa os dados ausentes ou inválidos antes de abrir o robô', function (array $alvo) {
     Http::fake();
+    $alvo += ['uf_nascimento' => 'MG', 'nacionalidade' => 'Brasileira'];
     $fonte = new CertidaoTjpaCivelFonte;
     [$bloco, $resultado] = tjpaRodarConsulta($alvo);
 
@@ -210,8 +218,22 @@ it('recusa os dados ausentes ou inválidos antes de abrir o robô', function (ar
     'nascimento inválido' => [['documento' => '52998224725', 'nome' => 'Ana de Lima', 'nome_mae' => 'Maria Lima', 'birthdate' => '1980-02-31', 'estado_civil' => 'Casado']],
     'sem estado civil' => [['documento' => '52998224725', 'nome' => 'Ana de Lima', 'nome_mae' => 'Maria Lima', 'birthdate' => '1980-05-17']],
     'estado civil não informado' => [['documento' => '52998224725', 'nome' => 'Ana de Lima', 'nome_mae' => 'Maria Lima', 'birthdate' => '1980-05-17', 'estado_civil' => 'Não informado']],
+    'sem naturalidade' => [['documento' => '52998224725', 'nome' => 'Ana de Lima', 'nome_mae' => 'Maria Lima', 'birthdate' => '1980-05-17', 'estado_civil' => 'Casado', 'uf_nascimento' => null, 'uf' => 'PA']],
+    'UF inexistente' => [['documento' => '52998224725', 'nome' => 'Ana de Lima', 'nome_mae' => 'Maria Lima', 'birthdate' => '1980-05-17', 'estado_civil' => 'Casado', 'uf_nascimento' => 'XX']],
+    'sem nacionalidade' => [['documento' => '52998224725', 'nome' => 'Ana de Lima', 'nome_mae' => 'Maria Lima', 'birthdate' => '1980-05-17', 'estado_civil' => 'Casado', 'nacionalidade' => null]],
+    'outra nacionalidade' => [['documento' => '52998224725', 'nome' => 'Ana de Lima', 'nome_mae' => 'Maria Lima', 'birthdate' => '1980-05-17', 'estado_civil' => 'Casado', 'nacionalidade' => 'Portuguesa']],
     'sem razão social' => [['documento' => '11222333000181', 'nome' => 'Só nome fantasia']],
 ]);
+
+it('exclui do orçamento avulso a nacionalidade sem opção medida antes de cobrar', function () {
+    $chave = CertidaoTjpaCivelFonte::CHAVE;
+    $alvo = ['documento' => '52998224725', 'tipo_pessoa' => 'PF', 'nome' => 'Ana de Lima', 'nome_mae' => 'Maria Lima',
+        'birthdate' => '1980-05-17', 'estado_civil' => 'Casada', 'uf_nascimento' => 'SP', 'nacionalidade' => 'Portuguesa'];
+    $matriz = app(AplicabilidadeMatriz::class)->montar([$chave], [$alvo], conferidas: [$chave]);
+
+    expect($matriz->vazia())->toBeTrue()
+        ->and($matriz->exclusoesDe($alvo)[$chave]['detalhe'])->toContain('nacionalidade brasileira');
+});
 
 it('fonte fechada não chama o robô', function () {
     config(['advocacia.fontes_publicas_liberadas' => []]);

@@ -309,30 +309,21 @@ chegou ao tribunal.
 2. **Começar pela rota de emissão não funciona**: ela vem com o documento travado.
 
 
-## 7. Decisão de 03/11/2026 — o PF exige mãe e nascimento, e está certo assim
+## 7. Dados reais da pessoa física — revisão de 31/12/2026
 
-Medido nos **validadores** da tela (não nos asteriscos): o PF do TJPA invalida com
-`nomePessoa`, **`nomeMae`**, **data de nascimento** e **estado civil** vazios. Já **naturalidade**
-(`Pará`) e **nacionalidade** (`BRASIL`) chegam preenchidas por default, e `nomePai`, `CEP` e
-`endereco` são opcionais — ao contrário do que esta ficha dizia antes, esses quatro **não** são
-parede.
-
-⚠️ Correção do que ficou escrito em 02/11: eu listei naturalidade e nacionalidade como obstáculo
-lendo o asterisco do rótulo, não o validador. Asterisco de tela não é requisito.
-
-🔴 **Decisão do Felipe (03/11), conferida por ele no painel da InfoSimples: a revenda exige os
-mesmos campos, e isso é o padrão do mercado para certidão criminal de PF. Nossa fonte vai exigir
-também.** Não é defeito da origem nem limitação nossa: é como o produto funciona em todo lugar.
-
-Consequência prática para quando a fonte nascer:
+Na medição de 03/11, a tela recusou nome, nome da mãe, data de nascimento e estado civil
+vazios. Naturalidade e nacionalidade já vinham preenchidas com **Pará** e **BRASIL**.
+Esses valores descrevem a tela inicial. Só os dados declarados pelo solicitante identificam
+a pessoa para a emissão.
 
 | Pessoa | Requisitos de alvo |
 |---|---|
-| **PJ** | `documento` + `razao_social` — ambos saem da cadastral gratuita. **Roda para qualquer CNPJ.** |
-| **PF** | `documento` + `nome` + **`nome_mae`** + **`data_nascimento`** + **`estado_civil`** real do consultado. Naturalidade e nacionalidade usam os valores padrão da origem. |
+| **PJ** | CNPJ numérico (`documento`) e `razao_social` da cadastral. |
+| **PF** | CPF (`documento`), `nome`, `nome_mae`, `birthdate`, `estado_civil`, `nacionalidade` e `uf_nascimento`. |
 
-Ou seja: **PJ é a fonte barata e universal; PF depende de perfil durável enriquecido**, exatamente
-como as demais certidões criminais do catálogo.
+Para CPF, informe a sigla da UF de nascimento, mesmo para quem nasceu no Pará. A UF do
+imóvel e a do domicílio são independentes. A consulta aceita `Brasileira` ou `Brasileiro`,
+independentemente da caixa. Faltam medições das opções para outras nacionalidades.
 
 ## 8. Estado ao fechar a frente — 03/11/2026
 
@@ -581,9 +572,8 @@ sintoma é idêntico ao de widget que não carregou, e foi o que custou a primei
    Felipe, com janela escolhida** — não é passo de rotina.
 2. **A fonte `certidao_tjpa_civel` está no catálogo e no Kit da escritura do PA.** Ela pede
    Cível, tipo 1 (Distribuição de Feitos Cíveis). Para CPF exige nome, nome da mãe, nascimento
-   (`birthdate` na aplicação) e o estado civil real. Sem o estado civil, a consulta é recusada
-   antes de chamar o robô, sem cobrança. O robô seleciona e confere o rótulo equivalente antes
-   de emitir. Se ele não estiver disponível na tela, a consulta termina sem emissão e sem cobrança.
+   (`birthdate` na aplicação), estado civil, nacionalidade e UF de nascimento. O robô seleciona
+   o estado civil e confere o rótulo antes de emitir. A ausência da opção interrompe a emissão.
    Os rótulos medidos na conferência PF são CASADO, SOLTEIRO, DIVORCIADO, UNIÃO ESTÁVEL, SEPARADO,
    VIÚVO e NÃO INFORMADO ([smokes](smokes.md)). No Kit, Separado judicialmente corresponde a
    SEPARADO. A fonte exige uma declaração real, portanto NÃO INFORMADO é recusado.
@@ -591,7 +581,8 @@ sintoma é idêntico ao de widget que não carregou, e foi o que custou a primei
    (`CONSULTA_CREDITOS_CERTIDAO_TJPA_CIVEL`). O custo de referência é R$ 0,05 pelo portão antes
    da emissão (§9.5).
 3. **As duas travas começam fechadas.** `ADVOCACIA_CERTIDAO_TJPA_CIVEL_HABILITADA` libera a fonte
-   no catálogo e no Kit, que passa a pedir nome da mãe e estado civil além de nome, CPF e nascimento.
+   no catálogo e no Kit. No PA, além de nome, CPF e nascimento, o Kit pede `nome_mae`,
+   `estado_civil`, `nacionalidade` e `uf_nascimento` de cada vendedor pessoa física.
    `RPA_TJPA_PERMITIR_EMISSAO` autoriza o ato no robô `rpa`. A API `certidao-tjpa-civel` fica fechada
    na tabela de tribunais até prova real.
 4. **Retornos.** Com `erro: 0`, só vale negativa com PDF legível que confirme tipo, nome,
@@ -600,16 +591,22 @@ sintoma é idêntico ao de widget que não carregou, e foi o que custou a primei
    Central de Certidão. A tentativa registrada em §3.4 parou antes de protocolar. O que chega
    depois do prazo e como retirar o documento seguem sem medição. Outros erros, timeout ou
    PDF divergente deixam a certidão indisponível e devolvem o valor.
-5. **Naturalidade e nacionalidade no CPF.** A OficialData não envia esses campos ao robô.
-   Na conferência, ele deixa os valores que a tela carrega, medidos como naturalidade Pará
-   e nacionalidade BRASIL. O POST de emissão para CPF do tipo 1 não foi medido. Falta
-   confirmar quais valores o portal envia nesse POST e como tratar quem tem outros dados.
+5. **Naturalidade e nacionalidade no CPF.** A validação recusa UF ausente ou inválida e
+   nacionalidade ausente ou diferente da brasileira antes do pedido, sem cobrança. O serviço
+   converte a sigla pelo mapa `Uf::nome` e envia o nome completo ao robô. Na conferência, o robô
+   seleciona a opção exata de naturalidade, inclusive para Pará, relê a seleção e exige que a
+   nacionalidade exibida seja **BRASIL**. Campo ausente ou ambíguo, opção indisponível ou
+   leitura divergente interrompe o fluxo antes do clique em Emitir. O serviço descarta a sessão
+   e a consulta é estornável. Falta conferir os seletores, as opções das UFs, o POST de emissão
+   PF do tipo 1 e os dados impressos no PDF.
 
 A prova de PDF em §10 é criminal. O PDF negativo cível do tipo 1, o alcance que ele declara e
 o fluxo de emissão PF e PJ no tipo 1 ainda precisam de prova real. Latência ponta a ponta e
 capacidade por hora da cível também não foram medidas.
 
 ## Log
+
+- 2026-12-31 — A cível PF e o Kit do PA passaram a exigir nacionalidade brasileira e UF de nascimento. O robô seleciona a naturalidade por extenso e confere os dois campos antes de emitir. Revisão local, sem chamada ao TJPA.
 
 - 2026-12-31 — Estado civil real tornou-se obrigatório na cível PF e no Kit do PA. A seleção usa os rótulos medidos na ficha e para se a opção não estiver disponível. Sem nova chamada à origem.
 

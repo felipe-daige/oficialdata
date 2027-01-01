@@ -222,7 +222,7 @@ it('publica a cível do TJPA com dados exigidos no CPF e aviso de análise', fun
 
     expect($spec->chaveFonte())->toBe('certidao_tjpa_civel')
         ->and($spec->integravel())->toBeFalse()
-        ->and($parametrosPf)->toBe(['nome', 'nome_mae', 'birthdate', 'estado_civil'])
+        ->and($parametrosPf)->toBe(['nome', 'nome_mae', 'birthdate', 'estado_civil', 'nacionalidade', 'uf_nascimento'])
         ->and(collect($spec->camposResposta())->pluck('caminho')->all())->toContain('processo_encontrado', 'prazo_dias_uteis')
         ->and(implode(' ', $spec->descricao()))->toContain('análise pela Central de Certidão');
 });
