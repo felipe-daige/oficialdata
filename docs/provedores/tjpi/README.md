@@ -21,6 +21,7 @@ Nenhuma fonte específica deste tribunal foi identificada no recorte do registry
 
 ## Documentos neste diretório
 
+- [Certidão cível de distribuição](certidoes.md) — medição por leitura da Plataforma Europa e da norma em 31/12/2026.
 - [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
 - Contratos e provas por sistema nos links abaixo; pendência não significa integração entregue.
 

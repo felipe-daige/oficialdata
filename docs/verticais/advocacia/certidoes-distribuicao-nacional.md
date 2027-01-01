@@ -543,6 +543,12 @@ Tudo registrado em **`admin_pendencias` #27**.
 
 ## 11. Log de progresso
 
+- **2026-12-31**: sete portais relidos só por GET, sem emitir. Vale sobre o levantamento de setembro.
+  [SE](../../provedores/tjse/certidoes.md): negativa grátis, sem login pessoal, 1º e 2º graus; é o candidato seguinte.
+  [PI](../../provedores/tjpi/certidoes.md): só negativa, com reCAPTCHA e endereço completo; falta esclarecer o uso comercial.
+  [RR](../../provedores/tjrr/certidoes.md): emite positiva pela norma, mas pedido de terceiro paga custas.
+  [RN](../../provedores/tjrn/certidoes.md): o portal web saiu do ar e manda ao aplicativo do tribunal.
+  [RO](../../provedores/tjro/certidoes.md), [AP](../../provedores/tjap/certidoes.md) e [PB](../../provedores/tjpb/certidoes.md): acesso bloqueado; nada medido no formulário.
 - **2026-09-18** — **CPF nas 4, Niterói corrigida, revenda legada removida.** As quatro competências
   passam a vender para **CPF e CNPJ**, cada uma provada com certidão real (criminal `CADQ68565-BJN`,
   falência `CADQ68568-MNE`, fazendária `CADQ68578-NOP`). 🔴 **Testar Niterói achou um bug que a

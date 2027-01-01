@@ -22,6 +22,7 @@ Nenhuma fonte específica deste tribunal foi identificada no recorte do registry
 
 ## Documentos neste diretório
 
+- [Certidão de distribuição cível para PF e PJ](certidoes.md) — medição por leitura de 31/12/2026.
 - [Smokes](smokes.md): ledger das medições.
 - [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
 - Contratos e provas por sistema nos links abaixo; pendência não significa integração entregue.
