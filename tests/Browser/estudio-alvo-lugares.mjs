@@ -67,7 +67,7 @@ async function cenario(width, tema) {
       return json({ ...dados.lista, pessoas });
     }
     if (path === base + "/inicio") return json({ casos: [], voltar: [], mudancas: [], atalhos: {} });
-    if (path === base + "/resumo/48") return json(caso);
+    if (path === base + "/caso/48") return json(caso);
     if (path === base + "/sincronizar") return json({ mais: false, apos: 0, alterado: false });
     if (path === base + "/perfil/" + marina.id) return json(perfil);
     if (path === base + "/ficha/" + marina.id) return json(dados.ficha[marina.id]);

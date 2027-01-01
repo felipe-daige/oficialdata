@@ -1,7 +1,7 @@
 "use strict";
 
 // Um clique em qualquer ponto da linha abre o Quadro do caso, e a pessoa abre a Ficha dela.
-// Consultar, concluir, reabrir, arquivar e definir o Responsável ficam no Quadro e no Resumo.
+// Consultar, concluir, reabrir, arquivar e definir o Responsável ficam no Quadro.
 // Só o arquivado ganha Desarquivar na própria linha, dentro do filtro Arquivados.
 window.estudioCasos = function ({
     api, esc, icon, day, field, caseIdentity, compactDocument, normalizeText, consultas, goals, primeiroCaso, iniciais, toast,
@@ -215,9 +215,8 @@ window.estudioCasos = function ({
             : `<a class="casoVerFicha odBotao" role="link" aria-disabled="true" title="Ainda sem ficha" aria-label="Ver Ficha de ${nome}, ainda sem ficha">`;
         return `<tr class="casoPrevia" id="previaCaso${id}" data-previa="${id}"><td colspan="${colunas.length}"><div>
             ${acao}${rastro ? `<div class="casoRastro"><span>Últimos no Rastro</span><ul>${rastro}</ul></div>` : ""}
-            <div class="casoDestinos"><a class="casoVerResumo odBotao principal" href="#resumo/${id}" aria-label="Abrir Resumo de ${nome}">${icon("report")}Abrir Resumo</a>
-                ${ficha}${icon("ficha")}Ver Ficha</a>
-                <a class="casoQuadro odBotao" href="#caso/${id}" aria-label="Ver Quadro de ${nome}">${icon("rede")}Ver Quadro</a></div>
+            <div class="casoDestinos"><a class="casoQuadro odBotao principal" href="#caso/${id}" aria-label="Abrir Caso de ${nome}">${icon("rede")}Abrir Caso</a>
+                ${ficha}${icon("ficha")}Ver Ficha</a></div>
             </div></td></tr>`;
     }
 
@@ -258,7 +257,7 @@ window.estudioCasos = function ({
     function rodape(paginacao = "") {
         return `<div class="casosRodape"><div class="casosTeclas">
             <span><kbd>/</kbd> Buscar</span><span><kbd>↑</kbd> <kbd>↓</kbd> Navegar</span>
-            <span><kbd>Enter</kbd> Ver Quadro</span><span><kbd>F</kbd> Ver Ficha</span><span><kbd>R</kbd> Resumo</span><span><kbd>N</kbd> Novo Caso</span>
+            <span><kbd>Enter</kbd> Abrir Caso</span><span><kbd>F</kbd> Ver Ficha</span><span><kbd>N</kbd> Novo Caso</span>
         </div>${paginacao}</div>`;
     }
 

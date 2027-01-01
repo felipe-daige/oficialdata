@@ -223,7 +223,7 @@ class ColaboracaoController extends Controller
         $id = $origem['id'];
 
         return ['tipo' => $origem['tipo'], 'id' => $id, 'titulo' => str_replace(' · ', ', ', $origem['titulo']), 'url' => match ($origem['tipo']) {
-            'investigacao' => $estudio.'resumo/'.$id,
+            'investigacao' => $estudio.'caso/'.$id,
             'processo' => '/app/processos/studio#trilha/'.$id,
             'lote' => $estudio.'consulta/'.$id,
             'resultado' => $estudio.'consulta/'.\App\Models\ConsultaResultado::whereKey($id)->value('consulta_lote_id'),

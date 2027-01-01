@@ -21,6 +21,7 @@ beforeEach(function () {
     $this->actingAs($this->admin);
     $this->alvo = ['tipo' => 'placa', 'valor' => 'abc-1234', 'finalidade' => 'Análise de Risco'];
     $this->caso = DB::table('investigacoes')->insertGetId(['user_id' => $this->admin->id, 'nome' => 'Caso Horizonte',
+        'alvo_tipo' => 'nome', 'alvo_nome' => 'Horizonte',
         'finalidade_lgpd' => 'Localizar Parte de Processo']);
 });
 
@@ -121,7 +122,7 @@ it('aplica o motivo do caso e desfaz só o alvo em até quinze minutos', functio
         ->assertJsonPath('caso_nome', 'Caso Horizonte')->json();
     $id = $r['id'];
     $this->assertDatabaseHas('alvos', ['id' => $id, 'finalidade' => 'Localizar Parte de Processo']);
-    $this->getJson("/app/investigacao/estudio/resumo/$this->caso")->assertOk()->assertJsonPath('outros_alvos.itens.0.id', $id);
+    $this->postJson("/app/investigacao/estudio/caso/$this->caso")->assertOk()->assertJsonPath('outros_alvos.itens.0.id', $id);
     $this->getJson('/app/investigacao/estudio/lista?modo=lista')->assertJsonMissingPath('outros_alvos');
     $this->getJson('/app/investigacao/estudio/lista?modo=lista&outros_alvos=1&q=Horizonte')->assertJsonPath('outros_alvos.itens.0.id', $id);
     $this->getJson('/app/investigacao/estudio/lista?modo=seletor')->assertJsonMissingPath('outros_alvos');
@@ -244,7 +245,7 @@ it('confirma o CPF no mesmo caso, guarda o motivo e junta com a ficha que já ex
     $this->assertDatabaseHas('investigacao_pessoa', ['investigacao_id' => $this->caso, 'pessoa_id' => $ficha]);
     $this->assertDatabaseHas('alvos', ['id' => $id, 'pessoa_id' => $ficha, 'finalidade' => 'Localizar Parte de Processo']);
     $this->postJson(GUARDADOS."/$id/cpf", ['cpf' => '529.982.247-25'])->assertConflict();
-    $this->getJson("/app/investigacao/estudio/resumo/$this->caso")->assertJsonCount(0, 'outros_alvos.itens');
+    $this->postJson("/app/investigacao/estudio/caso/$this->caso")->assertJsonCount(0, 'outros_alvos.itens');
     $this->getJson('/app/investigacao/estudio/lista?modo=lista&cartoes=1')->assertJsonCount(0, 'sem_cpf')->assertJsonPath('total_pessoas', 1);
 
     // O mesmo CPF em outra ficha só com o nome: vira a mesma pessoa.

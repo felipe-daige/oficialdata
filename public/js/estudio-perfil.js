@@ -99,10 +99,9 @@ export function createProfile({
         observer = reload = passo = null;
     }
     const { barra, caixa, linha, repetir, aguardar } = esqueletoEstudio;
-    // Sem caso, sem a aba Resumo. Com dois ou mais, o seletor diz qual deles ela abre.
+    // Com dois ou mais casos, o seletor diz de qual deles a ficha está aberta.
     const abas = (casos = [], caso) => {
         const botoes = [["Ficha", 0, "list"], ["Quadro", 1, "rede"], ["Histórico", 3, "clock"]].map(([t, i, glyph]) => `<button class="odAba ${i ? "" : "on"}" ${i ? "" : 'aria-current="page"'} data-view="${i}" aria-pressed="${!i}">${icon(glyph)}${t}</button>`);
-        if (caso) botoes.splice(1, 0, `<a class="odAba" id="pfResumo" href="#resumo/${Number(caso.id)}">${icon("report")}Resumo</a>`);
         const seletor = casos.length > 1 ? `<div class="pfCaso"><label for="pfCaso">Caso</label>
             <select id="pfCaso">${casos.map(c => `<option value="${Number(c.id)}"${c === caso ? " selected" : ""}>${esc(tituloEstudio(c.nome || "Caso " + c.id))}</option>`).join("")}</select>
             <span id="pfCasoConta">${casos.indexOf(caso) + 1} de ${casos.length} casos</span></div>` : "";
@@ -263,7 +262,7 @@ export function createProfile({
         if (d.tipo === "consulta") {
             campos.push(campo("Primeira Consulta", esc(dataOrigem(d.primeira))), campo("Última Consulta", esc(dataOrigem(d.em))));
         } else if (d.tipo === "alvo") {
-            campos.push(campo("Caso", d.caso ? `<a class="odLink" href="#resumo/${Number(d.caso.id)}">${esc(tituloEstudio(d.caso.nome || "Abrir Caso"))}</a>` : "Caso Não Informado"));
+            campos.push(campo("Caso", d.caso ? `<a class="odLink" href="#caso/${Number(d.caso.id)}">${esc(tituloEstudio(d.caso.nome || "Abrir Caso"))}</a>` : "Caso Não Informado"));
         }
         if (d.partida) {
             const nome = d.partida.nome ? nomeEstudio(d.partida.nome, d.partida.documento) : fmt(d.partida.documento);
@@ -749,32 +748,10 @@ export function createProfile({
         }).join("")}</div></div>`;
         const camposAusentes = complements.length
             ? shortcuts("Campos Ausentes", "identidade", `<button type="button" data-check="complemento" aria-haspopup="dialog">${icon("busca")}Complementar Dados Pessoais</button>`) : "";
-        const debts = [
-            ["pgfn_devedores", "Devedores da União", "PGFN"],
-            ["cadin_nacional", "Pendências Federais", "CADIN Nacional"],
-            ["protestos", "Protestos em Cartório", "Cenprot Nacional"],
-        ];
-        const fiscal = [
-            ["cnd_federal", "CND Federal", "Receita Federal e PGFN"],
-            ["cndt", "CNDT", "Justiça do Trabalho"],
-            ["mte_certidao_debitos", "Débitos Trabalhistas", "Ministério do Trabalho"],
-            ["cnd_estadual", "CND Estadual", "Por Estado"],
-            ["cnd_municipal", "CND Municipal", "Por Município"],
-        ];
-        const assets = [
-            ["sigef_parcelas", "Parcelas Rurais", "INCRA"],
-            ["inpi_marcas_titular", "Marcas Registradas", "INPI"],
-            ["pesquisa_previa_bens", "Imóveis por Estado", "Registro de Imóveis"],
-        ];
-        const integrity = [
-            ["improbidade", "Improbidade", "CNJ"],
-            ["ceis", "Inidôneos e Suspensos", "CEIS"],
-            ["cnep", "Lei Anticorrupção", "CNEP"],
-            ["tcu_contas_irregulares", "Contas Irregulares", "TCU"],
-        ];
-        const privada = ["investigativa_cpf", "Contatos e Parentes", "Base Privada"];
-        const societaria = ["participacao_societaria", "Participação em Empresas", "Receita Federal"];
-        const renda = ["renda_presumida", "Renda Presumida", "Classe Econômica"];
+        // O essencial de cada categoria é o mesmo do Quadro do caso (fontesDoAssunto).
+        const essenciais = window.fontesDoAssunto.essenciais(profileType);
+        const { dividas: debts, certidoes: fiscal, bens: assets, integridade: integrity,
+            identidade: [cadastral], localizar: [quod, privada], vinculos: [societaria], credito: [score, renda], processos: [buscaNacional] } = essenciais;
         // Registre todos os atalhos antes de desenhar: o Histórico não repete a fonte que já tem linha.
         const linhasDe = (glyph, ...entries) => entries.map(([key, title, source]) => [key, preset(key, title, glyph, source)]);
         // Cada lugar dos endereços da ficha é uma linha de CND; a escolha livre vem depois, como Outro.
@@ -789,10 +766,6 @@ export function createProfile({
             .filter(h => categoriaDaFonte(h.chave) === chave && !indisponiveis.includes(h)
                 && !(chave === "credito" && reunido && basesCreditoEstudio.base(h.chave))
                 && (!presets.has(h.chave) || completed.get(h.chave) !== h));
-        const quod = ["cadastro_quod", "Endereços e Telefones", "Quod"];
-        const buscaNacional = ["busca_processual_nacional", "Busca Nacional", "Tribunais do Brasil"];
-        const cadastral = pj ? ["cadastro", "CNPJ e Sócios", "Receita Federal"] : ["cadastro_pf", "Situação do CPF", "Receita Federal"];
-        const score = [pj ? "credito_score_pj" : "credito_score_pf", "Score e Negativações", "Boa Vista"];
         const consultaCredito = reunido && [...results.values()].find(h =>
             ["serasa", "quod_restritivo_acoes"].includes(h.chave) && h.estado === "Consultado");
         const acoesCredito = consultaCredito ? `<div class="creditoAcoes">
@@ -810,13 +783,13 @@ export function createProfile({
             },
             localizar: {
                 dados: contacts("home", pj ? "Sede" : "Endereços") + contacts("telefone", "Telefones") + contacts("email", "E-mails"),
-                fontes: [quod, ...(pj ? [] : [privada])],
+                fontes: essenciais.localizar,
             },
             vinculos: {
                 dados: relatedRow("company", pj ? "Sócios e Empresas" : "Empresas", "empresa")
                     + relatedRow("family", "Parentes", "pessoa", familyAction) + relatedRow("others", "Vínculos", "rede"),
                 linhas: [...linhasDe("empresa", societaria), ...(pj || familyHistory ? [] : linhasDe("email", privada))],
-                fontes: [societaria, ...(pj ? [] : [privada])],
+                fontes: essenciais.vinculos,
             },
             bens: { dados: (imoveis.length ? `<div class="pfRow pfImoveis"><span class="pfLabel" hidden>Imóveis</span>
                 <div class="pfItem">${imovelEstudio.cartoesBens(imoveis)}</div></div>` : "")
@@ -826,14 +799,14 @@ export function createProfile({
                 dados: leituraPerfil("credito") +
                     (d.renda != null ? row("wallet", "Renda Presumida", [info(d.renda, "Estimativa")]) : ""),
                 linhas: reunido ? linhasDe("wallet", ...(pj ? [] : [renda])) : linhasDe("wallet", score, ...(pj ? [] : [renda])),
-                fontes: reunido ? reunido.bases.filter(b => !b.consultada).map(b => [chaveBase(b.chave), b.nome]) : [score, ...(pj ? [] : [renda])],
+                fontes: reunido ? reunido.bases.filter(b => !b.consultada).map(b => [chaveBase(b.chave), b.nome]) : essenciais.credito,
                 atalhos: acoesCredito,
             },
             processos: {
                 dados: relatedRow("law", "Processos", "processo"),
                 linhas: linhasDe("processo", ["tjsp_eproc_distribuicao_primeiro_grau", "Distribuição de 1º Grau", "TJSP"]),
                 atalhos: quadroJudicial("Por Justiça", justicas) + quadroJudicial("Por Assunto", assuntos),
-                fontes: [buscaNacional],
+                fontes: essenciais.processos,
             },
             certidoes: { linhas: linhasFiscais, fontes: fiscal },
             integridade: { dados: leituraPerfil("integridade"), linhas: linhasDe("doc", ...integrity), fontes: integrity },
@@ -937,7 +910,7 @@ export function createProfile({
                     leitura && { id: "pfMenuConsulta", icone: "busca", titulo: "Nova Consulta", apoio: "Escolher o que você quer saber" },
                     leitura && { id: "pfMenuQuadro", icone: "rede", titulo: "Ver no Quadro", apoio: "O desenho das ligações" },
                     // Sem o seletor de caso na capa, cada caso da pessoa tem a própria linha.
-                    ...(leitura ? f.casos || [] : []).map(c => ({ href: "#resumo/" + Number(c.id), icone: "report", titulo: "Resumo do Caso", apoio: tituloEstudio(c.nome || "Caso " + c.id) })),
+                    ...(leitura ? f.casos || [] : []).map(c => ({ href: "#caso/" + Number(c.id), icone: "folder", titulo: "Abrir Caso", apoio: tituloEstudio(c.nome || "Caso " + c.id) })),
                     leitura && { id: "pfMenuCopiar", icone: "copiar", titulo: "Copiar " + docType, apoio: titleDoc },
                     !leitura && { href: monitor, icone: "bell", titulo: "Acompanhar Mudanças", apoio: "Receber aviso se algo mudar" },
                     leitura && { id: "pfMenuSistema", icone: "menu", titulo: "Menu do Sistema", apoio: "Outras telas e sua cota" },
@@ -996,7 +969,6 @@ export function createProfile({
         const seletorCaso = $("#pfCaso");
         if (seletorCaso) seletorCaso.onchange = () => {
             history.replaceState({ ...history.state, caso: Number(seletorCaso.value) }, "");
-            $("#pfResumo").href = "#resumo/" + Number(seletorCaso.value);
             $("#pfCasoConta").textContent = `${seletorCaso.selectedIndex + 1} de ${seletorCaso.length} casos`;
         };
         const note = $("#pfNote"),
@@ -2267,15 +2239,13 @@ export function createProfile({
             }
         }
         function completarAssunto(chave, origem) {
-            const fontes = (faltas.get(chave) || []).map(([fonte]) => fonte).filter(fonte => catalogoPorChave?.has(fonte));
-            const assunto = { fontes, assunto: chave, atalhos: atalhosDe(chave), origem };
-            if (chave === "credito" && reunido) return consultarPessoa({ ...assunto, familia: "credito", creditoCompleto: true });
-            // A categoria inteira: marcado o essencial que falta, à vista todas as outras e as já consultadas.
-            return consultarPessoa({
-                ...assunto, titulo: "Completar " + tituloCategoria(chave), simbolo: "brilho", uf: regiao?.uf, municipio: regiao?.municipio,
-                desmarcadas: fontes.filter(fonte => fonte === "pesquisa_previa_bens" || semRegiao[fonte]),
-                rotulos: Object.fromEntries((blocos[chave].fontes || []).map(([fonte, ...detalhes]) => [fonte, detalhes])),
-            });
+            const faltam = (faltas.get(chave) || []).filter(([fonte]) => catalogoPorChave?.has(fonte));
+            const pedido = window.fontesDoAssunto.pedido(chave, { faltam, fontes: blocos[chave].fontes || [], regiao, semRegiao });
+            if (chave === "credito" && reunido) {
+                const { assunto, atalhos, fontes } = pedido;
+                return consultarPessoa({ assunto, atalhos, fontes, origem, familia: "credito", creditoCompleto: true });
+            }
+            return consultarPessoa({ ...pedido, origem });
         }
         function atalhosDe(chave) {
             return (blocos[chave].fontes || []).map(([fonte]) => fonte);

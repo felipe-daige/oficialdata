@@ -9,8 +9,6 @@ use App\Models\Processo;
 use App\Services\Monitoramento\Estudio\CarteiraEstudio;
 use App\Services\Monitoramento\PolosProcesso;
 use App\Support\Documento;
-use App\Support\NomeFonte;
-use App\Support\Pdf\OrigemComprovante;
 use App\Support\TrilhaConta;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -296,18 +294,7 @@ final class AcervoInvestigativo
 
     public function abrir(int $conta, int $id): array
     {
-        return $this->atualizar($conta, $id, false);
-    }
-
-    /** A mesma sincronização do quadro com apenas os vínculos e pistas exibidos no resumo. */
-    public function ligacoes(int $conta, int $id): array
-    {
-        return $this->atualizar($conta, $id, true);
-    }
-
-    private function atualizar(int $conta, int $id, bool $resumo): array
-    {
-        return DB::transaction(function () use ($conta, $id, $resumo) {
+        return DB::transaction(function () use ($conta, $id) {
             $caso = Investigacao::where('user_id', $conta)->lockForUpdate()->findOrFail($id);
             $doc = Documento::normalizar($caso->alvo_documento);
             $rede = match (true) {
@@ -379,10 +366,7 @@ final class AcervoInvestigativo
                 ksort($apoios);
                 $tipo = $nos[$meio]['tipo_informacao'];
                 $locais = array_merge(...array_values($apoios));
-                $fontes = collect($locais)->flatMap(fn ($evento) => json_decode($arestas[$evento]['evidencia'], true)['fontes'] ?? [])
-                    ->unique()->all();
                 $pistas[] = ['meio' => $meio, 'pessoas' => array_keys($apoios), 'tipo' => $tipo,
-                    'indicio' => self::indicio($fontes),
                     'outros_casos' => $outras->unique('id')->values()->map(fn ($r) => ['id' => $r->id, 'nome' => $r->nome, 'observado' => $r->created_at])];
                 foreach ($apoios as $de => $evento) {
                     $this->relacao($arestas, $chave, $de, $meio, $tipo.'_compartilhado', 'cruzamento', [
@@ -420,9 +404,6 @@ final class AcervoInvestigativo
             // Depois das relações: o rótulo novo não muda a evidência já gravada nem o evento dela.
             $this->nomesDasFichas($conta, $rede, $pessoas);
             $rede = $this->grafo->mesclar($rede, $caso);
-            if ($resumo) {
-                return $this->paraResumo($rede, $pessoas, $pistas);
-            }
             $painel = DB::table('investigacao_painel')->where($chave)->first();
             $historico = DB::table('investigacao_relacoes')->where($chave)->whereNotNull('encerrada_em')->latest('id')->limit(100)->get()->map(fn ($r) => ['data' => $r->encerrada_em, 'tipo' => $r->tipo, 'registro' => json_decode($r->evidencia, true)]);
 
@@ -453,51 +434,6 @@ final class AcervoInvestigativo
                 $rede['nos'][$i]['rotulo'] = $nome;
             }
         }
-    }
-
-    private function paraResumo(array $rede, array $pessoas, array $pistas): array
-    {
-        $ids = $apoios = $arestas = $nos = [];
-        foreach ($pistas as $pista) {
-            $meio = $pista['meio'];
-            $ids[$meio] = true;
-            $apoios[$meio] = array_fill_keys($pista['pessoas'], true);
-            $ids += $apoios[$meio];
-        }
-        $diretas = 0;
-        foreach ($rede['arestas'] as $a) {
-            $de = $a['de'];
-            $para = $a['para'];
-            if (isset($pessoas[$de], $pessoas[$para]) && $diretas < 5) {
-                $diretas++;
-            } elseif (! isset($apoios[$para][$de])) {
-                continue;
-            }
-            $ids[$de] = $ids[$para] = true;
-            $item = array_intersect_key($a, array_flip(['de', 'para', 'rotulo', 'vinculo', 'fonte', 'fontes', 'visto_em']));
-            if (isset($apoios[$para][$de])) {
-                $item['apoios'] = [];
-                foreach (array_unique(array_filter($a['fontes'] ?? [$a['fonte'] ?? $a['origem'] ?? null])) as $fonte) {
-                    $dado = $a['apoios_contato'][$fonte] ?? [];
-                    $item['apoios'][] = ['fonte' => $fonte, 'nome' => NomeFonte::de($fonte),
-                        'data' => $dado['data'] ?? $a['visto_em'] ?? null, 'lote' => $dado['lote'] ?? null];
-                }
-            }
-            $arestas[] = $item;
-        }
-        foreach ($rede['nos'] as $no) {
-            if (isset($ids[$no['id']])) {
-                $nos[] = array_intersect_key($no, array_flip(['id', 'rotulo', 'sub']));
-            }
-        }
-
-        return ['rede' => compact('nos', 'arestas'), 'pessoas' => array_intersect_key($pessoas, $ids), 'pistas' => $pistas];
-    }
-
-    /** Classifica a origem de cada apoio pela mesma regra das perguntas do Dossiê. */
-    public static function indicio(array $fontes): bool
-    {
-        return $fontes !== [] && collect($fontes)->every(fn ($fonte) => OrigemComprovante::comercial($fonte));
     }
 
     public function vincular(int $conta, int $id, array $dados): void

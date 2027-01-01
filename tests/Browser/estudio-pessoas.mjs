@@ -566,25 +566,6 @@ try {
             updates[0].resolve(done(false));
         });
 
-        // O resumo local continua útil mesmo sem ficha e com as ligações indisponíveis.
-        await scenario(width, "resumo/48", async ({ page }, start) => {
-            const placa = { id: 5, tipo: "placa", valor: "ABC1234", caso_id: 48, caso_nome: "Cobrança Atlas" };
-            await page.route("**/estudio/resumo/48?leitura=1", route => route.fulfill({ json: {
-                id: 48, nome: placa.caso_nome, layout: {}, revisao: 0, fichas: [],
-                outros_alvos: { itens: [placa], mais: false },
-            } }));
-            await page.route("**/estudio/resumo/48/ligacoes", route => route.fulfill({ status: 500, json: {} }));
-            await start();
-            await page.locator("#rsmTitulo").waitFor();
-            const tentar = page.locator('#rsmLigacoesFalha [data-act="retryLinks"]');
-            await tentar.waitFor();
-            assert.equal(await tentar.innerText(), "Tentar de Novo");
-            assert.ok((await tentar.boundingBox()).height >= 44);
-            await page.click('[data-rsm="pessoas"]');
-            await page.locator("#casePeople").getByText("ABC-1234").waitFor();
-            assert.match(await page.locator("#casePeople").innerText(), /ABC-1234/);
-        });
-
         // Sem alterações, a lista só é pedida uma vez.
         await scenario(width, "pessoas", async ({ page, updates, calls }, start) => {
             await start();
