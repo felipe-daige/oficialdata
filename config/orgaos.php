@@ -907,6 +907,7 @@ return [
         'carf_processo' => 'carf',
         'comprot_processo' => 'ministerio_fazenda',
         'mapa_propriedade' => 'sicar',
+        'valor_imovel_vendas' => 'prefeitura_sp',
         'car_imovel' => 'sicar',
         'car_demonstrativo' => 'sicar',
         'sivisa_sp' => 'ses_sp',

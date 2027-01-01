@@ -24,6 +24,7 @@ class FonteSemVeredito
     public const CHAVES = [
         'ambiental_documento',
         'mapa_propriedade',
+        'valor_imovel_vendas',
         // Achar o CPF de quem se procura é o produto, não uma pendência. `CertidaoBadge` lê
         // `status: "Positiva"` como irregularidade e carimbaria **Atenção em vermelho** sobre o
         // documento que o cliente pagou para descobrir — e, na ausência, pintaria "Regular" verde

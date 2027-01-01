@@ -235,6 +235,7 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\NirfImovelFonte,
             new \App\Services\Consultas\Fontes\Advocacia\CarImovelFonte,
             new \App\Services\Consultas\Fontes\Advocacia\MapaPropriedadeFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\ValorImovelVendasFonte,
             new \App\Services\Consultas\Fontes\Advocacia\PrefSpDividaAtivaFonte,
             new \App\Services\Consultas\Fontes\Advocacia\PrefSpCadinFonte,
             new \App\Services\Consultas\Fontes\Advocacia\MpSpInqueritoCivilFonte,

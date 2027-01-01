@@ -132,6 +132,36 @@ class PainelBasesLocais
             'comando' => 'listas:sync',
             'argumentos' => ['lista' => ['uk']],
         ],
+        'lista_itbi_sao_paulo' => [
+            'rotulo' => 'Vendas do ITBI: São Paulo',
+            'descricao' => 'Vendas de apartamentos publicadas pela prefeitura, alimentam o "Quanto vale?" da Ficha do Imóvel.',
+            'ledger' => 'lista_publica_carga',
+            'versao' => 'versao',
+            'prefixo' => 'lista_itbi_sao_paulo_c',
+            'view' => 'lista_itbi_sao_paulo',
+            'comando' => 'vendas-itbi:sync',
+            'argumentos' => ['cidade' => ['sao_paulo']],
+        ],
+        'lista_itbi_belo_horizonte' => [
+            'rotulo' => 'Vendas do ITBI: Belo Horizonte',
+            'descricao' => 'Vendas de apartamentos publicadas pela prefeitura, alimentam o "Quanto vale?" da Ficha do Imóvel.',
+            'ledger' => 'lista_publica_carga',
+            'versao' => 'versao',
+            'prefixo' => 'lista_itbi_belo_horizonte_c',
+            'view' => 'lista_itbi_belo_horizonte',
+            'comando' => 'vendas-itbi:sync',
+            'argumentos' => ['cidade' => ['belo_horizonte']],
+        ],
+        'lista_itbi_porto_alegre' => [
+            'rotulo' => 'Vendas do ITBI: Porto Alegre',
+            'descricao' => 'Vendas de apartamentos publicadas pela prefeitura, alimentam o "Quanto vale?" da Ficha do Imóvel.',
+            'ledger' => 'lista_publica_carga',
+            'versao' => 'versao',
+            'prefixo' => 'lista_itbi_porto_alegre_c',
+            'view' => 'lista_itbi_porto_alegre',
+            'comando' => 'vendas-itbi:sync',
+            'argumentos' => ['cidade' => ['porto_alegre']],
+        ],
     ];
 
     /** @return array<string,mixed> */
