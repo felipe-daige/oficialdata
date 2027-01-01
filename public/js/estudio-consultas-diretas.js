@@ -161,6 +161,12 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       <span class="marca" aria-hidden="true">${logo || categoriasEstudio.icone(f.icone || "doc")}</span>
       <span><b>${esc(texto(titulo))}</b><span class="apoio">${esc(texto(subtitulo))}</span></span>
       ${window.acessoRestrito(f)}</div>`;
+    if (f.estado === "deposito") return `<div class="op odLinhaRestrita odLinhaPedir" data-fonte="${esc(f.chave)}">
+      <span class="odCadeado" role="img" aria-label="Fechada">${window.iconeEstudio("cadeado")}</span>
+      <span class="marca" aria-hidden="true">${logo || categoriasEstudio.icone(f.icone || "doc")}</span>
+      <span><b>${esc(texto(titulo))}</b><span class="apoio">Abre com o Primeiro Depósito</span></span>
+      ${document.body.dataset.titular !== "0" ? `<span class="odAcessoRestrito"><a class="odBotao depositar" href="/app/investigacao/estudio#conta/saldo/depositar"
+        aria-label="Depositar para abrir ${esc(texto(titulo))}">Depositar</a></span>` : ""}</div>`;
     return `<button type="button" class="op${f.recomendada ? " recomendada" : ""}" data-fonte="${esc(f.chave)}"
       aria-pressed="${selecionada}" ${f.disponivel ? "" : "disabled"}>
       <span class="marca" aria-hidden="true">${logo || categoriasEstudio.icone(f.icone || "doc")}</span>
@@ -592,7 +598,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           const parcial = n && n < celulas.filter(c => c.chave === item.chave).length;
           const cotado = cotacao?.precos_por_fonte_reais?.[item.chave];
           const valor = cotado ?? item.valor;
-          if (item.estado === "restrita") return;
+          if (["restrita", "deposito"].includes(item.estado)) return;
           const preco = botoes[j]?.getAttribute("aria-pressed") === "true" ? precoOpcao(item, n > 0, valor, cotado != null) : precoOpcao(item);
           botoes[j].querySelector(".pr").innerHTML = rural && item.disponivel && Number.isFinite(valor)
             ? window.seloFonteEstudio(item, { coberta: valor === 0 && !!item.cota, valor, minimo: false })

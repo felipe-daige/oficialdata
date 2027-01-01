@@ -5,6 +5,28 @@ const idadeConsulta = data => {
 };
 const consultaRecente = data => idadeConsulta(data) <= 30 * 86400000;
 window.consultaRecenteEstudio = consultaRecente;
+// Todas as fontes de uma categoria para a ficha. A gaveta e o número do botão leem daqui.
+window.fontesDoAssunto = (() => {
+  const siglas = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
+  // A ficha já tem o documento, e o Crédito Completo é um pacote, não uma fonte.
+  const fora = new Set(["busca_cpf_por_nome", "credito_completo"]);
+  const fechada = f => ["deposito", "indisponivel", "manutencao"].includes(f.estado);
+  // Sem `ufs` no catálogo, a chave diz o estado: certidao_tjsp, certidao_mpsp. O TRF6 só atende Minas. Nacional devolve null.
+  function estados({ chave, ufs }) {
+    if (ufs?.length) return ufs;
+    if (chave.startsWith("certidao_trf6")) return ["MG"];
+    const uf = chave.match(/^certidao_(?:tj|mp)([a-z]{2})(?:_|$)/)?.[1].toUpperCase();
+    return siglas.includes(uf) ? [uf] : null;
+  }
+  // Os atalhos da ficha primeiro, depois as outras, e por último as que não dá para pedir agora.
+  function todas(catalogo, assunto, atalhos = []) {
+    const peso = f => (fechada(f) || f.estado === "restrita" ? 1000 : 0) + (atalhos.includes(f.chave) ? atalhos.indexOf(f.chave) : 500);
+    return catalogo.filter(f => !fora.has(f.chave) && (atalhos.includes(f.chave) || window.categoriasEstudio.daFonte(f.chave) === assunto))
+      .sort((a, b) => peso(a) - peso(b));
+  }
+  const doEstado = uf => f => !estados(f) || (!!uf && estados(f).includes(uf));
+  return { siglas, estados, fechada, todas, listar: (catalogo, assunto, atalhos, uf) => todas(catalogo, assunto, atalhos).filter(doEstado(uf)) };
+})();
 "use strict";
 // Nome e desenho de cada família. A regra chave → família é do servidor (FamiliaEstudio).
 window.familiasEstudio = (() => {
@@ -64,14 +86,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     ["protestos", "Protestos", "Cartórios do Brasil"]];
   const renda = ["renda_presumida", "Renda Presumida", "Estimativa de renda"];
   const { daFonte, definicao } = window.familiasEstudio;
-  const siglas = "AC AL AM AP BA CE DF ES GO MA MG MS MT PA PB PE PI PR RJ RN RO RR RS SC SE SP TO".split(" ");
-  // Sem `ufs` no catálogo, a chave diz o estado: certidao_tjsp, certidao_mpsp. O TRF6 só atende Minas. Nacional devolve null.
-  function estadosDaCertidao({ chave, ufs }) {
-    if (ufs?.length) return ufs;
-    if (chave.startsWith("certidao_trf6")) return ["MG"];
-    const uf = chave.match(/^certidao_(?:tj|mp)([a-z]{2})(?:_|$)/)?.[1].toUpperCase();
-    return siglas.includes(uf) ? [uf] : null;
-  }
+  const { siglas, estados: estadosDaCertidao } = window.fontesDoAssunto;
   const familias = {
     localizar: {
       ...definicao("localizar"), rotulo: "Localizar", pergunta: "Que contatos procurar?",
@@ -358,7 +373,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   }
 
   function consultarPessoa({ pessoaId, casoId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
-    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome, precoSugerido, campos, creditoCompleto = false, fichaNaGaveta, semMarcar }) {
+    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome, precoSugerido, campos, creditoCompleto = false, fichaNaGaveta, semMarcar, assunto, atalhos }) {
     if (listaFontes) {
       return gaveta.abrir({ titulo, selo: "lista", etapa: 0, corpo: listaFontes, origem });
     }
@@ -375,7 +390,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     }
     return escolher({
       // Sem ficha, o documento basta: a consulta cria a ficha.
-      p: { id: pessoaId, casoId, documento, nome, fichaNaGaveta }, chave: familia, fixa: true, uf: uf || campos?.uf, municipio, campos, titulo, rotulos, voltar, nova, motivo, motivoCaso, creditoCompleto, recorte: !!fontes && !creditoCompleto,
+      p: { id: pessoaId, casoId, documento, nome, fichaNaGaveta }, chave: familia, fixa: true, uf: uf || campos?.uf, municipio, campos, titulo, rotulos, voltar, nova, motivo, motivoCaso, creditoCompleto, recorte: !!fontes && !creditoCompleto && !assunto, assunto, atalhos,
       pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao, completar, desmarcadas, simbolo, precoSugerido, origem, semMarcar,
     });
   }
@@ -531,14 +546,15 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   async function escolher(entrada) {
     let { chave, p, q = "", destaque, descoberta, motivo, fixa, pedidas } = entrada;
     // Uma fonte pedida sem família já mostra a categoria provável. A lista confirma.
-    const provavel = !chave && pedidas?.size === 1 ? familiaDaFonte({ chave: [...pedidas][0] }) : null;
+    const { assunto } = entrada;
+    const provavel = !chave && !assunto && pedidas?.size === 1 ? familiaDaFonte({ chave: [...pedidas][0] }) : null;
     const inicial = familias[chave] || familias[provavel];
     // O motivo do caso já escolhe o pacote. Só a tela de motivos espera as ilustrações.
     const textoCaso = entrada.nova && entrada.motivoCaso?.replace(/\s+/g, " ");
     const pacote = entrada.pacote || (textoCaso ? motivos.find(m =>
       !m.nome.localeCompare(textoCaso, "pt-BR", { sensitivity: "base" })) || motivos.at(-1) : null);
     const { completar } = entrada;
-    const lista = !!(chave || pedidas?.size || pacote || completar);
+    const lista = !!(chave || pedidas?.size || pacote || completar || assunto);
     // O selo da Nova Consulta é a ilustração, que ainda vai chegar. Sem ela, o lugar espera em barra.
     const simbolo = completar ? "brilho" : entrada.nova || pacote ? "" : entrada.simbolo || inicial?.simbolo || (lista ? "" : "busca");
     const voltar = entrada.voltar || (fixa ? () => mostrarObjetivos(p, null, entrada.motivoCaso) : () => buscar(chave, q, destaque));
@@ -559,7 +575,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       if (lista) precarregar?.();
       const [ficha, catalogo, perfil, resolucao, artes] = await Promise.all([
         p.id && daPessoa(p.id, "ficha", () => api("/ficha/" + p.id)),
-        lista && ler("catalogo", () => api(p.id ? "/catalogo/" + p.id + "?familias=1" :
+        lista && ler(assunto ? "assunto" : "catalogo", () => api(p.id ? "/catalogo/" + p.id + "?familias=1" + (assunto ? "&fechadas=1" : "") :
           "/consultas?modo=familias&tipo_pessoa=" + (p.documento.length === 11 ? "PF" : "PJ"))),
         lista && locais && daPessoa(p.id, "locais", () => api("/perfil/" + p.id, { somente_locais: true })),
         lista && ler("alvo " + (p.casoId || ""), () => resolverPessoas([p], { casoId: p.casoId })),
@@ -588,20 +604,26 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         return;
       }
       if (completar) return montarCompletar({ ...comuns, enderecos: enderecos(perfil?.rede) }, espera);
-      const fonte = pedidas?.size === 1 && catalogo.find(f => pedidas.has(f.chave));
+      const doAssunto = ({ uf }) => window.fontesDoAssunto.listar(catalogo, assunto, entrada.atalhos, uf).map(f => [f.chave, f.nome, f.esfera]);
+      const fonte = !assunto && pedidas?.size === 1 && catalogo.find(f => pedidas.has(f.chave));
       chave ||= familiaDaFonte(fonte, tipo) || "avulsa";
       const creditoCompleto = chave === "credito" && completo(catalogo);
       const def = creditoCompleto ? {
         ...familias.credito, titulo: "Crédito Completo", simbolo: "score",
-        iniciais: bases(tipo).map(([k]) => k), opcoes: () => [...bases(tipo), renda],
+        iniciais: bases(tipo).map(([k]) => k), opcoes: info => {
+          const principais = [...bases(tipo), renda];
+          return [...principais, ...(assunto ? doAssunto(info).filter(([k]) => !principais.some(([c]) => c === k)) : [])];
+        },
       } : familias[chave] || {
         titulo: entrada.titulo || texto(tituloEstudio(fonte?.nome)) || "Consulta Avulsa",
-        rotulo: pedidas.size === 1 ? texto(fonte?.esfera) : "", simbolo: entrada.simbolo || "doc",
-        pergunta: "O que consultar?", iniciais: [], opcoes: () => [],
+        rotulo: !assunto && pedidas.size === 1 ? texto(fonte?.esfera) : "", simbolo: entrada.simbolo || "doc",
+        pergunta: "O que consultar?", iniciais: [], opcoes: assunto ? doAssunto : () => [],
       };
       const info = {
         ...comuns, chave, def, creditoCompleto, voltar, motivo, descoberta, manual: chave === "processos" && !!pedidas?.size,
-        todas: chave === "certidoes" && !!entrada.fixa && !pedidas?.size,
+        todas: assunto ? chave === "avulsa" && window.fontesDoAssunto.todas(catalogo, assunto, entrada.atalhos).some(f => estadosDaCertidao(f))
+          : chave === "certidoes" && !!entrada.fixa && !pedidas?.size,
+        regiao: { uf: entrada.uf, municipio: entrada.municipio },
         destaque: typeof destaque === "function" ? destaque(tipo) : destaque,
       };
       // Só a busca por detentor vale para toda a ficha. O histórico por fonte
@@ -620,7 +642,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     const itens = [];
     const opcoes = new Map(def.opcoes(info).map(([chave, ...dados]) => [chave, dados]));
     // Cada atalho conserva a seleção explícita, inclusive no histórico e depois da sexta opção.
-    const chaves = new Set([...(pedidas || []), ...opcoes.keys()]);
+    const chaves = new Set(info.assunto ? [...opcoes.keys(), ...(pedidas || [])] : [...(pedidas || []), ...opcoes.keys()]);
     for (const chave of chaves) {
       const pedida = pedidas?.has(chave);
       if (info.recorte && !pedida) continue;
@@ -637,7 +659,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       }
       itens.push({
         ...f, chave, nome: texto(titulo || f?.nome || "Fonte indisponível"), descricao: texto(subtitulo || f?.esfera),
-        requisitos: [...requisitos], pendente, disponivel: !!disponivel && !pendente && !["manutencao", "indisponivel", "restrita"].includes(f.estado),
+        requisitos: [...requisitos], pendente, disponivel: !!disponivel && !pendente && !["manutencao", "indisponivel", "restrita", "deposito"].includes(f.estado),
         recomendada: chave === def.recomendada,
         marca: chave === privada ? null : f?.marca,
         icone: chave === imoveis ? "home" : chave === privada ? "users" : def.simbolo,
@@ -690,6 +712,14 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       }
       const protestos = itens.find(f => f.chave === "protestos");
       if (!pedidas?.size && protestos && !itens.some(f => f !== protestos && f.marcada)) protestos.marcada = false;
+      itens.sort((a, b) => Number(!!a.salva) - Number(!!b.salva));
+      return { itens, jaTem: "", salvas };
+    }
+    if (info.assunto) {
+      for (const f of itens) {
+        f.salva = salvas.get(f.chave);
+        f.marcada = f.disponivel && (info.mantidas ? info.mantidas.has(f.chave) : !!pedidas?.has(f.chave) && !info.desmarcadas?.includes(f.chave));
+      }
       itens.sort((a, b) => Number(!!a.salva) - Number(!!b.salva));
       return { itens, jaTem: "", salvas };
     }
@@ -988,7 +1018,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         itensDaFamilia({ ...info, recorte: false }).filter(f => f.disponivel).length === 1) {
       contextoConfirmado = info.confirmarSugestao;
     }
-    const limite = info.todas ? itens.length : Math.max(6, info.pedidas?.size || 0);
+    const limite = info.todas || info.assunto ? itens.length : Math.max(6, info.pedidas?.size || 0);
     const contexto = pedidoDaPessoa(info, itens);
     // Os preços avulsos do Imóvel Rural chegam com a gaveta já aberta.
     if (chave === "rural") contexto.precos = precosRurais(contexto, info.parcela);
@@ -1003,7 +1033,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     const cabecalho = processos && !semEstado && (!manual || avulsos >= 0) ? `<div class="tribunaisEstado">
       <div><h3>${manual ? esc(info.titulo || "Tribunais Avulsos") : "Tribunais de " + esc(uf)}</h3>
       ${manual ? "" : `<span class="apoio">${uf === ufs[0] ? "Pelo endereço mais recente da ficha" : "Por outro endereço da ficha"}</span>`}</div>${troca}</div>` : info.todas ? `<div class="tribunaisEstado"><label for="trocarEstado"><b>Estado</b>
-      <span class="apoio">${uf ? uf === ufs[0] ? "Pelo endereço mais recente da ficha" : "Certidões nacionais e de " + esc(uf) : "Escolha para ver as do estado"}</span></label>
+      <span class="apoio">${uf ? uf === ufs[0] ? "Pelo endereço mais recente da ficha" : (info.assunto ? "Consultas" : "Certidões") + " nacionais e de " + esc(uf) : "Escolha para ver as do estado"}</span></label>
       <select id="trocarEstado">${uf ? "" : '<option value="">Escolher</option>'}${siglas.map(u => `<option ${u === uf ? "selected" : ""}>${u}</option>`).join("")}</select></div>` : "";
     const vazio = !itens.length && !semEstado;
     const { motivoCaso } = info;
@@ -1055,6 +1085,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
           motivo: motivo(), nomeDigitado: obter("nomeCadastro")?.value, ...mudancas,
         }, form);
         if (obter("trocarEstado")) obter("trocarEstado").onchange = e => mudar({ uf: e.target.value,
+          ...(info.assunto && { municipio: e.target.value === info.regiao.uf ? info.regiao.municipio : undefined }),
           // Trocar o estado nas Certidões não desfaz o que já foi marcado.
           ...(info.todas && { mantidas: new Set(itens.filter((f, i) => botoes[i]?.ariaPressed === "true").map(f => f.chave)) }) });
         if (obter("manual")) obter("manual").onclick = () => mudar({ manual: true });
@@ -1068,7 +1099,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         }
       },
       aoMarcar(botao, item, botoes) {
-        if (!processos || botao.ariaPressed !== "true") return;
+        // Com a Busca Nacional marcada, os tribunais avulsos saem do pedido, e vice-versa.
+        if (!(processos || info.assunto === "processos") || botao.ariaPressed !== "true") return;
         botoes.forEach((b, i) => {
           if (b !== botao && (item.chave === nacional || itens[i].chave === nacional)) b.ariaPressed = "false";
         });

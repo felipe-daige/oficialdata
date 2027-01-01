@@ -326,8 +326,9 @@
 .gaveta #direct.escolhaCreditoCompleto #options .op > span:nth-child(2) > :is(b, .apoio) {
   display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.gaveta #direct.escolhaCreditoCompleto #options .op:not([aria-pressed="true"]):has(.creditoJaTem) .pr,
-.gaveta #direct.escolhaCreditoCompleto #options .op[aria-pressed="true"] .creditoJaTem { display: none; }
+/* Na consulta já feita, o preço dá lugar ao Já Tem até a pessoa marcar para atualizar. */
+.gaveta #direct #options .op:not([aria-pressed="true"]):has(.creditoJaTem) .pr,
+.gaveta #direct #options .op[aria-pressed="true"] .creditoJaTem { display: none; }
 .creditoGrupoSalvo { padding: 14px 0 8px; border-top: 1px solid var(--pauta); }
 @media (max-width: 420px) {
   .gaveta #direct.escolhaCreditoCompleto #options .op { column-gap: 6px; padding-inline: 0; }

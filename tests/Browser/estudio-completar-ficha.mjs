@@ -148,6 +148,11 @@ async function cenario(width, parte = "completar") {
     try {
         await page.goto("http://localhost" + base + "#perfil/" + pf.id);
         await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
+        if (parte === "assunto") {
+            await conferirAssunto(page, sim, cotacoes, width, capturar);
+            assert.deepEqual(erros, []);
+            return console.log("Categoria inteira", width, "OK");
+        }
         if (parte === "linhas") {
             await conferirFontes(page, sim);
             assert.deepEqual(erros, []);
@@ -174,7 +179,7 @@ async function cenario(width, parte = "completar") {
         assert.equal(await page.locator("#pfFaltas details[open]").count(), await page.locator("#pfFaltas details").count());
         assert.equal(await page.getByRole("button", { name: "Completar Tudo", exact: true, includeHidden: true }).count(), 0);
         await capturar("01-categorias");
-        // Completar por categoria: só o que falta, cartório e CND sem região desmarcados.
+        // Completar por categoria: a categoria inteira à vista, só o essencial que falta marcado. Cartório e CND sem região desmarcados.
         const catalogo = new Set(d.catalogosPacote.plano.map(f => f.chave));
         const categorias = page.locator("#pfFaltas .pfCategoria");
         const titulos = await categorias.evaluateAll(bs => bs.filter(b => !b.disabled).map(b => b.dataset.completar));
@@ -190,16 +195,22 @@ async function cenario(width, parte = "completar") {
             await g.waitFor({ state: "detached" });
         };
         const marcar = (...lista) => lista.filter(([chave]) => catalogo.has(chave));
-        // A Quod de 21/12 é recente e não volta.
+        const conferirCategoria = (linhas, chave, essenciais) => {
+            assert.deepEqual(linhas.filter(([, ligada]) => ligada), essenciais.filter(([, ligada]) => ligada), chave);
+            const daqui = new Set(linhas.map(([fonte]) => fonte));
+            for (const [fonte] of essenciais) assert.ok(daqui.has(fonte), chave + " sem " + fonte);
+        };
+        // A Quod de 21/12 é recente: fica à vista, desmarcada, com Já Tem.
         if (titulos.includes("localizar")) {
-            assert.deepEqual(await abrirCategoria("localizar", "Contatos"), marcar(["investigativa_cpf", true]));
+            conferirCategoria(await abrirCategoria("localizar", "Contatos"), "localizar", marcar(["investigativa_cpf", true], ["cadastro_quod", false]));
+            if (catalogo.has("cadastro_quod")) assert.equal(await g.locator('.op[data-fonte="cadastro_quod"] .creditoJaTem').count(), 1);
             await fecharCategoria();
         }
-        assert.deepEqual(await abrirCategoria("bens", "Bens"),
+        conferirCategoria(await abrirCategoria("bens", "Bens"), "bens",
             marcar(["sigef_parcelas", true], ["inpi_marcas_titular", true], [imoveis, false]));
         await fecharCategoria();
         const dividas = marcar(["pgfn_devedores", true], ["cadin_nacional", true], ["protestos", true]);
-        assert.deepEqual(await abrirCategoria("dividas", "Dívidas e Protestos"), dividas);
+        conferirCategoria(await abrirCategoria("dividas", "Dívidas e Protestos"), "dividas", dividas);
         assert.equal(cotacoes.length, 0);
         await capturar("01-categoria");
         sim.categoria = true;
@@ -410,7 +421,8 @@ async function conferirLinhas(page, tamanho, inicial) {
     const gaveta = page.getByRole("dialog").filter({ hasText: "Completar Dívidas e Protestos" });
     const opcoes = gaveta.locator("#options > .op");
     await opcoes.first().waitFor();
-    assert.equal(await opcoes.count(), Number((await falta.innerText()).match(/\d+/)[0]));
+    // O número do botão é o das linhas que ainda não têm resultado.
+    assert.equal(await opcoes.filter({ hasNot: page.locator(".creditoJaTem") }).count(), Number((await falta.innerText()).match(/\d+/)[0]));
     assert.equal(await gaveta.locator(".op[data-fonte] > .marca:visible > *").count(), await opcoes.count());
     if (process.env.ESTUDIO_CAPTURAS) await page.screenshot({ path: `${process.env.ESTUDIO_CAPTURAS}/gaveta-falta-${tela.width}.png` });
     await gaveta.locator('[data-a="close"]').click();
@@ -537,10 +549,93 @@ async function conferirFontes(page, sim) {
     await g.waitFor({ state: "detached" });
 }
 
+// Falta Consultar abre a categoria inteira, também para a conta sem depósito e com fonte fora do ar.
+async function conferirAssunto(page, sim, cotacoes, width, capturar) {
+    const fonte = (chave, nome, extra) => ({ chave, nome, grupo: "Consultas", categoria: "outras", esfera: "Federal", estado: "disponivel", valor: 1, preco_label: "R$ 1,00", requisitos: [], pf: [], tipos: ["PF", "PJ"], ...extra });
+    const restrita = { estado: "restrita", pedir_acesso_url: "https://wa.me/5500000000000" };
+    sim.catalogo = [
+        fonte("cadastro_pf", "Situação Cadastral do CPF", { estado: "indisponivel" }), fonte("obito", "Consulta de Óbito"),
+        fonte("quitacao_eleitoral", "Quitação Eleitoral"), fonte("obito_registro", "Registro de Óbito", { estado: "manutencao" }),
+        fonte("busca_cpf_por_nome", "CPF pelo Nome", restrita), fonte("investigativa_cpf", "Base Privada", restrita),
+        fonte("cadastro_quod", "Cadastro Quod", { estado: "deposito" }),
+        fonte("certidao_stj", "Certidão do STJ"), fonte("certidao_tjsp_civel", "Certidão Cível (TJSP)"), fonte("certidao_tjrs_civel", "Certidão Cível (TJRS)"),
+        fonte(nacional, "Busca Nacional"), fonte("pdpj_processos_stj", "STJ: Processos"), fonte("tjsp_esaj_primeiro_grau", "TJSP 1º Grau: Processos", { ufs: ["SP"], graus: [1] }),
+    ];
+    sim.categoria = true;
+    sim.historico = [{ chave: "obito", origem: "Óbito", estado: "Consultado", consultado_em: "21/12/2026 10:00 (Brasília)",
+        detalhes_url: "/app/consulta/lote/31?fonte=obito", indicador: { estado: "regular", label: "Sem Registro", hex: "#64748b" } }];
+    await page.reload();
+    await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
+    const g = page.locator("dialog.gaveta[open]");
+    const linhas = () => g.locator("#options .op[data-fonte]").evaluateAll(bs => bs.map(b => b.dataset.fonte).sort());
+    const op = chave => g.locator(`.op[data-fonte="${chave}"]`);
+    const abrir = async chave => {
+        await irParaFicha(page, chave);
+        const botao = page.locator(`.pfSection[data-categoria="${chave}"] [data-fq-falta]`);
+        const numero = Number((await botao.innerText()).match(/Falta Consultar (\d+)/)[1]);
+        await botao.click();
+        await g.locator("#options").waitFor();
+        const novas = g.locator("#options .op[data-fonte]").filter({ hasNot: page.locator(".creditoJaTem") });
+        assert.equal(await novas.count(), numero, chave + ": o número do botão é o da lista");
+        // Linha fechada não derruba a cotação da gaveta, e toda linha tem altura de linha.
+        assert.equal(await page.locator("#toast[data-estado=falhou]:visible").count(), 0, chave);
+        assert.ok(await g.locator("#options .op").evaluateAll(els => els.every(el => el.offsetHeight <= 110)), chave + ": linha torta");
+    };
+    const fechar = async () => {
+        await g.locator('[data-a="close"]').click();
+        await g.waitFor({ state: "detached" });
+    };
+    await abrir("identidade");
+    const identidade = await linhas();
+    for (const chave of ["cadastro_pf", "obito", "quitacao_eleitoral", "obito_registro"]) assert.ok(identidade.includes(chave), chave);
+    assert.ok(!identidade.includes("busca_cpf_por_nome"), "a ficha já tem o CPF");
+    assert.ok(await op("cadastro_pf").isDisabled());
+    assert.match(await op("cadastro_pf").innerText(), /Indisponível/);
+    assert.match(await op("obito_registro").innerText(), /Em manutenção/i);
+    assert.equal(await op("obito").getAttribute("aria-pressed"), "false");
+    assert.ok(await op("obito").locator(".creditoJaTem").isVisible());
+    assert.ok(await op("obito").locator(".pr").isHidden());
+    assert.ok(await op("obito").evaluate(el => el.offsetHeight < 80), "Já Tem na mesma linha");
+    await capturar("09-identidade");
+    await fechar();
+
+    await abrir("localizar");
+    assert.match(await op("cadastro_quod").innerText(), /Abre com o Primeiro Depósito[^]*Depositar/);
+    assert.equal(await op("cadastro_quod").getByRole("link").getAttribute("href"), base + "#conta/saldo/depositar");
+    await capturar("09-deposito");
+    await fechar();
+
+    // Só o estado escolhido. Trocar de estado conserva o que já foi marcado nas nacionais.
+    await abrir("certidoes");
+    const estado = g.locator("#trocarEstado");
+    await estado.selectOption("SP");
+    await op("certidao_tjsp_civel").waitFor();
+    assert.equal(await op("certidao_tjrs_civel").count(), 0);
+    await op("certidao_stj").click();
+    await estado.selectOption("RS");
+    await op("certidao_tjrs_civel").waitFor();
+    assert.equal(await op("certidao_tjsp_civel").count(), 0);
+    assert.equal(await op("certidao_stj").getAttribute("aria-pressed"), "true");
+    await capturar("09-certidoes");
+    await fechar();
+
+    // A Busca Nacional e os tribunais avulsos não vão no mesmo pedido.
+    await abrir("processos");
+    assert.equal(await op(nacional).getAttribute("aria-pressed"), "true");
+    await op("pdpj_processos_stj").click();
+    assert.equal(await op(nacional).getAttribute("aria-pressed"), "false");
+    cotacoes.length = 0;
+    await justificar(g);
+    await g.locator("#sendOrder:enabled").waitFor();
+    assert.deepEqual(cotacoes.at(-1).fontes, ["pdpj_processos_stj"]);
+    await fechar();
+}
+
 try {
     const parte = process.env.ESTUDIO_PARTE;
-    if (parte !== "linhas") for (const width of larguras([1440, 390])) await cenario(width);
-    if (parte !== "completar") await cenario(1440, "linhas");
+    if (!parte || parte === "assunto") for (const width of larguras([1440, 390])) await cenario(width, "assunto");
+    if (!parte || parte === "completar") for (const width of larguras([1440, 390])) await cenario(width);
+    if (!parte || parte === "linhas") await cenario(1440, "linhas");
 } finally {
     await browser.close();
 }

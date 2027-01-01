@@ -1434,7 +1434,7 @@ export function createProfile({
         const busca = $("#pfBuscaResultados");
         const extras = $(".pfOffers");
         let antesDaBusca = restore?.antesDaBusca;
-        let catalogoPorChave;
+        let catalogoPorChave, catalogoInteiro = [];
         const mover = new Map();
         const moverPara = (item, destino) => {
             const marca = document.createComment("");
@@ -1627,6 +1627,10 @@ export function createProfile({
                 return marca?.logo ? `<span class="odLogo">${mark(marca)}</span>` : "";
             },
             completarAssunto: (chave, origem) => completarAssunto(chave, origem),
+            faltaNoAssunto: chave => fontesDaCategoria(chave).filter(f => !window.consultaRecenteEstudio(completed.get(f.chave)?.consultado_em)
+                && results.get(f.chave)?.estado !== "Consulta em andamento")
+                .map(f => ({ chave: f.chave, estado: f.estado, nome: nomeDaLinha(
+                    blocos[chave].fontes?.find(([fonte]) => fonte === f.chave)?.[1] || f.nome, f.marca?.nome || "", f.chave)[0] })),
             marcar(chave, origem) {
                 const entrou = !ctx.marcadas.delete(chave);
                 if (entrou) ctx.marcadas.add(chave);
@@ -2153,6 +2157,11 @@ export function createProfile({
         }, { signal: passo.signal });
         window.addEventListener("resize", ajustar, { signal: passo.signal });
 
+        // As fechadas servem só à lista da categoria. O resto da ficha lê o que dá para pedir ou pedir acesso.
+        async function lerCatalogo() {
+            const itens = await api("/catalogo/" + p.id + "?fechadas=1");
+            return Object.assign(itens.filter(f => !window.fontesDoAssunto.fechada(f)), { inteiro: itens });
+        }
         function loadCatalog() {
             if (stock) return stock;
             observer?.disconnect();
@@ -2164,7 +2173,7 @@ export function createProfile({
                 aviso.textContent = "Carregando Disponibilidade";
                 item.replaceChildren(aviso);
             }
-            stock = aguardar(offers, api("/catalogo/" + p.id), {
+            stock = aguardar(offers, lerCatalogo(), {
                 nome: "Catálogo",
                 desenhar() {
                     for (const item of actions) item.insertAdjacentHTML("beforeend", esperaOferta());
@@ -2247,7 +2256,7 @@ export function createProfile({
                 const chave = button.dataset.completar;
                 const fontes = (faltas.get(chave) || []).filter(([chave]) => byKey.has(chave));
                 // Sem fonte, o botão some e o espaço fica: a ficha não pula com o catálogo.
-                button.disabled = !fontes.length;
+                button.disabled = !fontesDaCategoria(chave).length;
                 // O preço é o das consultas que já abrem marcadas. A do cartório e as sem região a pessoa marca.
                 if (!(chave === "credito" && reunido)) precoCategoria.set(chave, precoDe(fontes.map(([chave]) => byKey.get(chave))
                     .filter(c => c.estado !== "restrita" && c.chave !== "pesquisa_previa_bens" && !semRegiao[c.chave])));
@@ -2255,15 +2264,28 @@ export function createProfile({
             }
         }
         function completarAssunto(chave, origem) {
-            const fontes = (faltas.get(chave) || []).filter(([fonte]) => catalogoPorChave?.has(fonte));
-            if (chave === "credito" && reunido) return consultarPessoa({ familia: "credito", fontes: fontes.map(([fonte]) => fonte), creditoCompleto: true, origem });
-            return completarCom("Completar " + tituloCategoria(chave), fontes, "brilho", { origem, desmarcar: true, restritas: true });
+            const fontes = (faltas.get(chave) || []).map(([fonte]) => fonte).filter(fonte => catalogoPorChave?.has(fonte));
+            const assunto = { fontes, assunto: chave, atalhos: atalhosDe(chave), origem };
+            if (chave === "credito" && reunido) return consultarPessoa({ ...assunto, familia: "credito", creditoCompleto: true });
+            // A categoria inteira: marcado o essencial que falta, à vista todas as outras e as já consultadas.
+            return consultarPessoa({
+                ...assunto, titulo: "Completar " + tituloCategoria(chave), simbolo: "brilho", uf: regiao?.uf, municipio: regiao?.municipio,
+                desmarcadas: fontes.filter(fonte => fonte === "pesquisa_previa_bens" || semRegiao[fonte]),
+                rotulos: Object.fromEntries((blocos[chave].fontes || []).map(([fonte, ...detalhes]) => [fonte, detalhes])),
+            });
+        }
+        function atalhosDe(chave) {
+            return (blocos[chave].fontes || []).map(([fonte]) => fonte);
+        }
+        function fontesDaCategoria(chave) {
+            // A ficha desenha antes do catálogo, e a região dela também ainda não existe.
+            return catalogoInteiro.length ? window.fontesDoAssunto.listar(catalogoInteiro, chave, atalhosDe(chave), regiao?.uf) : [];
         }
         // Só abre a gaveta: quem confere o preço e confirma é a pessoa, lá dentro.
-        async function completarCom(titulo, lista, simbolo, { origem, desmarcar = false, restritas = false } = {}) {
+        async function completarCom(titulo, lista, simbolo, { origem, desmarcar = false } = {}) {
             const catalogo = await loadCatalog().catch(() => null);
             if (!offers.isConnected) return;
-            const liberadas = new Set((catalogo || []).filter(c => restritas || c.estado !== "restrita").map(c => c.chave));
+            const liberadas = new Set((catalogo || []).filter(c => c.estado !== "restrita").map(c => c.chave));
             const fontes = lista.filter(([chave]) => liberadas.has(chave));
             if (!fontes.length) return toast(catalogo ? "Nenhuma destas fontes está disponível agora." : "Não foi possível carregar as fontes.", { estado: "falhou" });
             const chaves = fontes.map(([chave]) => chave);
@@ -2336,6 +2358,7 @@ export function createProfile({
         function updatePresets(catalog) {
             const byKey = new Map(catalog?.map((c) => [c.chave, c]));
             catalogoPorChave = catalog ? byKey : null;
+            catalogoInteiro = catalog?.inteiro || catalog || [];
             updateCategorias(byKey);
             if (catalog && leitura) montarFaltas(byKey);
             const parada = (texto, glyph = "pausa") => `<span class="pfParada">${icon(glyph)}${texto}</span>`;
@@ -2545,7 +2568,7 @@ export function createProfile({
         reload = async () => {
             try {
                 const [fresh, info, catalog] = await Promise.all([
-                    api("/ficha/" + p.id), api(path, contextoPerfil()), api("/catalogo/" + p.id).catch(() => null),
+                    api("/ficha/" + p.id), api(path, contextoPerfil()), lerCatalogo().catch(() => null),
                 ]);
                 if (!offers.isConnected) return;
                 const active = document.activeElement;
