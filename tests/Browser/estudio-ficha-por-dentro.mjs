@@ -57,9 +57,20 @@ const chaves = ["cadastro_pf", "cadastro", "protestos", "pgfn_devedores", "cnd_f
     "credito_score_pf", "credito_score_pj", "renda_presumida", "investigativa_cpf", "improbidade", "ceis", "cnep"];
 const catalogo = chaves.map(chave => ({ chave, nome: chave, estado: chave === "renda_presumida" ? "restrita" : "disponivel", valor: 3, preco_label: "R$ 3,00" }));
 const categorias = ["identidade", "localizar", "vinculos", "bens", "dividas", "credito", "processos", "certidoes", "integridade"];
+const informados = [
+    { campo: "nome_mae", label: "Mãe", valor: "Lúcia-Prado" },
+    { campo: "rg", label: "RG", valor: "00123456" },
+    { campo: "orgao_expedidor", label: "Órgão expedidor", valor: "SSP <b>SP</b>" },
+    { campo: "estado_civil", label: "Estado civil", valor: "Casada" },
+];
+const dadosPessoais = { titulo: "Dados Pessoais", campos: [
+    { chave: "mae", rotulo: "Mãe", valor: "LUCIA PRADO" },
+    { chave: "estado_civil", rotulo: "Estado Civil", valor: "Solteira" },
+].map(campo => ({ ...campo, diverge: false, valores: [{ valor: campo.valor, fontes: [fonte("investigativa_cpf", "CPF", "Consulta CPF", 6)] }] })) };
 const cenas = {
-    pessoa: [pf, historico, leitura],
+    pessoa: [pf, historico, { ...leitura, identidade: { grupos: [...leitura.identidade.grupos, dadosPessoais] } }, informados],
     empresa: [pj, historico.map(h => h.chave === "cadastro_pf" ? { ...h, chave: "cadastro" } : h), leitura],
+    informada: [pf, [], vazia, informados],
     vazia: [pf, [], vazia],
     semLeitura: [pf, historico, undefined],
 };
@@ -160,7 +171,7 @@ async function marcarComPingo(page, onde) {
 for (const [width, height] of larguras([[1366, 768], [390, 844], [320, 700]])) {
     const browser = await chromium.launch();
     try {
-        for (const tema of temas(["claro", "escuro"])) for (const [cena, [p, linhas, lida]] of Object.entries(cenas)) {
+        for (const tema of temas(["claro", "escuro"])) for (const [cena, [p, linhas, lida, digitados = []]] of Object.entries(cenas)) {
             const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" });
             page.setDefaultTimeout(10000);
             const mobile = width <= 860, onde = `${cena} ${width} ${tema}`;
@@ -173,7 +184,7 @@ for (const [width, height] of larguras([[1366, 768], [390, 844], [320, 700]])) {
                 if (pathname === base) return route.fulfill({ contentType: "text/html", body: html });
                 if (/^\/(js|css|images|binary_files)\//.test(pathname)) return route.fulfill({ path: "public" + pathname });
                 if (pathname === `${base}/ficha/${p.id}`)
-                    return route.fulfill({ json: { p, origens: [], casos: [], dados: { situacao: "Regular", historico: linhas, leitura: lida, bens: lida?.bens ? bens : [] } } });
+                    return route.fulfill({ json: { p, origens: [], casos: [], dados: { situacao: "Regular", historico: linhas, leitura: lida, informados: digitados, bens: lida?.bens ? bens : [] } } });
                 if (pathname === "/satelite.svg") return route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320"><path fill="#5d7a52" d="M0 0h640v320H0z"/><path stroke="#c9c4b8" stroke-width="26" d="M0 210 640 120M230 0l70 320"/></svg>' });
                 if (pathname.includes("/localizacao/")) return route.fulfill({ json: pedido.url().includes("fachada=1") ? comFachada : previa });
                 if (pathname === `${base}/perfil/${p.id}` && pedido.method() === "PUT") {
@@ -227,9 +238,19 @@ for (const [width, height] of larguras([[1366, 768], [390, 844], [320, 700]])) {
             await foto("resumo");
             await cabe("resumo");
 
-            if (cena === "vazia") {
+            if (lida === vazia) {
                 await quadro.getByText("O Que Você Vai Fazer?").waitFor();
                 assert.equal(await page.locator("[data-pf-objetivo]").count(), 4);
+                await irPara(page, "identidade");
+                assert.equal(await quadro.locator("[data-fp-campo]").count(), digitados.length, onde);
+                if (digitados.length) {
+                    assert.equal(await quadro.locator(".fpGradeIdentidade h3").innerText(), "Informado por Você", onde);
+                    await quadro.locator("[data-fp-campo]").filter({ hasText: "Órgão Expedidor" }).click();
+                    assert.equal(await quadro.locator(".fpVariantes b").innerText(), "SSP <b>SP</b>", onde);
+                    assert.equal(await quadro.locator(".fpVariantes b b, [data-fp-valor] b").count(), 0, onde);
+                    await cabe("identidade");
+                }
+                await irPara(page, "resumo");
                 await page.locator('[data-pf-objetivo="0"]').click();
                 const gaveta = page.getByRole("dialog").filter({ hasText: "Alugar um Imóvel" });
                 await gaveta.waitFor();
@@ -248,6 +269,26 @@ for (const [width, height] of larguras([[1366, 768], [390, 844], [320, 700]])) {
                     await irPara(page, chave);
                     const secao = page.locator(`.pfSection[data-categoria="${chave}"]`);
                     await secao.locator(".pfRodape").waitFor();
+                    if (chave === "identidade" && cena === "pessoa") {
+                        const pessoais = secao.locator(".fpGradeIdentidade section").filter({ hasText: "Dados Pessoais" });
+                        const painel = secao.locator("[data-fp-identidade]");
+                        for (const [rotulo, digitado, consulta, diverge] of [
+                            ["Mãe", "Lúcia-Prado", "LUCIA PRADO", false], ["Estado Civil", "Casada", "Solteira", true],
+                        ]) {
+                            const campo = pessoais.locator("[data-fp-campo]").filter({ hasText: rotulo });
+                            assert.equal(await campo.locator("[data-fp-valor]").textContent(), digitado, onde);
+                            assert.equal(await campo.getByText("Informado por Você").count(), Number(!diverge), onde);
+                            assert.equal(await campo.getByText("Diverge").count(), Number(diverge), onde);
+                            await campo.click();
+                            assert.deepEqual(await painel.locator(".fpVariantes b").allTextContents(), [digitado, consulta], onde);
+                            assert.equal(await painel.locator("li").first().innerText(), "Informado por Você", onde);
+                            assert.match(await painel.locator("li").last().innerText(), /Consulta CPF/, onde);
+                        }
+                        const avulsos = secao.locator(".fpGradeIdentidade section").filter({ has: page.getByText("RG", { exact: true }) });
+                        assert.equal(await avulsos.locator("h3").innerText(), "Informado por Você", onde);
+                        await avulsos.getByText("00123456").click();
+                        assert.equal(await painel.locator(".fpVariantes b").innerText(), "00123456", onde);
+                    }
                     await cabe(chave);
                     await foto(chave);
                     if (lida.respostas[chave]) assert.equal(await secao.locator(".pfResposta").innerText(), lida.respostas[chave], onde);
@@ -293,7 +334,7 @@ for (const [width, height] of larguras([[1366, 768], [390, 844], [320, 700]])) {
                 }
             }
 
-            if (cena !== "vazia") {
+            if (lida !== vazia) {
                 if (mobile && cena !== "semLeitura") await irPara(page, "historico");
                 else await page.locator('[data-view="3"]').click();
                 assert.ok(await page.locator("#pfNote").isVisible());
