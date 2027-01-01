@@ -126,10 +126,10 @@ export function createProfile({
             <section class="pfSituacao" aria-label="Situação e consultas">${situacao}</section>${acoes}</div>
         <div class="pfAbas">${vistas}</div></article>${barraFicha()}</div>`;
     // A capa da ficha com leitura: o anel, o nome, um fato só e as ações. A altura é a mesma em toda ficha.
-    const capa = ({ tipo = "PF", avatar, identidade, destaque = "", falar = "", azul, mais }) => `<div class="pfCabecalho"><article class="vHero"><div class="vFlex">
+    const capa = ({ tipo = "PF", avatar, identidade, alerta = "", falar = "", azul, mais }) => `<div class="pfCabecalho"><article class="vHero"><div class="vFlex">
         <div class="pfAnel"><span class="vAvatar odAvatar grande" data-avatar="${tipo}" aria-hidden="true">${avatar}</span><div></div></div>${identidade}
-        <div class="pfDestaque">${destaque}</div><div class="pfFalar">${falar}</div>
-        <div class="pfActions"><button type="button" class="odBotao" data-pf-anotar aria-haspopup="dialog">${icon("note")}<span>Anotar</span></button>${azul}${mais}</div></div></article></div>`;
+        <div class="pfSelos">${alerta}</div>
+        <div class="pfActions"><div class="pfFalar">${falar}</div><button type="button" class="odBotao" data-pf-anotar aria-haspopup="dialog" title="Anotar" aria-label="Anotar">${icon("note")}</button>${azul}${mais}</div></div></article></div>`;
     const esperaOferta = () => caixa("62%", 14, 7) + caixa("100%", "100%", 0);
     const TRIBUNAL = /\b(TJ[A-Z]{2,4}|TR[FT]\d{1,2}|STJ|STF|TSE|TST)\b/i;
     const SIGLA = /\(([A-Z][A-Z0-9-]{1,8})\)$/;
@@ -186,8 +186,8 @@ export function createProfile({
             ${capa({
                 avatar: caixa(28, 28, "50%"),
                 identidade: `<div class="pfIdentity es-identidade"><div class="pfName"><h1>${barra("10em")}</h1></div>
-                    <div class="vDocument">${barra(125)}</div><div class="pfSelos">${caixa(96, "100%", 10)}${caixa(96, "100%", 10)}</div></div>`,
-                destaque: `<div class="pfFato"><strong>${barra("min(7em, 100%)")}</strong><span>${barra("60%")}</span></div>`,
+                    <div class="vDocument">${barra(125)}</div></div>`,
+                alerta: caixa(190, "100%", 10),
                 falar: caixa(46, 46, "50%") + caixa(46, 46, "50%"),
                 azul: `<span class="pfCompletar" aria-hidden="true">${caixa("100%", "100%", 12)}</span>`,
                 mais: `<span class="pfMaisEspera" aria-hidden="true">${caixa(46, 46, 12)}</span>`,
@@ -898,7 +898,7 @@ export function createProfile({
                     <b>${esc(titleDoc)}</b>
                     <button type="button" data-copy="${esc(p.documento)}" title="Copiar sem pontuação" aria-label="Copiar ${docType}">${icon("copiar")}</button>
                     ${!conflictingBirth && d.resumo?.idade ? "<small>" + esc(d.resumo.idade) + " anos</small>" : ""}
-                </div>${leitura ? '<div class="pfSelos"></div>' : ""}
+                </div>
             </div>`;
         const azul = `<button type="button" id="pfCompletar" class="odBotao principal" data-pf-completar-ficha aria-haspopup="dialog">${icon("plus")}<span>Completar Ficha</span><span class="odBotaoPreco" hidden></span></button>`;
         const mais = acoesEstudio.montar(displayName, [
@@ -1160,6 +1160,14 @@ export function createProfile({
             sem_resposta: "Sem resposta",
         };
         let log = estado.tentativas || [];
+        let catalogoPorChave;
+        // A logo oficial da fonte. Quem não traz a chave diz a fonte no endereço do resultado.
+        function logoOficial(item) {
+            const chave = item.fonte && /^\w+$/.test(item.fonte) ? item.fonte : item.chave || String(item.id ?? "").match(/^r:(\w+)$/)?.[1]
+                || String(item.url || "").match(/[?&]fonte=(\w+)/)?.[1];
+            const marca = item.logo ? { logo: item.logo, nome: item.titulo } : chave && (brandFor(chave) || catalogoPorChave?.get(chave)?.marca);
+            return marca?.logo ? `<span class="odLogo">${mark(marca)}</span>` : "";
+        }
         function displayMarks() {
             const last = log[0];
             for (const item of all(".pfContact")) {
@@ -1297,7 +1305,7 @@ export function createProfile({
                 $('.pfPes [data-pf-ir="historico"] small').textContent = itens.length ? contar(itens.length, "Acontecimento", "Acontecimentos") : "Nada Registrado";
             }
             const mostrar = itens.filter(i => !filtroTempo || i.tipo === filtroTempo), longo = !!leitura && mostrar.length > 12;
-            $("#pfTempo").innerHTML = mostrar.slice(0, longo ? 6 : mostrar.length).map(i => `<li>${iconeCategoria(i.icone || "doc")}
+            $("#pfTempo").innerHTML = mostrar.slice(0, longo ? 6 : mostrar.length).map(i => `<li>${logoOficial(i) || iconeCategoria(i.icone || "doc")}
                 <div><b>${i.url ? `<a class="odLink" href="${escapeHtml(i.url)}">${esc(i.titulo)}</a>` : esc(i.titulo)}${novo(i) ? '<span class="pfNovo">Novo</span>' : ""}</b>
                 ${i.apoio || i.autor ? `<small>${esc([i.apoio, i.autor && "Por " + String(i.autor).replace(/^por /i, "")].filter(Boolean).join(". "))}</small>` : ""}</div>
                 <small>${esc(i.em)}</small></li>`).join("") || "<li><p>Nada registrado ainda.</p></li>";
@@ -1409,7 +1417,7 @@ export function createProfile({
         const busca = $("#pfBuscaResultados");
         const extras = $(".pfOffers");
         let antesDaBusca = restore?.antesDaBusca;
-        let catalogoPorChave, catalogoInteiro = [];
+        let catalogoInteiro = [];
         const mover = new Map();
         const moverPara = (item, destino) => {
             const marca = document.createComment("");
@@ -1594,13 +1602,8 @@ export function createProfile({
                 return fontes.length && fontes.every(Boolean) ? precoDe(fontes) : "";
             },
             textoCusto: ({ tipo, valor }) => tipo === "gratis" ? "Grátis" : tipo === "cota" ? (valor || 1) + " na Cota" : valor == null ? "Ver Preço" : ctx.pecas.dinheiro(valor),
-            // A logo oficial da fonte. Quem não traz a chave diz a fonte no endereço do resultado.
-            logo(item) {
-                const chave = item.fonte && /^\w+$/.test(item.fonte) ? item.fonte : item.chave || String(item.id ?? "").match(/^r:(\w+)$/)?.[1]
-                    || String(item.url || "").match(/[?&]fonte=(\w+)/)?.[1];
-                const marca = chave && (brandFor(chave) || catalogoPorChave?.get(chave)?.marca);
-                return marca?.logo ? `<span class="odLogo">${mark(marca)}</span>` : "";
-            },
+            logo: logoOficial,
+            nomeCurto: c => nomeDaLinha(c.titulo, brandFor(c.chave)?.nome || c.orgao || "", c.chave || ""),
             completarAssunto: (chave, origem) => completarAssunto(chave, origem),
             faltaNoAssunto: chave => fontesDaCategoria(chave).filter(f => !window.consultaRecenteEstudio(completed.get(f.chave)?.consultado_em)
                 && results.get(f.chave)?.estado !== "Consulta em andamento")
@@ -1623,8 +1626,8 @@ export function createProfile({
                 // A falha de rede já avisou por conta própria.
                 if (!feito) { if (erro.textContent) toast(erro.textContent, { estado: "falhou" }); }
                 else {
-                    pintarCapa();
-                    ctx.avisoCurto(rotulo || "Anotado", async () => { if (await storeProfile(chave, anterior, false, true, feito.antes, erro)) pintarCapa(); });
+                    contatoMudou();
+                    ctx.avisoCurto(rotulo || "Anotado", async () => { if (await storeProfile(chave, anterior, false, true, feito.antes, erro)) contatoMudou(); });
                 }
                 return !!feito;
             },
@@ -1667,7 +1670,7 @@ export function createProfile({
             },
             async marcarContato(chave, marca, texto = estado.nota ?? "") {
                 const ok = await storeProfile(chave, marca, !!marca, false, texto);
-                if (ok && leitura) pintarCapa();
+                if (ok && leitura) contatoMudou();
                 return ok;
             },
             pecas: { esc, icon, iconeCategoria, compacta, selo: seloValor, marca: mark, dinheiro: valor => Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) },
@@ -1681,28 +1684,36 @@ export function createProfile({
             soltar.set(chave, limpar);
             passo.signal.addEventListener("abort", limpar);
         };
+        // A marca do contato muda a capa, o selo da linha e a ordem da lista.
+        function contatoMudou() {
+            pintarCapa();
+            const secao = $('.pfSection[data-categoria="localizar"]');
+            if (!secao?.querySelector(".pfTela")) return;
+            const foco = secao.querySelector(".pfTela").contains(document.activeElement) && document.activeElement.dataset;
+            desenharTela("localizar");
+            if (secao.checkVisibility()) ligarTela("localizar", secao.querySelector(".pfTela"));
+            if (foco) [...secao.querySelectorAll("[data-fp-falar], [data-fq-item]")].find(b => foco.fpFalar ? b.dataset.fpFalar === foco.fpFalar && b.dataset.fpTipo === foco.fpTipo : b.dataset.fqItem === foco.fqItem)?.focus({ preventScroll: true });
+        }
         if (leitura) passo.signal.addEventListener("abort", partes.ligar($("#pfMeses"), ctx, { get grupos() { return gruposDoTempo; } }));
-        let selos = [];
         function pintarCapa() {
             $(".pfAnel > div").innerHTML = telas.capa.anel(ctx);
-            $(".pfDestaque").innerHTML = telas.capa.destaque(ctx);
+            $(".pfSelos").innerHTML = telas.capa.alerta(ctx);
             $(".pfFalar").innerHTML = telas.capa.falar(ctx);
-            selos = telas.capa.selos(ctx);
-            $(".pfSelos").innerHTML = selos.map(({ tom, rotulo, curto }, i) => `<button type="button" class="pfSelo" data-tom="${tom}" data-pf-selo="${i}" aria-label="${esc(rotulo)}">
-                ${icon({ ok: "check", at: "atencao" }[tom] || "busca")}<span>${esc(tom === "at" && rotulo.length > 13 ? curto : rotulo).replace(/^(Sem Óbito)( Registrado)$/, '$1<span class="pfLongo">$2</span>')}</span></button>`).join("");
         }
         // Contatos e Vínculos contam o que a tela mostra. O servidor conta as consultas.
         const respostaCurta = chave => telas.capa.totais(ctx)[chave] || leitura.menu?.[chave]?.texto || SEM_CONSULTA;
+        // O estado do resumo tem sinal, não só cor.
+        const tomResumo = {}, comSinal = chave => (tomResumo[chave] ? icon(tomResumo[chave] === "at" ? "atencao" : "check") : "") + esc(respostaCurta(chave));
         if (leitura) {
             pintarCapa();
             for (const { chave, atencao } of ctx.categorias) {
                 const botao = $(`.pfMenu [data-pf-ir="${chave}"]`), apoio = botao.querySelector("small");
                 const daqui = porCategoria.get(chave);
-                apoio.textContent = respostaCurta(chave);
+                const tom = tomResumo[chave] = atencao ? "at" : daqui.length && daqui.every(h => estadoResultado(h) === "ok") ? "ok" : "";
+                apoio.innerHTML = comSinal(chave);
+                if (tom) apoio.dataset.tom = tom;
                 $(`.pfSection[data-categoria="${chave}"] .pfResposta`).textContent = apoio.textContent;
                 botao.toggleAttribute("data-vazia", apoio.textContent === SEM_CONSULTA);
-                if (atencao) apoio.dataset.tom = "at";
-                else if (daqui.length && daqui.every(h => estadoResultado(h) === "ok")) apoio.dataset.tom = "ok";
             }
         }
         if (leitura) resumo.innerHTML = results.size ? "" : pede;
@@ -1757,7 +1768,7 @@ export function createProfile({
             }
             if (resto.length) corpo.append(grupo(chave + "-todas", "Todas as Consultas", contar(total, "Consulta", "Consultas"), resto));
             corpo.insertAdjacentHTML("beforeend", `<button type="button" class="pfAssunto pfSegue" data-pf-ir="${seguinte || "resumo"}">${iconeCategoria(seguinte || "list")}
-                <span><b>${seguinte ? tituloCategoria(seguinte) : "Todos os Assuntos"}</b><small>${seguinte ? esc(respostaCurta(seguinte)) : "Você viu o último"}</small></span><em>${seguinte ? "Próximo" : "Voltar"}</em>${icon("arrow")}</button>`);
+                <span><b>${seguinte ? tituloCategoria(seguinte) : "Todos os Assuntos"}</b><small${tomResumo[seguinte] ? ` data-tom="${tomResumo[seguinte]}"` : ""}>${seguinte ? comSinal(seguinte) : "Você viu o último"}</small></span><em>${seguinte ? "Próximo" : "Voltar"}</em>${icon("arrow")}</button>`);
             desenharTela(chave);
         }
         // Desenha de novo quando o catálogo chega: só então se sabe o que falta e quanto custa.
@@ -2065,7 +2076,7 @@ export function createProfile({
         function abrirLista(titulo, apoio, linhas, origem) {
             const corpo = document.createElement("div");
             corpo.className = "fqPainel";
-            corpo.innerHTML = `<div class="fqCaixa">${linhas.map((l, i) => `<button type="button" class="fqLinha" data-i="${i}">${iconeCategoria(l.icone)}
+            corpo.innerHTML = `<div class="fqCaixa">${linhas.map((l, i) => `<button type="button" class="fqLinha" data-i="${i}">${l.logo || iconeCategoria(l.icone)}
                 <span class="fqTexto"><b>${esc(l.titulo)}</b><small>${esc(l.apoio || "")}</small></span>${icon("arrow")}</button>`).join("")}</div>`;
             corpo.onclick = ({ target }) => {
                 const b = target.closest("[data-i]");
@@ -2076,7 +2087,7 @@ export function createProfile({
         const sairPara = chave => () => { EstudioGaveta.fechar(); irPara(chave); };
         function abrirNovidades(origem) {
             const novos = itensDoTempo().filter(novo);
-            abrirLista("O Que Mudou", "Desde " + agora(new Date(data.visita)).slice(0, 10), novos.map(i => ({ icone: i.icone || "doc", titulo: i.titulo,
+            abrirLista("O Que Mudou", "Desde " + agora(new Date(data.visita)).slice(0, 10), novos.map(i => ({ icone: i.icone || "doc", logo: logoOficial(i), titulo: i.titulo,
                 apoio: [i.apoio, i.em].filter(Boolean).join(", "), fazer: b => i.url ? ctx.abrirResultado(i.url, b) : sairPara("historico")() })), origem);
             marcarVisita();
         }
@@ -2084,7 +2095,7 @@ export function createProfile({
         $("#pfV4").addEventListener("click", event => {
             const doQuadro = event.target.closest("[data-fq-abre]")?.dataset.fqAbre;
             if (resultadosDoQuadro.has(doQuadro)) return ctx.abrirResultado(resultadosDoQuadro.get(doQuadro), event.target.closest("button"));
-            const botao = event.target.closest("[data-pf-ir], [data-pf-limite], [data-pf-objetivo], [data-pf-atencao], [data-pf-anotar], [data-pf-falar], [data-pf-buscar], [data-pf-selo], #pfNovas, #pfConta");
+            const botao = event.target.closest("[data-pf-ir], [data-pf-limite], [data-pf-objetivo], [data-pf-atencao], [data-pf-anotar], [data-pf-falar], [data-pf-buscar], #pfNovas, #pfConta");
             if (!botao) return;
             if (botao.dataset.pfFalar) return telas.capa.aoFalar(ctx, botao.dataset.pfFalar, botao);
             if (botao.hasAttribute("data-pf-atencao")) {
@@ -2095,10 +2106,6 @@ export function createProfile({
             if (botao.hasAttribute("data-pf-buscar")) return buscaDaFicha(ctx, { origem: botao, historico: itensDoTempo() });
             if (botao.id === "pfNovas") return abrirNovidades(botao);
             if (botao.id === "pfConta") return irPara(fichaCompleta() ? "historico" : "falta");
-            if (botao.dataset.pfSelo) {
-                const i = Number(botao.dataset.pfSelo);
-                return selos[i].tom === "nao" ? conferir(i ? "obito" : "cadastro") : selos[i].acao(botao);
-            }
             if (botao.dataset.pfObjetivo) {
                 const [titulo, , glyph, fontes] = objetivos[Number(botao.dataset.pfObjetivo)];
                 return completarCom(titulo, fontes, glyph, { origem: botao, desmarcar: true });
@@ -2331,6 +2338,8 @@ export function createProfile({
         function updatePresets(catalog) {
             const byKey = new Map(catalog?.map((c) => [c.chave, c]));
             catalogoPorChave = catalog ? byKey : null;
+            // O histórico nasce antes do catálogo, que traz as logos.
+            if (leitura) desenharTempo();
             catalogoInteiro = catalog?.inteiro || catalog || [];
             updateCategorias(byKey);
             if (catalog && leitura) montarFaltas(byKey);

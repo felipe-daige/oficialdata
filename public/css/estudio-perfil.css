@@ -65,7 +65,7 @@ body.dark #pfV4 {
     outline: 2px solid var(--blue);
     outline-offset: 2px;
 }
-#pfV4 svg:where(:not([data-icone-ficha], .odCategoriaTraco, .odAcoes *, .fr *, .fpFeixe *, .fpMaquete *)) {
+#pfV4 svg:where(:not([data-icone-ficha], .odCategoriaTraco, .odAcoes *, .fr *, .fpFeixe *, .fpMaquete *, .odSelo *)) {
     height: 19px;
     width: 19px;
     flex: none;
@@ -1284,10 +1284,12 @@ body.dark #pfV4 {
 #pfV4 #pfTempo { margin: 14px 0 0; padding: 0; list-style: none; }
 #pfV4 #pfTempo li { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; padding-bottom: 14px; }
 #pfV4 #pfTempo li:not(:last-child)::before { content: ""; position: absolute; top: 40px; bottom: 4px; left: 16px; width: 2px; background: var(--edge); }
+#pfV4 #pfTempo li > .odLogo { --logo: 34px; padding: 1px; }
+#pfV4 #pfTempo li > .odCategoria { width: 34px; height: 34px; margin-bottom: 0; border-radius: 10px; }
 #pfV4 #pfTempo li > div { min-width: 0; overflow-wrap: anywhere; }
 #pfV4 #pfTempo li > p { grid-column: 1 / -1; margin: 0; color: var(--sub); }
 #pfV4 #pfTempo li > small { margin-top: 3px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-#pfV4 #pfTempo .odLink { padding: 0; font: inherit; white-space: normal; text-align: left; }
+#pfV4 #pfTempo .odLink { min-height: 0; padding: 0; font: inherit; white-space: normal; text-align: left; }
 #pfV4 .pfNovo { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 6px; background: var(--pale); color: var(--ink); font-size: 14px; }
 #pfV4 .pfMaisHistorico { margin-top: 20px; border-top: 1px solid var(--edge); }
 #pfV4 .pfMaisHistorico > summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; color: var(--ink); font-size: 16px; }
@@ -1301,7 +1303,7 @@ body.dark #pfV4 {
 }
 @media (max-width: 420px) {
     #pfV4 #pfTempo li { grid-template-columns: 34px minmax(0, 1fr); gap: 2px 12px; }
-    #pfV4 #pfTempo li > .odCategoria { grid-row: 1 / 3; }
+    #pfV4 #pfTempo li > :is(.odCategoria, .odLogo) { grid-row: 1 / 3; }
     #pfV4 #pfTempo li > small { grid-column: 2; }
 }
 
@@ -1311,7 +1313,7 @@ body.dark #pfV4 {
 #pfV4[data-leitura] .pfCabecalho { display: block; border: 0; background: none; }
 #pfV4[data-leitura] .pfCabecalho > .vHero { display: block; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 #pfV4[data-leitura] .vHero > .vFlex { --ink: #fff; --m: var(--capa-sub); position: relative; box-sizing: border-box; display: grid; border: 0; background: var(--capa); color: #fff; }
-#pfV4 :is(.pfAnel, .pfDestaque, .pfFalar) { min-width: 0; }
+#pfV4 :is(.pfAnel, .pfSelos, .pfFalar) { min-width: 0; }
 #pfV4 .pfAnel { position: relative; display: grid; place-items: center; grid-area: anel; width: var(--anel); height: var(--anel); }
 #pfV4 .pfAnel > .vAvatar { width: auto; height: auto; border: 0; background: none; box-shadow: none; color: #fff; font-size: calc(var(--anel) * .27); font-weight: 700; }
 #pfV4 .pfAnel > .vAvatar svg { width: calc(var(--anel) * .32); height: calc(var(--anel) * .32); }
@@ -1320,38 +1322,26 @@ body.dark #pfV4 {
 #pfV4 .pfAnel circle { transform-origin: 50% 50%; rotate: calc(var(--n) * 40deg - 88deg); stroke: #ffffff30; stroke-dasharray: var(--d) 283; }
 #pfV4 .pfAnel circle[data-tom=ok] { stroke: #7ea8ff; }
 #pfV4 .pfAnel circle[data-tom=at] { stroke: #ffc62e; }
-/* O nome cresce para cima. O documento e os selos ficam presos embaixo. */
+/* O nome cresce para cima. O documento e o aviso ficam presos embaixo. */
 #pfV4[data-leitura] .pfIdentity { grid-area: nome; align-self: stretch; justify-content: flex-end; gap: 3px; }
 #pfV4[data-leitura] .vFlex h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: #fff; font-size: 20px; line-height: 1.15; overflow-wrap: anywhere; }
 #pfV4[data-leitura] .vFlex .vDocument { flex-wrap: nowrap; gap: 0 4px; height: 24px; white-space: nowrap; }
 #pfV4[data-leitura] .vFlex .vDocument :is(b, small, button, svg) { margin: 0; color: var(--capa-sub); font-size: 14px; font-weight: 500; }
 #pfV4[data-leitura] .vFlex .vDocument button { flex: none; width: 44px; height: 44px; min-height: 0; margin-block: -10px; padding: 0; border: 0; background: none; }
-#pfV4 .pfSelos { display: flex; gap: 5px; min-width: 0; height: 30px; }
+#pfV4 .pfSelos { grid-area: alerta; display: flex; gap: 5px; min-width: 0; height: 30px; }
 #pfV4 .pfSelo { position: relative; display: inline-flex; align-items: center; gap: 5px; min-width: 0; height: 30px; min-height: 0; padding: 0 9px; border: 1px solid transparent; border-radius: 10px; background: var(--vidro); color: #fff; font: 600 14px/1 var(--font-sans); white-space: nowrap; }
-#pfV4 .pfSelo::after, #pfV4 .pfMais::after { content: ""; position: absolute; inset: -7px 0; }
+#pfV4 button.pfSelo::after { content: ""; position: absolute; inset: -7px 0; }
 #pfV4 .pfSelo > span { overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
 #pfV4 .pfSelo svg { flex: none; width: 15px; height: 15px; }
 #pfV4 .pfSelo[data-tom=ok] svg { color: #5fd498; }
 #pfV4 .pfSelo[data-tom=at] { background: #ffc62e; color: #3a2600; }
-#pfV4 .pfSelo[data-tom=nao] { border: 1px dashed #ffffff80; background: none; }
-#pfV4 .pfSelo:hover { border-color: #ffffff80; }
-#pfV4 .pfDestaque { grid-area: fato; display: grid; align-content: center; justify-items: start; gap: 2px; }
-#pfV4 :is(.pfFato, .pfMais) { display: block; max-width: 100%; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: #fff; text-align: left; }
-#pfV4 .pfFato { line-height: 1.25; }
-#pfV4 .pfFato > :is(strong, span) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#pfV4 .pfFato > strong { width: fit-content; max-width: 100%; border-bottom: 3px solid var(--tom, transparent); font-size: clamp(23px, 7.3vw, 32px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
-#pfV4 .pfFato > span { margin-top: 3px; font-size: 16px; font-weight: 500; }
-#pfV4 .pfFato[data-tom=at] { --tom: #ffc62e; }
-#pfV4 .pfFato[data-tom=ok] { --tom: #5fd498; }
-#pfV4 .pfMais { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 30px; color: var(--capa-sub); font-size: 15px; white-space: nowrap; }
-#pfV4 .pfMais > svg { width: 16px; height: 16px; }
-#pfV4 button:is(.pfFato, .pfMais):hover { color: #ffe39a; }
-#pfV4[data-leitura] .vFlex :is(.pfSelo, .pfFato, .pfMais, .pfFalar a, .vDocument button):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-#pfV4 .pfPergunta { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
-#pfV4 .pfFalar { grid-area: falar; display: flex; justify-content: flex-end; gap: 8px; }
-#pfV4 .pfFalar > .odBotao { gap: 8px; min-height: 46px; padding-inline: 14px; border-color: #ffffff2e; background: var(--vidro); color: #fff; }
-#pfV4 .pfFalar > .odBotao:hover { background: #ffffff2b; }
-#pfV4 .pfFalar > .odBotao svg { width: 20px; height: 20px; color: #fff; }
+#pfV4 button.pfSelo:hover { background: #ffd35c; }
+#pfV4[data-leitura] .vFlex :is(.pfSelo, .pfFalar a, .vDocument button):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#pfV4 .pfFalar { display: flex; gap: 8px; }
+#pfV4 .pfFalar:empty { display: none; }
+#pfV4 .pfFalar > .odBotao, #pfV4[data-leitura] .pfActions > [data-pf-anotar] { width: 46px; min-height: 46px; padding: 0; }
+#pfV4 .pfFalar > .odBotao > span { display: none; }
+#pfV4 .pfFalar > .odBotao svg { width: 20px; height: 20px; }
 /* O botão azul não muda de tamanho: o preço comprido desce para a segunda linha. */
 #pfV4[data-leitura] .pfActions { grid-area: acoes; display: flex; align-items: center; gap: 8px; }
 #pfV4[data-leitura] .pfActions > * { flex: none; margin: 0; }
@@ -1392,13 +1382,13 @@ body.dark #pfV4 {
 #pfV4 .pfAssunto small { display: block; overflow: hidden; color: var(--sub); font-size: 15px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
 #pfV4 .pfAssunto small[data-tom=at] { color: var(--atencao); font-weight: 600; }
 #pfV4 .pfAssunto small[data-tom=ok] { color: var(--ok); font-weight: 600; }
+#pfV4 .pfAssunto small svg { display: inline-block; width: 15px; height: 15px; margin-right: 5px; vertical-align: -2px; }
 #pfV4 .pfAssunto > svg { flex: none; width: 16px; height: 16px; color: var(--sub); }
 #pfV4 .pfAssunto[data-vazia] .odCategoria { filter: grayscale(1); opacity: .5; }
 #pfV4 .pfAssunto:hover { background: var(--icone-fundo); }
 #pfV4 .pfAssunto[aria-current=page] { background: var(--pale); box-shadow: inset 3px 0 var(--blue); }
 #pfV4 #pfMeses { margin-top: 16px; }
 #pfV4 #pfMeses button { margin: 0; }
-#pfV4 .pfDestaque > * { max-width: 100%; }
 #pfV4 .pfSegue { margin-top: 14px; min-height: 62px; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); }
 #pfV4 .pfSegue em { flex: none; color: var(--blue); font-size: 15px; font-style: normal; font-weight: 600; }
 
@@ -1414,11 +1404,10 @@ body.dark #pfV4 {
 
 @media (min-width: 861px) {
     #pfMenuSistema.odAcao, #pfV4 .pfSegue, #pfV4 .pfPes :is(small, svg:not(.odCategoriaTraco), .pfLongo) { display: none; }
-    #pfV4[data-leitura] .vHero > .vFlex { --anel: 72px; height: 112px; grid-template: "anel nome fato falar acoes" 100% / auto minmax(0, 1.1fr) minmax(0, 1fr) minmax(100px, auto) auto; align-items: center; gap: 0 16px; padding: 6px 20px; border-radius: 16px; }
-    #pfV4 .pfFato > strong { font-size: clamp(22px, 1.9vw, 28px); }
+    #pfV4[data-leitura] .vHero > .vFlex { --anel: 64px; height: 88px; grid-template: "anel nome alerta acoes" 100% / auto minmax(0, 1fr) auto auto; align-items: center; gap: 0 16px; padding: 6px 20px; border-radius: 16px; }
     #pfV4[data-leitura] .pfActions > .odBotao { min-height: 46px; }
-    #pfV4[data-leitura] .pfActions > [data-pf-anotar], #pfV4[data-leitura] .pfActions .odAcoes > summary { border-color: #ffffff40; background: var(--vidro); color: #fff; }
-    #pfV4[data-leitura] .pfActions > [data-pf-anotar] svg, #pfV4[data-leitura] .pfActions .odAcoes > summary svg { border: 0; background: none; color: #fff; }
+    #pfV4 .pfFalar > .odBotao, #pfV4[data-leitura] .pfActions > [data-pf-anotar], #pfV4[data-leitura] .pfActions .odAcoes > summary { border-color: #ffffff40; background: var(--vidro); color: #fff; }
+    #pfV4 .pfFalar > .odBotao svg, #pfV4[data-leitura] .pfActions > [data-pf-anotar] svg, #pfV4[data-leitura] .pfActions .odAcoes > summary svg { border: 0; background: none; color: #fff; }
     #pfV4[data-leitura] .pfActions .odAcoesLista { --ink: light-dark(#0e1a2b, #e9eef5); max-height: calc(100dvh - 200px); overflow-y: auto; color: var(--ink); }
     #pfV4[data-leitura] .pfMesa { grid-template-columns: 330px minmax(0, 1fr); }
     #pfV4[data-leitura] .pfTela:has(> :is(.fqQuadro, .fr)) { padding: 0 16px 14px; }
@@ -1437,23 +1426,18 @@ body.dark #pfV4 {
     #pfV4 .pfPes b { font-size: 14px; }
     #pfV4 #pfMenu .pfPes .odCategoria { width: 26px; height: 25px; }
 }
-@media (min-width: 861px) and (max-width: 1500px) {
-    #pfV4 .pfFalar > .odBotao { width: 46px; padding: 0; }
-    #pfV4 .pfFalar > .odBotao > span, #pfV4 .pfSelo .pfLongo { display: none; }
+@media (min-width: 1181px) {
+    /* Há espaço para o nome em uma linha: ele e o documento ficam no meio da altura. */
+    #pfV4[data-leitura] .pfIdentity { justify-content: center; }
+    #pfV4[data-leitura] .vFlex h1 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (min-width: 861px) and (max-width: 1180px) {
-    #pfV4 .pfSelo { padding-inline: 7px; }
-    #pfV4 .pfSelo svg, #pfV4 .pfMais .fpLongo.fpLongo { display: none; }
-    #pfV4 .pfMais .fpCurto.fpCurto { display: inline; }
     #pfV4[data-leitura] .vHero > .vFlex { --anel: 56px; column-gap: 12px; padding-inline: 14px; }
-    #pfV4[data-leitura] .pfActions > [data-pf-anotar] { width: 46px; padding: 0; }
-    #pfV4[data-leitura] .pfActions > [data-pf-anotar] > span { display: none; }
     #pfV4[data-leitura] .pfActions > :is(#pfCompletar, .pfCompletar) { width: 196px; }
     #pfV4[data-leitura] .pfMesa { grid-template-columns: 280px minmax(0, 1fr); }
 }
 @media (min-width: 861px) and (max-width: 1020px) {
-    #pfV4[data-leitura] .vHero > .vFlex { grid-template: "anel nome falar acoes" 100% / auto minmax(0, 1fr) minmax(100px, auto) auto; }
-    #pfV4 .pfDestaque { display: none; }
+    #pfV4 .pfSelo .pfLongo { display: none; }
 }
 
 /* No celular a lista é a capa e cada assunto é uma tela, com o nome no topo e a barra de baixo. */
@@ -1482,14 +1466,9 @@ body.dark #pfV4 {
     body:has(#pfV4[data-leitura]) > .pilulas { bottom: calc(66px + env(safe-area-inset-bottom)); }
     body:has(> .pilulas > .pil) #pfV4[data-leitura] > .vMain { padding-bottom: calc(168px + env(safe-area-inset-bottom)); }
     #pfV4[data-leitura][data-vista=resumo] .pfCabecalho > .vHero { margin-inline: -8px; }
-    #pfV4[data-leitura] .pfCabecalho > .vHero > .vFlex { --anel: 84px; height: 236px; grid-template: "anel nome nome" 112px "fato fato falar" 70px / auto minmax(0, 1fr) auto; align-content: start; align-items: center; gap: 6px 12px; padding: 12px 16px 0; }
+    #pfV4[data-leitura] .pfCabecalho > .vHero > .vFlex { --anel: 84px; height: 164px; grid-template: "anel nome" 74px "anel alerta" 30px / auto minmax(0, 1fr); align-content: start; align-items: center; gap: 8px 14px; padding: 12px 16px 0; }
     #pfV4[data-leitura]:not([data-vista=resumo]) .pfCabecalho > .vHero > .vFlex { display: block; height: 0; padding: 0; }
     #pfV4[data-leitura]:not([data-vista=resumo]) .vFlex > :not(.pfActions) { display: none; }
-    #pfV4 .pfSelo .pfLongo { display: none; }
-    #pfV4 .pfDestaque, #pfV4 .pfFalar { align-self: start; height: 70px; }
-    #pfV4 .pfDestaque { align-content: start; }
-    #pfV4 .pfFalar { align-items: flex-start; min-width: 100px; }
-    #pfV4 .pfMais { position: absolute; top: 178px; right: 16px; }
     #pfV4[data-leitura] .pfMesa { padding-top: 12px; }
     #pfV4[data-leitura][data-vista=resumo] .pfMesa { position: relative; margin: -24px -8px 0; padding: 12px 8px 0; border-radius: 24px 24px 0 0; background: var(--bg); }
     #pfV4[data-leitura][data-vista=resumo] .pfQuadro { order: -1; margin-bottom: 10px; }
@@ -1497,7 +1476,7 @@ body.dark #pfV4 {
 
     #pfV4[data-leitura] .pfActions { --sub: light-dark(#45536a, #b4c0cf); --ink: light-dark(#0e1a2b, #e9eef5); color: var(--ink); }
     .tecladoAberto #pfV4[data-leitura] .pfActions { display: none; }
-    #pfV4[data-leitura] .pfActions > [data-pf-anotar] { min-height: 50px; padding-inline: 14px; }
+    #pfV4[data-leitura] .pfActions > [data-pf-anotar], #pfV4 .pfFalar > .odBotao { width: 50px; min-height: 50px; }
     #pfV4[data-leitura] .pfActions > :is(#pfCompletar, .pfCompletar) { flex: 1 1 0; width: auto; min-width: 0; height: 50px; }
     #pfV4[data-leitura] .pfActions > :is(.odAcoes, .pfMaisEspera) { display: none; }
     #pfV4[data-leitura] .pfActions :focus-visible { outline-color: var(--blue); outline-offset: -2px; }
@@ -1519,8 +1498,7 @@ body.dark #pfV4 {
     #pfV4[data-leitura] .pfCabecalho > .vHero > .vFlex { --anel: 70px; }
     #pfV4[data-leitura] .vFlex h1 { font-size: 18px; }
     #pfV4 .pfSelo { padding-inline: 6px; }
-    #pfV4 .pfSelo svg { display: none; }
-    #pfV4 .pfFato > strong { font-size: 21px; }
+    #pfV4 .pfFalar > .odBotao, #pfV4[data-leitura] .pfActions > [data-pf-anotar] { width: 44px; }
     #pfV4 .pfBuscar { gap: 6px; padding-inline: 10px; font-size: 15px; }
     #pfV4 .pfNovas:not([hidden]) { padding-inline: 9px; font-size: 14px; }
     #pfV4 .pfConta :is(b, small) { font-size: 14px; }

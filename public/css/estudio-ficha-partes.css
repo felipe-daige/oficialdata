@@ -54,25 +54,19 @@
     stroke-linejoin: round;
 }
 .fqLinha > .fqIcone:last-child { color: var(--sub); }
-.fqLinha > .odSelo { max-width: 45%; }
+.fqSelo { flex: none; display: grid; justify-items: center; min-width: 168px; max-width: 62%; }
+@media (width <= 600px) {
+    .fqSelo { min-width: 126px; }
+}
+@container fqQuadro (width <= 480px) {
+    .fqSelo { min-width: 126px; }
+}
 .fqLink { justify-content: center; color: var(--blue); font-weight: 600; gap: 6px; border-radius: 12px; }
 .fqQuadro .fqLinha {
     min-height: 50px;
     padding: 8px 10px;
     gap: 8px;
 }
-.fqQuadro .fqLinha > .odSelo {
-    width: 152px;
-    justify-content: center;
-    max-width: 51cqi;
-    height: auto;
-    min-height: 28px;
-    text-align: center;
-}
-.fqQuadro .odSelo.odSelo > span { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
-.fqQuadro .odSelo:is([data-estado="falta"], [data-estado="achou"]) > svg { display: none; }
-.fqQuadro .fqLinha > .odSelo.odSelo { padding-inline: 5px; gap: 5px; }
-.fqQuadro .odSelo[data-estado="falta"] { border-style: solid; padding-inline: 5px; }
 @container fqQuadro (width > 350px) {
     .fqCaixa:has([data-fq-abre]) > .fqLinha:not([data-fq-abre])::after {
         content: "";
@@ -82,17 +76,9 @@
 @container fqQuadro (width <= 350px) {
     .fqQuadro .fqLinha { padding-inline: 6px; gap: 5px; }
     .fqQuadro .fqLinha > .fqIcone:last-child { display: none; }
-    .fqQuadro .fqLinha > .odSelo { max-width: 47cqi; }
 }
 @container fqQuadro (width > 861px) {
-    .fqQuadro > .fqCaixa {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        background: var(--edge);
-        gap: 1px;
-    }
-    .fqQuadro .fqCaixa > .fqLinha { border: 0; gap: 12px; padding-inline: 14px; }
-    .fqQuadro .fqLinha:nth-child(odd of :not([hidden])):nth-last-child(1 of :not([hidden])) { grid-column: 1 / -1; }
+    .fqQuadro .fqCaixa > .fqLinha { gap: 12px; padding-inline: 14px; }
 }
 .fqLinha > .odLogo, .fqLogos > .odLogo { padding: 1px; }
 .fqLinha > :is(.odLogo, .odCategoria) { --logo: 32px; flex: none; width: 32px; height: 32px; margin: 0; }
@@ -131,7 +117,11 @@
 :is(.fqBarra, .fqLinha) [data-fq-tom="g1"] { background: light-dark(#14356b, #9db8e8); }
 :is(.fqBarra, .fqLinha) [data-fq-tom="g2"] { background: light-dark(#8897ab, #6d7c91); }
 .fqGrupo h3 { margin: 0; font: var(--od-dado); }
+.fqGrupo h3 > span { margin-inline-start: 8px; color: var(--sub); font-weight: 500; }
 .fqGrupo + .fqGrupo { margin-top: 14px; }
+.fqQuadro > .fqGrupo + * { margin-top: 6px; }
+.fqQuadro .fqGrupo .fqLinha { min-height: 60px; }
+.fqCaixa > .fqLink { width: 100%; border-radius: 0; background: var(--paper); }
 .fqPainel { padding: 8px 14px 16px; gap: 14px; }
 .fqPainel dl > div {
     display: grid;

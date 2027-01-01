@@ -6,8 +6,8 @@ const tiposContato = {
     home: { titulo: "Endereço" },
 };
 const marcasContato = {
-    confirmado: ["ok", "Você confirmou"],
-    sem_resposta: ["nao", "Sem resposta"],
+    confirmado: ["ok", "Confirmado"],
+    sem_resposta: ["nao", "Sem Resposta"],
     descartado: ["at", "Descartado"],
 };
 const tela = conteudo => `<div class="fpTela">${conteudo}</div>`;
@@ -59,7 +59,7 @@ function fatosDaFicha(ctx) {
 
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
-// A capa: o anel de nove partes, um fato só e o contato. O resto fica nas categorias.
+// A capa: o anel de nove partes, um aviso só e o contato. O resto fica nas categorias.
 const capa = {
     anel(ctx) {
         const respondidas = ctx.categorias.filter(c => c.respostas).length, pedem = ctx.categorias.filter(c => c.atencao).length;
@@ -68,24 +68,21 @@ const capa = {
             arco(n, "falta", 24) + (c.respostas ? arco(n, c.atencao ? "at" : "ok", Math.max(5, 24 * c.respostas / (c.respostas + c.falta)).toFixed(1)) : "")).join("")}</svg>`;
     },
     pontos: fatosDaFicha,
-    selos: selosDaFicha,
-    destaque(ctx) {
-        const { esc, icon } = ctx.pecas;
-        const fatos = fatosDaFicha(ctx);
-        const [chave, valor, apoio] = fatos[0] ?? [];
-        const mais = fatos.length - 1;
-        const { ok = 0, ler = 0, atencao = 0, sem = 0 } = ctx.conta ?? {};
-        const categorias = ctx.categorias ?? [];
-        if (!chave && !(ok + ler + atencao) && !categorias.some(c => c.respostas)) {
-            return `<p class="pfPergunta">O que você quer saber sobre ${esc((ctx.nome || "esta pessoa").split(" ")[0])}?</p>`;
+    // Um aviso só. O valor, a situação do CPF e o óbito já estão na lista e em Identidade: no topo, só o que é grave tem nome.
+    alerta(ctx) {
+        const { esc, icon } = ctx.pecas, { leitura, dados, conta = {} } = ctx;
+        const n = fatosDaFicha(ctx).length;
+        if (!n) {
+            if (!(conta.ok + conta.ler + conta.atencao) && !ctx.categorias.some(c => c.respostas)) return "";
+            const falta = conta.sem || ctx.faltas?.length || ctx.categorias.some(c => c.falta || !c.respostas);
+            return `<span class="pfSelo" data-tom="ok">${icon("check")}<span>${falta ? "Sem Alerta" : "Nada Consta"}</span></span>`;
         }
-        const falta = sem || ctx.faltas?.length || (categorias.length ? categorias.some(c => c.falta || !c.respostas) : !ok && !ler);
-        const titulo = chave ? valor : falta ? "Sem Alerta" : "Nada Consta";
-        const sub = chave ? apoio : falta ? "No que já foi consultado" : "Nos nove assuntos da ficha";
-        const tag = chave ? `button type="button" data-pf-ir="${esc(chave)}"` : "div";
-        return `<${tag} class="pfFato" data-tom="${chave ? "at" : "ok"}"><strong>${esc(titulo)}</strong><span>${esc(sub)}</span></${chave ? "button" : "div"}>
-            ${mais > 0 ? `<button type="button" class="pfMais" data-pf-atencao aria-label="Mais ${plural(mais, "ponto", "pontos")} de atenção">
-                <span class="fpLongo">E mais ${plural(mais, "ponto", "pontos")} de atenção</span><span class="fpCurto">Mais ${mais}</span>${icon("arrow")}</button>` : ""}`;
+        const obito = leitura?.obito?.estado === "at" || dados?.obito === "Óbito registrado";
+        const grave = obito ? "Óbito" : leitura?.situacao_cpf?.estado === "at"
+            && (ctx.pj ? "CNPJ " : "CPF ") + texto(leitura.situacao_cpf.rotulo).replace(/^(cpf|cnpj|empresa) /i, "");
+        const resto = grave ? (n > 1 ? ` e Mais ${n - 1}` : obito ? " Registrado" : "") : n === 1 ? " Ponto de Atenção" : " Pontos de Atenção";
+        const nome = (grave || n) + resto;
+        return `<button type="button" class="pfSelo" data-tom="at" data-pf-atencao aria-haspopup="dialog" aria-label="${esc(nome)}">${icon("atencao")}<span>${esc(grave || n)}<span class="pfLongo">${esc(resto)}</span></span>${icon("arrow")}</button>`;
     },
     falar(ctx) {
         const marcas = ctx.estado?.marcas ?? {};
@@ -165,14 +162,14 @@ function selosDaFicha(ctx) {
     const doc = ctx.pj ? "CNPJ" : "CPF";
     const situacao = situacao_cpf?.rotulo || (ctx.pj ? ctx.nos?.get(ctx.rede?.raiz)?.meta?.situacao_cadastral : ctx.dados?.situacao);
     const selos = [{ tom: situacao_cpf?.estado || (!situacao ? "nao" : /^(regular|ativa)$/i.test(situacao) ? "ok" : "at"),
-        rotulo: situacao ? doc + " " + texto(situacao).replace(/^(cpf|cnpj|empresa) /i, "") : "Conferir " + doc, curto: "Ver " + doc,
+        rotulo: situacao ? doc + " " + texto(situacao).replace(/^(cpf|cnpj|empresa) /i, "") : "Conferir " + doc,
         acao: origem => abrirSelo(ctx, situacao_cpf, origem) }];
     if (ctx.pj) return selos;
     const registro = ctx.dados?.obito;
     const consta = obito ? obito.estado === "at" : registro === "Óbito registrado";
     const sem = obito ? obito.estado === "ok" : registro === "Sem registro de óbito";
     selos.push({ tom: consta ? "at" : sem ? "ok" : "nao",
-        curto: "Ver Óbito", rotulo: consta ? "Óbito Registrado" : sem ? "Sem Óbito Registrado" : "Conferir Óbito",
+        rotulo: consta ? "Óbito Registrado" : sem ? "Sem Óbito Registrado" : "Conferir Óbito",
         acao: origem => abrirSelo(ctx, obito, origem) });
     return selos;
 }
@@ -323,8 +320,9 @@ function ordenarContatos(contatos, marcas) {
         || b.fontes.size - a.fontes.size || (b.ordemData || "").localeCompare(a.ordemData || ""));
 }
 
-function apoioContato(c, status, esc) {
-    if (Object.hasOwn(marcasContato, status)) return `<small data-tom="${marcasContato[status][0]}">${marcasContato[status][1]}</small>`;
+function apoioContato(c, status, ctx) {
+    const { esc } = ctx.pecas;
+    if (Object.hasOwn(marcasContato, status)) return selo(ctx, ...marcasContato[status]);
     if (c.comuns.length) return `<small data-tom="at">Também de ${esc(texto(c.comuns[0]))}${c.comuns.length > 1 ? ` e mais ${c.comuns.length - 1}` : ""}</small>`;
     const apoio = [c.fontes.size > 0 && plural(c.fontes.size, "Fonte", "Fontes"), c.data].filter(Boolean).join(", ") || c.apoio;
     return apoio ? `<small>${esc(apoio)}</small>` : "";
@@ -406,7 +404,7 @@ function listaContatos(ctx, grupos) {
                 <span>${icon("pin")}${posicao < 2 ? "" : "Ver Imagem"}</span></button>` : "";
             return `<li class="fpContato ${c.tipo === "home" ? "fpEndereco" : ""}" data-fp-marca="${esc(status || "")}">
                 ${mapa}<button type="button" class="fpAbre" data-fq-item="${c.indice}" aria-haspopup="dialog"><b>${esc(rua)}</b>
-                ${resto.length ? `<small>${esc(resto.join(", "))}</small>` : ""}${apoioContato(c, status, esc)}</button>${atalhosContato(c, ctx)}</li>`;
+                ${resto.length ? `<small>${esc(resto.join(", "))}</small>` : ""}${apoioContato(c, status, ctx)}</button>${atalhosContato(c, ctx)}</li>`;
         });
         return `<section class="fpGrupo"><h3>${contatos.length === 1 ? tiposContato[id].titulo : titulo}</h3>
             <ul class="fpCaixa">${linhas.join("")}</ul>${n < contatos.length ? botao("Ver Mais " + (contatos.length - n), `data-fq-grupo="${id}"`) : ""}</section>`;
@@ -605,7 +603,7 @@ function quadroBens(ctx) {
         const { id, titulo, itens: registros } = grupo;
         const buscaTipo = { marca: /marca|inpi/, credito: /receber|bcb/, veiculo: /veiculo|placa/ }[id];
         const indice = itens.findIndex(i => buscaTipo?.test(busca(i.titulo)));
-        const item = { ...itens[indice], id, titulo: id === "credito" ? "Valores a Receber" : id === "marca" ? "Marcas" : "Veículos",
+        const item = { ...itens[indice], id, titulo: id === "credito" ? "Valores a Receber" : id === "marca" ? "Marcas" : "Veículos", ...(id === "marca" && { logo: "/images/orgaos/inpi.svg" }),
             tom: "in", rotulo: registros.length ? plural(registros.length, "Registro", "Registros") : titulo, abre: "outro-" + id };
         if (indice >= 0) itens[indice] = item;
         else itens.push(item);

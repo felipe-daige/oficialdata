@@ -336,9 +336,8 @@ async function cenario(width) {
     await g.locator("[data-goal=vinculos]").click();
     await conferir(pj, ["participacao_societaria", "cadastro"], "Vínculos");
     await fechar();
-    // O selo da capa que ainda não tem resposta leva à consulta dele.
-    await irParaFicha(page, "resumo");
-    await page.locator(".pfSelo", { hasText: "Conferir CNPJ" }).click();
+    // Em Identidade, a situação que ainda não tem resposta leva à consulta dela.
+    await (await abrirCategoriaFicha(page, "identidade")).locator(".fqLinha", { hasText: "Não Consultado" }).first().click();
     await conferir(pj, ["cadastro"], "Situação do CNPJ");
     await fechar();
     await abrirCategoriaFicha(page, "credito", "falta");
