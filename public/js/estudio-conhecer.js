@@ -193,6 +193,8 @@ function abrirPedido(origem, { relacao = "cliente", fichas }) {
     // Empresas e pessoas juntas: as pílulas trocam a figura e as fontes.
     let vendo = tipos.includes(e.vendo) ? e.vendo : tipos[0] || pessoa;
     const [incluir, oque] = creditoCompleto ? ["Incluir Crédito Completo", "Boa Vista, Serasa e Quod, sem Repetir"] : tipos.length > 1 ? ["Incluir Crédito", "Nota de crédito de todos e renda das pessoas."] : PESSOAS[vendo].credito;
+    // Quem cobra precisa saber das outras dívidas. Nas outras relações, e sem o Crédito Completo, nada é recomendado.
+    const paraDevedor = creditoCompleto && e.relacao === "devedor";
     const fora = !varias() ? [] : e.oferta.itens.filter(i => i.erro || i.aberto);
     const fontesDe = () => (varias() ? e.oferta.fontes[vendo] : e.oferta.fontes) || 0;
     etapa(2, "O Que Você Vai Receber");
@@ -209,7 +211,7 @@ function abrirPedido(origem, { relacao = "cliente", fichas }) {
         <div class="conLogos">${LOGOS.map(logo).join("")}<b data-fontes></b></div></div></section>
       <p class="rot">${varias() ? "Procuramos processos no Brasil todo. Os relatórios saem aos poucos, e avisamos por e-mail quando todos terminarem."
         : "Procuramos processos no Brasil todo. Costuma levar até uma hora, e avisamos por e-mail quando ficar pronto."}</p>
-      <button type="button" class="conCredito" role="switch"><span><b>${incluir}${dados.precos[vendo].credito ? `, <span class="conMais">+ ${curto(dados.precos[vendo].credito)}${varias() ? " em Cada" : ""}</span>` : ""}</b>
+      <button type="button" class="conCredito" role="switch"><span>${paraDevedor ? '<span class="recomenda" data-recomenda>Recomendado para Devedor</span>' : ""}<b>${incluir}${dados.precos[vendo].credito ? `, <span class="conMais">+ ${curto(dados.precos[vendo].credito)}${varias() ? " em Cada" : ""}</span>` : ""}</b>
         <span data-credito></span></span><span class="conChave"></span></button>
       ${dados.creditoRestrito?.estado === "restrita" ? `<div class="conCredito odLinhaRestrita">
         <b>Incluir Crédito Completo</b>${window.acessoRestrito(dados.creditoRestrito, "Crédito Completo")}</div>` : ""}` : ""}`;
@@ -237,7 +239,8 @@ function abrirPedido(origem, { relacao = "cliente", fichas }) {
       chave.setAttribute("aria-checked", String(e.credito));
       chave.toggleAttribute("aria-disabled", !!impede);
       if (impede) chave.setAttribute("aria-disabled", "true");
-      ui.$("[data-credito]").textContent = impede || oque;
+      ui.$("[data-credito]").textContent = impede || (paraDevedor ? "Mostra Outras Dívidas e o Score" : oque);
+      ui.$("[data-recomenda]")?.toggleAttribute("hidden", !!impede);
       ui.$("[data-fontes]").textContent = fontesDe() + " Fontes";
       rodape("Continuar", async () => {
         await espera;

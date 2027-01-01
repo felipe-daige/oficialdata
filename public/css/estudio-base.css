@@ -868,3 +868,14 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
     .odItem:not(:has(> .odChip)) { flex-wrap: nowrap; }
     .odForm { padding-inline: 16px; }
 }
+
+/* Recomendação: uma por escolha, sempre com o motivo ao lado ou embaixo. */
+.gaveta .recomenda {
+  display: inline-flex;
+  padding: 1px 7px;
+  border-radius: 8px;
+  color: var(--link, var(--blue));
+  background: var(--acao-suave, var(--pale));
+  font-size: 14px;
+  font-weight: 600;
+}

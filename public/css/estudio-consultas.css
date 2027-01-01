@@ -94,15 +94,8 @@
 
 /* Opções por família no mesmo formulário do catálogo. */
 .gaveta .escolhaFamilia .op.recomendada { border-width: 2px; }
-.gaveta .recomenda {
-  display: inline-flex;
-  padding: 1px 7px;
-  border-radius: 8px;
-  color: var(--link, var(--blue));
-  background: var(--acao-suave, var(--pale));
-  font-size: 14px;
-  font-weight: 600;
-}
+/* Trocado o motivo do caso, a recomendação feita para ele sai. */
+.gaveta form:has(#motivoCaso[hidden]) [data-familia] .recomenda { display: none; }
 .gaveta .escolhaFamilia .op > span:nth-child(2) { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .gaveta .escolhaFamilia .op .apoio { width: 100%; }
 .gaveta .escolhaFamilia .op .apoio:empty { display: none; }
