@@ -2256,7 +2256,7 @@ export function createProfile({
                 const chave = button.dataset.completar;
                 const fontes = (faltas.get(chave) || []).filter(([chave]) => byKey.has(chave));
                 // Sem fonte, o botão some e o espaço fica: a ficha não pula com o catálogo.
-                button.disabled = !fontesDaCategoria(chave).length;
+                button.disabled = !ctx.faltaNoAssunto(chave).length;
                 // O preço é o das consultas que já abrem marcadas. A do cartório e as sem região a pessoa marca.
                 if (!(chave === "credito" && reunido)) precoCategoria.set(chave, precoDe(fontes.map(([chave]) => byKey.get(chave))
                     .filter(c => c.estado !== "restrita" && c.chave !== "pesquisa_previa_bens" && !semRegiao[c.chave])));

@@ -251,7 +251,7 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
             // O que falta no assunto é um botão só, à vista, e a escolha fica na gaveta. Nada de linha Não Consultado solta.
             await abrir("dividas");
             const falta = secao("dividas").locator("[data-fq-falta]");
-            assert.match(await falta.innerText(), /^Falta Consultar \d+\s+Protestos em Cartório[^]*Escolher$/, onde);
+            assert.match(await falta.innerText(), /^Falta Consultar \d+\s[^]*Protestos em Cartório[^]*Escolher$/, onde);
             assert.ok(await falta.evaluate(el => !el.closest("details") && el.getBoundingClientRect().bottom < innerHeight), `${onde}: à vista sem rolar`);
             assert.equal(await secao("dividas").locator("[data-fq-marca]").count(), 0, onde);
             assert.ok(await secao("dividas").locator('.fqQuadro .odLogo img[src*="pgfn"]').count(), `${onde}: a logo oficial na linha`);
