@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * KYC de empresa na tela, a Checagem de Empresa do Estúdio: a lista de CNPJ, um KYC por CNPJ.
+ * KYC de empresa na tela, o "KYC e KYB" do Estúdio: a lista de CNPJ, um KYC por CNPJ.
  *
  * Não debita por conta própria: entrega os alvos ao {@see ExecutarLoteAvulsoService} com a opção `kyc`,
  * a mesma da API, então preço (`PrecoKyc`, faixa por volume), rateio, estorno e prazo por CNPJ são um só.
@@ -67,7 +67,7 @@ class ConsultaKycEmpresaController extends Controller
         return $catalogo->abertaPara($catalogo->porSlug(EspecificacaoKycEmpresa::SLUG), $user->accountOwner()->ownedAccount);
     }
 
-    /** A tela antiga virou a gaveta da Checagem de Empresa, em Relatórios do Estúdio. */
+    /** A tela antiga virou a gaveta de KYC e KYB, em Relatórios do Estúdio. */
     public function index()
     {
         abort_unless(self::liberada(Auth::user()), 404);

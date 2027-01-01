@@ -286,8 +286,6 @@
         var monitoramentoPorAlvo = fluxoPorAlvo && container.dataset.modoMonitoramento === '1';
         var rotuloExecutarPiloto = monitoramentoPorAlvo ? 'Contratar monitoramento' : 'Consultar agora';
         var cotacaoPiloto = { estado: 'vazia', total: null, mensagem: '' };
-        // Pix da primeira consulta pago: a próxima cotação confirmada dispara a consulta sozinha.
-        var executarAposPix = false;
         // Chegada pelo ATALHO da etapa 1 (matrícula, telefone, placa): a pessoa já disse o que quer
         // consultar, então a tela de fontes não é decisão dela — vai direto aos dados que faltam e
         // depois à confirmação com o preço. Uma vez por chegada; qualquer desvio (saldo, erro de
@@ -3408,23 +3406,21 @@
             if (bloqueioOnr && fonteCartorioSelecionada()) bloqueio = bloqueioOnr;
             var confirmado = cotacaoPiloto.estado === 'confirmada';
             var pendencias = quantidadeDadosPendentes();
-            var viaPix = pixPrimeiraConsultaDisponivel(pendencias, bloqueio);
-            btnExecutar.disabled = !!btnExecutar.dataset.ocupado || (!pendencias && (!!bloqueio || (!confirmado && !viaPix)));
+            btnExecutar.disabled = !!btnExecutar.dataset.ocupado || (!pendencias && (!!bloqueio || !confirmado));
             var contagem = fontesMarcadas().length;
             // Spinner DENTRO do botão enquanto o servidor confere o valor: o botão cinza parado
             // com "Consultar agora" parecia quebrado, e quem não entende o motivo clica de novo ou
             // desiste. Só redesenha quando o estado muda — a cada tecla o spinner reiniciaria.
             var calculando = !pendencias && !bloqueio && cotacaoPiloto.estado === 'pendente'
                 && contagem > 0 && Object.keys(alvos).length > 0;
-            var rotuloBotao = calculando ? 'Calculando o valor…' : (pendencias ? 'Preencher dados'
-                : (viaPix ? 'Pagar ' + brl(cotacaoPiloto.pix) + ' no Pix e consultar' : rotuloExecutarPiloto));
+            var rotuloBotao = calculando ? 'Calculando o valor…' : (pendencias ? 'Preencher dados' : rotuloExecutarPiloto);
             if (!btnExecutar.dataset.ocupado && btnExecutar.dataset.rotulo !== rotuloBotao) {
                 btnExecutar.dataset.rotulo = rotuloBotao;
                 definirBotaoProcessando(btnExecutar, calculando, rotuloBotao);
             }
             if (barraInfo) {
                 var valor = document.createElement('strong');
-                valor.textContent = (confirmado || viaPix || cotacaoPiloto.semSaldo) ? 'Total ' + brl(cotacaoPiloto.total)
+                valor.textContent = (confirmado || cotacaoPiloto.semSaldo) ? 'Total ' + brl(cotacaoPiloto.total)
                     : (cotacaoPiloto.estado === 'pendente' ? 'Conferindo valor…' : 'Valor ainda não confirmado');
                 var apoio = document.createElement('span');
                 apoio.textContent = contagem + (contagem === 1 ? ' fonte' : ' fontes') + ' · '
@@ -3439,14 +3435,9 @@
             }
             var recotar = document.getElementById('cfa-recotar');
             if (recotar) recotar.hidden = cotacaoPiloto.estado !== 'erro';
-            // Pix da primeira consulta pago: a cotação refeita com o saldo novo dispara a consulta.
-            if (executarAposPix && cotacaoPiloto.estado !== 'pendente') {
-                executarAposPix = false;
-                if (confirmado && !btnExecutar.disabled) setTimeout(function () { btnExecutar.click(); }, 0);
-            }
             // "Consultar agora" da janela de dados: segue o clique assim que a cotação da tela em
             // que ele foi dado chegar. Tela mexida depois (versão nova) cancela e o botão volta a
-            // esperar a pessoa. Saldo, Pix, confirmação de valor alto e cartório seguem com o
+            // esperar a pessoa. Saldo, confirmação de valor alto e cartório seguem com o
             // handler do botão, igual ao clique à mão. Antes do atalho: os dois juntos abririam a
             // confirmação do atalho e o clique enviaria por baixo dela.
             if (executarAposDados !== null && cotacaoPiloto.estado !== 'pendente') {
@@ -3808,13 +3799,9 @@
                         // Para a confirmação: saldo e quantos alvos cada fonte atende de fato.
                         saldo: data.saldo_disponivel_reais != null ? Number(data.saldo_disponivel_reais) : null,
                         fontesResumo: data.fontes_resumo || [],
-                        // Pix da primeira consulta: o servidor diz quanto (ou null = recarga normal).
-                        pix: !capBloqueado && !data.saldo_suficiente && data.pix_primeira_consulta_reais != null ? Number(data.pix_primeira_consulta_reais) : null,
                         mensagem: !valorValido ? 'Não foi possível confirmar o valor. Tente novamente.'
                             : capBloqueado ? (data.cap_gratuito.mensagem || '')
-                            : (!data.saldo_suficiente && data.pix_primeira_consulta_reais != null
-                                ? mensagemPixPrimeiraConsulta(Number(data.pix_primeira_consulta_reais), Number(data.custo_total_reais), Number(data.saldo_disponivel_reais || 0))
-                            : !data.saldo_suficiente ? 'Faltam ' + brl(Math.max(0, Number(data.custo_total_reais) - Math.max(0, Number(data.saldo_disponivel_reais) || 0)))
+                            : (!data.saldo_suficiente ? 'Faltam ' + brl(Math.max(0, Number(data.custo_total_reais) - Math.max(0, Number(data.saldo_disponivel_reais) || 0)))
                                 + ' de saldo. Adicione saldo para consultar.'
                                 : (data.preco_estimado ? 'Complete os dados para confirmar o valor da consulta.' : ''))
                     };
@@ -7535,7 +7522,7 @@
         if (recotarPiloto) recotarPiloto.addEventListener('click', atualizarResumo);
 
         btnExecutar.addEventListener('click', function () {
-            // Antes das pendências e do Pix: pagar para depois ouvir que a seleção não passa
+            // Antes das pendências: preencher tudo para depois ouvir que a seleção não passa
             // seria a pior ordem possível.
             if (!btnExecutar.dataset.ocupado && excedeLimiteFontes(fontesMarcadas().length)) return;
             if (fluxoPorAlvo && !btnExecutar.dataset.ocupado && quantidadeDadosPendentes()) {
@@ -7543,11 +7530,6 @@
                 consultarAoConcluir = true;
                 abrirPendenciasPiloto();
                 if (!alvoNoModal) consultarAoConcluir = false;
-                return;
-            }
-            if (fluxoPorAlvo && !btnExecutar.dataset.ocupado && !btnExecutar.disabled
-                && pixPrimeiraConsultaDisponivel(0, bloqueioDaEtapa(3))) {
-                abrirPixPrimeiraConsulta(cotacaoPiloto.pix);
                 return;
             }
             if (btnExecutar.dataset.ocupado || (fluxoPorAlvo && (btnExecutar.disabled || cotacaoPiloto.estado !== 'confirmada'))) return;
@@ -7565,29 +7547,6 @@
             }
             enviarConsulta(fontes, participanteIds, clienteIds, dadosPf);
         });
-
-        // ============ Pix da primeira consulta (20/11/2026) ============
-        //
-        // Conta que nunca depositou paga no Pix o que falta para ESTE lote (piso R$ 5), em vez do
-        // depósito mínimo da recarga. O QR é o mesmo depósito avulso do Asaas (`/app/pagamento/asaas`,
-        // `primeira_consulta`); quando o saldo entra, a cotação refaz e a consulta dispara sozinha.
-        // Fechar a janela antes não perde nada: o pagamento vira saldo e o botão volta a "Consultar".
-        // O Pix tem piso de R$ 5: quando a consulta custa menos, a tela diz para onde vai a diferença.
-        function mensagemPixPrimeiraConsulta(valor, total, saldo) {
-            var sobra = Math.round((valor - (total - saldo)) * 100) / 100;
-            return 'Primeira consulta, sem depósito mínimo: pague ' + brl(valor) + ' no Pix'
-                + (sobra > 0.009 ? ' (mínimo do Pix). ' + brl(sobra) + ' ficam de saldo na sua conta.' : '.');
-        }
-
-        function pixPrimeiraConsultaDisponivel(pendencias, bloqueio) {
-            return !pendencias && !bloqueio && cotacaoPiloto.estado === 'bloqueada'
-                && Number(cotacaoPiloto.pix) > 0 && !monitoramentoPorAlvo;
-        }
-
-        function abrirPixPrimeiraConsulta(valor) {
-            if (!window.PixPrimeiraConsulta) return;
-            window.PixPrimeiraConsulta.abrir(valor, function () { executarAposPix = true; atualizarResumo(); });
-        }
 
         // ============ Confirmação condicional do piloto ============
         //

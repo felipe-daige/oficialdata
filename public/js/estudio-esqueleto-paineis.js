@@ -65,7 +65,7 @@
             ["bens", "Encontrar Bens", "O que tem para pagar?", "bens"], ["imovel", "Conhecer Imóvel", "Posso comprar?", "imovel"],
         ];
         const situacoes = [["Contratar Fornecedor", "Está tudo em dia?"], ["Aprovar Inquilino", "Vai pagar o aluguel?"],
-            ["Cobrar Devedor", "Vale a pena cobrar?"], ["Checagem de Empresa", "Tem uma lista de CNPJs?"]];
+            ["Cobrar Devedor", "Vale a pena cobrar?"], ["KYC e KYB", "Tem uma lista de CNPJs?"]];
         const texto = (nome, pergunta, resto = "") => `<span class="conTexto"><b class="conNome">${nome}</b><span class="conPergunta">${pergunta}</span>${resto}</span>`;
         return `<div class="conPagina"><div class="conOferta"><section><h2>O Que Você Quer Saber?</h2><div class="conCards">${produtos.slice(0, n("produtos", produtos.length)).map(([tipo, nome, pergunta, cena], j) =>
                 `<button class="conCard" data-tipo="${tipo}" ${j < 2 ? 'aria-pressed="true"' : ""}><span class="conCena">${arte(cena)}</span>${texto(nome, pergunta, `<span class="conPreco">${barra(120)}</span>`)}
@@ -81,9 +81,9 @@
             <div class="conProvas">${repetir(3, () => `<article>${caixa("100%", 104, 12)}<div class="es-texto">${barra("80%")}${barra("95%")}</div></article>`)}</div></section>`;
     }
     function relatorios(n) {
-        // Os pedidos na ordem da página. O valor de cada um vem da conta. Sem o Conhecer liberado, os dois ficam para pedir acesso.
+        // Os pedidos na ordem da página. O valor de cada um vem da conta. Sem o Conhecer liberado, os dois ficam com o selo Restrita.
         const tipos = [
-            ["Uma Empresa ou Uma Lista", "Checagem de Empresa", "Dívidas, cobranças, trabalhista e processos", "Por Empresa"],
+            ["Uma Empresa ou Uma Lista", "KYC e KYB", "Dívidas, cobranças, trabalhista e processos", "Por Empresa"],
             ["Empresa", "Conhecer Empresa", "Cadastro, certidões, processos e restrições", "", true],
             ["Pessoa", "Conhecer Pessoa", "Cadastro, certidões, processos e restrições", "", true],
             ["Pessoa ou Empresa", "Essencial", "Cadastro, certidões, processos e restrições"],
@@ -95,7 +95,7 @@
         const cartoes = tipos.slice(0, n("ofertas", tipos.length)).map(([para, nome, texto, rotulo, restrita], j) =>
             `<article class="relCard"${restrita ? ' data-estado="restrita"' : ""}><span class="relIco">${caixa(22)}</span>
             <div class="relNome"><p class="rot"${j ? "" : ' data-curto="Empresa ou Lista"'}><span>${para}</span></p><h3>${nome}</h3></div>${j ? "" : '<span class="selo and relNovo">Novo</span>'}
-            <p class="relDesc">${texto}</p><div class="relPe">${restrita ? `<span class="odAcessoRestrito"><span class="odChip neutro">${caixa(14, 14, 4)}Restrita</span><a class="odBotao">${caixa(20, 20, 6)}<span>Pedir<i> Acesso</i></span></a></span>` : `<div class="relPreco"><p class="rot">${rotulo || "A Partir de"}</p>
+            <p class="relDesc">${texto}</p><div class="relPe">${restrita ? `<span class="relPreco"><span class="odChip neutro">${caixa(16, 16, 4)}Restrita</span></span><button class="odBotao relBotao">Ver Mais</button><span class="relSeta">${icone("arrow")}</span>` : `<div class="relPreco"><p class="rot">${rotulo || "A Partir de"}</p>
             <p class="dado">${barra(78)}</p></div>${j ? "" : '<div class="relPrazo"><p class="rot">Pronto em</p><p class="dado">Até 5 Min</p></div>'}
             <a class="odBotao relBotao">Pedir</a><span class="relSeta">${icone("arrow")}</span>`}</div></article>`).join("");
         const total = n("itens", 20);

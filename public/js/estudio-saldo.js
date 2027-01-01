@@ -4,9 +4,9 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
     const painel = window.EstudioGaveta;
     const cartaoSvg = icone("cartao");
     const meios = { pix, cartao: cartaoSvg, boleto: icone("doc") };
-    const valores = [50, 100, 200];
+    const valores = [200, 500, 1000];
     const atalhos = (selecionado = "") => '<div class="odPilulas" aria-label="Valores Prontos">' + valores.map(v =>
-        '<button type="button" class="odPilula" data-valor="' + v + '" aria-pressed="' + (Number(selecionado) === v) + '">R$&nbsp;' + v + '</button>').join("") + '</div>';
+        '<button type="button" class="odPilula" data-valor="' + v + '" aria-pressed="' + (Number(selecionado) === v) + '">R$&nbsp;' + v.toLocaleString("pt-BR") + '</button>').join("") + '</div>';
     const botao = (rotulo, data, classe = "") => '<button type="button" class="odBotao ' + classe + '" ' + data + '>' + rotulo + '</button>';
     const doc = d => d.documento ? '<label>CPF ou CNPJ<input name="documento" class="odCampo" required maxlength="32"></label>' : "";
     const campoValor = (name, rotulo, valor, minimo) =>

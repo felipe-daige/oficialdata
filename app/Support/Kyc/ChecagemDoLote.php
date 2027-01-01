@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * A Checagem de Empresa no Estúdio: o lote de KYC pedido pela tela, uma empresa por CNPJ.
+ * O "KYC e KYB" no Estúdio: o lote de KYC pedido pela tela, uma empresa por CNPJ.
  *
  * Só lê o que o lote gravou, pela mesma projeção da API ({@see ResultadoKycEmpresa}): não consulta,
  * não cobra e não muda o lote. Enquanto o lote roda, a fonte sem resposta ainda conta como em curso,

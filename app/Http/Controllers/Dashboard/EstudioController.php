@@ -36,6 +36,7 @@ use App\Services\SaldoService;
 use App\Support\AccountContext;
 use App\Support\Consultas\ContadorCota;
 use App\Support\Consultas\EscopoUfFonte;
+use App\Support\Consultas\ExigeDeposito;
 use App\Support\Consultas\FontesRetiradas;
 use App\Support\Consultas\FranquiaConsumo;
 use App\Support\Consultas\MarcaCnd;
@@ -158,6 +159,8 @@ class EstudioController
             foreach ($grupo['fontes'] as $f) {
                 if ($f['estado'] === 'restrita') {
                     $fontes[$f['chave']] = $this->camposRestricao($f);
+                } elseif ($f['motivo_manutencao'] === ExigeDeposito::MOTIVO) {
+                    $fontes[$f['chave']] = ['estado' => 'deposito'];
                 } elseif ($f['selecionavel']) {
                     $fontes[$f['chave']] = $consumo($f);
                 }
@@ -171,7 +174,7 @@ class EstudioController
             ? $busca + ['nome' => $busca['titulo']]
             : $consumo($busca + ['preco_sob_consulta' => false, 'preco_a_partir_de' => false]));
         $atalhos['checagem'] = FonteSensivel::restrita(FonteSensivel::CHECAGEM_EMPRESA)
-            ? FonteSensivel::ofertaRestrita('Checagem de Empresa') + ['nome' => 'Checagem de Empresa']
+            ? FonteSensivel::ofertaRestrita('KYC e KYB') + ['nome' => 'KYC e KYB']
             : ($dono->ownedAccount ? ['valor' => app(PrecoKyc::class)->cotar($dono->ownedAccount), 'minimo' => false, 'cota' => null] : null);
 
         return $atalhos;
@@ -530,6 +533,9 @@ class EstudioController
                     'esfera' => $f['esfera_label'],
                     'disponivel' => $ativa, 'preco' => $ativa ? $this->precoVitrine($f) : ($f['selecionavel'] ? 'Indisponível' : $f['estado_label']),
                 ];
+                if ($modo === 'atalhos' && $f['motivo_manutencao'] === ExigeDeposito::MOTIVO) {
+                    $item['deposito'] = true;
+                }
                 if ($modo === 'lista') {
                     unset($item['cap_gratuito'], $item['disponivel'], $item['marca']['fundo']);
                     $item = array_filter($item, static fn ($v) => $v !== null && $v !== [] && $v !== false);

@@ -57,6 +57,8 @@ Para rodar só o Quadro de 390 px no escuro, use `ESTUDIO_LARGURA=390 ESTUDIO_TE
 
 `acessoRestrito(oferta)` no Estúdio e `<x-acesso-restrito>` no Blade recebem o estado e o link de `FonteSensivel`. O selo neutro leva cadeado e a ação secundária **Pedir Acesso** leva o WhatsApp, em verde suave e com o ícone de linha fina (`window.iconeWhatsapp`, 24 px). A ação abre em outra aba, tem nome acessível com o nome da consulta e área de toque de 44 px, ou 48 px no celular. A oferta aparece na mesma lista com um contêiner de leitura, com o link de acesso no lugar do preço.
 
+No Início e nos cartões de Relatórios, a consulta fechada continua clicável. O toque abre `conhecerConsulta(chave, oferta)` (`estudio-navegacao.js`): o que a consulta entrega e, no rodapé, **Pedir Acesso** (restrita) ou **Fazer um Depósito** (cartório antes do primeiro depósito, estado `deposito`). Nunca mostrar só "indisponível" quando falta o depósito.
+
 ### Avisos, listas vazias e valores
 
 - [x] 28/12/2026 | `avisoEstudio` informa conclusão, falha ou andamento. O aviso fica no rodapé no computador e abaixo do topo no celular. Conclusão expira em cinco segundos, ou sete com Desfazer. Falha usa `role="alert"` e oferece Fechar. Andamento permanece até a resposta.

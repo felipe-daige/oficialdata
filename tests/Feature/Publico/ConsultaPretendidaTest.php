@@ -104,7 +104,8 @@ it('matricula com prefixo vira previa de cartorio sem pedir CPF', function () {
     $this->get('/consultar')
         ->assertOk()
         ->assertSee('Consultar a matrícula 12.345')
-        ->assertSee('sem depósito')
+        ->assertSee('deposite saldo')
+        ->assertDontSee('sem depósito')
         ->assertSee('Criar conta e consultar esta matrícula');
 
     Http::assertNothingSent();
