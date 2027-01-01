@@ -12,6 +12,7 @@ const html = componentes(readFileSync("resources/views/autenticado/investigacao/
     .replace(/"usado":"[^"]*"/, '"usado":null').replace(/"ultimo":"[^"]*"/, '"ultimo":null');
 const pf = dados.busca.pessoas[0];
 const pj = { id: 77, documento: "11222333000181" };
+let feitas = [];
 const restrita = { estado: "restrita", estado_label: "Restrita", disponivel: false, pedir_acesso_url: "https://wa.me/5500012345678" };
 const certidao = (chave, nome, ufs = null, categoria = "judicial") => ({ chave, nome, ufs, categoria, estado: "disponivel", esfera: "Tribunal", valor: 4.9, tipos: ["PF"], requisitos: [], cota: null });
 const certidoes = [certidao("cndt", "CNDT", null, "fiscal"), certidao("cnd_estadual", "CND Estadual", null, "fiscal"), certidao("certidao_stj", "Certidão STJ"),
@@ -47,7 +48,7 @@ async function cenario(width, tema) {
             rede: { raiz: "alvo", nos: [{ id: "alvo", rotulo: salvo.nome || pf.documento, documento: pf.documento, tipo_pessoa: "PF", estado: "raiz", nivel: 0 }], arestas: [] },
             pessoas: { alvo: pf.id }, estado: {}, revisao: 0 });
         if (pathname === base + "/ficha/" + pf.id) return json({ p: { id: pf.id, documento: pf.documento, nome: salvo.nome || null }, origens: [], marcas: {}, casos: [],
-            dados: { historico: [], leitura: { respostas: {}, passos: [] }, identidade: [], resumo: { nome: salvo.nome || null }, bens: [],
+            dados: { historico: feitas, leitura: { respostas: {}, passos: [] }, identidade: [], resumo: { nome: salvo.nome || null }, bens: [],
                 informados: salvo.nascimento ? [{ campo: "nascimento", label: "Nascimento", valor: salvo.nascimento }] : [] } });
         if (pathname === base + "/consultas/alvos") return json({ encontrados: [{ documento: pf.documento, pessoa_id: pf.id, tipo_pessoa: "PF", dados_pf: {} }] });
         if (pathname === base + "/catalogo/" + pf.id && comCertidoes) return json(certidoes);
@@ -203,7 +204,8 @@ async function cenario(width, tema) {
     await caixa.locator("#fbNome").fill("Marina Teles");
     const ir = async chave => {
         if (width <= 860) await page.evaluate(c => document.querySelector(`[data-pf-ir="${c}"]`).click(), chave);
-        else await page.locator(`.pfMenu [data-pf-ir="${chave}"]`).click();
+        else if (chave === "falta") await page.locator("#pfConta").click();
+        else await page.locator('.pfMenu [data-pf-ir="identidade"]').click();
     };
     await ir("falta");
     await page.locator("#pfTelaFalta .frFalta.odLinhaRestrita").first().waitFor();
@@ -227,6 +229,16 @@ async function cenario(width, tema) {
     await page.waitForFunction(() => document.querySelector("#pfV4 h1")?.textContent === "Marina Teles");
     assert.equal(await page.locator(".fnBasico").count(), 0);
     assert.deepEqual(salvos.slice(total), [{ nome: "Marina Teles", nascimento: "03/02/1975" }]);
+
+    // Com consulta feita, a ficha abre num assunto no computador, e o básico continua no alto.
+    salvo = {};
+    feitas = [{ chave: "cndt", origem: "CNDT", estado: "Consultado", indicador: { estado: "nao_encontrado", label: "Nada Consta" }, detalhes_url: "/app/consulta/lote/5?fonte=cndt" }];
+    await page.goto("http://localhost" + base + "#perfil/" + pf.id);
+    await page.reload();
+    await caixa.locator(".fbTem").waitFor();
+    await page.locator('#pfV4 [data-pf-ir="certidoes"]:visible').first().click();
+    await caixa.waitFor({ state: "hidden" });
+    feitas = [];
 
     // Empresa sem razão social: um clique lê a Receita, sem motivo e sem preço, na gaveta e na página.
     for (const onde of ["gaveta", "pagina"]) {

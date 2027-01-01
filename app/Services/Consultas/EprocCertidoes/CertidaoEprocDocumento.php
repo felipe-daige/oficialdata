@@ -77,6 +77,11 @@ final class CertidaoEprocDocumento
      */
     public function nadaConsta(): ?bool
     {
+        // TJSC (certidão 8170746, 01/01/2027). Só a negativa foi vista.
+        if (($tjsc = $this->formulaTjsc()) !== null) {
+            return preg_match('/^N[ÃA]O/iu', $tjsc[1]) === 1;
+        }
+
         // 🔴 `\s*`, nunca `\s+`: o extrator junta sem espaço as linhas do mesmo stream, e a quebra do
         // criminal com SEEU (24/11/2026, pedido 3233867) entrega "em nomede:".
         if (! preg_match('/verific(?:amos|ou-se\s*que)\s*(.{0,80}?)\s*em\s*nome\s*de/iu', $this->texto, $m)) {
@@ -93,10 +98,21 @@ final class CertidaoEprocDocumento
         return preg_match('/\bCONSTA(?:R|M)?\b/u', $janela) === 1 ? false : null;
     }
 
-    /** Número da certidão emitida (`2502822`). */
+    /**
+     * TJSC: "Certifica-se que, em consulta aos registros […], NÃO CONSTAM processos CÍVEIS em tramitação,
+     * nesta instância, em relação a:". A frase inteira é exigida, e o `\s*` cobre linha colada do extrator.
+     *
+     * @return array<int, string>|null [1] fórmula do veredito, [2] natureza
+     */
+    private function formulaTjsc(): ?array
+    {
+        return preg_match('/Certifica-se\s*que,\s*em\s*consulta\s*aos\s*registros.{1,260}?solicitante,\s*((?:N[ÃA]O\s*)?CONSTAM)\s*processos\s*(\p{L}{4,20}?)\s*em\s*tramita\S{2,3}o,\s*nesta\s*inst\S{1,2}ncia,\s*em\s*rela\S{2,3}o\s*a\s*:/iu', $this->texto, $m) === 1 ? $m : null;
+    }
+
+    /** Número da certidão emitida (`2502822`). O TJSC escreve "CíVEL", que normalizar() parte em dois. */
     public function numeroCertidao(): ?string
     {
-        return $this->capturar('/CERTID\S*O(?:\s+\S+)?\s+N\S*\s*:\s*(\d+)/u');
+        return $this->capturar('/CERTID\S*O(?:\s+\S+(?:\s+VEL)?)?\s+N\S*\s*:\s*(\d+)/u');
     }
 
     /**
@@ -107,6 +123,10 @@ final class CertidaoEprocDocumento
      */
     public function registros(): ?string
     {
+        if (($tjsc = $this->formulaTjsc()) !== null) {
+            return mb_strtoupper($tjsc[2]);
+        }
+
         // TJSP criminal por CPF (pedido 3233867, 24/11/2026): "AÇÕES CRIMINAIS – SISTEMA EPROC e EXECUÇÕES
         // CRIMINAIS - SISTEMA SEEU". Vem ANTES da fórmula antiga, que neste texto casaria o "no
         // sistema eproc" do rodapé e engoliria nome e CPF na natureza (que vai para a mensagem).

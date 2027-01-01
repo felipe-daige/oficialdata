@@ -1,5 +1,5 @@
 import { larguras } from "./cenarios.mjs";
-import { componentes, paginaCasos } from "./estudio-componentes.mjs";
+import { componentes, irParaFicha, paginaCasos } from "./estudio-componentes.mjs";
 import { chromium } from "./Admin/playwright.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -244,8 +244,8 @@ try {
             await temas("ficha-ligada");
             await bloco.getByText("Mais 3 Pessoas").click();
             await page.locator("#pfOrigens").waitFor();
-            if (width > 860) await page.click('[data-view="0"]');
-            else await page.getByRole("button", { name: "Voltar para Resumo" }).click();
+            assert.equal(await page.locator("#pfV4").getAttribute("data-vista"), "historico");
+            await irParaFicha(page, "resumo");
             await abrirOrigem();
             await bloco.getByRole("link", { name: "João Silva" }).click();
             await abrirOrigem();

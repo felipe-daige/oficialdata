@@ -92,6 +92,8 @@ async function cenario(width, falhaNacional = false) {
             }
             if (pathname === base + "/consultas/lote/" + parte.final.consulta_lote_id) return json(parte.andamento);
         }
+        // A ficha marca a primeira visita ao abrir.
+        if (req.method() === "PUT" && pathname === base + "/perfil/" + p.id && body?.visita) return json({ ok: true });
         // O básico da ficha tem teste próprio: estudio-ficha-identidade.mjs.
         if (/\/alvos\/\d+\/identidade$/.test(pathname)) return json({ falta: [] });
         erros.push(req.method() + " " + pathname);

@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Consultas\EprocCertidoes\CertidaoEprocDocumento;
 use App\Services\Consultas\Fontes\Advocacia\TjscCivelEprocFonte;
 use App\Services\Consultas\Providers\EprocCertidoesProvider;
 use App\Services\Rpa\RpaClient;
@@ -168,4 +169,62 @@ it('conta cinco dias úteis depois do protocolo sem alterar o teto do cartório'
     expect($limite->setTimezone('America/Sao_Paulo')->toDateString())->toBe('2026-12-11')
         ->and($limite->diffInHours($inicio, true))->toBeGreaterThan(72)
         ->and(config('relatorios.imovel.escritura.timeout_documento_horas'))->toBe(72);
+});
+
+/** Texto da certidão 8170746 (empresa da casa, 01/01/2027), transcrito da imagem. Linhas coladas como no extrator. */
+function textoCertidaoTjsc(string $veredito = 'NÃO CONSTAM'): string
+{
+    return 'Pedido: 8170746FOLHA: 1 / 1CERTIDÃO CíVEL Nº: 8170746Tribunal de Justiça (Segundo Grau)'
+        .'Certifica-se que, em consulta aos registros dos sistemas de informação do Tribunal de Justiça de Santa'
+        .'Catarina (Segundo Grau de Jurisdição), utilizando os dados fornecidos pelo(a) solicitante, '.$veredito
+        .'processos CÍVEIS em tramitação, nesta instância, em relação a:NOME: F. D. D. SERVICOS LTDA'
+        .'Raiz do CNPJ: 63.112.970País endereço da sede : BRASILEndereço da sede : Avenida Marcelino Pires, 6385'
+        .'Certidão emitida às 00:15 de 01/01/2027.a) A pesquisa analisa o registro eletrônico de processos cíveis em geral, '
+        .'distribuídos no Tribunal de Justiça de Santa Catarina, sem englobar os que tramitam no Primeiro Grau de Jurisdição.'
+        .'c) A certidão será negativa quando não for possível a individualização dos processos por insuficiência de dados.'
+        .'A confirmação de autenticidade desta certidão estará disponível pelo prazo de 90 dias, contados da emissão.';
+}
+
+/** PDF com fonte mapeada: sem ToUnicode o extrator troca acento por "?". */
+function lerCertidaoTjsc(string $texto): CertidaoEprocDocumento
+{
+    $chars = array_values(array_unique(mb_str_split($texto)));
+    $mapa = $hex = '';
+    foreach ($chars as $i => $c) {
+        $mapa .= sprintf("<%02X> <%04X>\n", $i + 1, mb_ord($c));
+    }
+    foreach (mb_str_split($texto) as $c) {
+        $hex .= sprintf('%02X', array_search($c, $chars, true) + 1);
+    }
+
+    return CertidaoEprocDocumento::de("%PDF-1.4\n1 0 obj\n<< /Resources << /Font << /F1 2 0 R >> >> >>\nendobj\n"
+        ."2 0 obj\n<< /Type /Font /Subtype /TrueType /ToUnicode 3 0 R >>\nendobj\n"
+        ."3 0 obj\nstream\n".count($chars)." beginbfchar\n{$mapa}endbfchar\nendstream\nendobj\n"
+        ."4 0 obj\nstream\nBT /F1 12 Tf <{$hex}> Tj ET\nendstream\nendobj\n%%EOF");
+}
+
+it('lê a negativa real de segundo grau e só a aceita no grau pedido', function () {
+    $doc = lerCertidaoTjsc(textoCertidaoTjsc());
+    expect($doc->nadaConsta())->toBeTrue()
+        ->and($doc->registros())->toBe('CÍVEIS')
+        ->and($doc->numeroCertidao())->toBe('8170746')
+        ->and($doc->nome())->toBe('F. D. D. SERVICOS LTDA')
+        ->and($doc->documento())->toBe('63112970')
+        ->and($doc->emissao())->toBe('01/01/2027')
+        ->and($doc->ehSegundoGrau())->toBeTrue()
+        ->and($doc->conferenciaDias())->toBe(90);
+
+    $dados = [
+        'nome_pedido' => 'F. D. D. Servicos Ltda', 'nome_certidao' => $doc->nome(), 'documento_consultado' => '63112970',
+        'documento_certidao' => $doc->documento(), 'documento_confere' => $doc->confereCom('63112970'),
+        'registros' => $doc->registros(), 'instancia' => $doc->instancia(), 'nada_consta' => $doc->nadaConsta(),
+        'comprovante_bytes_base64' => base64_encode('%PDF-1.4 simulado'),
+    ];
+    expect((new TjscCivelEprocFonte(2))->mapearObter($dados)['bloco']['status'])->toBe('Negativa')
+        ->and((new TjscCivelEprocFonte(1))->mapearObter($dados)['bloco']['status'])->toBe('INDETERMINADO');
+});
+
+it('não toma por negativa uma certidão do TJSC com outra frase', function () {
+    expect(lerCertidaoTjsc(textoCertidaoTjsc('CONSTAM'))->nadaConsta())->toBeFalse()
+        ->and(lerCertidaoTjsc(textoCertidaoTjsc('seguem os'))->nadaConsta())->toBeNull();
 });
