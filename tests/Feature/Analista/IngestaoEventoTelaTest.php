@@ -70,3 +70,24 @@ it('nao deixa documento da query chegar a tabela', function () {
     expect(EventoUso::where('tela', 'like', '%0001-33%')->count())->toBe(0)
         ->and(EventoUso::count())->toBe(0);
 });
+
+it('mede a sugestão e lembra a dispensa por 30 dias, só de quem clicou', function () {
+    $user = User::factory()->create();
+    $evento = ['tela' => '/app/investigacao/estudio', 'sugestao' => 'avisar:mudancas', 'alvo' => 'p:12'];
+
+    foreach (EventoUso::SUGESTOES as $tipo) {
+        $this->actingAs($user)->postJson('/app/eventos-uso', ['eventos' => [$evento + ['tipo' => $tipo]]])->assertNoContent();
+    }
+    expect(EventoUso::whereIn('tipo', EventoUso::SUGESTOES)->count())->toBe(4)
+        ->and(EventoUso::sugestoesDispensadas($user->id))->toBe(['avisar:mudancas|p:12'])
+        ->and(EventoUso::sugestoesDispensadas(User::factory()->create()->id))->toBe([]);
+
+    $this->travel(31)->days();
+    expect(EventoUso::sugestoesDispensadas($user->id))->toBe([]);
+});
+
+it('recusa sugestão com documento, alvo livre ou tipo desconhecido', function (array $troca) {
+    $evento = ['tela' => '/app/investigacao/estudio', 'tipo' => 'sugestao_vista', 'sugestao' => 'avisar:mudancas', 'alvo' => 'p:12'];
+    $this->actingAs(User::factory()->create())->postJson('/app/eventos-uso', ['eventos' => [array_merge($evento, $troca)]])->assertStatus(422);
+    expect(EventoUso::count())->toBe(0);
+})->with([[['alvo' => '529.982.247-25']], [['alvo' => null]], [['sugestao' => 'Marina Teles']], [['tipo' => 'outro']]]);

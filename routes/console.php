@@ -318,6 +318,10 @@ Schedule::command('pgfn:devedores-sync')->cron(\App\Support\AgendaCargas::cron('
 foreach (['ofac', 'onu', 'mte_escravo', 'icij', 'ue', 'uk', 'pep'] as $lista) {
     Schedule::command('listas:sync', [$lista])->cron(\App\Support\AgendaCargas::cron('lista_'.$lista))->withoutOverlapping()->runInBackground();
 }
+// Vendas do ITBI (docs/produtos/quanto-vale.md), no mesmo ledger das listas.
+foreach (array_keys((array) config('vendas_itbi.cidades')) as $cidade) {
+    Schedule::command('vendas-itbi:sync', [$cidade])->cron(\App\Support\AgendaCargas::cron('lista_itbi_'.$cidade))->withoutOverlapping()->runInBackground();
+}
 // Os horários das três cargas acima moram em `App\Support\AgendaCargas` — é de lá que o painel
 // `/app/admin/bases-locais` lê "próxima execução". O botão "atualizar agora" do painel só grava um
 // PEDIDO; quem executa é este comando, aqui no scheduler, porque a carga da PGFN leva ~17 min e o

@@ -186,12 +186,25 @@ window.estudioSaldo = async function (raiz, { esc, atual, abas, acao, pedir, din
             Object.assign(botao, { type: "button", className: "odBotao" + (principal ? " principal" : ""), textContent: "Fechar", onclick: () => painel.fechar() });
             return botao;
         };
+        // Quem parou por falta de saldo volta ao pedido, que ainda pede a confirmação.
+        function continuar(saldo) {
+            const pedido = window.pedidoGuardadoEstudio;
+            if (!pedido || saldo == null || (pedido.custo ?? 0) > Math.round(Number(saldo) * 100)) return;
+            caixa.insertAdjacentHTML("beforeend", '<div class="saldoPedido"><span class="ic">' + categoriasEstudio.icone(pedido.simbolo) + '</span><span><b>' +
+                esc(pedido.titulo + (pedido.pessoa ? " de " + pedido.pessoa : "")) + '</b><small>Seu pedido ficou guardado</small></span></div>');
+            const botao = document.createElement("button");
+            Object.assign(botao, { type: "button", className: "odBotao principal", onclick: pedido.retomar,
+                textContent: "Continuar a Consulta" + (pedido.custo > 0 ? ", " + moedaEstudio.formatarCentavos(pedido.custo) : "") });
+            painel.pe(rodape(botao, ["Fechar", () => painel.fechar()]));
+        }
         function ver(s) {
             painel.pe(fechar(true));
             if (s.saldo_liberado) {
                 const c = s.comprovante || {};
                 caixa.innerHTML = etapa(3) + '<div class="saldoPronto"><span>' + icone("check") + '</span><h3>' + dinheiro(c.saldo_adicionado ?? s.saldo_adicionado_reais) +
                     ' na Sua Conta</h3><p>Saldo agora <b>' + dinheiro(c.saldo_atual) + '</b>.</p></div>' + aviso;
+                if (c.saldo_atual != null) document.body.dataset.saldo = c.saldo_atual;
+                continuar(c.saldo_atual);
                 carregar("Depósito confirmado.").catch(e => mensagem(caixa,e.message));
                 return;
             }

@@ -47,6 +47,12 @@ class Comprovante
             $anexo = null;
         }
         $fonte = OrigemComprovante::identificar($chave, $comercial);
+        // Quanto vale: o consultado é o prédio, não quem pediu, e o órgão é a prefeitura da cidade dele.
+        $estimativa = $chave === 'valor_imovel_vendas' ? ($dados['estimativa'] ?? null) : null;
+        if ($estimativa) {
+            $fonte = ['orgao' => $estimativa['orgao'], 'logo' => $estimativa['predio']['cidade'] === 'São Paulo' ? $fonte['logo'] : null] + $fonte;
+            $dados['url_consultada'] = $estimativa['origem'];
+        }
         $prova = self::procedencia($dados, $fonte, $bloco, $anexo, $comercial);
         // O filtro esconde quem nos fornece o dado. O credor é o resultado e não passa por ele.
         $negativacoes = CreditoEstudio::ehFonte($chave) ? CreditoEstudio::ler($dados)['negativacoes'] : null;
@@ -56,6 +62,10 @@ class Comprovante
         $prova['hashDocumento'] = $hash;
         $numero = 'OD-'.implode('-', str_split($hash, 4));
         $alvo = self::alvo($dados, $documento);
+        if ($estimativa) {
+            $predio = $estimativa['predio'];
+            $alvo = ['nome' => "{$predio['logradouro']}, {$predio['numero']}", 'identificador' => "{$predio['cidade']}/{$predio['uf']}", 'icone' => 'predio'];
+        }
         $registros = array_values(array_filter((array) ($dados['registros'] ?? $dados['imoveis'] ?? $dados['veiculos'] ?? $dados['processos'] ?? []),
             static fn ($r) => is_array($r) && $r !== []));
         if (! $registros && str_contains($chave, 'protesto') && filled($dados['data_protesto'] ?? null)) {

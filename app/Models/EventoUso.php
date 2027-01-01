@@ -28,6 +28,11 @@ class EventoUso extends Model
 
     public const VISITANTE_COLADO = 'visitante_colado';
 
+    /** O caminho de uma sugestão do Estúdio. `contexto` traz `sugestao` e `alvo` (`p:` ficha, `r:` resultado). */
+    public const SUGESTAO_DISPENSADA = 'sugestao_dispensada';
+
+    public const SUGESTOES = ['sugestao_vista', 'sugestao_tocada', self::SUGESTAO_DISPENSADA, 'sugestao_convertida'];
+
     protected $fillable = [
         'user_id', 'visitante_id', 'sessao_id', 'tipo', 'tela', 'duracao_ms', 'contexto', 'criado_em',
     ];
@@ -38,6 +43,15 @@ class EventoUso extends Model
             'contexto' => 'array',
             'criado_em' => 'datetime',
         ];
+    }
+
+    /** O "Agora Não" vale 30 dias, para quem clicou e só naquele alvo. */
+    public static function sugestoesDispensadas(int $usuario): array
+    {
+        return self::where('user_id', $usuario)->where('tipo', self::SUGESTAO_DISPENSADA)
+            ->where('criado_em', '>=', now()->subDays(30))->get(['contexto'])
+            ->map(fn (self $e) => ($e->contexto['sugestao'] ?? '').'|'.($e->contexto['alvo'] ?? ''))
+            ->unique()->values()->all();
     }
 
     public function user(): BelongsTo

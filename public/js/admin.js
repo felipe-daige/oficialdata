@@ -16,6 +16,12 @@
     const corpo = document.body;
     const CHAVE_TEMA = "od-admin-tema";
 
+    // A gaveta aberta trava a rolagem e a barra some. Saber antes que ela existia guarda o lugar dela.
+    new ResizeObserver(() => {
+        if (getComputedStyle(raiz).overflowY !== "hidden")
+            raiz.style.setProperty("--com-barra", window.innerWidth > raiz.clientWidth ? "stable" : "auto");
+    }).observe(raiz);
+
     function aplicarTema(escuro) {
         raiz.classList.toggle("dark", escuro);
         corpo.classList.toggle("dark", escuro);

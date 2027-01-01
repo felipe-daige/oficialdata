@@ -401,6 +401,26 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     let versao = 0, timer, confirmado;
     // Preço do cartório que veio do resultado. Vale até a pessoa mudar os dados.
     let edicao = 0, previaCartorio = null;
+    let custoAtual = null;
+    window.pedidoGuardadoEstudio = null; // Outro pedido aberto substitui o guardado.
+    // Sem saldo, a pessoa sai para depositar. O formulário volta inteiro depois, com uma nova
+    // cotação: nada é enviado sem outra confirmação. Fica só na memória desta página.
+    function guardar(e) {
+      if (!e.target.closest(".pixPedido")) return;
+      const partes = [erro, destino];
+      window.pedidoGuardadoEstudio = {
+        titulo: contexto.titulo, simbolo: contexto.simbolo, pessoa,
+        custo: destino.contains(e.target) ? custoAtual : null,
+        retomar() {
+          window.pedidoGuardadoEstudio = null;
+          gaveta.abrir({ titulo: contexto.titulo, apoio: contexto.apoio, voltar: contexto.voltar, selo: contexto.selo || contexto.simbolo, etapa: 0, corpo: f });
+          el.querySelector(".pe").replaceChildren(...partes);
+          el.querySelector(".pe").hidden = false;
+          if (justificando()) justificarPedido(descobrindo);
+          else atualizar();
+        },
+      };
+    }
     // Os preços por opção e a cotação da seleção chegam com a gaveta aberta.
     // Até a resposta, o valor estimado fica sob o brilho do esqueleto.
     let precos = contexto.precos, pendente = false;
@@ -603,7 +623,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       const valor = cotacao ? Number(cotacao.custo_total_reais) :
         cartorio || estimativa.aCotar || itens.some(x => x.minimo) ? null : estimativa.total / 100;
       const saldo = centavos(cotacao?.saldo_disponivel_reais ?? (document.body.dataset.saldo || null));
-      const custo = centavos(valor);
+      const custo = custoAtual = centavos(valor);
       const unidades = cotacao?.franquia_unidades ?? cotacao?.franquia_celulas_cobertas ??
         (nome && data.cotaNome && !data.cotaNome.cheia ? data.cotaNome.peso || 1 : estimativa.unidades);
       const porEixo = cotacao?.franquia_por_eixo ?? estimativa.porEixo;
@@ -671,7 +691,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
           titulo: estado ? "Descobrir o Estado" : contexto.titulo, simbolo: estado ? "pin" : contexto.simbolo,
           apoio: contexto.apoio, fontes: itens.map(x => texto(tituloEstudio(x.nome))),
           chaves: itens.map(x => x.chave), empresa: corpo?.tipos_pessoa?.join() === "PJ" || undefined,
-          pessoaId: contexto.pessoaId, fichaNaGaveta: contexto.fichaNaGaveta, familia: contexto.familia, catalogo: contexto.catalogo, nacional: itens.some(x => x.chave === "busca_processual_nacional"),
+          pessoaId: contexto.pessoaId, fichaNaGaveta: contexto.fichaNaGaveta, familia: contexto.familia, assunto: contexto.assunto, catalogo: contexto.catalogo, nacional: itens.some(x => x.chave === "busca_processual_nacional"),
           descobrir: estado, motivo: motivo(),
           origemBens: cartorio && !!contexto.pessoaId,
           pacote: pacote ? familiasDoEnvio(selecionadas()) : undefined, completar: completarFicha || undefined,
@@ -869,6 +889,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       botao.textContent = "Conferir Valor Novamente";
       if (descobrir) descobrir.disabled = false;
     }
+    f.addEventListener("click", guardar);
+    destino.addEventListener("click", guardar);
     f.onsubmit = (e) => {
       e.preventDefault();
       if (botao.disabled || f.inert) return;
@@ -1047,6 +1069,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
       if (pedido.preparar) await pedido.preparar(corpo, contexto);
       const url = catalogo ? motor + "executar" : base + (nome ? "descobrir-nome" : "executar");
       const r = await request(url, corpo);
+      window.pedidoGuardadoEstudio = null;
+      el.dispatchEvent(new CustomEvent("pedido:enviado"));
       if (!nome) {
         if (!r.success || !r.redirect_url) throw Error("Confira o histórico antes de repetir a consulta.");
         try {

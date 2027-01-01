@@ -234,6 +234,8 @@ return [
         'cib_imovel',
         // Mapa da propriedade rural (24/12/2026): pelo CAR; a pessoa do lote é só quem pede.
         'mapa_propriedade',
+        // Quanto vale (01/01/2027): pelo endereço; a pessoa do lote é só quem pede.
+        'valor_imovel_vendas',
     ],
 
 ];

@@ -270,6 +270,8 @@ class ProviderResolver
         // Sete listas carregadas no `rfb` por `listas:sync`. OFAC, ONU, ICIJ e lista suja do MTE só
         // chegam aqui quando `consultas.<chave>_provider` vira `listas_publicas`; PEP, União Europeia
         // e Reino Unido são fixas na base própria.
+        // Vendas do ITBI publicadas pelas prefeituras, carregadas por `vendas-itbi:sync`.
+        'vendas_itbi' => \App\Services\Consultas\Providers\VendasItbiProvider::class,
         'listas_publicas' => \App\Services\Consultas\Providers\ListasPublicasProvider::class,
         // Bot de Telegram de terceiro, alcançado pela ponte MTProto — sem API, sem envelope
         // e sem contrato. Entra aqui pelo mesmo motivo da CETESB: herdar job, progresso,

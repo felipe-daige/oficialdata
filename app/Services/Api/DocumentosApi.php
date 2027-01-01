@@ -42,7 +42,7 @@ class DocumentosApi
 {
     /** Documento da rota => chave da fonte. */
     public const DOCS = ['pesquisa-previa' => 'pesquisa_previa_bens', 'matricula' => 'registradores_matricula', 'inteiro-teor' => 'registradores_certidao',
-        'certidao-iptu' => self::IPTU, 'cib' => self::CIB, 'mapa-propriedade' => self::MAPA, 'ccir' => self::CCIR];
+        'certidao-iptu' => self::IPTU, 'cib' => self::CIB, 'mapa-propriedade' => self::MAPA, 'ccir' => self::CCIR, 'quanto-vale' => self::VALOR];
 
     /** Certidão de débitos do imóvel na prefeitura: sem cartório, preço fechado e falha sempre devolvida. */
     public const IPTU = 'cnd_imovel_municipal';
@@ -56,8 +56,11 @@ class DocumentosApi
     /** CCIR do Incra (25/12/2026): pelo código do imóvel no SNCR, sede e titular; robô próprio, sem cartório. */
     public const CCIR = 'sncr_ccir';
 
+    /** Quanto vale (01/01/2027): vendas do ITBI no mesmo prédio, base própria. Só por esta API, fora do catálogo da tela. */
+    public const VALOR = 'valor_imovel_vendas';
+
     /** Documentos sem cartório: preço fechado, emolumento zero e falha devolvida inteira, sem conferência. */
-    private const SEM_CARTORIO = [self::IPTU, self::CIB, self::MAPA, self::CCIR];
+    private const SEM_CARTORIO = [self::IPTU, self::CIB, self::MAPA, self::CCIR, self::VALOR];
 
     /** Pesquisa prévia no Brasil inteiro (09/12/2026): um protocolo que junta um lote de prévia por estado. */
     public const NACIONAL = 'pesquisa-nacional';
@@ -536,7 +539,11 @@ class DocumentosApi
         $preco = $this->preco($chave, $emolumento);
         $motivo = $this->bloqueio($conta, $chave, $alvo, $emolumento);
 
-        return $preco + ['liberado' => $motivo === null, 'motivo' => $motivo];
+        // Quanto vale: o prédio achado e os tamanhos vendidos nele, para o cliente conferir antes de pagar.
+        $predio = $chave === self::VALOR ? ['predio' => app(\App\Services\VendasItbi\ValorPorVendas::class)
+            ->calcular($alvo['imovel_cep'], $alvo['imovel_numero'], $alvo['imovel_area'])['predio'] ?? null] : [];
+
+        return $preco + ['liberado' => $motivo === null, 'motivo' => $motivo] + $predio;
     }
 
     /**
@@ -578,7 +585,7 @@ class DocumentosApi
         $documento = Documento::normalizar((string) ($pessoa['documento'] ?? ''));
         // A Receita recebe apenas o imóvel. Sem solicitante, vincula o lote à conta sem
         // atribuir a ela o nome (eventualmente avulso) que veio no pedido.
-        if (in_array($chave, [self::CIB, self::MAPA], true) && ! Documento::valido($documento)) {
+        if (in_array($chave, [self::CIB, self::MAPA, self::VALOR], true) && ! Documento::valido($documento)) {
             $pessoa = [];
             foreach ([$conta->owner->cpf, $conta->owner->cnpj, config('api.relatorios.cib_documento_padrao')] as $candidato) {
                 $documento = Documento::normalizar((string) $candidato);
@@ -975,6 +982,7 @@ class DocumentosApi
                 self::CIB => 'A Receita não respondeu à consulta do CIB.',
                 self::MAPA => 'Os órgãos públicos não responderam ao mapa da propriedade.',
                 self::CCIR => 'O Incra não emitiu o CCIR.',
+                self::VALOR => 'Não há vendas suficientes neste prédio.',
                 default => 'O cartório não entregou o documento.',
             }]);
     }
@@ -1053,6 +1061,14 @@ class DocumentosApi
 
             return $base + ['car' => $car, 'imovel_uf' => substr($car, 0, 2)];
         }
+        if ($this->chave($doc) === self::VALOR) {
+            $cep = (string) preg_replace('/\D/', '', (string) ($imovel['cep'] ?? ''));
+            $numero = (string) ($imovel['numero'] ?? '');
+            $area = (float) ($imovel['area'] ?? 0);
+
+            return $base + ['imovel_cep' => $cep, 'imovel_numero' => $numero, 'imovel_area' => $area,
+                'imovel_uf' => (string) (app(\App\Services\VendasItbi\ValorPorVendas::class)->calcular($cep, $numero, $area)['predio']['uf'] ?? '')];
+        }
         if ($this->chave($doc) === self::CCIR) {
             // O titular vai no alvo: o Incra só emite com o documento e, se PJ, a natureza jurídica da Receita, que
             // sai do cadastro público quando o parceiro não manda (o rótulo da RFB é o mesmo do select do SNCR).
@@ -1094,6 +1110,7 @@ class DocumentosApi
                 self::CIB => config('api.relatorios.preco_cib', 4.90),
                 self::MAPA => config('api.relatorios.preco_mapa_propriedade', 4.90),
                 self::CCIR => config('api.relatorios.preco_ccir', 4.90),
+                self::VALOR => config('api.relatorios.preco_quanto_vale', 4.90),
                 default => config('api.relatorios.preco_certidao_iptu', 7.90),
             }, 2);
 
@@ -1138,7 +1155,8 @@ class DocumentosApi
     private function bloqueio(Account $conta, string $chave, array $alvo, float $emolumento): ?string
     {
         $fonte = $this->fontes->get($chave);
-        if (! in_array($chave, $this->catalogo->chavesDisponiveis(), true)) {
+        $vendida = $chave === self::VALOR ? (bool) config('api.relatorios.quanto_vale_aberto') : in_array($chave, $this->catalogo->chavesDisponiveis(), true);
+        if (! $vendida) {
             return 'Este documento não está à venda agora.';
         }
         if ($fonte instanceof \App\Services\Consultas\Contracts\FonteVendaBloqueada) {

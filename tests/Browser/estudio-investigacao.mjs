@@ -1,6 +1,6 @@
 import "./cenarios.mjs";
 import { chromium } from "./Admin/playwright.mjs";
-import { componentes, leituraMinima, paginaCasos } from "./estudio-componentes.mjs";
+import { componentes, paginaCasos } from "./estudio-componentes.mjs";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
@@ -12,7 +12,7 @@ const cases = Array.from({ length: 23 }, (_, i) => ({
     updated_at: "2026-12-20", situacao: i === 22 ? "novidade" : "andamento",
 }));
 const p = { id: 1, documento: "52998224725", nome: "Pessoa 23" };
-const summary = { id: 23, nome: "Dossiê 23", fichas: [p], layout: {}, revisao: 0, leitura: leituraMinima(p) };
+const summary = { id: 23, nome: "Dossiê 23", fichas: [p], layout: {}, revisao: 0, outros_alvos: { itens: [], mais: false } };
 const linked = {
     fichas: [p], pistas: [], pessoas: { root: p.id },
     rede: {
@@ -33,9 +33,9 @@ try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     page.setDefaultTimeout(30000);
     const errors = [], scripts = [], calls = [], writes = [];
-    const stalled = Promise.withResolvers(), stale = Promise.withResolvers(), links = Promise.withResolvers();
+    const stalled = Promise.withResolvers(), stale = Promise.withResolvers();
     page.on("pageerror", e => errors.push(e.message));
-    let attempts = 0, boardLoads = 0;
+    let boardLoads = 0;
     await page.route("**/*", async route => {
         const { pathname, searchParams: q } = new URL(route.request().url());
         if (pathname.startsWith("/js/")) scripts.push(pathname);
@@ -50,14 +50,6 @@ try {
             const term = q.get("q");
             if (term === "Lenta") await stale.promise;
             return route.fulfill({ json: paginaCasos(cases, q) });
-        }
-        if (path === "/resumo/23") return route.fulfill({ json: summary });
-        if (path === "/resumo/23/ligacoes") {
-            if (!attempts++) {
-                await links.promise;
-                return route.fulfill({ status: 503, json: {} });
-            }
-            return route.fulfill({ json: linked });
         }
         if (path === "/caso/23") {
             if (route.request().method() === "PUT") {
@@ -96,28 +88,17 @@ try {
     assert.equal(params.get("q"), "Pessoa 23");
     assert.equal(params.get("ordem"), "acao");
     assert.equal(await page.getAttribute("[data-filtro=novidade]", "aria-pressed"), "true");
-    // A linha abre o Quadro. Aqui o Resumo abre pelo endereço.
+    // O Resumo acabou: o endereço antigo cai no caso, sem deixar passo a mais no Voltar.
     await page.locator('#results:not([aria-busy]) tr[data-caso="23"]').waitFor();
-    await page.evaluate(() => { location.hash = "#resumo/23"; });
-    await page.locator("#caseLinks[aria-busy]").waitFor();
-    assert.ok(await page.locator("[data-act=task]").isEnabled());
     assert.ok(!scripts.some(path => /estudio-(quadro|perfil|catalogo|exemplos)\.js/.test(path)));
-    assert.ok(!calls.includes("/caso/23"));
-    await page.click("[data-act=note]");
-    await page.fill("#memo", "Texto durante a sincronização");
-    links.resolve();
-    const retry = page.locator('#caseLinks [data-act="retryLinks"]');
-    await retry.waitFor();
-    assert.equal(await page.inputValue("#memo"), "Texto durante a sincronização");
-    await page.keyboard.press("Escape");
-    await retry.click();
-    await page.getByText("Nenhuma pista até agora", { exact: false }).waitFor();
-    await page.click('.rsmAbas a[href="#caso/23"]');
+    await page.evaluate(() => { location.hash = "#resumo/23"; });
+    await page.waitForURL("**#caso/23");
     await page.click("[data-retry]");
     await page.locator(".qPerson.root").waitFor();
     assert.equal(boardLoads, 2);
     await page.click(".qPerson.root");
-    // A ficha ainda está bloqueada. Um cartão do grafo deve abrir sem ela.
+    // A ficha ainda está bloqueada. Um cartão do grafo deve abrir sem ela. A gaveta fica por cima dele.
+    await page.click('dialog.gaveta[open] [data-a="close"]');
     await page.click('[data-topic="imoveis"] .qOpen');
     await page.locator('[data-item="a"]').waitFor();
     await page.click(".qPerson.root");
@@ -144,8 +125,8 @@ try {
         && window.previous[1].el.getAttribute("d") === window.previous[1].d));
     assert.ok(writes.at(-1).layout.posicoes.root);
     await page.goBack();
-    await page.locator("#rsmTitulo").waitFor();
-    assert.equal(calls.filter(path => path === "/resumo/23").length, 2);
+    await page.locator("tr[data-caso]").first().waitFor();
+    assert.ok(!calls.some(path => path.startsWith("/resumo/")));
     assert.deepEqual(errors, []);
     console.log("Casos e quadro · paginação, busca, resposta tardia, falha local, leitura única, arraste e retorno OK");
 } finally {

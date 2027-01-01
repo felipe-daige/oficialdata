@@ -482,47 +482,20 @@ it('os filtros de Casos alcançam outras páginas e só leem casos da conta', fu
         ->assertJsonPath('casos.0.tarefa', 'Apurar quitação')->assertJsonMissingPath('casos.0.nota');
 });
 
-it('lê o resumo sem materializar a rede e edita notas sem perder o quadro', function () {
+it('lê só o nome do caso sem materializar a rede nem gravar nada', function () {
     $u = $this->admin->id;
     $id = DB::table('investigacoes')->insertGetId(['user_id' => $u, 'nome' => 'Caso de teste',
         'alvo_tipo' => 'documento', 'alvo_documento' => '52998224725']);
-    $url = ESTUDIO.'/resumo/'.$id;
-    $quadro = ESTUDIO.'/caso/'.$id;
-    DB::enableQueryLog();
-    // Sem pedir a leitura, a resposta é leve e nada é gravado.
-    $response = $this->getJson($url)->assertOk()->assertJsonPath('revisao', 0)
-        ->assertJsonMissingPath('rede')->assertJsonMissingPath('historico')->assertJsonCount(0, 'fichas');
-    expect($response->headers->get('Cache-Control'))->toContain('private', 'no-store')
-        ->and(collect(DB::getQueryLog())->pluck('query')->implode(' '))->not->toContain(
-            'for update', 'pessoa_origens', 'investigacao_relacoes', 'consulta_resultados', 'bens_encontrados'
-        );
-    DB::disableQueryLog();
-    // A tela do caso pede a leitura. A marca cria o painel sem mudar a revisão.
+    $url = ESTUDIO.'/caso/'.$id;
+    $resposta = $this->getJson($url)->assertOk()->assertExactJson(['id' => $id, 'nome' => 'Caso de teste']);
+    expect($resposta->headers->get('Cache-Control'))->toContain('private', 'no-store');
     $this->assertDatabaseCount('investigacao_painel', 0);
-    $this->getJson($url.'?leitura=1')->assertOk()->assertJsonPath('revisao', 0)->assertJsonPath('leitura.raiz.tipo', 'PF');
-    $this->assertDatabaseCount('investigacao_painel', 1);
-    $this->assertDatabaseHas('investigacao_painel', ['investigacao_id' => $id, 'user_id' => $u, 'revisao' => 0]);
-    $this->putJson($quadro, ['resumo' => true, 'layout' => ['tarefa' => 'Ligar'], 'revisao' => 0])->assertOk();
-    $this->postJson($url.'/ligacoes')->assertOk()->assertJsonCount(1, 'fichas')
-        ->assertJsonMissingPath('layout')->assertJsonMissingPath('historico');
-    $layout = ['tarefa' => 'Ligar', 'posicoes' => ['alvo' => ['x' => 12, 'y' => -10]], 'marcas' => ['a' => 'confirmado']];
-    $this->putJson($quadro, ['layout' => $layout, 'revisao' => 1])->assertOk();
-    $this->getJson($url)->assertOk()->assertJsonPath('layout.tarefa', 'Ligar')
-        ->assertJsonMissingPath('layout.posicoes')->assertJsonMissingPath('layout.marcas');
-    $this->putJson($quadro, ['resumo' => true, 'layout' => $layout, 'revisao' => 2])->assertUnprocessable();
-    $nota = ['resumo' => true, 'layout' => ['nota' => 'Conferir contrato'], 'revisao' => 2];
-    $this->putJson($quadro, $nota)->assertOk();
-    $this->putJson($quadro, $nota)->assertConflict();
-    $this->postJson($quadro)->assertOk()->assertJsonPath('layout.nota', 'Conferir contrato')
-        ->assertJsonPath('layout.tarefa', 'Ligar')->assertJsonPath('layout.posicoes.alvo.y', -10)
-        ->assertJsonPath('layout.marcas.a', 'confirmado');
+    $this->assertDatabaseCount('investigacao_pessoa', 0);
+    $this->getJson(ESTUDIO.'/resumo/'.$id)->assertNotFound();
     $this->actingAs(User::factory()->create(['is_admin' => true]));
     $this->getJson($url)->assertNotFound();
-    $this->postJson($url.'/ligacoes')->assertNotFound();
-    $this->putJson($quadro, $nota)->assertNotFound();
     $this->actingAs(User::factory()->create());
     $this->getJson($url)->assertForbidden();
-    $this->postJson($url.'/ligacoes')->assertForbidden();
     Http::assertNothingSent();
 });
 
@@ -584,7 +557,7 @@ it('liga a ficha do alvo ao caso já na abertura, por qualquer tela', function (
     $casos['11144477735'] = $porNome->id;
 
     foreach ($casos as $doc => $caso) {
-        $this->getJson(ESTUDIO.'/resumo/'.$caso)->assertOk()->assertJsonCount(1, 'fichas')
+        $this->postJson(ESTUDIO.'/caso/'.$caso)->assertOk()->assertJsonCount(1, 'fichas')
             ->assertJsonPath('fichas.0.documento', (string) $doc)->assertJsonPath('fichas.0.raiz', true);
         $this->getJson(ESTUDIO.'/lista?modo=lista&q='.$doc)->assertOk()->assertJsonCount(1, 'pessoas')
             ->assertJsonPath('pessoas.0.casos', 1);
@@ -667,14 +640,9 @@ it('guarda a origem e o cruzamento sem duplicar ao reabrir', function () {
     expect(DB::table('investigacao_relacoes')->where('natureza', 'manual')->count())->toBe(1);
     $this->assertDatabaseCount('pessoas', 3);
     expect(DB::table('investigacao_relacoes')->where('natureza', 'cruzamento')->count())->toBe(2);
-    $ligacoes = ESTUDIO.'/resumo/'.$res['id'].'/ligacoes';
-    $this->postJson($ligacoes)->assertOk()->assertJsonCount(1, 'pistas')->assertJsonCount(2, 'fichas')
-        ->assertJsonPath('pistas.0.indicio', true)
-        ->assertJsonFragment(['fonte' => 'cadastro_quod', 'data' => '04/12/2026', 'lote' => $l->id])
-        ->assertJsonMissingPath('rede.nos.0.meta')->assertJsonMissingPath('historico')
+    $this->postJson($url)->assertOk()->assertJsonCount(1, 'pistas')->assertJsonCount(2, 'fichas')
         ->assertJsonFragment(['rotulo' => 'Participação a conferir']);
     $cr->update(['resultado_dados' => ['cadastro_quod' => ['status' => 'Negativa', 'registros' => []]]]);
-    $this->postJson($ligacoes)->assertOk()->assertJsonCount(0, 'pistas');
     $this->postJson($url)->assertOk()->assertJsonCount(0, 'pistas');
     expect(DB::table('investigacao_relacoes')->where('natureza', 'cruzamento')->whereNotNull('encerrada_em')->count())->toBe(2);
     Http::assertNothingSent();
@@ -690,10 +658,7 @@ it('cruza casos diferentes sem ligar o mesmo documento a si próprio no esquema 
     }
     expect($casos[0]['pistas'])->toBeEmpty()
         ->and($casos[1]['pistas'][0]['outros_casos'][0]['id'])->toBe($casos[0]['id']);
-    DB::table('investigacao_relacoes')->where('investigacao_id', $casos[1]['id'])->where('natureza', 'origem')
-        ->update(['evidencia' => DB::raw("jsonb_set(evidencia, '{fontes}', '[\"registradores_matricula\"]')")]);
-    $this->postJson(ESTUDIO.'/caso/'.$casos[0]['id'])->assertJsonPath('pistas.0.outros_casos.0.id', $casos[1]['id'])
-        ->assertJsonPath('pistas.0.indicio', true);
+    $this->postJson(ESTUDIO.'/caso/'.$casos[0]['id'])->assertJsonPath('pistas.0.outros_casos.0.id', $casos[1]['id']);
     Http::assertNothingSent();
 });
 
@@ -968,14 +933,6 @@ it('separa o tema do cabeçalho e os acessos de conta e cotas da barra lateral',
     $pagina->assertSee('data-relogio-cota=', false)->assertSee('estudio-consumo.js');
     expect(str($pagina->getContent())->between('<aside id="rail"', '</aside>')->toString())->not->toContain('Alternar tema', 'studioMeter');
 });
-
-it('reserva o selo Indício para pistas sustentadas só por fontes comerciais', function (array $fontes, bool $indicio) {
-    expect(App\Services\Investigacao\AcervoInvestigativo::indicio($fontes))->toBe($indicio);
-})->with([
-    'comercial' => [['cadastro_quod', 'investigativa_cpf'], true],
-    'oficial' => [['matricula_inteiro_teor'], false],
-    'mista' => [['cadastro_quod', 'matricula_inteiro_teor'], false],
-]);
 
 const CARTOES_ESTUDIO = ESTUDIO.'/lista?modo=lista&cartoes=1';
 

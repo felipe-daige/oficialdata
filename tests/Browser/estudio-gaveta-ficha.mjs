@@ -176,6 +176,7 @@ async function cenario(width) {
         }
         // O básico da ficha tem teste próprio: estudio-ficha-identidade.mjs.
         if (/\/alvos\/\d+\/identidade$/.test(pathname) && req.method() === "GET") return json({ falta: [] });
+        if (pathname === "/app/eventos-uso") return route.fulfill({ status: 204 });
         erros.push("Rota inesperada " + req.method() + " " + pathname);
         return route.abort();
     });
@@ -786,7 +787,7 @@ async function cenario(width) {
         await naFicha();
         await falta.click();
         await g.locator("#direct").waitFor();
-        assert.equal(await g.locator("h2").innerText(), "Dívidas e Protestos");
+        assert.equal(await g.locator("h2").innerText(), "Completar Dívidas e Protestos");
         await g.locator('[data-a="back"]').click();
         await naFicha();
 

@@ -34,7 +34,7 @@ const limpo = async botao => (await botao.innerText()).replace(/\s/g, "");
 async function testar(width, sim, roteiro) {
     const height = width === 390 ? 844 : 900;
     const p = await browser.newPage({ viewport: { width, height }, hasTouch: width === 390, reducedMotion: "reduce" });
-    const erros = [], pedidos = [], cotacoes = [], cadastros = [], ponte = [];
+    const erros = [], pedidos = [], cotacoes = [], cadastros = [], ponte = [], eventos = [];
     p.setDefaultTimeout(12000);
     p.on("pageerror", e => erros.push(e.message));
     const lote = sim.lote;
@@ -64,6 +64,17 @@ async function testar(width, sim, roteiro) {
         if (pathname === base) return r.fulfill({ contentType: "text/html", body: html });
         if (/^\/(js|css|images|binary_files)\//.test(pathname)) return r.fulfill({ path: "public" + pathname });
         if (pathname === "/favicon.ico") return r.abort();
+        if (pathname === "/app/eventos-uso") {
+            eventos.push(...req.postDataJSON().eventos);
+            return r.fulfill({ status: 204 });
+        }
+        if (sim.deposito) {
+            if (pathname === base + "/conta/saldo") return r.fulfill({ json: sim.deposito.conta });
+            if (pathname === "/app/pagamento/asaas") {
+                sim.deposito.pago = true;
+                return r.fulfill({ json: { saldo_liberado: true, comprovante: { saldo_adicionado: 200, saldo_atual: 204.1 } } });
+            }
+        }
         if (pathname === base + "/inicio") return r.fulfill({ json: { casos: [], voltar: [], mudancas: [], atalhos: {} } });
         const corpo = req.postDataJSON();
         if (sim.familia === "matricula" && pathname === sim.detalhe.matricula.pdf && searchParams.has("miniatura"))
@@ -123,7 +134,8 @@ async function testar(width, sim, roteiro) {
         }
         if (pathname === base + "/lista") return json(d.lista);
         if (pathname === base + "/sincronizar") return json(d.sincronizar);
-        if (pathname === base + "/consultas" && searchParams.get("modo") === "atalhos") return json(d.atalhos);
+        if (pathname === base + "/consultas" && searchParams.get("modo") === "atalhos") return json(!sim.teor ? d.atalhos : { ...d.atalhos,
+            itens: d.atalhos.itens.map(i => i.chave === "registradores_certidao" ? { ...i, disponivel: true, estado: "disponivel" } : i) });
         if (pathname === base + "/ficha/" + alvo.id) return json(sim.ficha || d.ficha[alvo.id]);
         const empresa = alvo.documento.length === 14;
         if (pathname === base + "/catalogo/" + alvo.id) return json(sim.catalogo || d.catalogo[empresa ? "PJ" : "PF"]);
@@ -137,6 +149,7 @@ async function testar(width, sim, roteiro) {
             cotacoes.push(corpo);
             const c = [...Object.values(d.pacotes), ...Object.values(d.precos)]
                 .find(x => ordenar(Object.keys(x.precos_por_fonte_reais)) === ordenar(corpo.fontes));
+            if (c && sim.deposito) return json({ ...c, ...sim.deposito.cotacao(!!sim.deposito.pago) });
             if (c) {
                 if (sim.mudou && corpo.fontes[0] === imoveis[1] &&
                     cotacoes.filter(o => o.fontes[0] === imoveis[1]).length === 2)
@@ -144,6 +157,12 @@ async function testar(width, sim, roteiro) {
                 return json(c);
             }
         }
+        if (sim.teor && pathname.startsWith("/app/consulta/nova/fontes/") && pathname.endsWith("-cartorio")) {
+            assert.equal(searchParams.get("fonte"), "registradores_certidao");
+            return json(pathname.endsWith("preco-cartorio") ? { success: true, preco: { total: 98.4 } }
+                : d.onr.SP[pathname.split("/").at(-1).split("-")[0]]);
+        }
+        if (sim.teor && pathname === "/app/consultas/alvos/cotar") return json({ ...d.onr.SP.cotacao, custo_total_reais: 98.4 });
         if (pathname === "/app/consulta/nova/fontes/preco-cartorio" && searchParams.get("fonte") === "registradores_matricula") {
             const uf = searchParams.get("uf");
             if (searchParams.get("cartorio") === (uf === "SP" ? "2" : "1")) return json(d.onr[uf].preco);
@@ -195,7 +214,7 @@ async function testar(width, sim, roteiro) {
             await p.waitForLoadState("networkidle");
             await abrirCategoria(g);
         }
-        await roteiro({ p, g, cartao, pedidos, cotacoes, cadastros, capturar });
+        await roteiro({ p, g, cartao, pedidos, cotacoes, cadastros, capturar, eventos });
         assert.deepEqual(erros, []);
         if (lote && !sim.encadear) assert.deepEqual(pedidos, []);
         if (sim.casoId) {
@@ -308,11 +327,7 @@ async function regras() {
     });
     const ficha = structuredClone(d.ficha[pf.id]);
     ficha.dados.historico = [{ ...d.jaTem.dados.historico[0], chave: imoveis[0], detalhes_url: d.lotes.bens.pagina }];
-    await testar(1440, { familia: "processos", lote: cobranca(), ficha }, async ({ p, cartao, cotacoes }) => {
-        await p.waitForLoadState("networkidle");
-        assert.equal(await cartao.count(), 0);
-        assert.deepEqual(cotacoes, []);
-    });
+    await testar(1440, { familia: "processos", lote: cobranca(), ficha }, soAviso);
     for (const mudou of [true, false]) {
         const encadear = cobranca();
         encadear.pessoa.motivo = "Cobrança de Dívida";
@@ -505,6 +520,105 @@ async function semSugestao({ p, cartao, cotacoes, cadastros }) {
     assert.deepEqual(cadastros, []);
 }
 
+// Sem consulta a sugerir, o cartão oferece acompanhar a pessoa.
+async function soAviso({ p, cartao, cotacoes, cadastros }) {
+    await cartao.waitFor();
+    await p.waitForLoadState("networkidle");
+    assert.equal(await cartao.locator("b").innerText(), "Avisar se Algo Mudar");
+    assert.deepEqual(cotacoes, []);
+    assert.deepEqual(cadastros, []);
+}
+
+async function avisar(width) {
+    const sim = { familia: "credito", lote: d.lotes.creditoSoScore };
+    await testar(width, sim, async ctx => {
+        const { p, g, cartao, eventos } = ctx;
+        const botao = await conferirSugestao(ctx, "Avisar se Algo Mudar", "09-avisar");
+        assert.equal(await cartao.locator(".rotuloProximo").innerText(), "Fique de Olho");
+        assert.equal(await cartao.locator("dt").innerText(), "Para Que Serve");
+        assert.equal(await botao.innerText(), "Escolher o Que Acompanhar");
+        const evento = { tela: base, sugestao: "avisar:mudancas", alvo: "p:" + pf.id };
+        assert.deepEqual(eventos, [{ ...evento, tipo: "sugestao_vista" }]);
+        await cartao.getByRole("button", { name: "Agora Não" }).click();
+        await cartao.waitFor({ state: "detached" });
+        await p.locator("#toast", { hasText: "só volta depois de 30 dias" }).waitFor();
+        assert.deepEqual(eventos.at(-1), { ...evento, tipo: "sugestao_dispensada" });
+        await g.locator('[data-a="close"]').click();
+        await g.waitFor({ state: "detached" });
+        // Fechar devolve o endereço um instante depois.
+        await p.waitForFunction(() => !location.hash.startsWith("#consulta/"));
+        await p.evaluate(id => { location.hash = "#consulta/" + id; }, sim.lote.final.consulta_lote_id);
+        await g.locator(".rpPessoa").waitFor();
+        await p.waitForLoadState("networkidle");
+        assert.equal(await cartao.count(), 0, "A dispensada não volta");
+    });
+    if (width !== 390) return;
+    // Quem já é acompanhado e quem ficou sem resposta não recebem o aviso.
+    await testar(width, { ...sim, ficha: { ...d.ficha[pf.id], acompanhada: true } }, semSugestao);
+    const falhou = structuredClone(sim.lote);
+    for (const a of falhou.porPessoa.pessoas[0].assuntos) for (const f of a.fontes) Object.assign(f, { estado: "Fora do Ar", tom: "nt" });
+    await testar(width, { ...sim, lote: falhou }, semSugestao);
+    console.log("Aviso da pessoa, dispensa e medição", width, "OK");
+}
+
+async function inteiroTeor(width) {
+    const detalhe = structuredClone(d.imoveis.matricula.comFicha);
+    Object.assign(detalhe.matricula, { onus: [{ tipo: "Penhora", ato: "R.5", valor: null, desde: "10/01/2026", explicacao: "Há uma penhora." }],
+        pedido: { uf: "SP", municipio: d.onr.SP.municipios.municipios[0], cartorio: "2", matricula: "45210" } });
+    await testar(width, { familia: "matricula", lote: d.lotes.matricula, detalhe, origemBens: true, teor: true,
+        titular: d.ficha[d.lista.pessoas.find(p => p.nome === "Pedro Lima").id] }, async ctx => {
+        const { g, cartao, eventos, pedidos } = ctx;
+        const botao = await conferirSugestao(ctx, "Pedir a Certidão Oficial", "10-certidao");
+        assert.equal(await cartao.locator("dt").innerText(), "Para Que Serve");
+        assert.equal((await botao.innerText()).replaceAll("\u00a0", " "), "Pedir Certidão, R$ 98,40");
+        assert.equal(eventos[0].alvo, "r:" + detalhe.matricula.resultado_id);
+        await botao.click();
+        await g.locator("#sp").waitFor();
+        assert.equal(await g.locator("#sp").inputValue(), "45210");
+        assert.equal(await g.locator('.op[aria-pressed="true"]').getAttribute("data-fonte"), "registradores_certidao");
+        await g.page().waitForFunction(() => document.querySelector("#registry")?.value === "2");
+        assert.equal(eventos.at(-1).tipo, "sugestao_tocada");
+        assert.deepEqual(pedidos, []);
+    });
+    console.log("Penhora oferece a certidão com fé pública", width, "OK");
+}
+
+async function depositar(width) {
+    const conta = { titular: true, saldo: 4.1, minimo: 10, plano: "Gratuito", mensalidade: 0, cota: { limite: 15, usado: 0, diaria: true },
+        recarga: null, cartao: null, documento: false, extrato: [], ha_mais: false };
+    const sim = { familia: "localizar", lote: d.lotes.localizar, encadear: d.lotes.bens, deposito: { conta,
+        cotacao: pago => ({ custo_total_reais: 7.8, saldo_disponivel_reais: pago ? 204.1 : 4.1, saldo_suficiente: pago, franquia_unidades: 0, franquia_por_eixo: {} }) } };
+    await testar(width, sim, async ({ p, g, cartao, pedidos, cotacoes, capturar, eventos }) => {
+        await p.evaluate(() => { document.body.dataset.saldo = "4.10"; });
+        await cartao.locator(".odBotao").click();
+        await g.locator("#pixPedido").click();
+        await g.locator("input[name=amount]").fill("200");
+        await g.getByRole("button", { name: "Continuar", exact: true }).click();
+        await g.getByRole("button", { name: /^Pagar/ }).click();
+        const continuar = g.getByRole("button", { name: /^Continuar a Consulta/ });
+        await continuar.waitFor();
+        assert.equal((await continuar.innerText()).replaceAll("\u00a0", " "), "Continuar a Consulta, R$ 7,80");
+        assert.match(await g.locator(".saldoPedido").innerText(), /de Marina[\s\S]+Seu pedido ficou guardado/);
+        for (const tema of temas(["claro", "escuro"])) await capturar("11-deposito", tema);
+        const antes = cotacoes.length;
+        await continuar.click();
+        await g.locator("#sendOrder:enabled", { hasText: "Continuar" }).waitFor();
+        assert.equal(await g.locator('.op[aria-pressed="true"]').count(), 2, "As escolhas voltam como estavam");
+        assert.deepEqual(pedidos, [], "Continuar não envia nada");
+        for (const tema of temas(["claro", "escuro"])) await capturar("12-retomado", tema);
+        await justificar(g);
+        await g.locator("#sendOrder:enabled", { hasText: "7,80" }).waitFor();
+        assert.ok(cotacoes.length > antes, "O pedido guardado é cotado de novo");
+        assert.deepEqual(pedidos, [], "Só a confirmação envia");
+        await g.locator("#sendOrder:enabled").click();
+        await g.locator('[aria-current="step"]', { hasText: "Consultando" }).waitFor();
+        assert.equal(pedidos.length, 1);
+        assert.equal(eventos.at(-1).tipo, "sugestao_convertida");
+        assert.equal(await p.evaluate(() => window.pedidoGuardadoEstudio), null);
+    });
+    console.log("Depósito devolve o pedido, cota de novo e espera a confirmação", width, "OK");
+}
+
 async function matricula(width) {
     const { resultado, comFicha } = d.imoveis.matricula;
     const pessoa = d.lista.pessoas.find(p => p.nome === "Pedro Lima");
@@ -614,10 +728,10 @@ async function vinculos(width) {
     if (width === 390) {
         const detalhe = structuredClone(sim.lote.resultado);
         detalhe.vinculos.pistas = [];
-        await testar(width, { ...sim, detalhe }, semSugestao);
+        await testar(width, { ...sim, detalhe }, soAviso);
         const ambigua = structuredClone(sim.lote.resultado);
         ambigua.vinculos.socios.push({ nome: "PEDRO LIMA", documento: "11144477735", fonte: "cadastro" });
-        await testar(width, { ...sim, detalhe: ambigua }, semSugestao);
+        await testar(width, { ...sim, detalhe: ambigua }, soAviso);
     }
     console.log("Vínculos só abre ficha por pista com identificação completa e sem ambiguidade", width, "OK");
 }
@@ -647,7 +761,7 @@ async function naFicha(width) {
         const passo = lugar.locator(".proximoPasso");
         await passo.waitFor();
         assert.equal(await passo.locator("b").innerText(), "Pedir as 2 Matrículas");
-        assert.equal(await limpo(passo.locator("button")), "Pediras2," + preco(valor));
+        assert.equal(await limpo(passo.locator(".odBotao")), "Pediras2," + preco(valor));
         const ultimo = await linha.locator(".fpBem").last().boundingBox();
         assert.ok((await passo.boundingBox()).y >= ultimo.y + ultimo.height, "O passo fica abaixo dos imóveis");
         for (const tema of temas(["claro", "escuro"])) {
@@ -666,7 +780,7 @@ async function naFicha(width) {
                 path: `${process.env.ESTUDIO_CAPTURAS}/05-ficha-bens-${width}x${width === 390 ? 844 : 900}-${tema}.png`, animations: "disabled",
             });
         }
-        await passo.locator("button").click();
+        await passo.locator(".odBotao").click();
         await g.locator(".precoDados", { hasText: /R\$/ }).waitFor();
         assert.equal(await g.locator('[aria-current="step"]').innerText(), "Escolher");
         assert.equal(await g.locator("#sp").inputValue(), "002548");
@@ -714,28 +828,31 @@ async function credito(width) {
         await g.locator('#direct [data-fonte="cadastro_quod"][aria-pressed="true"]').waitFor();
     });
     if (width === 390) {
-        await testar(width, { ...sim, lote: d.lotes.creditoSoScore }, semSugestao);
+        await testar(width, { ...sim, lote: d.lotes.creditoSoScore }, soAviso);
         const comRenda = (faixa, lote = sim.lote) => {
             const detalhe = structuredClone(lote.resultado);
             detalhe.credito.renda.faixa = faixa;
             return { ...sim, lote, detalhe };
         };
-        await testar(width, comRenda(null, d.lotes.creditoSoRenda), semSugestao);
+        await testar(width, comRenda(null, d.lotes.creditoSoRenda), soAviso);
         // Manter score e classe para provar que nenhum deles ativa a sugestão.
         for (const faixa of [null, 0, "0", "0,00", "R$ 0,00", "", "   ", "Sem renda", "Não informada", "  NÃO  INFORMADA  "])
-            await testar(width, comRenda(faixa), semSugestao);
+            await testar(width, comRenda(faixa), soAviso);
         for (const faixa of [7350, "R$ 0 a R$ 500", "R$ 6.800 a R$ 8.400", "dois a quatro salários mínimos"])
             await testar(width, comRenda(faixa, d.lotes.creditoSoRenda), async ({ cartao, cotacoes }) => {
                 assert.equal(await cartao.locator("b").innerText(), "Endereços e Telefones");
                 assert.deepEqual(cotacoes[0].fontes, ["cadastro_quod"]);
             });
-        await testar(width, { ...sim, ficha: d.jaTem }, semSugestao);
+        await testar(width, { ...sim, ficha: d.jaTem }, soAviso);
     }
     console.log("Renda presumida por valor ou faixa, zero, ausências, score e classe", width, "OK");
 }
 
 try {
     for (const width of larguras([1440, 390])) {
+        await avisar(width);
+        await inteiroTeor(width);
+        await depositar(width);
         await matricula(width);
         await rural(width);
         await vinculos(width);

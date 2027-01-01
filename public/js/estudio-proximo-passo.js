@@ -3,8 +3,71 @@
 // falta no mesmo assunto, depois outro assunto. `mostra` diz o que a consulta sugerida pode trazer,
 // sem repetir o resultado, que já está logo acima do cartão.
 // A ficha orienta o texto e exclui repetições. O catálogo prepara o Escolher.
-window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatricula, pedirMatriculas }) {
+window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatricula, pedirMatriculas, pedirInteiroTeor, toast }) {
   const { formatarReais } = moedaEstudio;
+  const DISPENSAR_DIAS = 30;
+  const dispensadas = new Set((() => {
+    try { return JSON.parse(document.body.dataset.sugestoesDispensadas || "[]"); } catch { return []; }
+  })());
+  const chaveDe = item => item.origem + ":" + (item.id || item.base || item.fonte || item.familia);
+  const alvoDe = (item, pessoa) => item.teor ? "r:" + item.teor.resultado_id : "p:" + pessoa.id;
+  const dispensada = (item, pessoa) => dispensadas.has(chaveDe(item) + "|" + alvoDe(item, pessoa));
+
+  // O que apareceu, foi tocado, dispensado ou virou consulta. A medição nunca atrapalha a tela.
+  const vistas = new Set();
+  let tocada = null;
+  function medir(tipo, { sugestao, alvo }) {
+    return fetch("/app/eventos-uso", {
+      method: "POST", keepalive: true,
+      headers: { Accept: "application/json", "Content-Type": "application/json",
+        "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')?.content || "" },
+      body: JSON.stringify({ eventos: [{ tela: location.pathname, tipo, sugestao, alvo }] }),
+    }).then(r => r.ok, () => false);
+  }
+  gaveta.el.addEventListener("pedido:enviado", () => {
+    if (tocada) medir("sugestao_convertida", tocada);
+    tocada = null;
+  });
+  // Quem saiu para depositar ainda pode voltar ao mesmo pedido.
+  gaveta.el.addEventListener("gaveta:fechada", () => { if (!window.pedidoGuardadoEstudio) tocada = null; });
+  // Só conta quando o cartão entra na tela. Numa categoria fechada, ninguém o viu.
+  function acompanharCartao(card, item, pessoa) {
+    const evento = { sugestao: chaveDe(item), alvo: alvoDe(item, pessoa) };
+    const marca = evento.sugestao + "|" + evento.alvo;
+    const olho = new IntersectionObserver(entradas => {
+      if (!entradas.some(x => x.isIntersecting)) return;
+      olho.disconnect();
+      if (!vistas.has(marca)) medir("sugestao_vista", evento);
+      vistas.add(marca);
+    });
+    olho.observe(card);
+    // Antes da ação do próprio botão, que pode trocar a tela.
+    card.querySelector(":scope > button").addEventListener("click", () => {
+      tocada = evento;
+      medir("sugestao_tocada", evento);
+    }, true);
+    const nao = document.createElement("button");
+    nao.type = "button";
+    nao.className = "odLink naoProximo";
+    nao.textContent = "Agora Não";
+    nao.onclick = async () => {
+      nao.disabled = true;
+      if (!await medir("sugestao_dispensada", evento)) {
+        nao.disabled = false;
+        return toast("Não foi possível guardar. Tente de novo.", { estado: "falhou" });
+      }
+      dispensadas.add(marca);
+      olho.disconnect();
+      card.remove();
+      if (gaveta.el.open) gaveta.el.querySelector("h2")?.focus({ preventScroll: true });
+      toast(`Esta sugestão só volta depois de ${DISPENSAR_DIAS} dias.`);
+    };
+    let links = card.querySelector(".linksProximo");
+    if (!links) card.append(links = Object.assign(document.createElement("div"), { className: "linksProximo" }));
+    links.append(nao);
+    return card;
+  }
+
   const local = x => [x.cidade && tituloEstudio(x.cidade), x.uf].filter(Boolean).join("/");
   const alternativa = (familia, simbolo, titulo, mostra, acao) => ({ familia, simbolo, titulo, mostra, acao });
 
@@ -70,7 +133,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
         const positivas = d.certidoes?.filter(c => c.estado === "positiva");
         const c = positivas?.find(c => c.processo) || positivas?.[0];
         if (!c) return;
-        return { familia: "processos", simbolo: "processo", positiva: c,
+        return { id: "positiva", familia: "processos", simbolo: "processo", positiva: c,
           titulo: c.processo ? "Ver o Processo da Positiva" : "Ver a Certidão Positiva",
           mostra: "O que a certidão informa e o documento em PDF." };
       },
@@ -86,23 +149,29 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
             mostra: "Se a dívida com a União foi parcelada ou suspensa. Nesse caso, a certidão sai com efeito de negativa." },
           { familia: "dividas", fonte: "protestos", simbolo: "wallet", titulo: "Falta Ver os Protestos", acao: "Consultar Protestos",
             mostra: "Dívida com banco, loja ou pessoa que foi levada a cartório." },
-          protesto && { familia: "certidoes", simbolo: "certificate", protesto, titulo: "Certidão do Protesto",
+          protesto && { id: "certidao_protesto", familia: "certidoes", simbolo: "certificate", protesto, titulo: "Certidão do Protesto",
             mostra: "O cartório, a data e o valor para pedir a certidão." },
         ].filter(Boolean);
       },
-      sem: alternativa("certidoes", "certificate", "Provar com as Certidões",
-        "O documento oficial, com validade, da Receita e da Justiça do Trabalho.", "Emitir"),
+      sem: { ...alternativa("certidoes", "certificate", "Provar com as Certidões",
+        "O documento oficial, com validade, da Receita e da Justiça do Trabalho.", "Emitir"), serve: true },
     },
     matricula: {
       propor({ matricula }) {
-        if (matricula?.status === "concluida" && matricula.donos.length)
-          return { familia: "processos", simbolo: "processo", titulares: matricula.donos,
-            mostra: "Cobranças e penhoras contra quem consta como titular do imóvel." };
+        if (matricula?.status !== "concluida") return;
+        return [
+          // A imagem da matrícula não vale como prova. Com penhora, o processo pede a certidão.
+          matricula.pedido && matricula.onus?.some(o => o.tipo === "Penhora") && { id: "inteiro_teor", familia: "matricula", simbolo: "certificate",
+            teor: matricula, serve: true, titulo: "Pedir a Certidão Oficial",
+            mostra: "A mesma matrícula, com fé pública, para juntar no processo." },
+          matricula.donos.length && { familia: "processos", simbolo: "processo", titulares: matricula.donos,
+            mostra: "Cobranças e penhoras contra quem consta como titular do imóvel." },
+        ].filter(Boolean);
       },
     },
     rural: {
       propor(d, fila) {
-        if (fila) return { familia: "aviso", simbolo: "clock", aviso: true,
+        if (fila) return { familia: "aviso", simbolo: "clock", aviso: true, olho: true,
           titulo: `Avisar Quando o ${fila.nome} Chegar`, motivo: "O documento está na fila do órgão. O aviso no Estúdio é grátis." };
       },
     },
@@ -165,7 +234,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       // O crédito vem primeiro: a base que falta completa o mesmo retrato.
       if (origem === "credito" && itens[0]?.fonte) lista.unshift(...itens);
       // A fonte pedida aqui, mesmo sem resposta, não volta como sugestão.
-      else lista.push(...itens.filter(item => item.fonte ? !pedidas.has(item.fonte) : item.titulares || !porFamilia.has(item.familia)));
+      else lista.push(...itens.filter(item => item.fonte ? !pedidas.has(item.fonte) : item.titulares || item.teor || !porFamilia.has(item.familia)));
     }
     // Uma avulsa fora do catálogo de famílias também pode confirmar ausência.
     if (porFamilia.get(undefined)?.vazio && !porFamilia.has("localizar"))
@@ -173,6 +242,15 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
         "Um contato recente, que pode orientar a próxima busca."));
     return lista;
   }
+
+  // Sem consulta a sugerir, sobra acompanhar a pessoa. Só quando tudo respondeu: resultado com
+  // falha pede outra tentativa, não um aviso. Matrícula e imóvel rural falam do imóvel.
+  const respondeu = ({ familia, dados }) => !["matricula", "rural"].includes(familia) && dados.final && !dados.erro && !dados.filaRural &&
+    (dados.vazio || dados.fontes?.length) && !dados.fontes?.some(f => /Fora do Ar|Inconclusiv|Sem Resposta|Sem Emissão|Em Andamento|Indispon|Pausad|Falh|Erro/i.test(f.texto));
+  const avisar = ({ p, acompanhada }) => acompanhada ? null
+    : { origem: "avisar", id: "mudancas", simbolo: "bell", olho: true, serve: true, titulo: "Avisar se Algo Mudar",
+      href: "/app/monitoramento?estudio=1#acompanhar/" + Number(p.id),
+      mostra: "Saber quando uma dívida, um protesto ou uma certidão mudar depois de hoje." };
 
   async function cotarMatriculas(pedidos) {
     const precos = new Map();
@@ -238,6 +316,11 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
 
   async function preparar(item, ficha, motivo) {
     if (item.aviso) return { acao: "Avisar Grátis" };
+    if (item.href) return { acao: "Escolher o Que Acompanhar" };
+    if (item.teor) {
+      const total = await precoMatricula(item.teor.pedido, "registradores_certidao");
+      return Number.isFinite(total) && total >= 0 ? { acao: "Pedir Certidão", total } : undefined;
+    }
     if (item.vinculo || item.positiva || item.protesto) return { acao: "Abrir" };
     if (item.titular && !item.titular.pessoa_id) return { acao: "Escolher Pessoa" };
     if (item.pedidos) {
@@ -257,7 +340,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     return { acao: previa.total == null && !item.fonte && !item.acao ? "Conferir Dados" : "Consultar", ...previa };
   }
 
-  // O botão diz o que faz e quanto custa. Dentro da cota, o selo com o contador vem acima dele.
+  // O botão diz o que faz e quanto custa. Dentro da cota, o selo com o contador vem acima dele e basta.
   function rotularBotao(botao, item, previa) {
     const n = item.pedidos?.length || previa.selecionar?.fontes.length || 1;
     const acao = item.acao && previa.acao === "Consultar" ? item.acao + (item.acao === "Emitir" ? n > 1 ? ` ${n} Certidões` : " Certidão" : "")
@@ -265,7 +348,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     const { total, cota, orcamento } = previa;
     // A mesma regra do rodapé do pedido: é a cotação que diz se a cota foi usada.
     const pelaCota = total === 0 && (orcamento?.franquia_por_eixo?.[cota?.eixo] ?? orcamento?.franquia_unidades) > 0;
-    botao.textContent = acao + (total > 0 ? ", " + formatarReais(total) : pelaCota ? " pela Cota" : total === 0 ? " Grátis" : "");
+    botao.textContent = acao + (total > 0 ? ", " + formatarReais(total) : pelaCota ? cota ? "" : " pela Cota" : total === 0 ? " Grátis" : "");
     if (previa.acao === "Consultar") botao.prepend(icone("consultar"));
     if (!pelaCota || !cota) return;
     const selo = document.createElement("span");
@@ -275,6 +358,9 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
   }
 
   function cartao(item, previa, voltar, sair, aviso, pessoa) {
+    return acompanharCartao(montarCartao(item, previa, voltar, sair, aviso, pessoa), item, pessoa);
+  }
+  function montarCartao(item, previa, voltar, sair, aviso, pessoa) {
     // Na linha de Crédito, a base que falta é um cartão de uma linha só.
     const linha = item.base || item.origem === "credito" && item.fonte === "protestos";
     const card = document.createElement("aside");
@@ -283,8 +369,8 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     if (linha) card.dataset.creditoPassoCard = "";
     if (linha && !item.base) card.dataset.creditoProtestos = "";
     const texto = item.mostra
-      ? `<dl class="mostraProximo"><dt>O Que Pode Mostrar</dt><dd>${esc(item.mostra)}</dd></dl>` : "";
-    card.innerHTML = `<span class="iconeProximo"></span><div><span class="rotuloProximo">Próximo Passo</span>
+      ? `<dl class="mostraProximo"><dt>${item.serve ? "Para Que Serve" : "O Que Pode Mostrar"}</dt><dd>${esc(item.mostra)}</dd></dl>` : "";
+    card.innerHTML = `<span class="iconeProximo"></span><div><span class="rotuloProximo">${item.olho ? "Fique de Olho" : "Próximo Passo"}</span>
       <b>${esc(item.titulo)}</b>${item.motivo ? `<span class="apoio">${esc(item.motivo)}</span>` : ""}</div>${texto}<button type="button"></button>`;
     const logo = item.base || (item.fonte === "protestos" && !linha ? "protestos" : null);
     const desenho = logo && basesCreditoEstudio.logo(logo);
@@ -311,12 +397,16 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       botao.onclick = () => mostrar(aviso.alternar());
       return card;
     }
+    if (item.href) {
+      botao.onclick = () => { location.href = item.href; };
+      return card;
+    }
     if (item.base) {
       botao.textContent = previa.cota?.rotulo || moedaEstudio.formatarCentavos(Math.round(previa.total * 100));
       botao.setAttribute("aria-label", item.titulo + ", " + botao.textContent);
     } else if (!linha) rotularBotao(botao, item, previa);
     // Outro titular tem a ficha dele: a lista do que falta é só da pessoa do resultado.
-    if (pessoa && !linha && !item.titular && (previa.selecionar || item.pedidos)) {
+    if (voltar && !linha && !item.titular && (previa.selecionar || item.pedidos)) {
       const tudo = document.createElement("button");
       tudo.type = "button";
       tudo.className = "odLink tudoProximo";
@@ -325,12 +415,15 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
         sair();
         familias.consultarPessoa({ pessoaId: pessoa.id, casoId: pessoa.casoId, fichaNaGaveta: pessoa.fichaNaGaveta, completar: true, voltar });
       };
-      card.append(tudo);
+      const links = Object.assign(document.createElement("div"), { className: "linksProximo" });
+      links.append(tudo);
+      card.append(links);
     }
     botao.onclick = async () => {
       botao.disabled = true;
-      if (item.pedidos) {
-        await pedirMatriculas(botao, item.pedidos, previa.pessoaId, 0, previa.fichaNaGaveta);
+      if (item.pedidos || item.teor) {
+        if (item.teor) await pedirInteiroTeor(botao, item.teor.pedido, pessoa?.id, pessoa?.fichaNaGaveta);
+        else await pedirMatriculas(botao, item.pedidos, previa.pessoaId, 0, previa.fichaNaGaveta);
         if (botao.isConnected) botao.disabled = false;
         else sair();
         return;
@@ -346,11 +439,17 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
   // Um passo só por resultado. `colocar` põe o cartão no lugar dele, depois do que foi consultado.
   async function sugerir({ resultados, ficha, motivo, atual, colocar, voltar, sair, aviso }) {
     const candidatas = propostas(resultados);
-    if (!candidatas.length) return;
+    const completa = resultados.length > 0 && resultados.every(respondeu);
+    if (!candidatas.length && !completa) return;
     const pessoa = await ficha();
-    if (!atual() || !pessoa) return;
-    const { porFamilia, salvas } = consultadas(pessoa);
+    if (!atual()) return;
+    // A certidão da matrícula é do imóvel. As outras sugestões precisam da ficha.
+    if (!pessoa) candidatas.splice(0, Infinity, ...candidatas.filter(x => x.teor));
+    const ultima = pessoa && completa && avisar(pessoa);
+    if (ultima) candidatas.push(ultima);
+    const { porFamilia, salvas } = pessoa ? consultadas(pessoa) : {};
     for (const item of candidatas) {
+      if (dispensada(item, pessoa?.p)) continue;
       let alvo = pessoa;
       if (item.titulares) {
         const titular = outroTitular(item.titulares, pessoa);
@@ -362,13 +461,14 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
         }
         item.titular = titular;
         item.titulo = "Processos de " + tituloEstudio(titular.nome);
-      } else if (item.fonte ? item.origem !== "credito" && salvas.has(item.fonte) : porFamilia.has(item.familia)) continue;
+      } else if (item.teor || item.href) { /* O servidor já tirou a certidão pedida e a pessoa acompanhada. */ }
+      else if (item.fonte ? item.origem !== "credito" && salvas.has(item.fonte) : porFamilia.has(item.familia)) continue;
       // Outra pessoa exige confirmação própria, inclusive da finalidade.
       const previa = await preparar(item, alvo, item.titular ? null : motivo).catch(() => null);
       if (!atual()) return;
       if (!previa) continue;
       const sugestao = item.cobranca ? { ...item, titulo: bensDe(pessoa) } : item;
-      const card = cartao(sugestao, previa, voltar, sair, aviso, pessoa.p);
+      const card = cartao(sugestao, previa, voltar, sair, aviso, pessoa?.p);
       const credito = "creditoPassoCard" in card.dataset && gaveta.el.querySelector(".resultadoCredito [data-credito-passo]");
       if (credito) credito.replaceChildren(card);
       else colocar(card);
@@ -379,10 +479,10 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
   // A ficha repete o passo das matrículas abaixo do resultado do cartório. Mesma regra, mesma
   // cotação e o mesmo cartão: o clique abre a gaveta no pedido da matrícula.
   sugerir.matriculas = async function (ficha, detalhe) {
-    const item = regras.bens.propor(detalhe);
-    if (!item || consultadas(ficha).porFamilia.has(item.familia)) return;
+    const item = { ...regras.bens.propor(detalhe), origem: "bens" };
+    if (!item.familia || dispensada(item, ficha.p) || consultadas(ficha).porFamilia.has(item.familia)) return;
     const previa = await preparar(item, ficha);
-    return previa && cartao(item, previa, null, () => {});
+    return previa && cartao(item, previa, null, () => {}, null, ficha.p);
   };
   sugerir.credito = async function (ficha, reunido, motivo) {
     const items = regras.credito.propor({ credito_reunido: reunido }).filter(item => item.base !== "protestos");
@@ -391,9 +491,11 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
         fonte: identidadeEstudio.tipo(ficha.p.tipo_pessoa, ficha.p.documento) === "PJ" ? "credito_score_pj" : "credito_score_pf",
         titulo: "Consultar a Boa Vista", motivo: "Pode ter dívida que falta aqui." });
     }
-    for (const item of items) {
+    for (const base of items) {
+      const item = { ...base, origem: "credito" };
+      if (dispensada(item, ficha.p)) continue;
       const previa = await preparar(item, ficha, motivo);
-      if (previa) return cartao(item, previa, null, () => {});
+      if (previa) return cartao(item, previa, null, () => {}, null, ficha.p);
     }
   };
   return sugerir;

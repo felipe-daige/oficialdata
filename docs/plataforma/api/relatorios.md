@@ -372,6 +372,14 @@ em `GET /v1/relatorios/opcoes`), e `cib` (`imovel{cib}` ou `imovel{municipio,uf,
   - Recusa do Incra ("dados divergentes", imóvel inativo) ou robô parado: `falhou`, `devolvido = preco`, nunca em
     conferência, com o recado do Incra no `motivo`. Orçamento com o robô parado: `liberado: false`.
 
+- **Quanto vale (01/01/2027):** `quanto-vale` (`imovel{cep,numero,area}`, `solicitante?{documento?,nome?}`), preço de
+  apartamento pelas vendas do ITBI no mesmo prédio ([regra e medição](../../produtos/quanto-vale.md)). Sem cartório e
+  sem custo de origem: R$ 4,90 (`api.relatorios.preco_quanto_vale`), lote a R$ 0. O orçamento traz também `predio`
+  {`logradouro`, `numero`, `bairro`, `cidade`, `uf`, `vendas`, `area_minima`, `area_maxima`, `area_rotulo`} ou nulo, e
+  `liberado: false` com o motivo quando faltam vendas.
+  - `pronto` com PDF. `resultado` traz `encontrado: true`, `predio`, `area`, `valor`, `minimo`, `maximo`, `valor_m2`,
+    `vendas[]` {`data`, `area`, `valor`, `valor_m2`}, `valor_rotulo`, `orgao`, `origem` e `dados_ate`.
+
 - **Preço = o do Gratuito na tela da OficialData** (Felipe, 03/12/2026): `PrecoOnr::detalhar` com `user_id` 0,
   nunca pelo plano da conta parceira. Taxa 29,90 (prévia e matrícula) ou 39,90 (inteiro teor), mais o cartório.
   Desde 20/12/2026 a emissão própria da matrícula e do inteiro teor retorna `execucao = 0` e `nosso = taxa`.

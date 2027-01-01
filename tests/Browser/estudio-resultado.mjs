@@ -279,6 +279,7 @@ async function testar(width, tema) {
         if (ficha && fichas[ficha[1]]) return json(fichas[ficha[1]]);
         // Na página, o próximo passo é o de verdade. Sem estas amostras ele não sugere nada.
         if (/\/(catalogo\/\d+|consultas\/alvos)$/.test(pathname)) return route.fulfill({ status: 404, json: { message: "Sem amostra" } });
+        if (pathname === "/app/eventos-uso") return route.fulfill({ status: 204 });
         erros.push("Rota inesperada " + pathname);
         return route.abort();
     });

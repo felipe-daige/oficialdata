@@ -31,7 +31,53 @@ window.fontesDoAssunto = (() => {
       .sort((a, b) => peso(a) - peso(b));
   }
   const doEstado = uf => f => !estados(f) || (!!uf && estados(f).includes(uf));
-  return { siglas, estados, fechada, daPessoa, todas, listar: (catalogo, assunto, atalhos, tipo, uf) => todas(catalogo, assunto, atalhos, tipo).filter(doEstado(uf)) };
+  // O essencial de cada categoria: [chave, nome, órgão]. A Ficha e o Quadro do caso partem desta lista.
+  function essenciais(tipo) {
+    const pj = tipo === "PJ";
+    const privada = pj ? [] : [["investigativa_cpf", "Contatos e Parentes", "Base Privada"]];
+    return {
+      identidade: [pj ? ["cadastro", "CNPJ e Sócios", "Receita Federal"] : ["cadastro_pf", "Situação do CPF", "Receita Federal"]],
+      localizar: [["cadastro_quod", "Endereços e Telefones", "Quod"], ...privada],
+      vinculos: [["participacao_societaria", "Participação em Empresas", "Receita Federal"], ...privada],
+      bens: [
+        ["sigef_parcelas", "Parcelas Rurais", "INCRA"],
+        ["inpi_marcas_titular", "Marcas Registradas", "INPI"],
+        ["pesquisa_previa_bens", "Imóveis por Estado", "Registro de Imóveis"],
+      ],
+      dividas: [
+        ["pgfn_devedores", "Devedores da União", "PGFN"],
+        ["cadin_nacional", "Pendências Federais", "CADIN Nacional"],
+        ["protestos", "Protestos em Cartório", "Cenprot Nacional"],
+      ],
+      credito: [
+        [pj ? "credito_score_pj" : "credito_score_pf", "Score e Negativações", "Boa Vista"],
+        ...(pj ? [] : [["renda_presumida", "Renda Presumida", "Classe Econômica"]]),
+      ],
+      processos: [["busca_processual_nacional", "Busca Nacional", "Tribunais do Brasil"]],
+      certidoes: [
+        ["cnd_federal", "CND Federal", "Receita Federal e PGFN"],
+        ["cndt", "CNDT", "Justiça do Trabalho"],
+        ["mte_certidao_debitos", "Débitos Trabalhistas", "Ministério do Trabalho"],
+        ["cnd_estadual", "CND Estadual", "Por Estado"],
+        ["cnd_municipal", "CND Municipal", "Por Município"],
+      ],
+      integridade: [
+        ["improbidade", "Improbidade", "CNJ"],
+        ["ceis", "Inidôneos e Suspensos", "CEIS"],
+        ["cnep", "Lei Anticorrupção", "CNEP"],
+        ["tcu_contas_irregulares", "Contas Irregulares", "TCU"],
+      ],
+    };
+  }
+  // O pedido que abre a categoria inteira: marcado o essencial que falta, à vista todas as outras.
+  // `faltam` e `fontes` são linhas do essencial. A do cartório e a sem região nascem desmarcadas.
+  const pedido = (assunto, { faltam, fontes, regiao, semRegiao }) => ({
+    assunto, atalhos: fontes.map(([chave]) => chave), fontes: faltam.map(([chave]) => chave),
+    titulo: "Completar " + window.categoriasEstudio.titulo(assunto), simbolo: "brilho", uf: regiao?.uf, municipio: regiao?.municipio,
+    desmarcadas: faltam.map(([chave]) => chave).filter(chave => chave === "pesquisa_previa_bens" || semRegiao[chave]),
+    rotulos: Object.fromEntries(fontes.map(([chave, ...detalhes]) => [chave, detalhes])),
+  });
+  return { siglas, estados, fechada, daPessoa, todas, essenciais, pedido, listar: (catalogo, assunto, atalhos, tipo, uf) => todas(catalogo, assunto, atalhos, tipo).filter(doEstado(uf)) };
 })();
 "use strict";
 // Nome e desenho de cada família. A regra chave → família é do servidor (FamiliaEstudio).
@@ -379,7 +425,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   }
 
   function consultarPessoa({ pessoaId, casoId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
-    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome, precoSugerido, campos, creditoCompleto = false, fichaNaGaveta, semMarcar, assunto, atalhos }) {
+    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome, precoSugerido, campos, creditoCompleto = false, fichaNaGaveta, semMarcar, assunto, atalhos, lerEstado }) {
     if (listaFontes) {
       return gaveta.abrir({ titulo, selo: "lista", etapa: 0, corpo: listaFontes, origem });
     }
@@ -397,7 +443,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     return escolher({
       // Sem ficha, o documento basta: a consulta cria a ficha.
       p: { id: pessoaId, casoId, documento, nome, fichaNaGaveta }, chave: familia, fixa: true, uf: uf || campos?.uf, municipio, campos, titulo, rotulos, voltar, nova, motivo, motivoCaso, creditoCompleto, recorte: !!fontes && !creditoCompleto && !assunto, assunto, atalhos,
-      pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao, completar, desmarcadas, simbolo, precoSugerido, origem, semMarcar,
+      pedidas: new Set(fontes || (fonte ? [fonte] : [])), confirmarSugestao, completar, desmarcadas, simbolo, precoSugerido, origem, semMarcar, lerEstado,
     });
   }
 
@@ -575,7 +621,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     try {
       // Ficha, catálogo, endereços e cadastro saem juntos. A prévia do cadastro
       // aceita só o id da ficha, e o documento vem da própria conta.
-      const locais = p.id && !pedidas?.size && (pacote || completar || ["processos", "dividas", "certidoes"].includes(chave));
+      const locais = p.id && (entrada.lerEstado || !pedidas?.size && (pacote || completar || ["processos", "dividas", "certidoes"].includes(chave)));
       const ler = (leitura, fn) => p.id ? daPessoa(p.id, leitura, fn) : fn();
       const assets = document.getElementById("consultasAssets").dataset;
       if (lista) precarregar?.();
@@ -687,22 +733,30 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     return opcoes.sort((a, b) => (a.preco ?? Infinity) - (b.preco ?? Infinity))[0];
   }
 
+  // As categorias do Quadro com as mesmas consultas da Ficha. Cada uma leva o pedido que a abre inteira.
   function ofertasQuadro(tipo, catalogo, historico, creditoReunido) {
-    return window.categoriasEstudio.ordem.filter(chave => familias[chave]).map(chave => {
-      const reunido = chave === "credito" ? creditoReunido : null;
-      const def = reunido ? { ...familias.credito, opcoes: () => [...bases(tipo).slice(0, 3), renda] } : familias[chave];
-      const info = { def, tipo, catalogo, historico, manual: true, fixa: true };
-      const itens = itensDaFamilia(info);
-      const fontes = itens.filter(f => f.disponivel);
-      const restritas = itens.filter(f => f.estado === "restrita");
-      const chaves = new Set(def.opcoes(info).map(([id]) => id));
-      const resultados = historico.filter(h => chaves.has(h.chave) && h.estado === "Consultado" && h.detalhes_url);
-      const curtas = { protestos: "Protestos", pgfn_devedores: "União", pge_sp_divida_ativa: "SP",
-        credito_score_pf: "Score", credito_score_pj: "Score", renda_presumida: "Renda" };
-      const nomes = fontes.map(f => curtas[f.chave] || f.nome);
-      const resumo = nomes.length <= 3 ? new Intl.ListFormat("pt-BR").format(nomes) :
-        `${nomes[0]} e Mais ${nomes.length - 1}`;
-      return { chave, titulo: def.titulo, simbolo: def.simbolo, resumo, resultados, reunido, restritas, menor: menorOferta(fontes) };
+    const { essenciais, fechada, listar, pedido } = window.fontesDoAssunto;
+    const { ordem, titulo, daFonte } = window.categoriasEstudio;
+    const padrao = essenciais(tipo), porChave = new Map(catalogo.map(f => [f.chave, f]));
+    // O histórico vem do mais novo ao mais antigo.
+    const esperando = chave => ["Consulta em andamento", "Consulta indisponível"].includes(historico.find(h => h.chave === chave)?.estado);
+    const recente = chave => consultaRecente(historico.find(h => h.chave === chave && h.estado === "Consultado")?.consultado_em);
+    return ordem.map(chave => {
+      const fontes = padrao[chave], atalhos = fontes.map(([id]) => id);
+      const faltam = fontes.filter(([id]) => porChave.has(id) && !esperando(id) && !recente(id));
+      const lista = listar(catalogo, chave, atalhos, tipo).filter(f => !recente(f.chave));
+      const abertas = lista.filter(f => !fechada(f) && f.estado !== "restrita");
+      const essencial = abertas.filter(f => atalhos.includes(f.chave));
+      const primeira = lista[0] && (fontes.find(([id]) => id === lista[0].chave)?.[1] || texto(tituloEstudio(lista[0].nome)));
+      return {
+        chave, titulo: titulo(chave), simbolo: familias[chave]?.simbolo || chave, reunido: chave === "credito" ? creditoReunido : null,
+        resumo: lista.length > 1 ? `${primeira} e Mais ${lista.length - 1}` : primeira || "", quantas: lista.length,
+        restrita: !abertas.length && lista.some(f => f.estado === "restrita"),
+        resultados: historico.filter(h => (atalhos.includes(h.chave) || daFonte(h.chave) === chave) && h.estado === "Consultado" && h.detalhes_url),
+        menor: menorOferta(essencial.length ? essencial : abertas),
+        // Sem a região na rede do caso, as certidões por estado e município nascem desmarcadas e a gaveta lê o estado.
+        pedido: { ...pedido(chave, { faltam, fontes, semRegiao: { cnd_estadual: true, cnd_municipal: true } }), lerEstado: true },
+      };
     });
   }
 
@@ -1061,7 +1115,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     // abre o mesmo resultado detalhado na pílula e no histórico.
     const familia = chave === "avulsa" && itens.length === 1 ? familiaDaFonte(itens[0], info.tipo) || chave : chave;
     Object.assign(contexto, {
-      titulo: info.titulo === "Protestos" ? info.titulo : def.titulo, simbolo: def.simbolo, familia, motivoCaso, motivoInicial: info.motivo,
+      titulo: info.titulo === "Protestos" ? info.titulo : def.titulo, simbolo: def.simbolo, familia, assunto: info.assunto, motivoCaso, motivoInicial: info.motivo,
       confirmarSugestao: contextoConfirmado,
       apoio: info.creditoCompleto ? nome(p) || documento(p) : motivoCaso ? "Para " + (nome(p) || documento(p)) : def.rotulo,
       voltar: info.fixa || info.creditoCompleto ? info.voltar : null,

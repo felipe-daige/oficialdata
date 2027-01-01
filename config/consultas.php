@@ -132,7 +132,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['geo_publico', 'minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'receita_cib', 'incra_ccir', 'rfb_rffp', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'sefaz_go_certidao', 'sefaz_ba_dscre', 'sefaz_ms_pndfis', 'sefaz_mt_cnd', 'sefaz_ma_cnd', 'sefaz_pr_cnd', 'sefaz_ap_certidao', 'sefaz_pe_regularidade', 'sefaz_sp_certidao', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
+    'providers_gratuitos' => ['geo_publico', 'vendas_itbi', 'minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'receita_cib', 'incra_ccir', 'rfb_rffp', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'sefaz_go_certidao', 'sefaz_ba_dscre', 'sefaz_ms_pndfis', 'sefaz_mt_cnd', 'sefaz_ma_cnd', 'sefaz_pr_cnd', 'sefaz_ap_certidao', 'sefaz_pe_regularidade', 'sefaz_sp_certidao', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
 
     // Caminho público medido por CNJ; documento continua no contrato da revenda.
     'cnj_seeu_provider' => env('CONSULTAS_CNJ_SEEU_PROVIDER', 'infosimples'),
@@ -3747,6 +3747,7 @@ return [
         'historico_veicular' => 'patrimonio',
         'confirmacao_veicular' => 'patrimonio',
         'mapa_propriedade' => 'imoveis',
+        'valor_imovel_vendas' => 'imoveis',
         'car_imovel' => 'imoveis',
         'cafir_imovel' => 'imoveis',
         'cib_imovel' => 'imoveis',
@@ -4121,6 +4122,7 @@ return [
         'vinculos_societarios' => 'Vínculos societários (participações)',
         'participacao_societaria' => 'Participação societária (Receita Federal, base nacional)',
         'mapa_propriedade' => 'Mapa da propriedade rural',
+        'valor_imovel_vendas' => 'Valor do imóvel pelas vendas do prédio',
         'car_imovel' => 'CAR: Dados e polígono do imóvel',
         'cafir_imovel' => 'Receita Federal: CAFIR do imóvel',
         'cib_imovel' => 'Receita Federal: Cadastro Imobiliário Brasileiro (CIB)',
@@ -5382,6 +5384,7 @@ return [
         'nirf_imovel' => (float) env('CONSULTA_CREDITOS_NIRF_IMOVEL', 1.00),
         // Caminho direto (robô da Receita, 24/12/2026): mesmo produto, mesmo preço, mesma env.
         'nirf_imovel_direta' => (float) env('CONSULTA_CREDITOS_NIRF_IMOVEL', 1.00),
+        'valor_imovel_vendas' => (float) env('CONSULTA_CREDITOS_VALOR_IMOVEL_VENDAS', 4.90),
         'mapa_propriedade' => (float) env('CONSULTA_CREDITOS_MAPA_PROPRIEDADE', 4.90),
         'car_imovel' => (float) env('CONSULTA_CREDITOS_CAR_IMOVEL', 1.00),
         // Consultas processuais (lista de processos por parte) — custo conservador até smoke.

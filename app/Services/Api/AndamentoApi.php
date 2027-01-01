@@ -128,6 +128,7 @@ class AndamentoApi
         $cib = null;
         $mapa = null;
         $ccir = null;
+        $valor = null;
         foreach (ConsultaResultado::with(['cliente', 'participante'])->whereIn('consulta_lote_id', $ids)->get() as $r) {
             $dados = (array) $r->resultado_dados;
             if (is_array($dados['cib_imovel'] ?? null)) {
@@ -135,6 +136,9 @@ class AndamentoApi
             }
             if (is_array($dados[DocumentosApi::MAPA] ?? null)) {
                 $mapa = self::mapa($dados[DocumentosApi::MAPA]);
+            }
+            if (is_array($dados[DocumentosApi::VALOR] ?? null)) {
+                $valor = self::valor($dados[DocumentosApi::VALOR]);
             }
             foreach (['sncr_ccir_direta', DocumentosApi::CCIR] as $c) {
                 if ($ccir === null && is_array($dados[$c] ?? null) && $dados[$c] !== []) {
@@ -165,6 +169,9 @@ class AndamentoApi
         }
         if ($ccir !== null) {
             return $ccir;
+        }
+        if ($valor !== null) {
+            return $valor;
         }
 
         return $ufs !== [] ? ['bens' => array_slice($bens, 0, 200), 'ufs' => $ufs] : $iptu;
@@ -237,6 +244,13 @@ class AndamentoApi
         }
 
         return rescue(fn () => app(\App\Services\Consultas\Cartorio\ServentiaPorCns::class)->resolver(str_pad($digitos, 6, '0', STR_PAD_LEFT)), null, report: false);
+    }
+
+    /** Quanto vale: a estimativa como a fonte gravou, ou o motivo de não haver número. */
+    public static function valor(array $bloco): array
+    {
+        return is_array($bloco['estimativa'] ?? null) ? $bloco['estimativa']
+            : ['encontrado' => false, 'motivo' => (string) ($bloco['mensagem'] ?? 'Não há vendas suficientes neste prédio.')];
     }
 
     public static function mapa(array $bloco): array

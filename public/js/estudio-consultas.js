@@ -17,7 +17,7 @@ window.estudioConsultas = function ({
     api, request, resolverPessoas, contextoPedido, open, gaveta, icone, icon, esc, fmt, queryPeople, invalidar, novoCaso, objetivos,
     verResultado: info => verResultado(info), precarregar: () => carregarAtalhos().catch(() => {}),
   });
-  const proximoPasso = window.estudioProximoPasso({ familias, gaveta, icone, esc, precoMatricula, pedirMatriculas });
+  const proximoPasso = window.estudioProximoPasso({ familias, gaveta, icone, esc, precoMatricula, pedirMatriculas, pedirInteiroTeor, toast });
   const { acompanhar, verResultado, verConsulta, paginaResultado, sairDaPagina, observarLotes } = window.estudioLotes(gaveta, icone, familias.reabrir,
     invalidar, pedirMatriculas, { api: read, registrarNoCaso, request, proximoPasso, toast, familias });
   // Mesma chave usada por consulta-especifica.js para recuperar um envio incerto.
@@ -273,10 +273,14 @@ window.estudioConsultas = function ({
   }
   // O atalho original cota e confirma uma matrícula por vez. A seleção
   // só troca os dados no Escolher e não reutiliza motivo ou token de envio.
-  async function precoMatricula({ uf, municipio, cartorio }) {
-    const consulta = new URLSearchParams({ fonte: "registradores_matricula", uf, municipio, cartorio });
+  async function precoMatricula({ uf, municipio, cartorio }, fonte = "registradores_matricula") {
+    const consulta = new URLSearchParams({ fonte, uf, municipio, cartorio });
     const r = await request("/app/consulta/nova/fontes/preco-cartorio?" + consulta);
     return r.preco?.total;
+  }
+
+  function pedirInteiroTeor(origem, { matricula, ...local }, pessoaId, fichaNaGaveta) {
+    return open(4, origem, { ...local, valor: String(matricula), pessoaId, fichaNaGaveta });
   }
 
   async function pedirMatriculas(origem, imoveis, pessoaId, indice = 0, fichaNaGaveta) {
