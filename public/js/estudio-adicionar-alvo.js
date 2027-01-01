@@ -567,7 +567,7 @@ function abrir({
     if (modo === "caso") return `<label class="rot topo" for="casoDestino">Caso</label>
       ${seletor([...(podeAbrir ? [["novo", "Abrir um Caso Novo"]] : []), ...nomes])}`;
     if (!lista.length) return "";
-    return `<label class="vincularCaso"><input type="checkbox" id="vincularCaso"${estado.vincular ? " checked" : ""}>
+    return `<label class="vincularCaso"><input type="checkbox" class="odMarca" id="vincularCaso"${estado.vincular ? " checked" : ""}>
         <span>Vincular ${vinculado[atual.tipo]} a um caso existente</span></label>
       ${estado.vincular ? `<label class="rot topo" for="casoDestino">Caso</label>
         ${seletor([...(estado.destino === "sem" ? [["sem", "Escolha o Caso"]] : []), ...nomes])}` : ""}`;

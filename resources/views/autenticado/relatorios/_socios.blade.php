@@ -15,7 +15,7 @@
         </form>
         <form id="rel-socios-selecao" class="rel-col" hidden>
             <fieldset class="rel-socios-candidatos"><legend>Confira a identidade</legend><p class="rel-ajuda">Nomes iguais podem pertencer a pessoas diferentes. Confira o CPF e o nascimento antes de continuar.</p><div id="rel-socios-candidatos"></div></fieldset>
-            <label class="rel-socios-aceite"><input type="checkbox" id="rel-socios-confirmacao" required><span>Conferi os dados e confirmo que o CPF escolhido pertence ao sócio.</span></label>
+            <label class="rel-socios-aceite"><input type="checkbox" class="odMarca" id="rel-socios-confirmacao" required><span>Conferi os dados e confirmo que o CPF escolhido pertence ao sócio.</span></label>
             <button type="submit" class="rel-btn rel-btn--secundario" id="rel-socios-orcar" disabled>Ver preço do anexo</button>
         </form>
         <div id="rel-socios-orcamento" class="rel-conteudo-nota rel-col" hidden>

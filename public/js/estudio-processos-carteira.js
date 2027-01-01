@@ -87,7 +87,7 @@ function portfolioItem(c) {
         lado = { autora: "Parte Autora", cobrada: "Parte Ré" }[c.side],
         situacao = [lado, status(c)].filter(Boolean).join(", ");
     return `<article class="portfolioRow" draggable="true" ondragstart="dragCase(event,${c.id})">
- <div class="who"><input type="checkbox" ${view.selection.includes(c.id) ? "checked" : ""} value="${c.id}" aria-label="Selecionar ${esc(c.caption)}" onchange="selectCaseRow(${c.id},this.checked)">
+ <div class="who"><input type="checkbox" class="odMarca" ${view.selection.includes(c.id) ? "checked" : ""} value="${c.id}" aria-label="Selecionar ${esc(c.caption)}" onchange="selectCaseRow(${c.id},this.checked)">
  ${courtMark(c)}<div class="grow"><button class="headlineBtn" title="${esc(c.caption)}" onclick="showCase(${c.id})">${esc(c.caption)}</button><small class="caseId" title="${esc(c.court)}, ${esc(c.cnj)}"><span>${esc(c.court)},&nbsp;</span><span>${esc(c.cnj)}</span></small></div></div>
  <div class="dirColumn">${folderMarker(c)}</div>
  <div class="caseTrace">${originButton(c)}<small class="watchText ${tracked(c) ? "live" : ""}" title="${esc(lado ? c.client + ": " + situacao : situacao)}">${situacao}</small></div>
@@ -181,7 +181,7 @@ function portfolioView(espera) {
  ${btn("Filtros", "filtersUI()", "secondary", "filter")}</div>
  ${filterChips()}
  <section class="surface collection">
- <div class="portfolioRow colnames"><span><input aria-label="Selecionar página" type="checkbox" onchange="pickAll(this.checked)">Processo</span><span>Pasta</span><span>Origem e Situação</span><span>Último ato</span><span></span></div>
+ <div class="portfolioRow colnames"><span><input aria-label="Selecionar página" type="checkbox" class="odMarca" onchange="pickAll(this.checked)">Processo</span><span>Pasta</span><span>Origem e Situação</span><span>Último ato</span><span></span></div>
  <div class="casePages">${espera ? processosPendentes() : portfolioRows.slice(0, 1).map(portfolioItem).join("") || (view.folder > 0 && !folderBy(view.folder)?.total ? empty("Pasta Vazia", "Escolha os processos que ficam nesta pasta.", { acao: `fillFolder(${view.folder})`, rotulo: "Escolher Processos", cria: true }) : empty("Nenhum Processo Encontrado", "Veja todos os processos da carteira.", { icone: "busca", acao: "selectFolder(-1)", rotulo: "Limpar Filtros" }))}</div>
  <div class="between portfolioFooter">${
      chosen.length

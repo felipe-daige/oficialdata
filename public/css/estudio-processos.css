@@ -144,13 +144,7 @@ textarea:focus {
 select:hover {
     border-color: var(--line);
 }
-input[type="checkbox"] {
-    accent-color: var(--blue);
-    width: 16px;
-    height: 16px;
-    margin: 0;
-    flex: none;
-}
+:is(.checkline, .portfolioRow, .folderColors) { --marca: 24px; }
 label {
     display: grid;
     gap: 6px;

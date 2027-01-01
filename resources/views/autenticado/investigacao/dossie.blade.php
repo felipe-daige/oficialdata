@@ -65,7 +65,7 @@
             <h2>Gerar o Dossiê</h2>
             <p>Respostas do caso, quem está nele e a rede, patrimônio, linha do tempo, o que o dossiê não cobre e os comprovantes das consultas. Nenhuma consulta nova é feita.</p>
             <label class="opcao">
-                <input type="checkbox" name="leitura" value="1" @checked(old('leitura'))>
+                <input type="checkbox" class="odMarca" name="leitura" value="1" @checked(old('leitura'))>
                 <span><b>Incluir Leitura com IA</b><br><small>Síntese, hipóteses de trabalho e próximos passos, escritos só a partir do dossiê. Você revisa o texto antes de o PDF sair.</small></span>
             </label>
             <div class="botoes">

@@ -27,6 +27,8 @@ Antes de animar qualquer coisa, a pergunta é quantas vezes por dia a pessoa dis
 paginação e filtro de lista (o swap parcial do `navegarLista`), checkbox, botão de ícone dentro de
 célula de tabela, e qualquer coisa disparada por atalho.
 
+Exceção do Estúdio (01/01/2027, pedido do Felipe): o círculo de marcar (`.odMarca`) gira ao ser escolhido.
+
 ## Tokens
 
 Duração: `--motion-rapida` 120ms · `--motion-base` 180ms · `--motion-media` 260ms ·

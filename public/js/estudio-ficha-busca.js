@@ -88,7 +88,7 @@ export function buscaDaFicha(ctx, { origem, historico }) {
         <span class="fqTexto"><b>${esc(a.titulo)}</b><small>${esc(a.apoio || ctx.tituloDe(a.chave))}</small></span>
         ${a.selo ? ctx.pecas.selo(a.selo[0] === "in" ? "achou" : a.selo[0], a.selo[1]) : ""}${icon("arrow")}</button>`;
     const linhaFalta = f => `<button type="button" class="fqLinha" data-fq-marca="${esc(f.chave)}" aria-pressed="${ctx.marcadas.has(f.chave)}">
-        <span class="fqCirculo" aria-hidden="true"><span class="fqIcone">${icon("check")}</span></span>
+        <span class="odMarca" aria-hidden="true"></span>
         <span class="fqTexto"><b>${esc(f.nome)}</b><small>${esc(ctx.tituloDe(f.categoria))}</small></span><span class="fqPreco">${esc(ctx.textoCusto(f.custo))}</span></button>`;
     function mostrar() {
         const termos = limpar(campo.value).split(/\s+/).filter(Boolean), bate = t => termos.every(termo => t.includes(termo));

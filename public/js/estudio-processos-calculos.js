@@ -210,10 +210,10 @@ function perguntasCalculo(editor) {
             ${moeda ? 'inputmode="decimal" placeholder="0,00"' : ""} ${atributos}>${texto ? '<small>' + esc(texto) + '</small>' : ""}</label>`;
     };
     const escolha = (nome, titulo, itens) => `<fieldset class="calcEscolhas"><legend>${esc(titulo)}</legend>` +
-        itens.map(([valor, rotulo, nota]) => `<label class="calcOpcao"><input type="radio" name="${prefixo}${nome}"
+        itens.map(([valor, rotulo, nota]) => `<label class="calcOpcao"><input type="radio" class="odMarca" name="${prefixo}${nome}"
             data-resposta="${nome}" value="${esc(valor)}" ${String(r[nome]) === String(valor) ? "checked" : ""}>
             <span><strong>${esc(rotulo)}</strong>${nota ? '<small>' + esc(nota) + '</small>' : ""}</span></label>`).join("") + '</fieldset>';
-    const marcar = (nome, titulo, nota = "") => `<label class="calcOpcao"><input type="checkbox" data-resposta="${nome}"
+    const marcar = (nome, titulo, nota = "") => `<label class="calcOpcao"><input type="checkbox" class="odMarca" data-resposta="${nome}"
         ${r[nome] ? "checked" : ""}><span><strong>${esc(titulo)}</strong>${nota ? '<small>' + esc(nota) + '</small>' : ""}</span></label>`;
     const data = (nome, titulo, texto = "") => campo(nome, titulo, { tipo: "date", texto });
     const taxa = (nome, titulo, exemplo) => campo(nome, titulo, { atributos: `inputmode="decimal" placeholder="${exemplo}"` });
@@ -1084,7 +1084,7 @@ function montarEditorCalculo(host, dados, gaveta = null) {
 let navegandoCalculos = false;
 function modelosPdf(bens, acao) {
     return '<section class="surface calcCard calcModelos"><h2>Baixar PDF</h2>' +
-        (bens ? '<label class="calcOpcao"><input type="checkbox" data-calc-bens checked><span>Incluir Bens à Penhora</span></label>' : "") +
+        (bens ? '<label class="calcOpcao"><input type="checkbox" class="odMarca" data-calc-bens checked><span>Incluir Bens à Penhora</span></label>' : "") +
         '<div class="calcAcoes">' + acaoCalculo("Simples", acao, "", "download",
             'data-modelo="simples" title="Identificação, resumo dos valores e total devido"') +
         acaoCalculo("Completo", acao, "principal", "download",

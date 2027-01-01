@@ -60,10 +60,7 @@
 .conCard .conPreco { margin-top: 20px; font-variant-numeric: tabular-nums; }
 .conCard .conPreco b { font-weight: 700; }
 .conCard .conPreco :is(span, s) { font-size: 14px; color: var(--sub); }
-.conCheck { display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--line); border-radius: 8px; color: #fff; }
-.conCheck svg { width: 18px; height: 18px; stroke-width: 2.6; visibility: hidden; }
-[aria-pressed="true"] > .conCheck { border-color: var(--acao); background: var(--acao); }
-[aria-pressed="true"] > .conCheck svg { visibility: visible; }
+.conCard { --marca: 26px; }
 .conSeta { flex: none; width: 24px; height: 24px; color: var(--icone-bloco); stroke-width: 2.4; }
 :is(.conSituacoes, .conRecebe, .conBreve) h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
 .conSituacoes { margin-top: 28px; }
@@ -148,7 +145,7 @@
 .conGaveta legend { padding: 0; margin-bottom: 14px; }
 .conRelacoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .gaveta .conRelacoes label { position: relative; display: block; overflow: hidden; border: 2px solid var(--edge); border-radius: 16px; background: var(--paper); cursor: pointer; }
-.conGaveta input[type="radio"] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.conGaveta :is(.conRelacoes, .conMotivos) { --marca: 26px; }
 .gaveta .conRelacoes label:has(:checked) { border-color: var(--acao); background: var(--icone-bloco-fundo); }
 .gaveta .conGaveta label:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
 .conRelacoes .conCena { height: 116px; }
@@ -157,8 +154,9 @@
 .conRelacoes b { font-size: 18px; }
 .conRelacoes .conNome span { font-size: 14px; font-weight: 400; color: var(--sub); white-space: nowrap; }
 .conSigla { position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: 8px; background: var(--paper); color: var(--icone-bloco); font-size: 14px; font-weight: 700; }
-.conMarca { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--acao); color: #fff; visibility: hidden; }
-label:has(:checked) > .conMarca { visibility: visible; }
+.conGaveta label > .odMarca { outline: 0; }
+.conRelacoes .odMarca { position: absolute; z-index: 1; right: 8px; top: 8px; }
+.conMotivos .odMarca { order: 1; margin-left: auto; }
 .gaveta .conCampo { display: grid; align-content: start; gap: 8px; font-size: 16px; font-weight: 600; }
 .conCampo :is(input, select, textarea) { width: 100%; min-width: 0; }
 .gaveta .conCampo label { font-size: 16px; font-weight: 600; color: var(--ink); }

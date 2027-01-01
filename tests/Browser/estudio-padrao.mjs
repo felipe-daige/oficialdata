@@ -1,6 +1,6 @@
 import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { caminhoPublico, evidencias } from "../Frontend/support/caminhos.mjs";
 
@@ -45,6 +45,9 @@ h2 { font: var(--od-bloco) }
 <div class="linha" role="radiogroup" aria-label="Pagamento">
 <button class="odOpcao" role="radio" aria-checked="true">${icone}Cartão</button>
 <button class="odOpcao" role="radio" aria-checked="false">${icone}Boleto</button></div>
+<div class="linha marcas"><label><input type="checkbox" class="odMarca"> Consulta</label>
+<label><input type="radio" class="odMarca" name="m"> Motivo</label>
+<button class="odBotao" aria-pressed="false">Ficha <span class="odMarca"></span></button></div>
 <div class="linha"><button class="odChave" role="switch" aria-checked="false" aria-label="Avisos"></button>
 <input class="odCampo" aria-label="Busca" placeholder="Buscar na Ficha">
 <select aria-label="Tipo"><option>Prazo</option></select>
@@ -58,6 +61,11 @@ h2 { font: var(--od-bloco) }
 <div class="odBarraCelular"><span id="menuAcoes"></span>
 <button class="odBotao principal">${mais} Investigar</button></div>
 </body></html>`;
+
+// Todo checkbox e radio do Estúdio é o círculo de marcar. Nenhuma tela volta ao quadrado do navegador.
+for (const arquivo of readdirSync("public/js").filter(nome => /^estudio.*\.js$/.test(nome)))
+    for (const campo of readFileSync("public/js/" + arquivo, "utf8").match(/<input[^>]*type="(?:checkbox|radio)"[^>]*/g) || [])
+        assert.match(campo, /class="odMarca"/, `${arquivo}: ${campo}`);
 
 const browser = await chromium.launch();
 try {
@@ -164,6 +172,27 @@ try {
             }
             assert.equal(await page.locator(".lookup input").evaluate(el => getComputedStyle(el).borderTopWidth), "0px");
             assert.match(await campos[1].evaluate(el => getComputedStyle(el).backgroundImage), /svg/);
+            // O mesmo círculo no checkbox, no radio, no botão e no cartão de opção, com o mesmo giro.
+            const marcas = () => page.evaluate(async () => {
+                await Promise.allSettled(document.getAnimations().map(a => a.finished));
+                const ver = (el, pseudo) => { const c = getComputedStyle(el, pseudo); return [c.borderRadius, c.borderColor, c.backgroundColor, c.backgroundImage, c.transform !== "none"].join("|"); };
+                return [...[...document.querySelectorAll(".marcas .odMarca")].map(el => ver(el)), ver(document.querySelector(".odOpcao[data-prova]"), "::after")];
+            });
+            const marcarTudo = sim => page.evaluate(sim => {
+                for (const el of document.querySelectorAll(".marcas input")) el.checked = sim;
+                document.querySelector(".marcas button").setAttribute("aria-pressed", sim);
+                const opcao = document.querySelectorAll(".odOpcao")[1];
+                opcao.dataset.prova = "";
+                opcao.setAttribute("aria-checked", sim);
+            }, sim);
+            await marcarTudo(true);
+            const ligadas = new Set(await marcas());
+            assert.equal(ligadas.size, 1, [...ligadas].join("\n"));
+            assert.match([...ligadas][0], /^50%.*svg.*true$/);
+            await marcarTudo(false);
+            const livres = new Set(await marcas());
+            assert.equal(livres.size, 1, [...livres].join("\n"));
+            assert.match([...livres][0], /^50%.*none\|false$/);
             const chave = page.getByRole("switch");
             await chave.evaluate(el => el.setAttribute("aria-checked", "false"));
             await page.evaluate(() => window.scrollTo(0, 0));

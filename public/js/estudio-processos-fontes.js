@@ -63,7 +63,7 @@ function mostrarInscricao(o, abrir) {
 function removerInscricao(o) {
     const corpo = pop("Remover " + o.inscricao + "?", `
         <p>As publicações desta inscrição deixam de chegar. Os processos já encontrados continuam na carteira.</p>
-        ${o.acompanhados ? `<label class="checkline"><input type="checkbox" name="parar">Parar também de acompanhar ${count(o.acompanhados, "processo", "processos")} desta OAB</label>` : ""}
+        ${o.acompanhados ? `<label class="checkline"><input type="checkbox" class="odMarca" name="parar">Parar também de acompanhar ${count(o.acompanhados, "processo", "processos")} desta OAB</label>` : ""}
         ${confirmarAcao("Remover", "", true)}`, "inscricao");
     const botao = painelProcessos.querySelector(".pe .perigo");
     botao.onclick = () => gravarFonte(botao, "/app/oab/" + o.id, { parar_processos: !!corpo.querySelector("[name=parar]")?.checked }, "DELETE", "OAB removida");
@@ -212,7 +212,7 @@ function conferirParte(e, entrada, p) {
             <div><dt>Seu Saldo</dt><dd>${valorFonte.format(p.saldo)}</dd></div></dl>
         <div class="fonteLinhas">${p.linhas.map((l) => `<div><b>${esc(nomes.get(l.alvo) || "Parte não disponível")}</b><small>${esc(l.rotulo.replace(" · ", ", "))}</small><span>${esc(estado(l))}</span></div>`).join("")}</div>
         <small>${p.por_verificacao ? "O valor é cobrado do saldo a cada verificação." : "A mensalidade sai do saldo enquanto a vigilância estiver ativa."} Você pode parar quando quiser. A busca é por amostragem, e a falta de aviso não prova que não existe ação.</small>
-        ${p.novas ? '<label class="checkline"><input type="checkbox" name="aceite">Conferi as partes, os tribunais e os valores e autorizo esta cobrança recorrente</label>' : "<p>Nenhuma combinação nova para ativar.</p>"}
+        ${p.novas ? '<label class="checkline"><input type="checkbox" class="odMarca" name="aceite">Conferi as partes, os tribunais e os valores e autorizo esta cobrança recorrente</label>' : "<p>Nenhuma combinação nova para ativar.</p>"}
         <footer>${btn("Voltar", "")}${p.novas ? btn("Ativar Vigilância", "", "principal") : ""}</footer>`, "comecar");
     const [voltar, ativar] = painelProcessos.querySelectorAll(".pe .odBotao");
     voltar.onclick = () => escolherParte(e);

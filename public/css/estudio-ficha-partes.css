@@ -119,19 +119,8 @@
 .fqLogos > .odCategoria { width: 34px; height: 34px; margin: 0; }
 .fqLogos > .odLogo { --logo: 34px; }
 .fqLogos > .odLogo + .odLogo { margin-inline-start: -12px; }
-.fqCirculo {
-    display: none;
-    flex: none;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    border: 2px solid var(--blue);
-    color: white;
-}
-[aria-pressed] > .fqCirculo { display: grid; place-items: center; }
-[aria-pressed=false] > .fqCirculo > .fqIcone, .fqLinha[aria-pressed] > .fqIcone:last-child { display: none; }
+.fqLinha:not([aria-pressed]) > .odMarca, .fqLinha[aria-pressed] > .fqIcone:last-child { display: none; }
 .fqLinha[aria-pressed=true] { background: var(--pale); }
-[aria-pressed=true] > .fqCirculo { border-color: var(--acao); background: var(--acao); }
 .fqBarra { display: flex; gap: 3px; height: 14px; border-radius: 7px; overflow: hidden; }
 .fqBarra i, .fqLinha > i { background: var(--icone); }
 .fqBarra i { display: block; height: 100%; }
@@ -284,7 +273,5 @@
     .fqResposta:hover { border-color: var(--blue); }
 }
 @media (prefers-reduced-motion: no-preference) {
-    .fqCirculo { transition: transform var(--mov-lento) var(--mov-curva), background var(--mov-medio); }
-    [aria-pressed=true] > .fqCirculo { transform: rotate(360deg); }
     .fqResposta:active { transform: scale(.97); }
 }

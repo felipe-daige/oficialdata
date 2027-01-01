@@ -1247,7 +1247,7 @@ function caseOptions(root, initial, folder = null) {
         if (folder != null) {
             quantidade = items.length;
             choices.innerHTML = items.map((c) =>
-                `<label class="checkline"><input type="checkbox" name="case" value="${c.id}" ${chosen.has(c.id) ? "checked" : ""}><span>${esc(c.caption)}<small>${esc(folderNames(c))}</small></span></label>`
+                `<label class="checkline"><input type="checkbox" class="odMarca" name="case" value="${c.id}" ${chosen.has(c.id) ? "checked" : ""}><span>${esc(c.caption)}<small>${esc(folderNames(c))}</small></span></label>`
             ).join("") || (search?.value ? empty("Nenhum Processo Encontrado", "", { icone: "busca" }) : empty("Todos os Processos Já Estão Nesta Pasta"));
             button.disabled = !chosen.size;
         } else {
