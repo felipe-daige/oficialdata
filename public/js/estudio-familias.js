@@ -894,11 +894,13 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
         [form, botoes, atualizar] = [f, b, refazer];
         form.querySelectorAll(".atalhosCompletar button").forEach((botao, j) => botao.onclick = () => {
           // O atalho nunca marca o cartório. Só na Cota e Nenhum também o desmarcam.
+          const antes = botoes.filter(b => b.ariaPressed === "true").length;
           grupos.forEach((g, i) => {
             if (!botoes[i].disabled && (!g.cartorio || j)) botoes[i].ariaPressed = String(!g.cartorio && atalhos[j][1](g));
           });
           sincronizar();
           atualizar();
+          window.pingoEstudio(botao, form.ownerDocument.getElementById("sendOrder"), botoes.filter(b => b.ariaPressed === "true").length - antes);
         });
         form.querySelector("#alvo-0-uf")?.addEventListener("input", () => {
           if (!contexto.camposOcultos?.size) sincronizar();

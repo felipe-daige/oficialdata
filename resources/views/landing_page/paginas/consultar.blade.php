@@ -31,8 +31,8 @@
         </div>
 
         <p style="margin-top:1rem;font-size:0.875rem;color:rgba(255,255,255,.62);">
-            Conta grátis, sem cartão. A primeira consulta você paga no Pix, só o valor dela, sem depósito
-            mínimo. Depois do cadastro, a matrícula já aparece preenchida.
+            Conta grátis, sem cartão. Para consultar, deposite saldo
+            ou assine um plano. Depois do cadastro, a matrícula já aparece preenchida.
         </p>
     </div>
 </section>

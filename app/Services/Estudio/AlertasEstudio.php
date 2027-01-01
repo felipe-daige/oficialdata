@@ -289,14 +289,27 @@ class AlertasEstudio
             isset($d['consulta_lote_id']) => $alvos['lotes']->has($lote) ? $this->acao('Ver Resultado', self::BASE.'#resultado/'.$lote) : null,
             isset($d['monitoramento_consulta_id']) && ! $ciclo, isset($d['certidao_id']) && ! $certidao,
             $alerta->cliente_id && ! $cliente, $alerta->participante_id && ! $participante => null,
-            $renovar && $pessoa => $this->acao('Renovar', self::BASE.'#perfil/'.$pessoa->id),
-            $renovar && ($cliente || $participante || $certidao) => $this->acao('Renovar', self::BASE.'#consultas'),
+            $renovar && ($pessoa || $cliente || $participante || $certidao) => $this->acao('Renovar', self::BASE.($pessoa ? '#perfil/'.$pessoa->id : '#consultas'))
+                + $this->renovacao($d['certidao_tipo'] ?? null, $pessoa, $documento, $nome),
             $lote !== null => $alvos['lotes']->has($lote) ? $this->acao('Ver Resultado', self::BASE.'#resultado/'.$lote) : null,
             $pessoa !== null => $this->acao('Abrir Ficha', self::BASE.'#perfil/'.$pessoa->id),
             default => null,
         };
 
         return [$apoio ?: $alerta->descricao, $acao];
+    }
+
+    /** O que a gaveta de consulta precisa para abrir na fonte e na pessoa. Sem a fonte gravada, ela abre em Certidões. */
+    private function renovacao(mixed $fonte, ?object $pessoa, mixed $documento, ?string $nome): array
+    {
+        $documento = Documento::normalizar(is_string($documento) ? $documento : '');
+        // Certidão de cartório é pedida pela matrícula: só a pessoa não basta.
+        if (in_array($fonte, config('certidoes.alvo_proprio'), true) || ! in_array(strlen($documento), [11, 14], true)) {
+            return [];
+        }
+
+        return ['consulta' => ['pessoaId' => $pessoa?->id, 'documento' => $documento, 'nome' => $nome]
+            + (is_string($fonte) && $fonte !== '' ? ['fonte' => $fonte] : ['familia' => 'certidoes'])];
     }
 
     private function juntar(array $partes): string

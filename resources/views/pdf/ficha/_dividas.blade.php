@@ -186,3 +186,5 @@
     @endif
 @endforeach
 @endif
+
+@include('pdf.ficha._evolucao', ['evolucao' => $f['evolucao'] ?? []])

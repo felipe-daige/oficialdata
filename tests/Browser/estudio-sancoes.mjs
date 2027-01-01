@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
 import { larguras, temas } from "./cenarios.mjs";
-import { componentes } from "./estudio-componentes.mjs";
+import { abrirCategoriaFicha, componentes } from "./estudio-componentes.mjs";
 
 const base = "/app/investigacao/estudio";
 const pessoa = { id: 501, nome: "Horizonte Serviços Ltda", documento: "11222333000181", tipo_pessoa: "PJ" };
@@ -111,8 +111,8 @@ async function testar(width, tema) {
         if (tema === "escuro") await p.click("#theme");
         const leitura = p.locator("[data-leitura-perfil='integridade']");
         await leitura.waitFor({ state: "attached" });
-        assert.match(await p.locator(".odCat", { has: leitura }).first().innerText(), /66 Registros/);
-        if (!await leitura.isVisible()) await p.locator(".odCat", { has: leitura }).locator("button").first().click();
+        if (!await leitura.isVisible()) await abrirCategoriaFicha(p, "integridade");
+        assert.match(await p.locator(".odCat", { has: leitura }).first().innerText(), /10 Vigentes/);
         const naFicha = leitura.locator(".sancaoPeca").first();
         const celular = width <= 760, linhas = naFicha.locator(".sancaoLinha:visible");
         // Dez atos: três inidoneidades e dois impedimentos à vista, o resto a um toque.

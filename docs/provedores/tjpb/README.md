@@ -26,6 +26,7 @@ fora da oferta por falta de resposta consistente. A varredura estadual própria 
 
 ## Documentos neste diretório
 
+- [Certidão de distribuição cível para PF e PJ](certidoes.md) — medição por leitura de 31/12/2026.
 - [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
 - [Smokes](smokes.md): ledger das medições.
 - Contratos e provas por sistema nos links abaixo; pendência não significa integração entregue.

@@ -192,9 +192,9 @@ async function cenario(width, tema) {
   await fechar();
   await abrir("#perfil/" + marina.id);
   await abrirCategoriaFicha(p, "vinculos");
-  await p.waitForSelector("#pfV4 [data-achado]");
-  assert.equal(await p.locator("#pfV4 [data-achado]").count(), 2);
-  await p.locator('#pfV4 [data-valor="111.444.777-35"]').click();
+  await p.waitForSelector("#pfV4 .pfLinha [data-achado], #pfV4 .pfItem [data-achado]");
+  assert.equal(await p.locator("#pfV4 details [data-achado]").count(), 2);
+  await p.locator('#pfV4 details [data-valor="111.444.777-35"]').click();
   assert.equal(await g.locator('[data-campo="nome"]').inputValue(), "Helena Teles");
   await conferirOrigem(/Achado em.*Parentes/s);
   await g.locator(".alvoPrincipal:enabled").waitFor();

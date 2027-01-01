@@ -97,13 +97,13 @@ it('não libera com bônus de trial nem crédito manual — e fim do trial não 
     expect(ExigeDeposito::bloqueada('registradores_matricula', $this->user->id))->toBeTrue();
 
     $this->travelTo($this->user->trial_expires_at);
-    // Gratuito com saldo de bônus segue travado; sem saldo nenhum abre (Pix da primeira consulta).
+    // Gratuito com saldo de bônus segue travado; sem saldo nenhum abre: só consulta depois de depositar.
     $gratuito = User::factory()->create(['credits' => 10]);
     expect(ExigeDeposito::bloqueada('protestos', $this->user->id))->toBeTrue()
         ->and(ExigeDeposito::bloqueada('protestos', $gratuito->id))->toBeTrue();
 });
 
-it('conta sem saldo e sem deposito fica liberada: so consulta pagando o Pix da primeira consulta', function () {
+it('conta sem saldo e sem deposito ve o preco: so consulta depois de depositar', function () {
     $semSaldo = User::factory()->create(['credits' => 0]);
     $comBonus = User::factory()->create(['credits' => 15]);
 

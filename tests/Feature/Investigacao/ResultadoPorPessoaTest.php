@@ -125,6 +125,54 @@ it('corta em 10 processos e soma o resto', function () {
         ->and($p['contagem']['achados'])->toBe(13);
 });
 
+it('projeta lado e andamento pelo CNJ com a leitura do laudo', function () {
+    $u = $this->titular->id;
+    $pessoa = DB::table('pessoas')->insertGetId(['user_id' => $u, 'documento' => '52998224725', 'nome' => 'Ana Exemplo']);
+    $fonte = 'tjsp_esaj_primeiro_grau';
+    $processo = fn ($n) => array_diff_key(resultadoPorPessoaProcesso('Passivo', $n), ['polo' => true]);
+    $lote = resultadoPorPessoaLote($u, [$fonte], [
+        ['pessoa_id' => $pessoa, 'alvo_documento' => '52998224725', 'resultado_dados' => [$fonte => ['registros' => [
+            $processo(1) + ['parte_consultada' => 'Executada: Ana Exemplo', 'situacao' => 'Em andamento'],
+            $processo(2) + ['partes' => 'Autora: Ana Exemplo; Réu: João Exemplo'],
+            $processo(3) + ['partes' => 'Autora: Outra Pessoa; Réu: João Exemplo', 'situacao' => 'Arquivado'],
+            array_replace($processo(4), ['classe' => 'Agravo de Instrumento', 'parte_consultada' => 'Polo Passivo: Ana Exemplo']),
+            $processo(5) + ['parte_consultada' => 'Ré: Ana Exemplo'],
+            $processo(5) + ['parte_consultada' => 'Autora: Ana Exemplo'],
+        ]]]],
+    ]);
+
+    $p = app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0];
+
+    expect((array) $p['processos'])->toBe([
+        '00000014520258260100' => ['papel' => 'cobrada', 'ativo' => true],
+        '00000024520258260100' => ['papel' => 'autora', 'ativo' => false],
+        '00000054520258260100' => ['papel' => null, 'ativo' => false],
+    ])->and($p['achados'])->toHaveCount(1);
+});
+
+it('publica o PDF arquivado e as datas da certidão na linha da fonte', function () {
+    $u = $this->titular->id;
+    $arquivo = "comprovantes/{$u}/cnd.pdf";
+    Storage::disk('local')->put($arquivo, '%PDF-1.4');
+    $lote = resultadoPorPessoaLote($u, ['cnd_federal', 'cndt'], [
+        ['alvo_documento' => '52998224725', 'resultado_dados' => [
+            'cnd_federal' => ['status' => 'Negativa', 'comprovante_arquivo' => $arquivo,
+                'emissao_data' => '2026-12-31', 'data_validade' => '29/06/2027'],
+            'cndt' => ['status' => 'Negativa', 'comprovante_arquivo' => "comprovantes/{$u}/ausente.pdf",
+                'comprovante' => 'https://example.test/certidao.pdf'],
+        ]],
+    ]);
+    $fontes = collect(app(ResultadoPorPessoa::class)->ler($lote)['pessoas'][0]['assuntos'])->pluck('fontes')->collapse()->keyBy('chave');
+
+    expect($fontes['cnd_federal']['pdf'])->toBe($fontes['cnd_federal']['comprovante_url'])
+        ->toContain('/comprovante/cnd_federal')
+        ->and($fontes['cnd_federal']['emissao'])->toBe('31/12/2026')
+        ->and($fontes['cnd_federal']['validade'])->toBe('29/06/2027')
+        ->and($fontes['cndt']['pdf'])->toBeNull()
+        ->and($fontes['cndt']['emissao'])->toBeNull()
+        ->and($fontes['cndt']['validade'])->toBeNull();
+});
+
 it('falha e sem emissão nunca são achado', function () {
     $lote = resultadoPorPessoaLote($this->titular->id, ['cnd_federal', 'protestos'], [
         ['alvo_documento' => '52998224725', 'resultado_dados' => [

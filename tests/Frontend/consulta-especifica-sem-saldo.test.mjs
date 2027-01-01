@@ -38,7 +38,7 @@ try {
             }
             if (path === '/consultas') return route.fulfill({ contentType: 'text/html', body: req.headers()['x-requested-with'] ? fixture.alvos : fixture.layout });
             if (path.endsWith('/alvos/cotar')) {
-                if (semSaldo) return route.fulfill({ json: { success: true, custo_total_reais: 116.9, saldo_suficiente: false, preco_estimado: false, pix_primeira_consulta_reais: null, recarga_minima_reais: 100, ...cenario.resposta } });
+                if (semSaldo) return route.fulfill({ json: { success: true, custo_total_reais: 116.9, saldo_suficiente: false, preco_estimado: false, recarga_minima_reais: 100, ...cenario.resposta } });
                 return route.fulfill({ json: { success: true, cotacao_token: 'a'.repeat(48), custo_total_reais: 116.9, saldo_suficiente: true, saldo_disponivel_reais: 200, preco_estimado: false } });
             }
             if (path.endsWith('/alvos/executar')) { executions.push(1); return route.fulfill({ status: 422, json: { success: false } }); }

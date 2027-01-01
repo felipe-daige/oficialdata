@@ -2,7 +2,7 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { abrirCategoriaFicha, abrirOfertasFicha, componentes, separadoresVisiveis, justificar } from "./estudio-componentes.mjs";
+import { abrirNovaConsultaFicha, abrirCategoriaFicha, abrirOfertasFicha, componentes, separadoresVisiveis, justificar } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const d = amostras(), pf = d.busca.pessoas[0], base = "/app/investigacao/estudio";
@@ -353,8 +353,7 @@ async function pacote(width) {
     Object.assign(fonte(sim.status, credito), { estado: "aguardando_retorno", label: "Nova tentativa automática" });
     Object.assign(fonte(sim.status, "pgfn_devedores"), { estado: "consultando" });
     await testar(width, sim, async ({ p, g, pedidos, capturar, cartao }) => {
-        if (await p.locator("#pfSummaryConsult").isHidden()) await p.click(".odAcoes summary");
-        await p.click("#pfSummaryConsult");
+        await abrirNovaConsultaFicha(p);
         await g.locator('[data-motivo="0"]').click();
         const enviar = g.locator("#sendOrder:enabled");
         await enviar.waitFor();
@@ -657,13 +656,12 @@ async function naFicha(width) {
     await testar(width, sim, async ({ p, g, pedidos, capturar }) => {
         await abrirCategoriaFicha(p, "bens");
         const lugar = p.locator("[data-proximo-bens]");
-        const linha = p.locator(".pfRow", { has: lugar });
+        const linha = p.locator('.pfSection[data-categoria="bens"]');
         const passo = lugar.locator(".proximoPasso");
         await passo.waitFor();
-        assert.equal(await linha.locator(".pfLabel").innerText(), "Bens");
         assert.equal(await passo.locator("b").innerText(), "Pedir as 2 Matrículas");
         assert.equal((await passo.locator("button").innerText()).replace(/\s/g, ""), "Pediras2," + preco(valor));
-        const ultimo = await linha.locator(".pfItem").last().boundingBox();
+        const ultimo = await linha.locator(".fpBem").last().boundingBox();
         assert.ok((await passo.boundingBox()).y >= ultimo.y + ultimo.height, "O passo fica abaixo dos imóveis");
         for (const tema of temas(["claro", "escuro"])) {
             if ((tema === "escuro") !== !!await p.locator("body.dark").count())
@@ -696,11 +694,11 @@ async function naFicha(width) {
         await lugar.waitFor({ state: "hidden" });
         assert.equal(await passo.count(), 0);
     });
-    // Sem bens no quadro, o passo fica abaixo do resultado do cartório. Pedida, a matrícula não volta a ser sugerida.
+    // Sem bens no quadro, o passo continua na tela de Bens. Pedida, a matrícula não volta a ser sugerida.
     if (width === 1440) await testar(width, { perfil: perfil(false), ficha: structuredClone(ficha), cartorio: [] }, async ({ p }) => {
         await abrirCategoriaFicha(p, "bens");
         const linha = p.locator('.pfRow[data-preset="' + pesquisa + '"]');
-        await linha.locator("+ [data-proximo-bens] .proximoPasso").waitFor();
+        await p.locator('.pfSection[data-categoria="bens"] [data-proximo-bens] .proximoPasso').waitFor();
         assert.equal(await linha.locator(".pfLinhaTexto b").innerText(), "Imóveis por Estado");
     });
     const pedida = structuredClone(ficha);
