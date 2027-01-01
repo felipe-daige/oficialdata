@@ -98,6 +98,30 @@ it('resposta ambígua do robô encerra a tentativa sem novo envio', function (st
     expect($r->status)->toBe('fatal')->and($r->billable)->toBeFalse();
 })->with(['excecao', 'html']);
 
+it('reconhece a página real de sucesso, com aspas sobrando no logotipo', function () {
+    $pagina = <<<'HTML'
+    <!DOCTYPE html>
+    <!--[if IE 9]>
+    <html lang="pt-br" class="ie9 no-js"> <![endif]-->
+    <!--[if !IE]><!-->
+    <html lang="pt-br">
+    <!--<![endif]-->
+    <head><style>p { margin: 0 }</style><script>if (1 < 2) { var x = "'"; }</script></head><body>
+    <img src="https://tribunal.exemplo/logo.png"" class="logo-default" alt="logo">
+    <p>O seu pedido foi cadastrado com sucesso. Para emissão da(s) certidão(ões), serão encaminhadas instruções no e-mail informado, ou anote o(s) número(s) do seu pedido.</p>
+    <p><strong>Número do Pedido</strong>: 1234567 <br>
+    <strong>Tipo de Certidão</strong>: Comarcas e Turmas Recursais (Primeiro Grau) - Cível <br>
+    <strong>CPF Consultado</strong>: 00000000000</p></body></html>
+    HTML;
+    $this->mock(RpaClient::class)->shouldReceive('protocolarEproc')->once()
+        ->andReturn(['estado' => 'SUCESSO', 'respostaOrigem' => ['status' => 200, 'location' => null], 'amostraResposta' => $pagina]);
+    $r = (new EprocCertidoesProvider)->consultar($this->fonte->slug(), $this->fonte->params($this->alvo));
+
+    expect($r->status)->toBe('sucesso')->and($r->raw['data'][0])->toMatchArray([
+        'numero_pedido' => '1234567', 'tipo_certidao' => 'Comarcas e Turmas Recursais (Primeiro Grau) - Cível',
+    ]);
+});
+
 it('preserva o protocolo e só consulta o download configurado, sem novo pedido', function () {
     $this->mock(RpaClient::class)->shouldReceive('protocolarEproc')->once()
         ->andReturn(['estado' => 'SUCESSO', 'respostaOrigem' => ['status' => 200],

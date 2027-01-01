@@ -200,7 +200,8 @@ async function cenario(width, tema) {
   await g.locator(".alvoPrincipal:enabled").waitFor();
   await capturar("02-parente");
   await fechar();
-  await p.locator(`#pfV4 [data-valor="${empresa}"]`).click();
+  // A empresa também aparece, fechada, no painel do vínculo.
+  await p.locator(`#pfV4 [data-valor="${empresa}"][data-achado^="Empresas"]`).click();
   assert.equal(await campo.inputValue(), empresa);
   assert.match(await g.locator(".kick").innerText(), /Empresas/);
   await g.locator(".alvoPrincipal:enabled").waitFor();

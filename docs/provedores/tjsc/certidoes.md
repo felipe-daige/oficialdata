@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-31
+atualizado: 2027-01-01
 owner: OficialData
 tags: [tjsc, certidoes, eproc, escritura]
 ---
@@ -18,7 +18,7 @@ O robô usa a sessão isolada do TJSC e o protocolo eproc de SP e MS. O formulá
 - Sempre informar o nome do consultado e a finalidade declarada. O Kit usa a finalidade da escritura. A venda avulsa requer finalidade do pedido.
 - PF exige CPF, nome da mãe e nome do pai. As caixas de filiação declaram ausência no registro civil e nunca são marcadas. RG e órgão expedidor andam juntos. Só marcar desconhecimento de RG, nacionalidade, estado civil, nascimento ou complemento de endereço se o dado faltar. Dado presente sem correspondência no portal impede o envio.
 - PJ usa razão social, raiz do CNPJ e o endereço da sede. Para os dois tipos, informar UF e município reais. O robô lê a UF do formulário e consulta `/municipios/{idEstado}` antes de enviar. Exige uma correspondência única.
-- A resposta do POST do TJSC ainda não foi medida. O reconhecedor compartilhado exige HTTP 200, confirmação e número único. Em caso de dúvida, conferir manualmente antes de qualquer novo ato. Guardar número, e-mail e nome do pedido para a segunda etapa.
+- A resposta do POST foi medida em 01/01/2027 ([prova](smokes.md)). O reconhecedor compartilhado exige HTTP 200, confirmação e número único. Em caso de dúvida, conferir manualmente antes de qualquer novo ato. Guardar número, e-mail e nome do pedido para a segunda etapa.
 
 ## Entrega e Kit
 
@@ -28,7 +28,8 @@ O Kit pede os dois graus juntos. Em SC, informar UF do vendedor e município, am
 
 ## O que falta medir
 
-- [ ] Conferir retorno dos municípios, condições de uso comercial, custo e resposta do protocolo com autorização.
+- [x] Retorno dos municípios e resposta do protocolo de PJ nos dois graus (01/01/2027).
+- [ ] Conferir condições de uso comercial, custas e a resposta do protocolo de PF.
 - [ ] Medir download, estados de processamento, autenticação e conteúdo real dos PDFs por grau e tipo de pessoa. Conferir o titular impresso, a abrangência, a validade e o caso com ocorrência.
 - [ ] Homologar a emissão e o anexo no Kit, o prazo observado e a compensação. Registrar no [histórico de provas](smokes.md).
 

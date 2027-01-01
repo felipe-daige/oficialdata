@@ -167,6 +167,8 @@ async function cenario(width) {
                 return json(salvo.resultado);
             }
         }
+        // O básico da ficha tem teste próprio: estudio-ficha-identidade.mjs.
+        if (/\/alvos\/\d+\/identidade$/.test(pathname) && req.method() === "GET") return json({ falta: [] });
         erros.push("Rota inesperada " + req.method() + " " + pathname);
         return route.abort();
     });

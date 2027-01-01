@@ -112,7 +112,7 @@ const pessoas = { pessoas: [pessoa], paginas: 1 };
 async function conferir(alvo, rotulo) {
     const medidas = await alvo.evaluate(el => ({
         excesso: el.scrollWidth - el.clientWidth,
-        letras: [...el.querySelectorAll("*")].filter(x => x.checkVisibility() &&
+        letras: [...el.querySelectorAll("*")].filter(x => x.checkVisibility() && !x.matches(".ck[aria-hidden]") && // O ✓ não é lido: o círculo desenha a marca.
             [...x.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) &&
             parseFloat(getComputedStyle(x).fontSize) < 14).map(x => x.textContent),
         marcas: [...el.querySelectorAll(".odLogo, .marca:has(img), .mark:has(img)")].filter(x => x.checkVisibility())

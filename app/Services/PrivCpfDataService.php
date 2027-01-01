@@ -218,7 +218,7 @@ class PrivCpfDataService
             $grupos = $daConta[$cpf] ?? ['informado' => [], 'fonte' => []];
 
             return [$cpf => [
-                'dados_pf' => $grupos['informado'] + ($linha ? $this->identidadeDaLinha($linha) : []) + $grupos['fonte'],
+                'dados_pf' => array_diff_key($grupos['informado'], IdentificacaoDaPessoa::SO_DA_FICHA) + ($linha ? $this->identidadeDaLinha($linha) : []) + $grupos['fonte'],
                 'nome_oficial_conhecido' => $linha !== null
                     && trim((string) ($linha->nome_oficial ?? '')) !== '',
             ]];
