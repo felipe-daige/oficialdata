@@ -1,0 +1,265 @@
+.fcTela, .fcPainel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    container-type: inline-size;
+    color: var(--ink);
+    font: var(--od-texto);
+    overflow-wrap: anywhere;
+}
+.fcPainel { padding: 6px 18px 18px; }
+.fcTela > [data-credito-passo]:empty { display: none; }
+.fcTela > [data-credito-passo] .linksProximo { display: grid; justify-items: center; }
+#pfV4 .pfTela:has(.fcTela .proximoPasso) + .pfDepois { display: none; }
+
+/* A ficha já cuida das margens externas, dos cartões e das linhas. Nestes dois, o conteúdo não é uma lista: sem o fio entre as partes. */
+:is(.fcTela, .fcPainel) :is(.fcScore, .fcMedida) > * + :not([hidden]) { border-top: 0; }
+.fcTela .fqCaixa > .fqLinha, .fcPainel .fqCaixa > .fqLinha {
+    min-height: 60px;
+    gap: 12px;
+    padding: 8px 14px;
+}
+:is(.fcTela, .fcPainel) .fqLinha > .odCategoria { width: 40px; height: 40px; }
+.fcTela .fqLinha > .fqIcone:last-child { display: inline-grid; }
+:is(.fcTela, .fcPainel) :is(.fqLinha, .fcScore) .fqIcone > svg { width: 18px; height: 18px; }
+.fcCabeca {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 46px;
+    padding: 8px 14px;
+}
+#pfV4 .fcCabeca h3, .fcPainel .fcCabeca h3 { margin: 0; font: var(--od-bloco); }
+.fcCabeca > b { font: var(--od-dado); text-align: end; }
+
+.fcTela .fcScore, .fcPainel .fcScore {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 12px 28px;
+    align-items: center;
+    min-width: 0;
+    padding: 12px 18px 16px;
+}
+.fcTela .fcScore {
+    border: 1px solid var(--edge);
+    border-radius: 16px;
+    overflow: visible;
+}
+.fcScore .fqIcone { color: var(--sub); }
+.fcPainel .fcScoreGaveta { grid-template-columns: auto minmax(0, 1fr); }
+.fcBaseScore {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-width: 0;
+}
+.fcBaseScore b { font: var(--od-bloco); }
+.fcBaseScore .odLogo { --logo: 44px; border-radius: 12px; padding: 6px; }
+:is(.fcTela, .fcPainel) :is(.fcBaseScore, .fcRenda, .fcMedida, .fcMontante) small {
+    display: block;
+    color: var(--sub);
+    font: var(--od-apoio);
+}
+.fcNumero { font: var(--od-numero); }
+
+.fcGrafico { min-width: 0; padding-top: 40px; }
+.fcTrilho, .fcLegendas {
+    display: grid;
+    grid-template-columns: var(--fc-colunas);
+    gap: 3px;
+}
+.fcTrilho { height: 16px; }
+.fcTrecho {
+    position: relative;
+    min-width: 0;
+    border-radius: 3px;
+}
+.fcTrecho:first-child { border-start-start-radius: 7px; border-end-start-radius: 7px; }
+.fcTrecho:last-child { border-start-end-radius: 7px; border-end-end-radius: 7px; }
+.fcTrecho[data-cor=vermelho] { background: #d9483b; }
+.fcTrecho[data-cor=amarelo] { background: #f0b429; }
+.fcTrecho[data-cor=verde] { background: #2e9e5b; }
+.fcLegendas { margin-top: 8px; color: var(--sub); font: var(--od-apoio); }
+.fcLegendas [data-atual] { color: var(--ink); font-weight: 700; }
+.fcPino {
+    position: absolute;
+    left: clamp(3px, var(--fc-posicao), calc(100% - 3px));
+    top: 50%;
+    z-index: 1;
+    width: 4px;
+    height: 26px;
+    translate: -50% -50%;
+    border-radius: 2px;
+    background: var(--ink);
+    box-shadow: 0 0 0 2px var(--paper);
+}
+.fcPino b {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 4px);
+    translate: -50%;
+    padding: 2px 10px;
+    border-radius: 8px;
+    color: var(--paper);
+    background: var(--ink);
+    font: 700 16px/1.25 var(--font-sans);
+    white-space: nowrap;
+}
+.fcPino[data-ponta=inicio] b { left: -2px; translate: none; }
+.fcPino[data-ponta=fim] b { left: auto; right: -2px; translate: none; }
+.fcScore .fcPino b { font-size: 20px; padding-inline: 12px; }
+
+.fcRenda, .fcDupla {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+.fcRenda:has(.fcTeste) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.fcDupla { gap: 12px; align-items: start; }
+.fcDupla:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fcRenda > :is(div, form) { padding: 14px 18px; }
+.fcRenda strong {
+    display: block;
+    margin-bottom: 4px;
+    font: 700 22px/1.25 var(--font-sans);
+}
+.fcRenda small b { color: var(--ink); }
+.fcRenda > .fcTeste {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 14px;
+    align-items: center;
+    margin: 0;
+    border-top: 0;
+    border-inline-start: 1px solid var(--edge);
+}
+#pfV4 .fcTeste label { grid-column: 1 / -1; margin: 0; color: var(--sub); font: var(--od-apoio); }
+.fcEntrada {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 46px;
+    padding-inline: 14px;
+    border: 1px solid var(--campo-borda);
+    border-radius: 12px;
+    color: var(--sub);
+    font-size: 18px;
+    white-space: nowrap;
+}
+.fcEntrada:focus-within { outline: 2px solid var(--blue); outline-offset: -1px; }
+#pfV4 .fcEntrada > input {
+    min-width: 0;
+    width: 100%;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink);
+    font: 700 18px/1 var(--font-sans);
+}
+#pfV4 .fcEntrada > input:focus { outline: none; }
+.fcTeste .odBotao { min-height: 46px; }
+
+.fcMontante strong { display: block; font: var(--od-numero); }
+.fcMedida { padding: 16px 18px; }
+.fcMedida > b, .fcDatas b, .fcBase b { font: var(--od-dado); }
+.fcMedida .fcGrafico { padding-top: 38px; }
+.fcMedida .fcTrilho { height: 14px; }
+.fcPrazo {
+    position: relative;
+    display: block;
+    margin-top: 40px;
+    border-radius: 5px;
+    background: var(--edge);
+}
+.fcMedida .fcPrazo { height: 10px; }
+.fcPrazo .fcPino { height: 22px; }
+.fcProgresso {
+    display: block;
+    width: var(--fc-posicao);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--acao);
+}
+.fcDatas {
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+    margin-top: 10px;
+}
+.fcDatas > :last-child { text-align: end; }
+
+.fcBases {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    gap: 1px;
+    background: var(--edge);
+}
+.fcBases > .fcBase {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 68px;
+    padding: 12px 6px;
+    border: 0;
+    border-radius: 0;
+    background: var(--paper);
+    text-align: center;
+    white-space: normal;
+}
+.fcBase > span:not(.odLogo, .odCategoria) { display: grid; justify-items: center; min-width: 0; gap: 3px; }
+.fcBase .odLogo { --logo: 38px; border-radius: 12px; padding: 5px; }
+.fcBase b, .fcBase small { font: var(--od-apoio); }
+.fcBase b { font-weight: 600; }
+.fcBase small { color: var(--blue); }
+.fcBases button:hover { background: var(--icone-fundo); }
+.fcBases button:focus-visible, .fcTela .fcScore:focus-visible { outline-offset: -3px; }
+.fcBase .odSelo { white-space: normal; text-align: start; }
+
+.fcConclusao {
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--atencao-fundo);
+    color: var(--atencao);
+}
+.fcConclusao b { font: var(--od-bloco); }
+.fcConclusao p { margin: 4px 0 0; color: var(--ink); }
+.fcConclusao[data-tom=ok] { background: var(--ok-fundo); color: var(--ok); }
+.fcConclusao[data-tom=nao] { background: var(--icone-fundo); color: var(--ink); }
+.fcChecagem[data-tom=at] > .fqIcone { color: var(--atencao); }
+.fcChecagem[data-tom=ok] > .fqIcone { color: var(--ok); }
+
+.fcSetas { display: flex; gap: 4px; }
+.fcSetas .odBotao { --od-altura: 44px; border-color: transparent; border-radius: 50%; }
+.fcSetas .odBotao:first-child svg { transform: scaleX(-1); }
+.fcPainel .odAvatar { background: var(--pale); color: var(--blue); }
+.fcPainel .fqLinha[aria-pressed=true] > .fqIcone:last-child { display: inline-grid; color: var(--blue); }
+.fcEstado { display: block; margin: 0 0 8px; color: var(--sub); }
+
+@container (width <= 620px) {
+    .fcTela .fcScore { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 14px 16px; }
+    .fcTela .fcScore:has(.fcNumero) { grid-template-columns: minmax(0, 1fr) auto auto; }
+    .fcPainel .fcScoreGaveta:has(.fcGrafico) { grid-template-columns: minmax(0, 1fr); }
+    .fcScore .fcGrafico { grid-column: 1 / -1; grid-row: 2; padding-top: 46px; }
+    .fcRenda:has(.fcTeste), .fcDupla:has(> :nth-child(2)), .fcRenda > .fcTeste { grid-template-columns: minmax(0, 1fr); }
+    .fcRenda > .fcTeste { border-inline-start: 0; border-top: 1px solid var(--edge); }
+    .fcTeste .odBotao { justify-content: space-between; margin-top: 6px; }
+}
+@container (width < 485px) {
+    .fcBases { grid-template-columns: repeat(auto-fit, minmax(min(100%, 83px), 1fr)); }
+    .fcBases > .fcBase { display: grid; justify-items: center; min-height: 92px; }
+}
+.gaveta:has(.fcPainel) .gt .round { width: 44px; min-height: 44px; }
+@media (width <= 390px) {
+    .gaveta:has(.fcSetas) .gt { gap: 6px; padding-inline: 16px; }
+    .fcSetas { gap: 0; }
+    .gaveta:has(.fcSetas) .gt h2 { font-size: 18px; }
+}
+@media (width <= 350px) {
+    .gaveta:has(.fcSetas) .gt .selo { display: none; }
+    .fcPainel { padding-inline: 14px; }
+}

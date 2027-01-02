@@ -494,8 +494,10 @@ function pessoasDaFicha(ctx) {
         }
         const pista = !!e.hipotese || !!dado.hipotese || !!dado.pista || (!nos[id] && grupo === "others");
         const familia = grupo === "family" && !ctx.pj && !id.startsWith("pj_");
-        const no = mapa.get(id) ?? { id, nome, pista, familia, motivos: new Set(), fontes: new Set(),
-            perfil: perfil ?? ctx.perfis?.[id] ?? n.pessoa_id, documento: n.documento || (/^(?:pf|pj)_/.test(id) ? id.slice(3) : ""),
+        const documento = n.documento || (/^(?:pf|pj)_/.test(id) ? id.slice(3) : "");
+        const no = mapa.get(id) ?? { id, nome, pista, familia, motivos: new Set(), fontes: new Set(), documento,
+            tipo: identidadeEstudio.tipo(n.tipo_pessoa || dado.tipo_pessoa, documento),
+            perfil: perfil ?? ctx.perfis?.[id] ?? n.pessoa_id,
             desde: dado.desde || e.desde, situacao: dado.situacao, parte: dado.percentual };
         if (!pista) {
             no.pista = false;
@@ -528,6 +530,19 @@ function pessoasDaFicha(ctx) {
     return { itens: [...mapa.values()], semNome: Math.max(ausentes.size, Number(leitura.sem_nome) || 0) };
 }
 
+function acaoFichaLigada(ctx, no) {
+    if (idPositivo(no.perfil) && ctx.abrirPerfil) {
+        return { titulo: "Abrir Ficha", icone: "doc", fazer() {
+            globalThis.EstudioGaveta.fechar();
+            ctx.abrirPerfil(no.perfil);
+        } };
+    }
+    if (globalThis.EstudioAlvos?.botaoAchado(no.documento, no.nome, ctx.nome)) {
+        return { titulo: "Adicionar Como Alvo", icone: "plus", fazer: foco =>
+            globalThis.EstudioAlvos.abrir({ valor: no.documento, nome: no.nome, achado: (no.pista ? "Pista" : "Vínculo") + " de " + ctx.nome, foco }) };
+    }
+}
+
 function itemVinculo(ctx, no, pessoas) {
     const motivo = [...no.motivos].join(", ") || "Não Informado";
     const dados = [["Motivo", motivo], ["Fontes", [...no.fontes].join(", ") || "Não Informado"]];
@@ -538,16 +553,8 @@ function itemVinculo(ctx, no, pessoas) {
         const outro = l.de === no.id ? l.para : l.para === no.id ? l.de : null;
         if (!no.pista && outro && pessoas.has(outro)) dados.push([l.motivo || "Também em", pessoas.get(outro)]);
     }
-    const acoes = [];
-    if (idPositivo(no.perfil) && ctx.abrirPerfil) {
-        acoes.push({ titulo: "Abrir Ficha", icone: "doc", fazer() {
-            globalThis.EstudioGaveta.fechar();
-            ctx.abrirPerfil(no.perfil);
-        } });
-    } else if (globalThis.EstudioAlvos?.botaoAchado(no.documento, no.nome, ctx.nome)) {
-        acoes.push({ titulo: "Adicionar Como Alvo", icone: "plus", fazer: foco =>
-            globalThis.EstudioAlvos.abrir({ valor: no.documento, nome: no.nome, achado: (no.pista ? "Pista" : "Vínculo") + " de " + ctx.nome, foco }) });
-    }
+    const abrir = acaoFichaLigada(ctx, no);
+    const acoes = abrir ? [abrir] : [];
     if (idPositivo(no.perfil) && ctx.consultar) {
         acoes.push({ titulo: "Consultar", icone: "busca", fazer: origem => ctx.consultar({ pessoaId: Number(no.perfil), nova: true }, origem) });
     }
@@ -773,4 +780,5 @@ const bens = {
     },
 };
 
+export { acaoFichaLigada, pessoasDaFicha };
 export const fichaPessoa = { capa, identidade, localizar, vinculos, bens };
