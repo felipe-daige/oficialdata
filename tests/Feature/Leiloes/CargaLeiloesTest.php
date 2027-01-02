@@ -241,7 +241,7 @@ it('continua na segunda fonte após recusa da primeira e sinaliza falha no coman
     config(['leiloes.fontes.zuk.hosts' => ['www.megaleiloes.com.br']]);
     app()->instance(config('leiloes.fontes.mega.classe'), new FonteFicticiaLeiloes(['bloqueio' => null, 'outro' => anuncioLeilao()]));
     app()->instance(config('leiloes.fontes.zuk.classe'), new FonteFicticiaLeiloes(['J1' => anuncioLeilao()], 'zuk'));
-    $this->artisan('leiloes:sync')->assertExitCode(1);
+    $this->artisan('leiloes:sync', ['fonte' => ['mega', 'zuk']])->assertExitCode(1);
     expect(app(LeiloesAbertos::class)->saoPaulo()['leiloes'][0]['id'])->toBe('zuk-J1');
     Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/outro'));
 });
