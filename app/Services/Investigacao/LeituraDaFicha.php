@@ -639,7 +639,7 @@ final class LeituraDaFicha
 
     private function dividas(array $recentes, array $donas): ?array
     {
-        $itens = $efeitos = $porFonte = [];
+        $itens = $efeitos = $porFonte = $nadas = [];
         $respondeu = $uniaoAberta = $temUniao = false;
         $uniao = null;
         $cadin = DividaEstudio::CADIN;
@@ -662,6 +662,7 @@ final class LeituraDaFicha
             }
             $respondeu = true;
             if ($divida['nada']) {
+                $nadas[] = $chave;
                 if ($chave === 'pgfn_devedores') {
                     $uniao = 0;
                 }
@@ -694,8 +695,10 @@ final class LeituraDaFicha
                 $valor = Dinheiro::lerReais($r['valor_protestado'] ?? $r['valor_divida'] ?? $r['normalizado_valor_atualizado']
                     ?? $r['normalizad_valor_atualizado'] ?? $r['valor_atualizado'] ?? $r['valor'] ?? $r['total'] ?? null);
                 $data = TextoComprovante::data($r['data_protesto'] ?? $r['data_inscricao'] ?? $r['desde'] ?? $r['inscrita_em'] ?? $r['data_informacao'] ?? null);
-                // O CADIN pode listar a mesma inscrição já publicada na dívida ativa.
-                $soma = ! $pago && ! $repetido && $valor !== null && ! in_array($chave, $cadin, true);
+                // O CADIN pode listar a mesma inscrição da dívida ativa. Só soma quando ela deu Nada Consta ou quando é a única fonte com valor.
+                $repete = ['cadin_nacional' => 'pgfn_devedores', 'sefaz_sp_cadin' => 'pge_sp_divida_ativa'][$chave] ?? null;
+                $fora_do_total = $repete !== null && ! in_array($repete, $nadas, true) && array_diff_key($porFonte, [$chave => 0]) !== [];
+                $soma = ! $pago && ! $repetido && $valor !== null && ! $fora_do_total;
                 if ($soma) {
                     $porFonte[$chave] = ($porFonte[$chave] ?? 0) + $valor;
                 }
@@ -713,7 +716,7 @@ final class LeituraDaFicha
                     'sem_nome' => $nome === null, 'dia' => $data, 'lugar' => DividaEstudio::lugar($r), 'consultado_em' => TextoComprovante::data($linha['consultado_em'] ?? null),
                     'fonte' => $chave, 'origem' => $linha['origem'], 'valor' => $valor,
                     'data' => $data === null ? null : substr($data, 6).'-'.substr($data, 3, 2), 'situacao' => $situacao,
-                    'soma' => $soma, 'fora' => $pago ? 'pago' : ($repetido ? 'repetido' : null), 'url' => $linha['detalhes_url']] + DividaEstudio::pendencias($r);
+                    'soma' => $soma, 'fora' => $pago ? 'pago' : ($repetido ? 'repetido' : null), 'fora_do_total' => $fora_do_total, 'url' => $linha['detalhes_url']] + DividaEstudio::pendencias($r);
             }
             if ($chave === 'pgfn_devedores') {
                 $uniao = ! $daUniao ? 0 : (in_array(null, $daUniao, true) ? null : round(array_sum($daUniao), 2));
@@ -728,7 +731,9 @@ final class LeituraDaFicha
                 $efeitos[] = ['bom' => false, 'texto' => "Se vender {$imovel} agora, a União pode contestar a venda.", 'categoria' => 'bens'];
             }
         }
-        $total = count($porFonte) > 1 ? null : round(reset($porFonte) ?: 0, 2);
+        // Protesto sem credor pode ser a própria dívida ativa: com as duas fontes não há total seguro.
+        $incerto = (isset($porFonte['pgfn_devedores']) || isset($porFonte['pge_sp_divida_ativa'])) && isset($porFonte['protestos']);
+        $total = $incerto ? null : round(array_sum($porFonte), 2);
 
         return compact('total', 'uniao', 'itens', 'efeitos');
     }

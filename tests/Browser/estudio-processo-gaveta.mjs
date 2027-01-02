@@ -128,8 +128,8 @@ for (const [width, height] of larguras([[1440, 900], [390, 844], [320, 700]])) f
         await cabe("justiça sem processo");
         await foto("justica");
         await g.locator("[data-fq-indice]").nth(2).click();
-        await g.getByText("Esta fonte não apontou registro na data da consulta.").waitFor();
-        await g.getByText("30/12/2026", { exact: true }).waitFor();
+        await g.getByText("Nenhum processo encontrado nesta fonte.").waitFor();
+        await g.getByText(/Consultado em 30\/12\/2026/).first().waitFor();
         await foto("justica-fonte");
         await g.getByRole("button", { name: "Voltar" }).click();
         await apoio("3 itens");

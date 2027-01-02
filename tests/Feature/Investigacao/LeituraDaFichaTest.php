@@ -273,6 +273,22 @@ it('mantém os valores por fonte e exclui protestos repetidos e títulos cancela
         ->assertJsonPath('dados.leitura.dividas.efeitos.0.categoria', 'certidoes');
 });
 
+it('soma o CADIN só quando a dívida ativa deu Nada Consta', function (?array $pgfn, float $total, bool $fora) {
+    $id = pessoaParaLeitura($this->titular);
+    if ($pgfn !== null) {
+        guardarParaLeitura($this->titular, 'pgfn_devedores', ['pgfn_devedores' => $pgfn]);
+    }
+    guardarParaLeitura($this->titular, 'protestos', ['protestos' => ['status' => 'Positiva', 'registros' => [['valor_protestado' => '100,00']]]]);
+    guardarParaLeitura($this->titular, 'cadin_nacional', ['cadin_nacional' => ['status' => 'Positiva', 'registros' => [['valor' => '40,00']]]]);
+
+    $dividas = $this->getJson('/app/investigacao/estudio/ficha/'.$id)->assertOk()->json('dados.leitura.dividas');
+    $cadin = collect($dividas['itens'])->firstWhere('fonte', 'cadin_nacional');
+    expect($dividas['total'])->toEqual($total)->and($cadin['fora_do_total'])->toBe($fora)->and($cadin['soma'])->toBe(! $fora);
+})->with([
+    'nada consta na PGFN' => [['status' => 'Negativa', 'nada_consta' => true, 'registros' => []], 140.0, false],
+    'PGFN não consultada' => [null, 100.0, true],
+]);
+
 it('lê identidade, sócios e certidão arquivada de uma empresa', function () {
     $documento = '19131243000197';
     $id = pessoaParaLeitura($this->titular, $documento, 'Atlas Ltda');

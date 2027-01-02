@@ -3,7 +3,6 @@ import { partes } from "./estudio-ficha-partes.js";
 // As categorias de risco da ficha por dentro: dívidas, processos, certidões, integridade e o que falta.
 // O que a fonte não informou (null) fica de fora ou aparece como "Não Informado". Nunca vira "nada consta".
 const selo = (estado, texto) => window.seloResultado({ estado, texto });
-const mil = valor => Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 1 });
 
 
 // A escolha da pessoa sobrevive à atualização automática da ficha e zera ao trocar de ficha.
@@ -92,43 +91,29 @@ const valorDe = (ctx, valor) => valor == null ? "Não Informado" : ctx.pecas.din
 
 /* Dívidas e Protestos */
 const mesAno = data => data ? data.split("-").reverse().join("/") : "Sem Data";
-// Só entra no gráfico o que tem data. Uma dívida só não forma degrau.
+// Só entra na curva o que tem data e conta no total. Uma dívida só não forma degrau.
 function comData(dividas) {
-    const somadas = dividas.itens.filter(x => x.soma);
-    const fonte = x => x.fonte ?? x.origem;
-    if (new Set(somadas.map(fonte)).size !== 1) return [];
-    const datadas = dividas.itens.filter(x => x.data && x.valor != null && (x.soma || x.fora && fonte(x) === fonte(somadas[0])))
-        .sort((a, b) => a.data.localeCompare(b.data));
-    return datadas.filter(x => x.soma).length > 1 && datadas.some(x => x.soma && x.valor > 0) ? datadas : [];
+    const datadas = dividas.itens.filter(x => x.soma && x.data && x.valor > 0).sort((a, b) => a.data.localeCompare(b.data));
+    return new Set(datadas.map(x => x.data)).size > 1 ? datadas : [];
 }
 
-function grafico(svg, dividas, marcada, esc) {
-    const largura = svg.clientWidth;
-    if (!largura) return;
-    const itens = comData(dividas), altura = svg.clientHeight, base = altura - 24, topo = 26, fim = largura - 8;
-    const total = itens.reduce((soma, x) => soma + (x.soma ? x.valor : 0), 0);
-    const primeiro = Number(itens[0].data.slice(0, 4));
-    const ultimo = Math.max(new Date().getFullYear(), Number(itens.at(-1).data.slice(0, 4))) + 1;
-    const x = data => { const [ano, mes] = data.split("-"); return 8 + (Number(ano) + (mes - 1) / 12 - primeiro) / (ultimo - primeiro) * (largura - 16); };
-    const y = valor => base - valor / total * (base - topo);
-    let soma = 0, linha = "", faixa = "", pontos = "";
-    for (const item of itens) {
-        const px = x(item.data), antes = soma, on = String(item.id) === marcada;
-        if (item.soma) soma += item.valor;
-        linha += linha ? `H${px}V${y(soma)}` : `M${px} ${base}V${y(soma)}`;
-        if (on && item.soma) faixa = `<rect class="frFaixa" x="${px}" y="${y(soma)}" width="${Math.max(0, fim - px)}" height="${y(antes) - y(soma)}"/>`;
-        pontos += `<g data-fr-ponto="${esc(item.id).replaceAll('"', "&quot;")}"><circle class="frAlvo" cx="${px}" cy="${y(soma)}" r="14"/>
-            <circle class="frPonto${item.soma ? "" : " fora"}${on ? " on" : ""}" cx="${px}" cy="${y(soma)}" r="${on ? 6.5 : 5}"/></g>`;
+// A curva cabe na altura de uma linha: mostra o ritmo de bater o olho. Cada registro está na gaveta da fonte.
+function curva(ctx, dados) {
+    const datadas = comData(dados);
+    if (!datadas.length) return "";
+    const { esc, dinheiro } = ctx.pecas, mes = data => Number(data.slice(0, 4)) * 12 + Number(data.slice(5, 7)) - 1;
+    const hoje = new Date(), inicio = mes(datadas[0].data), fim = Math.max(hoje.getFullYear() * 12 + hoje.getMonth(), mes(datadas.at(-1).data)) + 1;
+    const total = datadas.reduce((n, x) => n + x.valor, 0), parcial = dados.itens.some(x => x.soma && !datadas.includes(x));
+    let soma = 0, linha = "M0 40";
+    for (const x of datadas) {
+        soma += x.valor;
+        linha += `H${((mes(x.data) - inicio) / (fim - inicio) * 100).toFixed(2)}V${(40 - soma / total * 36).toFixed(2)}`;
     }
-    const passo = Math.ceil((ultimo - primeiro) / Math.max(1, Math.floor(largura / 56)));
-    let anos = "";
-    for (let ano = primeiro; ano < ultimo; ano += passo) anos += `<text x="${x(ano + "-01")}" y="${altura - 4}">${ano}</text>`;
-    const inicio = x(itens[0].data), segundo = x(itens[1].data);
-    const rotulo = itens[0].soma && segundo - inicio > 90 && fim - inicio > 190
-        ? `<text class="frValor" x="${inicio + 2}" y="${y(itens[0].valor) - 11}">${esc(mil(itens[0].valor))}</text>` : "";
-    svg.setAttribute("viewBox", `0 0 ${largura} ${altura}`);
-    svg.innerHTML = `<path class="frBase" d="M0 ${base}H${largura}"/>${anos}<path class="frArea" d="${linha}H${fim}V${base}Z"/>${faixa}
-        <path class="frDegrau" d="${linha}H${fim}"/>${pontos}${rotulo}<text class="frValor" x="${fim}" y="${y(total) - 11}" text-anchor="end">${esc(mil(total))}</text>`;
+    linha += "H100";
+    const texto = `${plural(datadas.length, "registro", "registros")} desde ${mesAno(datadas[0].data)}${parcial ? ", só os com data" : ""}`;
+    return `<section class="frCurva"><span><b>Como Cresceu</b><small>${esc(texto)}</small></span>
+        <svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="${esc(`De ${dinheiro(datadas[0].valor)} em ${mesAno(datadas[0].data)} a ${dinheiro(total)} hoje`)}">
+            <path class="frArea" d="${linha}V40Z"/><path class="frDegrau" d="${linha}"/></svg></section>`;
 }
 
 // O que cada fonte reúne e como se chama um registro dela.
@@ -170,18 +155,19 @@ function linhaDaDivida(ctx, x, um, repete) {
 
 const DIVIDAS_A_VISTA = 6;
 // Uma gaveta para todas as fontes: o total, cada registro em uma linha e o que fazer.
-function abrirDivida(ctx, { id, titulo, itens, temUniao }, origem) {
+function abrirDivida(ctx, { id, titulo, itens, uniao }, origem) {
     const { esc, icon, dinheiro } = ctx.pecas, [, explica] = fontesDaDivida[id] ?? [], r = resumoDaDivida(ctx, id, itens);
     const ordem = x => x.dia ? x.dia.split("/").reverse().join("-") : x.data || "";
     const lista = [...itens].sort((a, b) => ordem(b).localeCompare(ordem(a)));
     const repete = lista.length > 1 && new Set(lista.map(x => x.titulo)).size === 1;
     const iguais = lista.length > 2 && lista[0].valor > 0 && lista.every(x => x.valor === lista[0].valor && !x.fora);
     const avisos = [iguais && `Todos de ${dinheiro(lista[0].valor)}. Podem ser parcelas da mesma dívida.`,
-        id === "cadin_nacional" && (temUniao ? "Pode repetir o que já está em Dívida com a União. Não some os dois."
-            : "Esta fonte não diz qual é o tributo. A Dívida com a União mostra.")].filter(Boolean);
-    const url = itens.find(x => x.url)?.url, reabrir = () => abrirDivida(ctx, { id, titulo, itens, temUniao }, origem);
+        id === "cadin_nacional" && { registro: "Pode repetir o que já está em Dívida com a União. Por isso não entra no total.",
+            nada: "Devedores da União deu Nada Consta. As duas listas têm regras e datas diferentes. A CND Federal confirma se ainda há débito.",
+            falta: "Esta fonte não diz qual é o tributo. A consulta Devedores da União pode mostrar." }[uniao]].filter(Boolean);
+    const url = itens.find(x => x.url)?.url, reabrir = () => abrirDivida(ctx, { id, titulo, itens, uniao }, origem);
     const acoes = [
-        id === "cadin_nacional" && !temUniao && ctx.consultar && ["dividas", "Consultar Dívida com a União", "Mostra o tributo de cada débito",
+        id === "cadin_nacional" && uniao === "falta" && ctx.consultar && ["dividas", "Consultar Devedores da União", "Mostra o tributo de cada débito",
             b => ctx.consultar({ familia: "dividas", fonte: "pgfn_devedores", voltar: reabrir }, b)],
         ["pgfn_devedores", "cadin_nacional"].includes(id) && ctx.irPara && ["certidoes", "Ver Certidões", "A CND Federal mostra se está parcelada",
             () => { window.EstudioGaveta.fechar(); ctx.irPara("certidoes"); }],
@@ -230,40 +216,16 @@ const dividas = assunto("dividas", (ctx, { abre }) => {
         origens.get(chave).push(x);
     }
     const linhas = linhasDe(ctx, "dividas").filter(x => !origens.has(fonteDe(x)));
+    const uniao = origens.has("pgfn_devedores") ? "registro" : linhas.some(x => fonteDe(x) === "pgfn_devedores" && x.tom === "ok") ? "nada" : "falta";
     for (const [id, itens] of origens) {
         const titulo = fontesDaDivida[id]?.[0] || linhasDe(ctx, "dividas").find(x => fonteDe(x) === id)?.titulo || itens[0].origem || "Origem Não Informada";
-        abre[id] = origem => abrirDivida(ctx, { id, titulo, itens, temUniao: origens.has("pgfn_devedores") }, origem);
-        linhas.push({ id, fonte: id, titulo, tom: itens.some(x => !x.fora) ? "at" : "in", rotulo: resumoDaDivida(ctx, id, itens).principal, abre: id });
+        abre[id] = origem => abrirDivida(ctx, { id, titulo, itens, uniao }, origem);
+        linhas.push({ id, fonte: id, titulo, sub: itens.some(x => x.fora_do_total) ? "Fora do total, pode repetir a dívida ativa" : "", tom: itens.some(x => !x.fora) ? "at" : "in", rotulo: resumoDaDivida(ctx, id, itens).principal, abre: id });
     }
     const efeitos = (dados.efeitos || []).map(x => `<li${x.bom ? ' class="bom"' : ""}>${icon(x.bom ? "check" : "atencao")}<span>${esc(x.texto)}</span>${
         x.categoria && ctx.irPara ? `<button type="button" class="odLink" data-fr-ir="${esc(x.categoria)}">${esc(window.categoriasEstudio.titulo(x.categoria))}</button>` : ""}</li>`).join("");
     const aviso = efeitos ? `<ul class="frMuda">${efeitos}</ul>` : "";
-    const datadas = comData(dados);
-    if (!datadas.length) return { linhas, corpo: aviso, ligar: el => ouvir(el, ctx, {}) };
-    const parcial = dados.itens.some(x => x.soma && !datadas.includes(x));
-    const total = datadas.reduce((soma, x) => soma + (x.soma ? x.valor : 0), 0);
-    const corpo = aviso + `<details class="frCresceu"><summary>Ver Como Cresceu${icon("arrow")}</summary>
-        <div class="frGrafico"><header><b>Como a Dívida Cresceu</b><small>Só em aberto${parcial ? " e com data" : ""}</small></header>
-        <svg role="img" aria-label="${esc(`A dívida em aberto com data soma ${dinheiro(total)}, desde ${mesAno(datadas[0].data)}`)}"></svg>
-        <output></output></div></details>`;
-    return { linhas, corpo, ligar(el) {
-        const svg = el.querySelector(".frGrafico svg");
-        let atual = datadas[0];
-        const pintar = () => {
-            grafico(svg, dados, String(atual.id), esc);
-            el.querySelector(".frGrafico output").textContent = juntar([mesAno(atual.data), atual.titulo, dinheiro(atual.valor), atual.situacao]);
-        };
-        const largura = new ResizeObserver(pintar);
-        largura.observe(svg);
-        const soltar = ouvir(el, ctx, { click(evento) {
-            const ponto = evento.target.closest("[data-fr-ponto]");
-            if (ponto) {
-                atual = datadas.find(x => String(x.id) === ponto.dataset.frPonto);
-                pintar();
-            }
-        } });
-        return () => { largura.disconnect(); soltar(); };
-    } };
+    return { linhas, corpo: curva(ctx, dados) + aviso, ligar: el => ouvir(el, ctx, {}) };
 });
 
 /* Processos */

@@ -293,8 +293,10 @@ for (const [width, height] of larguras([[1366, 900], [1024, 768], [390, 844], [3
         const dividas = await abrirCategoriaFicha(page, "dividas");
         const fonte = chave => dividas.locator(`.fqQuadro [data-fq-abre="r:${chave}"]`);
         await fonte("cadin_nacional").click();
-        await g.getByText("Esta fonte não apontou registro na data da consulta.").waitFor();
-        assert.equal(await g.locator(".fqPrincipal").innerText(), "Abrir Comprovante");
+        await g.getByText("Nenhuma pendência no cadastro federal de devedores.").waitFor();
+        assert.match(await g.locator(".fqPrincipal").innerText(), /^Ver Consulta Completa/);
+        await g.getByRole("button", { name: /Abrir Comprovante/ }).waitFor();
+        await g.getByRole("button", { name: /Criar Tarefa/ }).waitFor();
         assert.match(await g.innerText(), /Consultado em\s+30\/12\/2026/);
         await g.getByRole("button", { name: /Consultar de Novo/ }).waitFor();
         await cabe(g, "fonte sem registro");
@@ -308,17 +310,14 @@ for (const [width, height] of larguras([[1366, 900], [1024, 768], [390, 844], [3
         await g.getByRole("heading", { name: "Consulta Fictícia" }).waitFor();
         await fechar();
         // A Prefeitura não publica valor nem data: a linha conta as pendências e diz onde regularizar.
-        const prefeitura = dividas.locator(".fqQuadro button").filter({ hasText: "CADIN Municipal" });
+        const prefeitura = dividas.locator(".fqQuadro button").filter({ hasText: "CADIN da Prefeitura de SP" });
         assert.match(await prefeitura.innerText(), /26 Pendências/);
         await prefeitura.click();
         await g.getByText("20 Pendências").waitFor();
         assert.doesNotMatch(await g.innerText(), /Não Informad|Sem Data/);
-        await foto("prefeitura");
-        await g.getByRole("button", { name: /Órgão Modelo/ }).click();
         await g.getByText("Rua Exemplo, 1, das 8h às 16h").waitFor();
-        assert.doesNotMatch(await g.innerText(), /Não Informad|Sem Data/);
         await cabe(g, "pendências da Prefeitura");
-        await foto("prefeitura-item");
+        await foto("prefeitura");
         await g.getByRole("button", { name: /Ver Consulta/ }).click();
         await g.getByText("Registro Fictício").waitFor();
         await foto("fonte-consta");

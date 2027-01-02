@@ -339,9 +339,13 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 const cadin = painel.filter({ hasText: "Pendências Federais" });
                 assert.match(await cadin.locator(".frDebito").last().innerText(), /^Pendência de 01\/04\/2026\s+Dívida ativa da União \(PGFN\)\s+R\$\s*793,18$/, onde);
                 await cadin.getByText("Esta fonte não diz qual é o tributo.").waitFor();
-                await cadin.getByRole("button", { name: /Consultar Dívida com a União/ }).waitFor();
+                await cadin.getByRole("button", { name: /Consultar Devedores da União/ }).waitFor();
                 await foto("divida-cadin");
                 await fechar();
+                // A curva fica à vista, na altura de uma linha, sem empurrar a lista das fontes.
+                const curva = secao("dividas").locator(".frCurva");
+                assert.match(await curva.innerText(), onde.includes(" 320 ") ? /^Como Cresceu$/ : /Como Cresceu\s+2 registros desde 03\/2022/, onde);
+                assert.ok((await curva.boundingBox()).height <= 84, `${onde}: curva baixa`);
             }
             // O dado que diverge aparece uma vez só, no próprio campo, e vem primeiro no grupo.
             assert.equal(await secao("identidade").locator(".fqLinha", { hasText: "Diverge" }).count(), 0, onde);
