@@ -142,9 +142,9 @@ function gruposIdentidade(ctx) {
     return resultado;
 }
 
-function apoioIdentidade(campo, esc) {
+function apoioIdentidade(ctx, campo, esc) {
     // O painel diz de onde veio cada valor. Na grade, a divergência fala mais alto.
-    if (campo.diverge) return "";
+    if (campo.diverge) return window.seloResultado(pendente(campo, ctx) ? { estado: "at", texto: "Diverge" } : { estado: "ok", texto: "Conferido" });
     if (campo.informado) return `<small>${informadoPorVoce}</small>`;
     const nomes = new Map((campo.valores ?? []).flatMap(v => v.fontes ?? []).filter(f => f.chave || f.nome).map(f => [f.chave || f.nome, f.nome || f.chave]));
     const fontes = nomes.size;
@@ -221,7 +221,6 @@ function variantes(ctx, campo, origem) {
 }
 
 function quadroIdentidade(ctx) {
-    const campos = camposIdentidade(ctx);
     const itens = selosDaFicha(ctx).map(({ tom, rotulo, acao }, i) => ({
         id: "registro-" + i, titulo: i ? "Óbito" : ctx.pj ? "Situação do CNPJ" : "Situação do CPF",
         tom: tom === "nao" ? "falta" : tom, rotulo: tom === "nao" ? "Não Consultado" : rotulo.replace(/^(CPF|CNPJ|Empresa) |^Óbito (?=em)/, "").replace(/^Sem Óbito.*/, "Sem Registro"),
@@ -231,12 +230,6 @@ function quadroIdentidade(ctx) {
     for (const item of ctx.quadros?.identidade ?? []) {
         if (!/^(?:situacao (?:do )?(?:cpf|cnpj)|obito|cpf|cnpj)$/.test(busca(item.titulo))) itens.push(item);
     }
-    campos.forEach((campo, i) => {
-        if (!campo.diverge) return;
-        const falta = pendente(campo, ctx);
-        itens.push({ id: "campo-" + i, titulo: campo.rotulo, tom: falta ? "at" : "ok",
-            rotulo: falta ? "Diverge" : "Conferido", acao: origem => variantes(ctx, campo, origem) });
-    });
     return itens;
 }
 
@@ -247,10 +240,10 @@ function corpoIdentidade(ctx) {
     const grupos = gruposIdentidade(ctx);
     const campos = grupos.flatMap(g => g.campos);
     return quadro + `<div class="fpGradeIdentidade">${grupos.filter(g => g.campos.length).map(g =>
-        `<section><h3>${esc(g.titulo)}</h3><div class="fpCampos">${g.campos.map(campo => {
+        `<section><h3>${esc(g.titulo)}</h3><div class="fpCampos">${g.campos.toSorted((a, b) => pendente(b, ctx) - pendente(a, ctx)).map(campo => {
             const valor = valorCampo(campo, ctx.estado?.nome_escolhido);
             return botao(`<small>${esc(campo.rotulo)}</small><b>${esc(valor || (campo.diverge ? "Ver Versões" : "Não Informado"))}</b>
-                ${apoioIdentidade(campo, esc)}`, `data-fp-campo="${campos.indexOf(campo)}" aria-haspopup="dialog"`);
+                ${apoioIdentidade(ctx, campo, esc)}`, `data-fp-campo="${campos.indexOf(campo)}" aria-haspopup="dialog"`);
         }).join("")}</div></section>`).join("")}</div>`;
 }
 

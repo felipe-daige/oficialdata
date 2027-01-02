@@ -72,6 +72,13 @@
 .frScore, .frDados { border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); }
 .frScore { padding: 16px; color: var(--sub); }
 .frScore strong { margin-right: 6px; font-size: 40px; line-height: 1; color: var(--ink); }
+.frTopoScore { display: flex; align-items: center; gap: 12px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: var(--od-texto); text-align: start; }
+.frTopoScore > span:not([class]) { flex: 1; min-width: 0; }
+.frTopoScore small { font-size: 15px; white-space: nowrap; }
+.frTopoScore > :is(.odLogo, .odCategoria) { --logo: 40px; width: 40px; height: 40px; margin: 0; }
+.frTopoScore > svg { flex: none; width: 18px; height: 18px; }
+.frTopoScore:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; border-radius: 8px; }
+@container fqQuadro (width <= 480px) { .frTopoScore small { display: block; margin-top: 2px; } }
 .frEscala {
     position: relative;
     margin: 16px 0 8px;
@@ -81,6 +88,7 @@
 }
 .frEscala::before {
     content: "";
+    box-sizing: border-box;
     position: absolute;
     left: var(--parte);
     top: 50%;

@@ -251,7 +251,6 @@ const credito = assunto("credito", (ctx, { grupo, abre }) => {
     if (c.score != null) {
         const url = base ? verBase(base) : fontes.find(f => f.chave === fonteScore)?.url;
         if (url && ctx.abrirResultado) abre.score = origem => ctx.abrirResultado?.(url, origem);
-        linhas.push({ id: "score", fonte: base ? fontesBase[base.chave] : fonteScore, titulo: "Score", tom: c.atencao ? "at" : "in", rotulo: nomeFaixa(c.faixa) || "Faixa Não Informada", abre: abre.score && "score" });
     }
     if (c.negativacoes != null) {
         const id = "negativacoes", titulo = "Negativações";
@@ -275,12 +274,16 @@ const credito = assunto("credito", (ctx, { grupo, abre }) => {
         linhas.push({ id, fonte: reunido ? reunido.bases?.length === 1 && fontesBase[reunido.bases[0].chave] : fonteScore, titulo, tom: c.negativacoes ? "at" : "ok", rotulo: c.negativacoes ? registros(c.negativacoes) : "Sem Negativação",
             abre: itens.length ? grupo({ id, titulo, tom: "at", itens }) : undefined });
     }
-    let corpo = "";
+    let corpo = "", score = "";
     if (c.score != null) {
         const escala = base?.score?.escala;
         const minimo = escala?.minimo ?? 0, maximo = c.maximo ?? escala?.maximo;
         const parte = maximo > minimo ? Math.min(100, Math.max(0, (c.score - minimo) * 100 / (maximo - minimo))) : null;
-        corpo = `<div class="frScore"><strong>${esc(c.score)}</strong> ${esc(juntar([parte == null ? "Escala Não Informada" : "de " + numero(maximo), c.biro]))}
+        // O número, a faixa e a base ficam juntos: é a única vez que o score aparece na tela.
+        const marca = ctx.logo?.({ fonte: base ? fontesBase[base.chave] : fonteScore }) || ctx.pecas.iconeCategoria("credito");
+        const topo = `${marca}<span><strong>${esc(c.score)}</strong><small>${esc(juntar([parte == null ? "Escala Não Informada" : "de " + numero(maximo), c.biro]))}</small></span>${
+            selo(c.atencao ? "at" : "in", nomeFaixa(c.faixa) || "Faixa Não Informada")}`;
+        score = `<div class="frScore">${abre.score ? `<button type="button" class="frTopoScore" data-fq-abre="score" aria-haspopup="dialog">${topo}${ctx.pecas.icon("arrow")}</button>` : `<div class="frTopoScore">${topo}</div>`}
             ${parte == null ? "" : `<div class="frEscala" style="--parte:${parte}%" aria-hidden="true"></div><div class="frRiscoScore"><span>Risco Alto</span><span>Risco Baixo</span></div>`}</div>`;
     }
     const campo = (nome, valor, apoio) => `<div><dt>${esc(nome)}</dt><dd>${esc(valor)}${apoio ? `<small>${esc(apoio)}</small>` : ""}</dd></div>`;
@@ -291,7 +294,7 @@ const credito = assunto("credito", (ctx, { grupo, abre }) => {
         abre.parcela = origem => painelRenda(ctx, origem);
         corpo += botao(ctx, "parcela", "Testar Aluguel ou Parcela");
     }
-    return { linhas, corpo };
+    return { linhas, lista: score, corpo };
 });
 
 /* Processos */

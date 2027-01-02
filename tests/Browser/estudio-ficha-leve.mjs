@@ -96,8 +96,8 @@ for (const [width, height] of larguras([[1366, 768], [1440, 900], [1024, 768], [
             assert.equal(await alerta.getAttribute("data-tom"), "at");
             await irParaFicha(page, "identidade");
             const identidade = page.locator('.pfSection[data-categoria="identidade"]');
-            const divergente = identidade.locator(".fqLinha").filter({ hasText: "Diverge" });
-            assert.match(await divergente.innerText(), /^Nome\s+Diverge$/);
+            const divergente = identidade.locator("[data-fp-campo]").filter({ hasText: "Diverge" });
+            assert.match(await divergente.innerText(), /^Nome\s[\s\S]+\sDiverge$/);
             assert.ok((await identidade.locator(".fqLinha:visible .odSelo").count()) > 0);
             for (const selo of await identidade.locator(".fqLinha:visible .odSelo").all()) assert.ok(await selo.evaluate(seloInteiro));
             await divergente.click();

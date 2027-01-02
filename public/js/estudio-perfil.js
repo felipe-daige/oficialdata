@@ -1781,10 +1781,11 @@ export function createProfile({
             // Tela que só diz "sem dados" não entra: o quadro mostra o que falta consultar.
             if (modelo.content.querySelector(".fpTela > .fpVazio:only-child, .fr > .frVazio:only-child")) modelo.innerHTML = "";
             const html = modelo.innerHTML.trim(), quadro = modelo.content.querySelector(".fqQuadro") ? "" : partes.quadro(ctx, chave);
-            alvo.innerHTML = html || (quadro ? "" : `<p class="pfSemDados">${AINDA_NAO[chave]}</p>`);
+            const falta = partes.falta(ctx, chave);
+            alvo.innerHTML = html || (quadro || falta ? "" : `<p class="pfSemDados">${AINDA_NAO[chave]}</p>`);
             alvo.hidden = !alvo.firstChild;
             passosDoAssunto.set(chave, passoDe(chave));
-            depois.innerHTML = quadro + partes.sugestao(ctx, chave, passosDoAssunto.get(chave));
+            depois.innerHTML = quadro + falta + partes.sugestao(ctx, chave, passosDoAssunto.get(chave));
             if (html) porLigar.add(chave);
         }
         const faltasPorCategoria = new Map();
