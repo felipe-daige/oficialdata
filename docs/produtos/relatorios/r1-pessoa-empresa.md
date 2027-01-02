@@ -669,6 +669,9 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
   quem lê (nulo quando nada depende); a página fica por conta do PDF, pelas chaves de `achados`. Os achados saem de `Conhecer\AchadosConhecer`. Em `fontes`, a lista
   traz o pior entre o alvo e os sócios, e `do_alvo` só o alvo; `nomes` diz o que cada lista respondeu de cada um.
   Busca dos sócios que falhou é linha em `fontes` e conta em `totais`. Semáforo e `achados` gravados no pedido também; não há leitura por IA.
+- **Gaveta de processo na tela:** com acesso a Processos, `dados` traz `gaveta_processo` e o achado de tribunal traz
+  `processo: true`; `GET /app/relatorios/{id}/gaveta-processo?chave=` devolve o processo no formato de
+  `ProcessosDaPessoa`, com o mesmo lado do achado e o CPF de terceiro mascarado. O PDF e a API não recebem nada disso.
 - **Processos:** o lado vem do que o tribunal escreveu (`LaudoPessoa::papel`); sem lado legível não conta como
   contra. Falência: pela classe, com o alvo cobrado ou sem lado legível. Recuperação judicial: de qualquer lado,
   porque quem pede é a própria empresa. Lista lida em parte (`LeitorResultados::parcial`, a mesma conta do R1,

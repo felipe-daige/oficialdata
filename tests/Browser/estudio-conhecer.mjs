@@ -48,6 +48,8 @@ async function abrirPagina(browser, { width, tema }, { movimento = "reduce" } = 
         const { pathname, search } = new URL(req.url());
         if (/^\/(css|js|images|binary_files|fonts)\//.test(pathname)) return route.fulfill({ path: caminhoPublico(pathname) });
         if (/\/baixar$/.test(pathname)) return route.fulfill({ body: "%PDF-1.4", headers: { "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="relatorio.pdf"' } });
+        if (pathname === "/app/processos/verificar-cobertura") return route.fulfill({ json: { coberto: true, preco_verificacao: .4, preco_inicial: .4,
+            monitoramento: { preco: .9, unidade: "mês" }, ja_monitorado: false, processo_id: null } });
         if (!pathname.startsWith("/app/relatorios/")) return route.abort();
         const html = req.isNavigationRequest() && !pathname.includes("/comprovante/");
         if (!html && pathname.endsWith("/resultado")) {
@@ -321,11 +323,21 @@ async function resultado(browser, combinacao) {
     assert.deepEqual(await page.locator("#crLista .odSelo:visible").allInnerTexts(), ["Conferir", "Conferir", "Informativo"]);
     // O processo abre com os campos dele, e nome com marcação aparece como texto.
     await page.locator("#crLista .crItem", { hasText: "R$ 12.200,00" }).click();
-    for (const texto of ["0000002-11.2026.8.26.0100", "R$ 12.200,00", "Compra e Venda", "3ª Vara Cível, São Paulo", "14/03/2025", "Em Andamento", "Quem Está no Processo", "Última Movimentação"]) {
+    for (const texto of ["0000002-11.2026.8.26.0100", "R$ 12.200,00", "Compra e Venda", "3ª Vara Cível, São Paulo", "14/03/2025", "Em Andamento", "Contra Quem", "Último Andamento"]) {
         await gaveta.getByText(texto, { exact: true }).first().waitFor();
     }
-    assert.match(await gaveta.locator(".crPartes").innerText(), /<b>ltda<\/b>/i);
+    assert.match(await gaveta.locator(".fqCaixa dl").innerText(), /<b>ltda<\/b>/i);
+    await gaveta.getByText(/^Processo \d de 3$/).waitFor();
     await t.conferir("processo");
+    // A fonte fica a um toque, e a volta cai no processo em que a pessoa parou, não no primeiro.
+    const anda = gaveta.getByRole("button", { name: "Próximo", exact: true });
+    await (await anda.isEnabled() ? anda : gaveta.getByRole("button", { name: "Anterior", exact: true })).click();
+    await gaveta.getByText("0000002-11.2026.8.26.0100", { exact: true }).waitFor({ state: "detached" });
+    const parada = await gaveta.locator(".kick").innerText();
+    await gaveta.getByRole("button", { name: "Ver a Fonte" }).click();
+    await gaveta.getByText("Consultado em").waitFor();
+    await gaveta.getByRole("button", { name: "Voltar" }).click();
+    await gaveta.getByText(parada, { exact: true }).waitFor();
     await page.keyboard.press("Escape");
 
     // Os sócios e a pessoa a confirmar.
