@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2027-01-01
+atualizado: 2027-01-02
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -9,6 +9,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Minha Conta
 
+- [x] 02/01/2027 | **Gaveta única de processo, na ficha e no Resultado.** As linhas por lado e por Justiça abrem a lista (busca, filtros, ordem e 12 por vez), e cada processo abre ali mesmo, com Anterior e Próximo, dedo para o lado no celular e setas no teclado. Quando o tribunal só deu número e partes, a gaveta diz "Detalhes Não Consultados". Acompanhar mostra o preço do servidor e só contrata no segundo toque. Um leitor só (`ProcessosDaPessoa`) alimenta a contagem da ficha (`LeituraDaFicha`) e a lista, para as duas nunca discordarem; situação que não é andamento nem baixa (Suspenso) fica sem selo. A peça `estudio-processo-gaveta.js` não conhece a tela que a chama: **Carteira, Alertas, Quadro e Conhecer vêm depois**, com o bloco do acompanhamento. Toda gaveta de grupo e item da ficha ganhou o ícone da categoria ou a logo. Rotas em POST porque a busca leva nome de pessoa. Teste: `tests/Browser/estudio-processo-gaveta.mjs`.
 - [x] 02/01/2027 | **Bens começa por Imóveis por Estado.** Na ficha e no quadro do caso ela é a primeira da categoria, com o selo Recomendada até a primeira pesquisa, e segue desmarcada porque cobra o cartório. Áreas Contaminadas (CETESB) saiu da categoria: é risco de um endereço, não bem da pessoa, e fica só no Catálogo.
 - [x] 02/01/2027 | **Endereço em partes também na Sede da empresa** (Identidade) e na lista de imóveis do IPTU e da União. Com divergência entre fontes, a sede continua em uma linha, porque a escolha é entre textos inteiros.
 - [x] 01/01/2027 | **Bens em linha e menos desenho.** Cada imóvel é uma linha com um selo (Com Penhora, Ler Matrícula, Sem Penhora); na gaveta ficam a conclusão em uma frase, o cartão com o desenho, os ônus pelo nome, a dívida garantida, o botão do próximo passo (Ler Matrícula com preço ou Abrir Imóvel), o motivo quando não dá para consultar e Anterior e Próximo. Matrícula de mais de 30 dias avisa a idade. A gaveta também oferece as consultas daquele imóvel, com preço, da mesma lista da página dele (`ImovelEstudio::pagina`): matrícula, certidão, IPTU, Receita, riscos do terreno em São Paulo e as rurais. O código do cartório (CNS) vira número e cidade por `ServentiaPorCns`; nome com dois números diferentes não fecha o cartório. Imóvel da União não pede matrícula, e a cidade dele sai do começo do RIP (`MunicipiosIbge::doRip`, tabela TOM da Receita). Processos começa pelo lado da pessoa, e cada Justiça diz em quantos ela é ré, com o total de apoio. As barras e pontos coloridos de Vínculos, Processos e Histórico viraram ícones. No computador, Todas as Consultas saiu do fim das categorias e está em Mais Ações; no celular continua no fim, porque a categoria não tem esse menu.

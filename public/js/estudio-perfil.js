@@ -1612,6 +1612,7 @@ export function createProfile({
                 return fontes.length && fontes.every(Boolean) ? precoDe(fontes) : "";
             },
             textoCusto: ({ tipo, valor }) => tipo === "gratis" ? "Grátis" : tipo === "cota" ? (valor || 1) + " na Cota" : valor == null ? "Ver Preço" : ctx.pecas.dinheiro(valor),
+            buscarProcessos: (pedido, sinal) => api(path + "/processos", pedido, "POST", sinal),
             logo: logoOficial,
             nomeCurto: c => nomeDaLinha(c.titulo, brandFor(c.chave)?.nome || c.orgao || "", c.chave || ""),
             completarAssunto: (chave, origem) => completarAssunto(chave, origem),
@@ -1642,7 +1643,7 @@ export function createProfile({
                 return !!feito;
             },
             conferir: chave => conferir(chave),
-            tarefa: ({ titulo, descricao, origem }) => window.tarefaEstudio({ titulo, descricao, origem, ligados: [{ tipo: "pessoa", id: p.id }] }),
+            tarefa: ({ titulo, descricao, origem, voltar }) => window.tarefaEstudio({ titulo, descricao, origem, voltar, ligados: [{ tipo: "pessoa", id: p.id }] }),
             // O acompanhamento tem tela própria, com a escolha das fontes e o preço do mês.
             avisarPessoa: () => location.assign(monitor),
             avisoCurto: (texto, desfazer) => window.avisoEstudio(texto, { desfazer }),
@@ -1654,10 +1655,10 @@ export function createProfile({
                 return ok;
             },
             // As telas entregam o endereço. Resultado de consulta abre na gaveta; o resto segue o próprio link.
-            abrirResultado(url, origem) {
+            abrirResultado(url, origem, voltar) {
                 const destino = new URL(url, location.href);
                 if (/^\/app\/consulta\/lote\/\d+\/?$/.test(destino.pathname))
-                    return consultarPessoa({ resultado: destino.href, fonte: destino.searchParams.get("fonte") || undefined, origem });
+                    return consultarPessoa({ resultado: destino.href, fonte: destino.searchParams.get("fonte") || undefined, origem, voltar });
                 if (destino.origin === location.origin) location.assign(destino);
                 else window.open(destino, "_blank", "noopener");
             },

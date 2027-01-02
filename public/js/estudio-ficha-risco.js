@@ -39,11 +39,11 @@ function assunto(chave, montar) {
         html(ctx) {
             const abre = Object.create(null);
             const grupo = (g, massa) => {
-                abre[g.id] = origem => partes.abrirGrupo(ctx, g, origem, { massa });
+                abre[g.id] = origem => partes.abrirGrupo(ctx, g, origem, { massa, categoria: chave });
                 return g.id;
             };
             const detalhe = item => {
-                abre[item.id] = origem => partes.abrirItem(ctx, item, origem);
+                abre[item.id] = origem => partes.abrirItem(ctx, item, origem, null, chave);
                 return item.id;
             };
             const { linhas, lista, corpo = "", ligar } = montar(ctx, { abre, grupo, detalhe });
@@ -65,11 +65,11 @@ function botao(ctx, id, titulo, preco = "") {
         ${esc(titulo)}${preco ? `<span class="odBotaoPreco">${esc(typeof preco === "number" ? ctx.pecas.dinheiro(preco) : preco)}</span>` : ""}${icon("arrow")}</button>`;
 }
 
-function painel(titulo, html, origem) {
+function painel(titulo, html, origem, selo) {
     const corpo = document.createElement("div");
     corpo.className = "fr fqPainel";
     corpo.innerHTML = html;
-    window.EstudioGaveta.abrir({ titulo, corpo, origem, tamanho: "menor" });
+    window.EstudioGaveta.abrir({ titulo, selo, corpo, origem, tamanho: "menor" });
     return corpo;
 }
 
@@ -224,7 +224,7 @@ function painelRenda(ctx, origem) {
     const el = painel("Testar Aluguel ou Parcela", `<div class="frTeste"><label for="frParcela"><span>Valor Mensal</span><output for="frParcela">${esc(dinheiro(valor))}</output></label>
         <input type="range" id="frParcela" min="${f.minimo}" max="${f.maximo}" step="${f.passo}" value="${valor}" aria-valuetext="${esc(dinheiro(valor))}">
         <div class="frMarca" aria-hidden="true"><span style="left:${(renda * .3 - f.minimo) / (f.maximo - f.minimo) * 100}%">30% da renda</span></div>
-        <div data-fr-testes>${testes(ctx, valor)}</div></div>`, origem);
+        <div data-fr-testes>${testes(ctx, valor)}</div></div>`, origem, "credito");
     el.oninput = evento => {
         const parcela = Number(evento.target.value), texto = dinheiro(parcela);
         escolhas(ctx).parcela = parcela;
@@ -326,26 +326,18 @@ function justica(t) {
 // A Justiça que tem uma marca só leva a marca dela, mesmo reunindo vários tribunais.
 const LOGO_JUSTICA = { "Justiça Federal": "justica-federal.svg", "Justiça do Trabalho": "justica-trabalho.svg" };
 
-function gruposPorLado(ctx, tribunais) {
-    const nomes = palavrasLado(ctx);
-    return [["re", "Como " + nomes.re, "at"], ["autora", "Como " + nomes.autora, "in"], ["sem_lado", "Lado Não Informado", "nao"]]
-        .map(([id, titulo, tom]) => ({
-            id, titulo, tom, itens: tribunais.filter(t => t[id]).map(t => ({
-                id: id + "-" + t.chave, titulo: t.nome, apoio: juntar([t.uf, plural(t[id], "Processo", "Processos")]),
-                dados: [["Lado", titulo], ["Processos", numero(t[id])]], acoes: [consulta(ctx, t.url, "Ver Resultado")].filter(Boolean),
-            })),
-        }));
-}
-
-function porLado(ctx, titulo, tribunais, origem) {
-    const grupos = gruposPorLado(ctx, tribunais);
-    const corpo = painel(titulo, partes.grupos(ctx, grupos), origem);
-    partes.ligar(corpo, ctx, { grupos });
+function abrirProcessos(ctx, titulo, recorte, origem, voltar) {
+    window.processoGaveta.abrirLista({
+        titulo, recorte, origem, voltar, tipo: ctx.pj ? "PJ" : "PF", nomes: palavrasLado(ctx),
+        buscar: ctx.buscarProcessos, logo: item => ctx.logo({ fonte: item.fonte }),
+        verConsulta: ctx.abrirResultado, tarefa: ctx.tarefa,
+    });
 }
 
 function linhaTribunal(ctx, t, lado) {
     const { esc, icon } = ctx.pecas, apoio = apoioLado(t, palavrasLado(ctx));
     const corpo = `<span><b>${esc(t.nome)}</b><small>${esc(apoio)}</small></span><b>${esc(numero(t[lado] ?? 0))}</b>`;
+    if (t.total) return `<button type="button" class="frTribunal pgTribunal" data-pg-fonte="${esc(t.chave)}" aria-haspopup="dialog">${corpo}${icon("arrow")}</button>`;
     return t.url ? `<a class="frTribunal" href="${esc(t.url)}" data-fr-url>${corpo}${icon("arrow")}</a>` : `<div class="frTribunal">${corpo}</div>`;
 }
 
@@ -409,28 +401,40 @@ const processos = assunto("processos", (ctx, { abre }) => {
         const tom = re ? "at" : total || achou ? "in" : sem || !limpo ? "nao" : "ok";
         const rotulo = re ? `${nomes.re} em ${numero(re)}` : total ? (total > 9999 ? numero(total) : plural(total, "Processo", "Processos")) : achou ? "Total Não Informado"
             : sem ? "Sem Resposta" : limpo ? "Sem Processos" : "Não Informado";
-        if (total) abre[id] = origem => porLado(ctx, titulo, tribunais, origem);
+        if (total) abre[id] = origem => abrirProcessos(ctx, titulo, { fontes: tribunais.map(t => t.chave) }, origem);
         else if (tribunais.length === 1 && tribunais[0].url && ctx.abrirResultado) abre[id] = origem => ctx.abrirResultado?.(tribunais[0].url, origem);
         linhas.push({ id, titulo, tom, rotulo, abre: abre[id] && id, ...(re && { sub: numero(total) + " no Total" }),
             ...(LOGO_JUSTICA[titulo] ? { logo: "/images/orgaos/" + LOGO_JUSTICA[titulo] } : tribunais.length === 1 && { fonte: tribunais[0].chave, url: tribunais[0].url }) });
     }
     const { esc, icon, dinheiro } = ctx.pecas;
-    // Aqui o número é de processos. Dentro do lado vem a conta de cada tribunal.
-    const lados = gruposPorLado(ctx, [...justicas.values()].flat()).filter(g => g.itens.length).map(g => {
-        const id = "lado-" + g.id;
-        abre[id] = origem => partes.abrirGrupo(ctx, g, origem);
-        return `<button type="button" class="fqLinha" data-fq-abre="${id}" aria-haspopup="dialog">${ctx.pecas.iconeCategoria({ re: "processos", autora: "pessoa" }[g.id] ?? "doc")}
-            <span class="fqTexto"><b>${esc(g.titulo)}</b></span><b class="fqValor">${esc(numero(g.id === "sem_lado" ? semLado(p) : p[g.id]))}</b><span class="fqIcone">${icon("arrow")}</span></button>`;
-    });
+    const lados = [["re", "Como " + nomes.re], ["autora", "Como " + nomes.autora], ["sem_lado", "Lado Não Informado"]]
+        .filter(([lado]) => lado === "sem_lado" ? semLado(p) : p[lado]).map(([lado, titulo]) => {
+            const id = "lado-" + lado;
+            abre[id] = origem => abrirProcessos(ctx, titulo, { lado }, origem);
+            return `<button type="button" class="fqLinha" data-fq-abre="${id}" aria-haspopup="dialog">${ctx.pecas.iconeCategoria({ re: "processos", autora: "pessoa" }[lado] ?? "doc")}
+                <span class="fqTexto"><b>${esc(titulo)}</b></span><b class="fqValor">${esc(numero(lado === "sem_lado" ? semLado(p) : p[lado]))}</b><span class="fqIcone">${icon("arrow")}</span></button>`;
+        });
     const resumo = lados.length ? `<div class="fqCaixa">${lados.join("")}</div>` : "";
     const valor = p.valor_re_ativos == null ? "" : `<p>Causas em andamento como ${esc(nomes.re.toLowerCase())} somam ${esc(dinheiro(p.valor_re_ativos))}.</p>`;
-    abre.mapa = origem => {
-        const el = painel("Processos por Estado", telaProcessos(ctx), origem);
+    abre.mapa = (origem, retorno) => {
+        const el = painel("Processos por Estado", telaProcessos(ctx), origem, "processos");
+        if (retorno) {
+            el.parentElement.scrollTop = retorno.y;
+            el.querySelector(retorno.seletor)?.focus({ preventScroll: true });
+        }
         el.dataset.frProcessos = "";
         ouvir(el, ctx, { click(evento) {
             const botao = evento.target.closest("button");
             if (!botao) return;
             const { frLado, frUf, frConsultar } = botao.dataset;
+            if (botao.dataset.pgFonte) {
+                const fonte = botao.dataset.pgFonte, lado = escolhas(ctx).lado;
+                const anterior = { y: el.parentElement.scrollTop, seletor: `[data-pg-fonte="${CSS.escape(fonte)}"]` };
+                const recorte = { fontes: [fonte] };
+                if (lado === "ativos") recorte.filtro = "ativos";
+                else if (lado !== "total") recorte.lado = lado;
+                return abrirProcessos(ctx, botao.querySelector("b").textContent, recorte, botao, () => abre.mapa(origem, anterior));
+            }
             if (frConsultar) return ctx.consultar?.({ familia: "processos", uf: frConsultar }, botao);
             if (frLado) escolhas(ctx).lado = frLado;
             else if (frUf) escolhas(ctx).uf = frUf;

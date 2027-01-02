@@ -40,6 +40,7 @@
 <script src="/js/estudio-resultados.js?v={{ filemtime(public_path('js/estudio-resultados.js')) }}" defer></script>
 <script src="/js/estudio-proximo-passo.js?v={{ filemtime(public_path('js/estudio-proximo-passo.js')) }}" defer></script>
 <script src="/js/estudio-resultado.js?v={{ filemtime(public_path('js/estudio-resultado.js')) }}" defer></script>
+<script src="/js/estudio-processo-gaveta.js?v={{ filemtime(public_path('js/estudio-processo-gaveta.js')) }}" defer></script>
 <script src="/js/estudio-pacote.js?v={{ filemtime(public_path('js/estudio-pacote.js')) }}" defer></script>
 <script src="/js/estudio-estados.js?v={{ filemtime(public_path('js/estudio-estados.js')) }}" defer></script>
 <script src="/js/estudio-lotes.js?v={{ filemtime(public_path('js/estudio-lotes.js')) }}" defer></script>
@@ -72,6 +73,7 @@
 <script defer src="/js/estudio-maquete.js?v={{ filemtime(public_path('js/estudio-maquete.js')) }}"></script>
 <script defer src="/js/estudio-imovel.js?v={{ filemtime(public_path('js/estudio-imovel.js')) }}"></script>
 <link rel="stylesheet" href="/css/estudio-ficha-partes.css?v={{ filemtime(public_path('css/estudio-ficha-partes.css')) }}">
+<link rel="stylesheet" href="/css/estudio-processo-gaveta.css?v={{ filemtime(public_path('css/estudio-processo-gaveta.css')) }}">
 <link rel="stylesheet" href="/css/estudio-ficha-pessoa.css?v={{ filemtime(public_path('css/estudio-ficha-pessoa.css')) }}">
 <link rel="stylesheet" href="/css/estudio-ficha-risco.css?v={{ filemtime(public_path('css/estudio-ficha-risco.css')) }}">
 <script id="investigacaoAssets" src="/js/estudio.js?v={{ filemtime(public_path('js/estudio.js')) }}" defer

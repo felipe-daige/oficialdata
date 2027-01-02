@@ -142,7 +142,7 @@ final class ResultadoPorPessoa
         return (bool) array_filter($chaves, fn ($chave) => is_string($chave) && DocumentoSemRequerente::aceitaFonte($chave));
     }
 
-    private function pessoa(ConsultaLote $lote, string $chave, Collection $resultados, ?Pessoa $cadastro): array
+    public function respostasDaPessoa(ConsultaLote $lote, string $chave, Collection $resultados, ?Pessoa $cadastro): array
     {
         $documento = match ($chave[0]) {
             'p' => $cadastro?->documento ?: $this->documento($resultados->first()),
@@ -156,15 +156,22 @@ final class ResultadoPorPessoa
         foreach ($resultados->sortByDesc(fn ($r) => [$r->consultado_em?->getTimestamp() ?? 0, $r->id]) as $r) {
             array_push($historico, ...$this->fichas->respostas($lote->user_id, $r, $documento ?? ''));
         }
+        $nome = $chave[0] === 'r' ? null : $this->nome($cadastro, $resultados, $pj);
+
+        return ['respostas' => Ficha::escolherRespostas($historico)] + compact('nome', 'documento', 'pj');
+    }
+
+    private function pessoa(ConsultaLote $lote, string $chave, Collection $resultados, ?Pessoa $cadastro): array
+    {
+        ['respostas' => $respostas, 'nome' => $nome, 'documento' => $documento, 'pj' => $pj] = $this->respostasDaPessoa($lote, $chave, $resultados, $cadastro);
         $lidas = [];
-        foreach (Ficha::escolherRespostas($historico) as $fonte => $h) {
+        foreach ($respostas as $fonte => $h) {
             if ($r = Ficha::resultadoDaFonte($fonte, $h)) {
                 $r['logo'] = $this->logo($fonte);
                 $lidas[] = ['chave' => $fonte, 'h' => $h, 'r' => $r, 'assunto' => Ficha::assuntoDa($fonte, $pj) ?? 'outras'];
             }
         }
 
-        $nome = $chave[0] === 'r' ? null : $this->nome($cadastro, $resultados, $pj);
         [$achados, $reu, $bens, $todosBens, $processos] = $this->achados($lidas, $resultados, $nome ?? '');
         $estados = array_map(fn ($l) => $l['r']['estado'], $lidas);
         $estadosContados = array_count_values($estados);

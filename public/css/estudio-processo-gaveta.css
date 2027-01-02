@@ -1,0 +1,84 @@
+.pgTribunal { width: 100%; text-align: start; border: 0; background: var(--paper); color: var(--ink); font: var(--od-texto); }
+.pgTribunal:hover, .pgLinha:hover { background: var(--icone-fundo); }
+.pgLista { padding-top: 0; }
+.pgFiltros { position: sticky; inset-block-start: 0; z-index: 2; background: var(--paper); padding-block: 4px; }
+.pgFiltros .odPilulas { padding-block: 6px; gap: 6px; }
+.pgLista .odPilula { min-height: 44px; padding-inline: 12px; }
+.pgResumo { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.pgResumo button {
+    display: grid;
+    align-content: start;
+    gap: 3px;
+    padding: 10px;
+    min-height: 48px;
+    text-align: start;
+    background: var(--paper);
+    border: 1px solid var(--edge);
+    border-radius: 14px;
+    color: var(--sub);
+    font: var(--od-apoio);
+}
+.pgResumo[hidden] { display: none; }
+.pgResumo b { font: var(--od-bloco); font-size: 22px; color: var(--ink); }
+.pgResumo button:hover, .pgResumo [aria-pressed=true] { background: var(--pale); border-color: var(--blue); }
+.pgResumo [aria-pressed=true] b, .pgFaixa .pgOrdem { color: var(--blue); }
+.pgAvisos, .pgPe { font: var(--od-apoio); color: var(--sub); }
+.pgAvisos:empty, .pgAcoes:empty { display: none; }
+.pgAvisos p, .pgFaixa h3, .pgDetalhe p, .pgPe p, .pgConfirmar p, .pgDetalhe dl { margin: 0; }
+.pgFaixa, .pgNumero, .pgCausa, .pgSelos, .pgAcoes { display: flex; gap: 8px; align-items: center; }
+.pgFaixa { justify-content: space-between; }
+.pgFaixa h3 { font: var(--od-dado); }
+.pgFaixa h3 span { margin-inline-start: 4px; color: var(--sub); }
+.pgOrdem { min-height: 44px; max-width: 52%; font: var(--od-dado); background: var(--paper); border: 0; cursor: pointer; }
+.pgLinha { height: 84px; }
+.pgLinha .fqTexto > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pgLinha small, .pgDetalhe small { font: var(--od-apoio); color: var(--sub); }
+.pgValor { white-space: nowrap; }
+.pgLinha .odLogo, .pgLinha .odCategoria { flex: none; --logo: 34px; }
+.gaveta .selo > .odLogo { --logo: 100%; border-radius: inherit; padding: 6px; }
+.pgSelos, .pgCausa { flex-wrap: wrap; }
+.pgCausa { align-items: baseline; font: var(--od-apoio); color: var(--sub); }
+.pgCausa b { font: var(--od-numero); color: var(--ink); }
+.pgAto { display: grid; gap: 4px; padding: 14px; border-radius: 14px; background: var(--pale); }
+.pgDestaque { font: var(--od-bloco); }
+.pgFalta { padding: 12px; background: var(--icone-fundo); border-radius: 12px; }
+.pgNumero { padding: 4px 10px 4px 14px; }
+.pgNumero b { display: block; }
+.pgNumero button { min-height: 44px; }
+.pgDetalhe .pgNumero b { overflow-wrap: anywhere; }
+.pgDetalhe dl > div, .pgConfirmar dl > div { border-top: 1px solid var(--edge); }
+.pgDetalhe dl > div:first-child, .pgConfirmar dl > div:first-child { border: none; }
+.pgAcoes { gap: 0; }
+.pgAcoes > .fqLinha { border: 0; flex: 1; font-weight: 600; }
+.pgAcoes > .fqLinha + .fqLinha { border-inline-start: 1px solid var(--edge); }
+.pgPe { display: grid; gap: 8px; text-align: center; }
+.pgPreco { padding: 3px 8px; border-radius: 8px; background: color-mix(in srgb, currentColor 14%, transparent); }
+.pgPe a { text-decoration: none; }
+.pgErro { display: grid; gap: 8px; padding: 8px 14px; }
+.pgErro p, .pgPe [role=alert], .pgConfirmar [role=alert] { color: var(--perigo); }
+.pgSetas .fqIr:hover:enabled { background: var(--icone-fundo); }
+.pgSetas .fqIr[aria-busy=true] { cursor: wait; }
+.gaveta:has(.pgDetalhe, .pgLista) .gt .round { width: 44px; min-height: 44px; }
+:is(.pgLista, .pgDetalhe, .pgPe, .pgConfirmar) :focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; }
+@media (max-width: 600px) {
+    .pgFiltros { display: contents; }
+    .pgFiltros .odPilulas { position: sticky; top: 0; z-index: 1; background: var(--paper); }
+    .pgDetalhe { touch-action: pan-y pinch-zoom; }
+    .pgResumo button { padding: 8px; }
+    .pgFaixa h3 span { display: block; margin: 0; }
+    .pgLista .fqFiltro { margin-block-start: 6px; }
+    .pgLinha { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-content: center; gap: 2px 8px; }
+    .pgLinha > :first-child { grid-area: 1 / 1 / 4; }
+    .pgLinha .fqTexto { display: contents; }
+    .pgLinha .fqTexto > * { grid-column: 2 / 4; }
+    .pgLinha > .pgValor { grid-area: 3 / 2; }
+    .pgLinha > .fqIcone { grid-area: 1 / 4 / 4; }
+    .pgLinha:has(.pgValor) .pgSituacao { grid-area: 3 / 3; text-align: end; }
+    .pgLinha:has(.pgValor) .pgSituacao > span { display: none; }
+    .pgSituacao::first-letter { text-transform: uppercase; }
+    .pgAcoes > .fqLinha { padding: 6px; gap: 4px; }
+    .pgDetalhe .pgAcoes .fqLinha > .fqIcone { width: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gaveta:has(.pgLista, .pgDetalhe, .pgConfirmar) :is(.corpo, .selo, .pe) > * { animation: none; transition: none; }
+}

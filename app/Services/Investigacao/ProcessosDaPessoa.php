@@ -1,0 +1,359 @@
+<?php
+
+namespace App\Services\Investigacao;
+
+use App\Models\Processo;
+use App\Services\Relatorios\Conhecer\AchadosConhecer;
+use App\Services\Relatorios\Conhecer\ComposicaoConhecer;
+use App\Services\Relatorios\LeitorResultados;
+use App\Support\Dinheiro;
+use App\Support\Estudio\FamiliaEstudio;
+use App\Support\FonteSensivel;
+use App\Support\Pdf\ResultadoFonte;
+use App\Support\Pdf\TextoComprovante;
+use App\Support\Reports\LaudoPessoa;
+use Illuminate\Support\Str;
+
+final class ProcessosDaPessoa
+{
+    public function __construct(private LeitorResultados $leitor) {}
+
+    /** Histórico do mais recente ao mais antigo. O recorte vem depois do confronto entre fontes. */
+    public function ler(array $historico, string $nome): array
+    {
+        $fontes = $itens = $valores = $lados = $tribunais = [];
+        foreach ($historico as $linha) {
+            $chave = $linha['chave'];
+            if (FonteSensivel::visivelNoEstudio($chave) && FamiliaEstudio::categoria($chave) === 'processos') {
+                $fontes[$chave] ??= $linha;
+            }
+        }
+        $falhas = 0;
+        foreach ($fontes as $chave => $linha) {
+            $sigla = ComposicaoConhecer::tribunal($chave);
+            $nomeTribunal = $sigla ? strtoupper($sigla) : ($linha['origem'] ?? $chave);
+            $dados = [$chave => $linha['bloco'] ?? []];
+            $registros = array_values(array_filter($this->leitor->registros($dados, $chave), 'is_array'));
+            $publicado = $linha['bloco']['total_registros'] ?? $linha['bloco']['total_processos'] ?? null;
+            $total = max(count($registros), is_numeric($publicado) ? (int) $publicado : 0);
+            $situacao = $this->leitor->situacao($dados, $chave);
+            $respondeu = LeituraDaFicha::respondeu($linha) && ($total > 0 || $situacao === LeitorResultados::NEGATIVA
+                || is_numeric($publicado) && (int) $publicado === 0
+                || is_array($linha['bloco']['processos'] ?? $linha['bloco']['registros'] ?? $linha['bloco']['resultados'] ?? null));
+            $falhas += (int) ! $respondeu;
+            $ids = [];
+            if ($respondeu) {
+                $recurso = preg_match('/segundo_grau|_g2$|^(stj|tst|tse|stf)$|_(stj|tst|tse|stf)$/', $chave) === 1;
+                foreach ($registros as $i => $r) {
+                    $item = $this->item($r, $nome, $recurso, $chave, $i, $nomeTribunal, $linha['detalhes_url'] ?? null);
+                    $id = $item['id'];
+                    $ids[$id] = true;
+                    if ($item['ativo']) {
+                        $valores[$id] ??= $item['valor'];
+                    }
+                    // Um zero publicado entra no cálculo histórico da ficha, mas a gaveta só exibe valores reais.
+                    $item['valor'] = $item['valor'] ?: null;
+                    if ($item['lado'] !== 'sem_lado') {
+                        $lados[$id][$item['lado']] = true;
+                    }
+                    $itens[$id] = isset($itens[$id]) ? $this->juntar($itens[$id], $item) : $item;
+                }
+            }
+            $grupo = $sigla ?? $chave;
+            $tribunais[$grupo] ??= ['sigla' => $sigla, 'nome' => $nomeTribunal, 'chave' => $chave, 'url' => $linha['detalhes_url'] ?? null,
+                'em' => TextoComprovante::data($linha['consultado_em'] ?? null), 'falhou' => false, 'ids' => [], 'total_fonte' => 0,
+                'positivo' => false];
+            $t = &$tribunais[$grupo];
+            $t['falhou'] = $t['falhou'] || ! $respondeu;
+            $t['ids'] += $ids;
+            $t['fontes'][$chave] = true;
+            if ($respondeu) {
+                $t['total_fonte'] = max($t['total_fonte'], $total);
+                $t['positivo'] = $t['positivo'] || $situacao === LeitorResultados::POSITIVA;
+            }
+            unset($t);
+        }
+
+        // Total informado sem linha correspondente fica apenas na contagem da ficha e em publicado.
+        foreach ($tribunais as &$tribunal) {
+            $tribunal['extra'] = max(0, $tribunal['total_fonte'] - count($tribunal['ids']));
+        }
+        unset($tribunal);
+
+        foreach ($itens as $id => &$item) {
+            if (count($lados[$id] ?? []) > 1) {
+                $item['lado'] = 'sem_lado';
+            }
+            if ($item['lado'] === 'sem_lado') {
+                $item['contra'] = null;
+            }
+        }
+        unset($item);
+
+        return compact('itens', 'tribunais', 'falhas', 'valores');
+    }
+
+    private function item(array $r, string $nome, bool $recurso, string $fonte, int $indice, string $tribunal, ?string $url): array
+    {
+        $numero = AchadosConhecer::texto($r['processo'] ?? $r['numero'] ?? $r['numero_processo'] ?? $r['numero_cnj'] ?? $r['cnj'] ?? null);
+        $digitos = Processo::normalizarNumero($numero);
+        $cnj = strlen($digitos) === 20 ? $digitos : null;
+        $papel = LaudoPessoa::papel($r, $nome, $recurso)
+            ?? LaudoPessoa::papel(['classe' => $r['classe'] ?? '', 'parte_consultada' => ResultadoFonte::papel($r).':'], $nome, $recurso);
+        $lado = match ($papel) {
+            'cobrada' => 're',
+            'autora' => 'autora',
+            default => 'sem_lado',
+        };
+        $valor = Dinheiro::lerReais($r['normalizado_valor_acao'] ?? $r['normalizado_valor_causa']
+            ?? $r['valor_acao'] ?? $r['valor_causa'] ?? $r['valor'] ?? $r['valor_da_causa'] ?? null);
+        $classe = AchadosConhecer::texto($r['classe'] ?? $r['classe_judicial'] ?? null);
+        $situacao = AchadosConhecer::texto($r['situacao'] ?? $r['status'] ?? null);
+        $partes = $this->partes($r);
+        $movimento = $r['ultima_movimentacao'] ?? $r['ultima_movimentacao_texto'] ?? $r['ultimo_andamento'] ?? $r['ultimo_movimento'] ?? null;
+        [$atoEm, $ato] = $this->andamento($movimento, $r['data_ultima_movimentacao'] ?? $r['data_ultimo_andamento'] ?? null);
+        $inicio = AchadosConhecer::inicio($r);
+        $distribuidoEm = $inicio ? implode('-', array_reverse(explode('/', $inicio))) : null;
+
+        return [
+            'id' => $cnj ?? "{$fonte}:{$indice}", 'numero' => Processo::formatarNumero($cnj) ?? $numero, 'cnj' => $cnj,
+            'fonte' => $fonte, 'tribunal' => $tribunal, 'lado' => $lado,
+            'detalhado' => $classe !== null || $valor || $atoEm || $ato || $situacao !== null,
+            'classe' => $classe, 'assunto' => AchadosConhecer::texto($r['assunto'] ?? $r['assunto_principal'] ?? $r['assuntos'] ?? null),
+            'vara' => AchadosConhecer::texto($r['vara'] ?? $r['orgao_julgador'] ?? $r['orgao_julgador_nome'] ?? $r['foro'] ?? $r['orgao'] ?? null),
+            'juiz' => AchadosConhecer::texto($r['juiz'] ?? $r['relator'] ?? null),
+            'contra' => $this->contraparte($partes, $lado, $nome, $r['parte_consultada'] ?? null),
+            'partes' => $partes, 'valor' => $valor, 'distribuido_em' => $distribuidoEm,
+            'ato_em' => $atoEm, 'ato' => $ato, 'ativo' => $this->ativo($r, $situacao),
+            'url' => $url, 'carteira' => null,
+        ];
+    }
+
+    /** Suspenso, em grau de recurso e afins não são andamento nem encerramento: a origem não respondeu isso. */
+    private function ativo(array $r, ?string $situacao): ?bool
+    {
+        return match (true) {
+            $situacao === null => null,
+            ResultadoFonte::ativo($r) => true,
+            preg_match('/baixad|arquivad|encerrad|extint|finalizad|transitad/', self::normalizar($situacao)) === 1 => false,
+            default => null,
+        };
+    }
+
+    private function partes(array $r): ?string
+    {
+        if ($partes = AchadosConhecer::texto($r['partes'] ?? null)) {
+            return $partes;
+        }
+
+        $polos = [];
+        foreach (['polo_ativo' => 'Autor', 'polo_passivo' => 'Réu'] as $campo => $rotulo) {
+            foreach ((array) ($r[$campo] ?? []) as $parte) {
+                $parte = is_array($parte) ? ($parte['nome'] ?? null) : $parte;
+                if (is_string($parte) && trim($parte) !== '') {
+                    $polos[] = $rotulo.': '.trim($parte);
+                }
+            }
+        }
+
+        return $polos ? implode('; ', $polos) : AchadosConhecer::texto($r['parte_consultada'] ?? null);
+    }
+
+    private function juntar(array $a, array $b): array
+    {
+        $peso = static fn ($p) => [
+            $p['detalhado'],
+            count(array_filter([$p['classe'], $p['valor'], $p['ato'], $p['ato_em'], $p['vara'], $p['juiz']])),
+            $p['ato_em'],
+        ];
+        if ($peso($b) > $peso($a)) {
+            [$a, $b] = [$b, $a];
+        }
+        // Data e texto pertencem ao mesmo ato, mesmo quando a outra consulta tem mais detalhes.
+        if ($b['ato_em'] > $a['ato_em']) {
+            $a['ato_em'] = $b['ato_em'];
+            $a['ato'] = $b['ato'];
+        } elseif ($a['ato_em'] !== $b['ato_em']) {
+            unset($b['ato_em'], $b['ato']);
+        }
+        foreach ($b as $campo => $valor) {
+            $a[$campo] ??= $valor;
+        }
+        if ($a['lado'] === 'sem_lado') {
+            $a['lado'] = $b['lado'];
+        }
+        if ($b['ativo']) {
+            $a['ativo'] = true;
+        }
+
+        return $a;
+    }
+
+    private function contraparte(?string $partes, string $lado, string $nome, mixed $consultada): ?string
+    {
+        if (! $partes || $lado === 'sem_lado') {
+            return null;
+        }
+        $alvos = [self::normalizar($nome)];
+        if (is_string($consultada)) {
+            $alvos[] = self::normalizar(Str::after($consultada, ':'));
+        }
+        $alvos = array_filter(array_map(fn ($alvo) => preg_replace('/ e outr[oa]s?$/', '', $alvo), $alvos));
+        $oposto = $lado === 're' ? 'autora' : 'cobrada';
+        foreach (explode(';', $partes) as $parte) {
+            if (! str_contains($parte, ':') || LaudoPessoa::papel(['parte_consultada' => trim($parte)], '') !== $oposto) {
+                continue;
+            }
+            $outro = trim((string) preg_replace('/\s*(?:,|\badvogad[oa]s?\s*:).*$/iu', '', Str::after($parte, ':')));
+            $limpo = self::normalizar($outro);
+            if ($limpo === '' || str_contains($limpo, '(advogad')) {
+                continue;
+            }
+            foreach ($alvos as $alvo) {
+                if ($alvo !== '' && (str_contains($limpo, $alvo) || str_contains($alvo, $limpo))) {
+                    continue 2;
+                }
+            }
+
+            return $outro;
+        }
+
+        return null;
+    }
+
+    private function andamento(mixed $movimento, mixed $data): array
+    {
+        if (is_array($movimento)) {
+            $data = $movimento['data'] ?? $data;
+            $movimento = $movimento['texto'] ?? $movimento['descricao'] ?? $movimento['movimento'] ?? null;
+        }
+        $ato = AchadosConhecer::texto($movimento);
+        if (preg_match('~^(\d{4}-\d{2}-\d{2}|\d{2}[/.-]\d{2}[/.-]\d{4})(?:[ T](?:às )?\d{2}:\d{2}(?::\d{2})?)?\s*[:—–-]?\s*~u', $ato ?? '', $m)) {
+            $data = $m[1];
+            $ato = trim(substr($ato, strlen($m[0]))) ?: null;
+        }
+        $dia = TextoComprovante::data(AchadosConhecer::texto($data));
+
+        return [$dia ? implode('-', array_reverse(explode('/', $dia))) : null, $ato];
+    }
+
+    private static function normalizar(string $texto): string
+    {
+        return Str::squish(mb_strtolower(Str::ascii($texto)));
+    }
+
+    /** A carteira só é lida depois da ordenação e do corte da página. */
+    public function pagina(array $leitura, array $pedido, ?int $conta = null): array
+    {
+        $itens = $leitura['itens'];
+        $extra = 0;
+        $ids = [];
+        foreach ($leitura['tribunais'] as $t) {
+            if (isset($pedido['fontes']) && ! array_intersect($pedido['fontes'], array_keys($t['fontes']))) {
+                continue;
+            }
+            $ids += $t['ids'];
+            $extra += $t['extra'];
+        }
+        $recorte = array_intersect_key($itens, $ids);
+        if (isset($pedido['lado'])) {
+            $recorte = array_filter($recorte, fn ($p) => $p['lado'] === $pedido['lado']);
+            if ($pedido['lado'] !== 'sem_lado') {
+                $extra = 0;
+            }
+        }
+        $total = count($recorte);
+        $publicado = $extra ? $total + $extra : null;
+        $contagens = ['ativos' => 0, 're' => 0, 'autora' => 0, 'sem_lado' => 0];
+        $resumo = ['recentes' => 0, 'parados' => 0, 'mesmo_nome' => null, 'detalhados' => 0];
+        $dia = today('America/Sao_Paulo');
+        $hoje = $dia->toDateString();
+        $limite = $dia->copy()->subDays(30)->toDateString();
+        $antigo = $dia->subDays(365)->toDateString();
+        $tribunais = $nomes = [];
+        $grupos = ['ativos' => [], 'recentes' => [], 'parados' => [], 'mesmo_nome' => []];
+        foreach ($recorte as $id => $p) {
+            $contagens[$p['lado']]++;
+            $tribunais[$p['tribunal']] = ($tribunais[$p['tribunal']] ?? 0) + 1;
+            $resumo['detalhados'] += (int) $p['detalhado'];
+            if ($p['ativo'] === true) {
+                $grupos['ativos'][$id] = true;
+            }
+            if ($p['detalhado'] && $p['ato_em'] >= $limite && $p['ato_em'] <= $hoje) {
+                $grupos['recentes'][$id] = true;
+            }
+            if ($p['detalhado'] && $p['ativo'] && $p['ato_em'] !== null && $p['ato_em'] <= $antigo) {
+                $grupos['parados'][$id] = true;
+            }
+            if ($p['contra'] !== null) {
+                $chave = self::normalizar($p['contra']);
+                $nomes[$chave]['nome'] ??= $p['contra'];
+                $nomes[$chave]['ids'][$id] = true;
+            }
+        }
+        $contagens['ativos'] = count($grupos['ativos']);
+        $contagens['tribunais'] = [];
+        arsort($tribunais);
+        foreach ($tribunais as $nome => $n) {
+            $contagens['tribunais'][] = compact('nome', 'n');
+        }
+        $resumo['recentes'] = count($grupos['recentes']);
+        $resumo['parados'] = count($grupos['parados']);
+        foreach ($nomes as $grupo) {
+            $n = count($grupo['ids']);
+            if ($n >= 2 && $n > count($grupos['mesmo_nome'])) {
+                $grupos['mesmo_nome'] = $grupo['ids'];
+                $resumo['mesmo_nome'] = ['nome' => $grupo['nome'], 'n' => $n];
+            }
+        }
+
+        $busca = self::normalizar($pedido['busca'] ?? '');
+        $digitos = Processo::normalizarNumero($busca);
+        $detalhados = 0;
+        $lista = [];
+        foreach ($recorte as $id => $p) {
+            if (isset($pedido['filtro']) && ! isset($grupos[$pedido['filtro']][$id])
+                || isset($pedido['filtro_lado']) && $pedido['filtro_lado'] !== $p['lado']
+                || isset($pedido['tribunal']) && $pedido['tribunal'] !== $p['tribunal']) {
+                continue;
+            }
+            if ($busca !== '' && ! (strlen($digitos) > 4 && str_contains(Processo::normalizarNumero($p['numero']), $digitos))
+                && ! str_contains(self::normalizar(implode(' ', [$p['numero'], $p['classe'], $p['assunto'], $p['vara'], $p['contra'], $p['partes']])), $busca)) {
+                continue;
+            }
+            $lista[] = $p;
+            $detalhados += (int) $p['detalhado'];
+        }
+        $achados = count($lista);
+        $campo = match ($pedido['ordem'] ?? 'valor') {
+            'novo' => 'distribuido_em',
+            'ato' => 'ato_em',
+            default => 'valor',
+        };
+        usort($lista, static fn ($a, $b) => ($b['detalhado'] <=> $a['detalhado'])
+            ?: (($a[$campo] === null) <=> ($b[$campo] === null))
+            ?: ($b[$campo] <=> $a[$campo]) ?: strcmp($a['id'], $b['id']));
+        $inicio = (int) ($pedido['inicio'] ?? 0);
+        $fim = $inicio + 12;
+        // Quem chega por um processo já recebe as páginas até ele, sem uma chamada por página.
+        foreach (isset($pedido['ate']) ? $lista : [] as $i => $p) {
+            if (($p['cnj'] ?? $p['numero']) === $pedido['ate']) {
+                $fim = max($fim, 12 * (intdiv($i, 12) + 1));
+                break;
+            }
+        }
+        $itens = array_slice($lista, $inicio, $fim - $inicio);
+        $numeros = array_filter(array_column($itens, 'cnj'));
+        if ($conta !== null && $numeros) {
+            $carteira = Processo::comArquivados()->where('user_id', $conta)->whereNull('excluido_em')->whereIn('numero_cnj', $numeros)
+                ->get(['id', 'numero_cnj', 'monitorado'])->keyBy('numero_cnj');
+            foreach ($itens as $i => $item) {
+                if ($processo = $carteira->get($item['cnj'])) {
+                    $itens[$i]['carteira'] = $processo->only(['id', 'monitorado']);
+                }
+            }
+        }
+
+        return compact('total', 'publicado', 'achados', 'detalhados', 'contagens', 'resumo', 'inicio', 'itens');
+    }
+}

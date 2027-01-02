@@ -277,7 +277,7 @@
         car: "carro", phone: "telefone", reset: "renovar", done: "feito", limpo: "feito",
         credito: "score", integridade: "escudo", layers: "camadas", eye: "olho", acompanhar: "olho", mudou: "bell", dividas: "dinheiro",
         vinculos: "rede", matricula: "livro", cobrancas: "recibo", trabalhista: "maleta",
-        hash: "numero", dotcheck: "feito", certo: "feito", alert: "atencao", copy: "copiar", ticket: "recibo", scales: "processo", tree: "rede", colar: "comprovante", ficha: "doc",
+        hash: "numero", dotcheck: "feito", certo: "feito", tarefa: "feito", alert: "atencao", copy: "copiar", ticket: "recibo", scales: "processo", tree: "rede", colar: "comprovante", ficha: "doc",
     };
     // A lista única de ícones do Estúdio. Tela nenhuma traz desenho próprio para um nome que já existe aqui.
     window.iconeEstudio = nome => {

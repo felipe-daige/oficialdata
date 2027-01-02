@@ -78,7 +78,8 @@ window.estudioConsultas = function ({
   const reads = new Map();
   // A tela pode ser desmontada no retorno pelo menu. Guarde só a estrutura das listas.
   const formatos = {};
-  function read(path, params) {
+  function read(path, params, method, signal) {
+    if (signal) return api(path, params, method, signal);
     const key = path + JSON.stringify(params || {});
     if (!reads.has(key)) reads.set(key, api(path, params).finally(() => reads.delete(key)));
     return reads.get(key);
