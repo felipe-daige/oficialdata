@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 02/01/2027 | [Homônimos com a data de nascimento e botão Escolher](produtos/investigacao/README.md#log-de-progresso).
 - [x] 02/01/2027 | [Linha de uma fonte na ficha abre aquela fonte](produtos/investigacao/README.md#log-de-progresso), não o resumo da consulta inteira.
 - [x] 02/01/2027 | [Nenhuma Destas nos homônimos de Adicionar Alvo](produtos/investigacao/README.md#log-de-progresso).
 - [ ] 02/01/2027 | [Assunto anterior na ficha](produtos/investigacao/README.md#minha-conta), no computador e no celular. Falta publicar.
