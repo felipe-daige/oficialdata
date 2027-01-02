@@ -878,10 +878,15 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 /* Recomendação: uma por escolha, sempre com o motivo ao lado ou embaixo. */
 .gaveta .recomenda {
   display: inline-flex;
+  white-space: nowrap;
+  overflow-wrap: normal;
   padding: 1px 7px;
   border-radius: 8px;
   color: var(--link, var(--blue));
   background: var(--acao-suave, var(--pale));
   font-size: 14px;
   font-weight: 600;
+}
+@media (max-width: 360px) {
+  .gaveta .conCredito:has(.recomenda) { gap: 6px; padding-inline: 8px; }
 }

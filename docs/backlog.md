@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 02/01/2027 | [Atalho por CPF em Adicionar Alvo e selo Recomendada em uma linha no celular](produtos/investigacao/README.md#log-de-progresso).
 - [x] 02/01/2027 | [Crédito e Renda na ficha](produtos/investigacao/credito-renda-ficha.md): score em três cores, teste de aluguel, gavetas e atalhos. No ar.
 - [ ] 01/01/2027 | [Leilões da capital paulista](produtos/leiloes.md) — validar a carga e a API privada da Ficha antes de ativar a agenda.
 - [x] 01/01/2027 | [PDF do Quanto vale](produtos/quanto-vale.md#log) mostra o prédio e a prefeitura certa, sem o CNPJ da conta.
