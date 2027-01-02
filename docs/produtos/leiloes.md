@@ -37,6 +37,7 @@ A referência é calculada durante a carga e pode faltar. O nível rua admite ou
 
 ## Log
 
+- 02/01/2027 — Fotos dos anúncios mais antigos da D1, que ficam em outra pasta, e vaga em prédio com "Casa" no nome lida como vaga.
 - 02/01/2027 — Leilões Judiciais, com os leilões unificados do TRT da 2ª Região. O robots fecha as páginas seguintes das listas, então a leitura usa a primeira página de cada tipo e a de cada leilão já achado. Pode faltar lote que só aparece na segunda página. Venda direta fica fora, e o nome das partes não é guardado.
 - 02/01/2027 — O motivo de cada anúncio não lido vai para o log da aplicação, com a fonte e o endereço da página. Antes só havia a contagem.
 - 02/01/2027 — Grupo Lance e WebLeilões. A WebLeilões monta a página com um JSON público, sem login, e é ele que se lê. Os nomes das partes do processo vêm nesse JSON e não são guardados.

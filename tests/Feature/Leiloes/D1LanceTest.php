@@ -16,7 +16,7 @@ it('lê o lote da D1 com o fim de cada praça', function () {
         'codigo' => '2616', 'url' => URL_D1, 'tipo' => 'apartamento', 'modalidade' => 'judicial', 'avaliacao' => 520000.0, 'logradouro' => 'Avenida Inventada',
         'numero' => '545', 'complemento' => 'apto 72', 'bairro' => 'Vila Fictícia', 'cep' => '00001000', 'contribuinte' => '00100200345',
         'area_privativa' => 67.85, 'ocupacao' => 'ocupado', 'alertas' => [],
-        'fotos' => ['https://midia.d1lance.com.br/public/imgs/lotes/imagens/otimizadas/w960/lote_202612021748559.webp.webp'],
+        'fotos' => ['https://midia.d1lance.com.br/public/imgs/lotes/imagens/otimizadas/w960/lote_202612021748559.webp.webp', 'https://midia.d1lance.com.br/public/imgs/lotes/imagens/w960/lote_20251208130227._j_p_g.webp'],
         'datas' => [['ordem' => 1, 'data' => '2031-02-04T15:00:00-03:00', 'valor' => 516127.45], ['ordem' => 2, 'data' => '2031-02-24T15:00:00-03:00', 'valor' => 387095.59]],
     ]);
 });
