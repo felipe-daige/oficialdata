@@ -14,7 +14,7 @@
 
 /* A ficha já cuida das margens externas, dos cartões e das linhas. Nestes dois, o conteúdo não é uma lista: sem o fio entre as partes. */
 :is(.fcTela, .fcPainel) :is(.fcScore, .fcMedida) > * + :not([hidden]) { border-top: 0; }
-.fcTela .fqCaixa > .fqLinha, .fcPainel .fqCaixa > .fqLinha {
+.fcTela .fqCaixa > .fqLinha, .fcPainel :is(.fqCaixa, .fcMais) > .fqLinha {
     min-height: 60px;
     gap: 12px;
     padding: 8px 14px;
@@ -263,3 +263,10 @@
     .gaveta:has(.fcSetas) .gt .selo { display: none; }
     .fcPainel { padding-inline: 14px; }
 }
+
+.fcMais { border-top: 1px solid var(--edge); }
+.fcMais > summary { list-style: none; cursor: pointer; }
+.fcMais > summary::-webkit-details-marker, .fcMais[open] > summary { display: none; }
+.fcConclusao p + p { margin-top: 6px; }
+.fcPainel .fqLinha > .odLogo { grid: minmax(0, 1fr) / minmax(0, 1fr); --logo: 40px; width: 40px; height: 40px; padding: 4px; }
+.fcPainel .fqLinha > .odLogo img { display: block; min-width: 0; min-height: 0; }

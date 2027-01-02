@@ -208,7 +208,7 @@ class MontarRelatorio
         if (isset($credito['reunido'])) {
             $achados[] = 'Crédito Completo. '.CreditoRelatorio::frase($credito['reunido']);
         } elseif ($credito !== null) {
-            $achados[] = 'Crédito (base privada): '.$credito['score']['negativacoes'].'. Score: '.($credito['score']['score'] ?? 'não informado').'. Não altera a classificação oficial.';
+            $achados[] = 'Crédito (bureau): '.$credito['score']['negativacoes'].'. Score: '.($credito['score']['score'] ?? 'não informado').'. Não altera a classificação oficial.';
         }
 
         $hash = PdfReport::hashDocumento('relatorio', $pedido->id, $pedido->documento);

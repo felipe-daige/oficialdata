@@ -188,7 +188,7 @@ class InvestigacaoController extends Controller
         'cadastro_quod' => [
             'titulo' => 'Cadastro no bureau Quod',
             'explica' => 'Nome, nascimento ou abertura, situação do documento, endereços e telefones, com a data em que a base '
-                .'viu cada um. Base privada de crédito, sem fé pública.',
+                .'viu cada um. Informação de bureau de crédito, sem fé pública.',
             'tipos' => ['PF', 'PJ'],
             'avaliar_aplicabilidade' => true,
             'na_previa' => false,
@@ -219,7 +219,7 @@ class InvestigacaoController extends Controller
         'credito_score_pf' => [
             'titulo' => 'Score e negativações (Boa Vista/SCPC)',
             'explica' => 'Score de crédito do CPF (estimativa da origem) e as negativações em bureau: credor, data e valor. '
-                .'Base privada, não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
+                .'Informação de bureau de crédito, não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
             'tipos' => ['PF'],
             'avaliar_aplicabilidade' => true,
             'na_previa' => false,
@@ -227,7 +227,7 @@ class InvestigacaoController extends Controller
         'credito_score_pj' => [
             'titulo' => 'Score e negativações (Boa Vista/SCPC)',
             'explica' => 'Score de crédito do CNPJ (estimativa da origem) e as negativações em bureau: credor, data e valor. '
-                .'Não traz protestos. Base privada, não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
+                .'Não traz protestos. Informação de bureau de crédito, não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
             'tipos' => ['PJ'],
             'avaliar_aplicabilidade' => true,
             'na_previa' => false,

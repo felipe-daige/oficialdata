@@ -777,7 +777,7 @@ final class LeituraDaFicha
                 continue;
             }
             $estado = $dados['consultada'] ? ($dados['respondeu'] ? 'respondeu' : 'falha') : 'falta';
-            $bases[] = compact('base', 'nome', 'fonte', 'estado') + ['url' => $recentes[$fonte]['detalhes_url'] ?? null];
+            $bases[] = compact('base', 'nome', 'fonte', 'estado') + ['quantidade' => $dados['quantidade'], 'url' => $recentes[$fonte]['detalhes_url'] ?? null];
             if ($dados['score'] === null) {
                 continue;
             }

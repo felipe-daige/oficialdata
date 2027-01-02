@@ -183,11 +183,37 @@ for (const [width, height] of larguras([[1366, 900], [1024, 768], [390, 844], [3
             await tela.getByRole("button", { name: atalho }).waitFor();
         assert.equal(await secao.locator(".pfDepois .fqFalta").count(), 1);
         await tela.getByRole("button", { name: /Score 412/ }).click();
-        await titulo("Score por Base");
-        await g.getByText("30/12/2026").waitFor();
-        await g.getByRole("button", { name: /Ver Consulta/ }).waitFor();
-        await cabe(g, "Score por Base");
-        await fechar();
+        // A gaveta explica a base: o que o score quer dizer, o que ela achou e para onde ir.
+        await titulo("Score 412");
+        await g.getByText("Boa Vista, Consultado em 30/12/2026").waitFor();
+        await g.getByText("Risco Médio de Atraso", { exact: true }).waitFor();
+        await g.getByText("Faltam 88 pontos para a faixa boa.").waitFor();
+        await pinoNaZona(g, "medio");
+        await g.getByRole("heading", { name: "4 Negativações na Boa Vista" }).waitFor();
+        assert.equal(await g.getByRole("button", { name: /Loja Fictícia/ }).isVisible(), false);
+        await cabe(g, "Score");
+        await foto("score");
+        await g.getByText("Ver Mais 1").click();
+        await g.getByRole("button", { name: /Loja Fictícia/ }).waitFor();
+        await g.getByText("Serasa", { exact: true }).waitFor();
+        for (const acao of [/Consultar a Quod/, /Consultar Protestos/, /Achar um Fiador/, /Ver Consulta Completa/])
+            await g.getByRole("button", { name: acao }).waitFor();
+        await g.getByRole("button", { name: /Ver Consulta Completa/ }).scrollIntoViewIfNeeded();
+        await foto("score-fim");
+        assert.ok(await g.locator(".fqLinha > .odLogo").evaluateAll(els => els.length > 0 && els.every(el => {
+            const caixa = el.getBoundingClientRect(), img = el.querySelector("img").getBoundingClientRect();
+            return img.top >= caixa.top && img.bottom <= caixa.bottom;
+        })), "o logo cabe no quadro");
+        assert.equal(new Set(await g.locator(".fqLinha:visible").filter({ hasText: /Modelo|Fictícia/ })
+            .evaluateAll(els => els.map(el => Math.round(el.firstElementChild.getBoundingClientRect().left)))).size, 1, "linhas alinhadas");
+        // A negativação volta para o score, e o teste leva ao campo da renda.
+        await g.getByRole("button", { name: /^BCO MODELO/ }).click();
+        await titulo(itens[0].credor);
+        await g.getByRole("button", { name: "Voltar", exact: true }).click();
+        await titulo("Score 412");
+        await g.getByRole("button", { name: "Testar Aluguel ou Parcela" }).click();
+        await g.waitFor({ state: "hidden" });
+        await page.waitForFunction(() => document.activeElement?.id === "fcParcela");
 
         const aluguel = tela.getByLabel("Testar Aluguel ou Parcela");
         for (const texto of ["", "0", "0,00", "mil", "1.80.0"]) {

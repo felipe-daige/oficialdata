@@ -172,7 +172,7 @@ it('registra a consulta sem custo de provedor na CGU só para PF e abre a venda 
         ->and(config('advocacia.esferas.garantia_safra'))->toBe('federal')
         ->and(config('advocacia.grupos.imoveis_rural.fontes'))->toContain('garantia_safra')
         ->and(config('consultas.fonte_etapa.garantia_safra'))->toBe('imoveis')
-        ->and(config('consultas.fonte_nome.garantia_safra'))->toBe('Portal da Transparência: Garantia-Safra')
+        ->and(config('consultas.fonte_nome.garantia_safra'))->toBe('Garantia-Safra (Benefício Rural)')
         ->and(config('orgaos.por_fonte.garantia_safra'))->toBe('cgu');
 });
 

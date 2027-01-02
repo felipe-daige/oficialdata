@@ -39,6 +39,9 @@ final class EsferaFonte
     /** Bases agregadas por empresa privada, sem órgão público emissor. */
     public const PRIVADA = 'privada';
 
+    /** Boa Vista, Serasa e Quod: empresas reguladas e conhecidas do cliente, com nome na tela. */
+    public const BUREAU = 'bureau';
+
     /**
      * Ordem de exibição no filtro: as três esferas da federação primeiro, porque são o recorte que
      * o usuário procura; os dois buckets que não são governo brasileiro vêm depois.
@@ -51,6 +54,7 @@ final class EsferaFonte
         self::MUNICIPAL => 'Municipais',
         self::CARTORIO => 'Cartórios e registros',
         self::INTERNACIONAL => 'Internacionais',
+        self::BUREAU => 'Bureaus de Crédito',
         self::PRIVADA => 'Bases privadas',
     ];
 
@@ -62,10 +66,10 @@ final class EsferaFonte
         return is_string($esfera) && isset(self::LABELS[$esfera]) ? $esfera : null;
     }
 
-    /** Bases privadas são internas: não entram em páginas ou documentação públicas. */
+    /** Bases privadas e bureaus de crédito são internos: não entram em páginas ou documentação públicas. */
     public static function publicavel(string $chave): bool
     {
-        return self::de($chave) !== self::PRIVADA;
+        return ! in_array(self::de($chave), [self::PRIVADA, self::BUREAU], true);
     }
 
     /** Rótulo humano, no plural — é assim que aparece no `<option>` e no chip do card. */
@@ -86,6 +90,7 @@ final class EsferaFonte
             self::MUNICIPAL => 'Municipal',
             self::CARTORIO => 'Cartório',
             self::INTERNACIONAL => 'Internacional',
+            self::BUREAU => 'Bureau de Crédito',
             self::PRIVADA => 'Base privada',
             default => null,
         };

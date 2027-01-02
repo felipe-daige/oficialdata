@@ -487,7 +487,7 @@ final class LaudoPessoa
             'outros' => [], 'mais' => 0, 'protestos' => [], 'maisProtestos' => 0, 'tribunais' => [], 'semNada' => [], 'semNadaTotal' => 0,
             'limite' => ($local
                 ? 'Informação de base privada'.($quod ? ', uma delas a Quod, bureau de crédito' : ' de localização').'. Não é certidão. '
-                : 'Informação da Quod, bureau de crédito, que é base privada. Não é certidão. ')
+                : 'Informação da Quod, bureau de crédito. Não é certidão. ')
                 .($p === null ? '' : 'A data é a última vez que a base viu '.$alvo.' ali, não a prova de que continua no lugar. ').'Use só para o motivo informado no pedido.',
         ];
     }
@@ -515,7 +515,7 @@ final class LaudoPessoa
                 'tituloQuadros' => 'A renda',
                 'quadros' => array_values(array_filter([$quadro('dinheiro', 'Renda estimada', $c['renda'] ?? null), $quadro('casa', 'Renda da família', $c['familiar'] ?? null),
                     $quadro('lista', 'Classe econômica', $c['classe'] ?? null), $quadro('perfil', 'Profissão na base', $c['profissao'] ?? null)])),
-                'limite' => 'Informação de bureau de crédito, base privada. Não é certidão nem comprovante. Use só para o motivo informado no pedido.',
+                'limite' => 'Informação de bureau de crédito. Não é certidão nem comprovante. Use só para o motivo informado no pedido.',
             ];
         }
         $total = (int) ($c['total'] ?? 0);
@@ -534,7 +534,7 @@ final class LaudoPessoa
                 $quadro('dinheiro', 'Valor total', $c['valor_total'] ?? null), $protestos > 0 ? $quadro('documento', 'Títulos protestados', $protestos) : null])),
             'dividas' => array_values((array) ($c['dividas'] ?? [])),
             'maisDividas' => max(0, $total - count((array) ($c['dividas'] ?? []))),
-            'limite' => 'Informação de bureau de crédito, base privada. Não é certidão nem decisão de crédito. Protesto em cartório tem consulta própria. Use só para o motivo informado no pedido.',
+            'limite' => 'Informação de bureau de crédito. Não é certidão nem decisão de crédito. Protesto em cartório tem consulta própria. Use só para o motivo informado no pedido.',
         ];
     }
 

@@ -106,7 +106,7 @@
         @if ($creditoReunido['parcial'])
             <p class="apoio">Uma base informou mais do que detalhou.</p>
         @endif
-        <p class="apoio">Base privada de crédito, não é certidão.</p>
+        <p class="apoio">Informação de bureau de crédito, não é certidão.</p>
     </div>
 @endif
 
@@ -138,7 +138,7 @@
                     &nbsp; Estimativa do bureau
                 </div>
             @endif
-            <div class="apoio" style="margin-top: 4px">Base privada de crédito, não é certidão.</div>
+            <div class="apoio" style="margin-top: 4px">Informação de bureau de crédito, não é certidão.</div>
         @endif
     </div>
     @if ($divida['linhas'])

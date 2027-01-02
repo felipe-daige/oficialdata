@@ -4044,7 +4044,7 @@ return [
         'cgu_cnc_agente_publico' => 'CGU: Certidão Correcional de agente público',
         'cepim' => 'CEPIM (entidades privadas impedidas)',
         'leniencia' => 'Acordos de Leniência (CGU)',
-        'garantia_safra' => 'Portal da Transparência: Garantia-Safra',
+        'garantia_safra' => 'Garantia-Safra (Benefício Rural)',
         'ceaf' => 'CEAF (expulsões da administração federal)',
         'tce_sp_apenados' => 'TCE-SP: Certidão de Apenados',
         // "Nacionais" no rótulo é o que separa esta da irmã paulista na vitrine: as duas viviam
