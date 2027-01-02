@@ -135,6 +135,8 @@
             if (!resposta.itens.length && inicio < resposta.achados) throw Error("A lista mudou. Tente novamente.");
             dados = resposta;
             if (!inicio) itens = [];
+            // Há tribunal que escreve tudo em maiúsculas.
+            for (const item of dados.itens) for (const campo of ["classe", "assunto", "vara", "juiz", "contra", "partes"]) item[campo] &&= tituloEstudio(item[campo]);
             itens.push(...dados.itens);
         }
 
