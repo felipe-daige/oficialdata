@@ -262,3 +262,4 @@
 @media (prefers-reduced-motion: no-preference) {
     .fqResposta:active { transform: scale(.97); }
 }
+.fqFrase { margin: 0 0 12px; }

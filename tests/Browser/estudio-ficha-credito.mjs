@@ -7,7 +7,8 @@ import { abrirCategoriaFicha, componentes } from "./estudio-componentes.mjs";
 const base = "/app/investigacao/estudio";
 const boaVista = "credito_score_pf", boaVistaPJ = "credito_score_pj", quod = "quod_restritivo_acoes";
 const fontes = { [boaVista]: "credito", [boaVistaPJ]: "credito", serasa: "credito", [quod]: "credito",
-    renda_presumida: "credito", protestos: "dividas", pgfn_devedores: "dividas" };
+    renda_presumida: "credito", protestos: "dividas", pgfn_devedores: "dividas",
+    cadin_nacional: "dividas", sefaz_sp_cadin: "dividas", pref_sp_cadin: "dividas" };
 const marcas = {
     [boaVista]: { nome: "Boa Vista", logo: "images/orgaos/boavista.svg" },
     [boaVistaPJ]: { nome: "Boa Vista", logo: "images/orgaos/boavista.svg" },
@@ -45,10 +46,16 @@ const imoveis = [{ bem_id: 71, titulo: "Apartamento 82", tipo: "imovel_matricula
 const processos = { total: 2, re: 1, autora: 1, sem_lado: 0, ativos: 1, ufs: {}, sem_uf: [] };
 const historico = chave => ({ chave, origem: marcas[chave]?.nome || "Renda Presumida", estado: "Consultado",
     consultado_em: "30/12/2026", detalhes_url: detalhe(chave) });
+const fontesDeDividas = [
+    { ...historico("cadin_nacional"), origem: "CADIN Nacional", indicador: { estado: "nao_encontrado", label: "Nada consta" },
+        comprovante_url: "/app/consulta/resultado/5/comprovante/cadin_nacional?preview=1" },
+    { ...historico("sefaz_sp_cadin"), origem: "CADIN de SP", estado: "Consulta indisponível" },
+    { ...historico("pref_sp_cadin"), origem: "CADIN Municipal", indicador: { estado: "irregular", label: "Consta" } },
+];
 const pessoaPorId = new Map([p, caio, rita, empresa].map(pessoa => [pessoa.id, pessoa]));
 const folha = (pessoa, c, extra = {}) => ({ p: pessoa, marcas, origens: [], casos: [], dados: {
     informados: [], historico: c ? [...c.bases.filter(b => b.estado === "respondeu").map(b => historico(b.fonte)),
-        ...(c.renda != null ? [historico("renda_presumida")] : [])] : [],
+        ...(c.renda != null ? [historico("renda_presumida")] : []), ...(extra.fontes || [])] : [],
     bens: extra.bens || [], leitura: { respostas: {}, menu: {}, passos: [], credito: c, ...extra },
 } });
 const no = (pessoa, id) => ({ ...pessoa, id, pessoa_id: pessoa.id, rotulo: pessoa.nome, estado: "pessoa" });
@@ -88,7 +95,7 @@ for (const [width, height] of larguras([[1366, 900], [1024, 768], [390, 844], [3
             if (ficha) {
                 const pessoa = pessoaPorId.get(Number(ficha[1]));
                 lidas.push(pessoa.id);
-                if (pessoa === p) return json(folha(p, dados, { bens: imoveis, processos, dividas: { uniao: 18940.12, itens: [] } }));
+                if (pessoa === p) return json(folha(p, dados, { fontes: fontesDeDividas, bens: imoveis, processos, dividas: { uniao: 18940.12, itens: [] } }));
                 if (pessoa === caio) return json(folha(caio, null));
                 if (pessoa === rita) return json(folha(rita, { ...credito, score: 700, zona: "bom", scores: [pontuacao(700, "bom")], negativacoes: 0, itens: [] }));
                 return json(folha(empresa, { ...credito, score: 2, zona: null, maximo: null, negativacoes: 0, itens: [],
@@ -112,6 +119,12 @@ for (const [width, height] of larguras([[1366, 900], [1024, 768], [390, 844], [3
                     return { ...pessoa, tipo: "cliente", pessoa_id: pessoa.id, dados_pf: {} };
                 }), nao_encontrados: [] });
             }
+            if (pathname.endsWith("/lote/5/status")) return json({ success: true, consulta_lote_id: 5, status: "finalizado", final: true,
+                rede: { total_alvos: 1, alvos: [{ documento: p.documento, tipo_pessoa: "PF", fontes: fontesDeDividas.map(f => ({ chave: f.chave, nome: f.origem, status: "SUCESSO" })) }] } });
+            if (pathname === base + "/consultas/lote/5/resultado") return json({ lote: { id: 5, final: true, manchete: "Consulta Fictícia", apoio: "3 fontes", achados: 1, pessoas_atencao: 1 },
+                pessoas: [{ chave: "p:21", pessoa_id: 21, nome: p.nome, documento: p.documento, pj: false, achados: [], contagem: { achados: 1 },
+                    assuntos: [{ chave: "dividas", fontes: fontesDeDividas.map((f, i) => ({ chave: f.chave, nome: f.origem, orgao: f.origem, familia: "dividas",
+                        estado: ["Nada Consta", "Fora do Ar", "Consta"][i], frase: "", linhas: [], itens: i === 2 ? ["Registro Fictício"] : [], data: "30/12/2026" })) }] }] });
             if (pathname.endsWith("/fontes/calcular-custo")) {
                 cotacoes.push(pedido.postDataJSON());
                 return json({ custo_total_reais: 4.49, saldo_disponivel_reais: 150, saldo_suficiente: true });
@@ -238,6 +251,31 @@ for (const [width, height] of larguras([[1366, 900], [1024, 768], [390, 844], [3
         assert.equal(await g.getByText("Motivo específico do titular do contrato", { exact: true }).count(), 0);
         assert.deepEqual(consultas, []);
         await fechar();
+
+        // A linha de uma fonte mostra aquela fonte, não a consulta inteira.
+        const dividas = await abrirCategoriaFicha(page, "dividas");
+        const fonte = chave => dividas.locator(`.fqQuadro [data-fq-abre="r:${chave}"]`);
+        await fonte("cadin_nacional").click();
+        await g.getByText("Esta fonte não apontou registro na data da consulta.").waitFor();
+        assert.equal(await g.locator(".fqPrincipal").innerText(), "Abrir Comprovante");
+        assert.match(await g.innerText(), /Consultado em\s+30\/12\/2026/);
+        await g.getByRole("button", { name: /Consultar de Novo/ }).waitFor();
+        await cabe(g, "fonte sem registro");
+        await foto("fonte-limpa");
+        await fechar();
+        await fonte("sefaz_sp_cadin").click();
+        await g.getByText("Isso não quer dizer que não há registro.").waitFor();
+        assert.match(await g.locator(".fqPrincipal").innerText(), /^Tentar de Novo/);
+        await foto("fonte-falha");
+        await g.getByRole("button", { name: /Ver Consulta Completa/ }).click();
+        await g.getByRole("heading", { name: "Consulta Fictícia" }).waitFor();
+        await fechar();
+        await fonte("pref_sp_cadin").click();
+        await g.getByRole("heading", { name: "CADIN Municipal" }).waitFor();
+        await g.getByText("Registro Fictício").waitFor();
+        await foto("fonte-consta");
+        await fechar();
+        assert.deepEqual(consultas, []);
 
         for (const [valor, zona] of [[300, "baixo"], [301, "medio"], [500, "medio"], [501, "bom"]]) {
             dados = { ...credito, score: valor, zona, scores: [pontuacao(valor, zona)] };
