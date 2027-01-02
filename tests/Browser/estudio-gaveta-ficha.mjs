@@ -2,7 +2,7 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { abrirNovaConsultaFicha, abrirCategoriaFicha, abrirFaltasFicha, abrirOfertasFicha, componentes, conferirGaveta, escaparGaveta, irParaFicha, justificar } from "./estudio-componentes.mjs";
+import { abrirNovaConsultaFicha, abrirCategoriaFicha, abrirFaltasFicha, abrirOfertasFicha, consultarNaCategoria, marcarFontes, componentes, conferirGaveta, escaparGaveta, irParaFicha, justificar } from "./estudio-componentes.mjs";
 import { amostras, porPessoa } from "./estudio-amostras.mjs";
 
 // As amostras são da worktree. Nenhuma rota, nem mesmo a de execução, sai do Playwright.
@@ -232,7 +232,6 @@ async function cenario(width) {
         const css = getComputedStyle(el);
         return [css.color, css.backgroundColor, getComputedStyle(el.querySelector("svg")).color];
     });
-    const oferta = chave => page.locator(`.pfRow[data-preset="${chave}"] .offerPrice`);
     const abertas = page.locator("dialog[open]");
     const protestos = lote => lote.pagina + "?fonte=protestos";
     const resultado = g.locator(".rpPessoa");
@@ -290,9 +289,8 @@ async function cenario(width) {
         await g.locator('[data-a="back"]').click();
         await conferir(pf, null, "Nova Consulta");
         await fechar();
-        await abrirCategoriaFicha(page, "dividas", "falta");
-        await oferta("protestos").click();
-        await conferir(pf, ["protestos"], "Dívidas e Protestos");
+        await consultarNaCategoria(page, "dividas", ["protestos"]);
+        await conferir(pf, ["protestos"], "Completar Dívidas e Protestos");
         await captura("02-oferta", tema);
         await fechar();
         await abrirCategoriaFicha(page, "processos");
@@ -300,10 +298,8 @@ async function cenario(width) {
         await conferir(pf, tjsp, "Processos");
         await captura("03-tribunal", tema);
         await fechar();
-        await abrirCategoriaFicha(page, "localizar");
-        await page.click('[data-check="quod"]');
-        await conferir(pf, [quod], "Endereços e Telefones");
-        assert.equal(await g.locator(".op").count(), 1);
+        await consultarNaCategoria(page, "localizar", [quod]);
+        await conferir(pf, [quod], "Completar Contatos");
         await captura("04-quod", tema);
         await fechar();
     }
@@ -337,13 +333,15 @@ async function cenario(width) {
     await g.locator("[data-goal=vinculos]").click();
     await conferir(pj, ["participacao_societaria", "cadastro"], "Vínculos");
     await fechar();
-    // Em Identidade, a situação que ainda não tem resposta leva à consulta dela.
+    // Em Identidade, a situação que ainda não tem resposta abre a gaveta do assunto só com ela marcada.
     await (await abrirCategoriaFicha(page, "identidade")).locator(".fqLinha", { hasText: "Não Consultado" }).first().click();
-    await conferir(pj, ["cadastro"], "Situação do CNPJ");
+    await conferir(pj, ["cadastro"], "Completar Identidade");
     await fechar();
-    await abrirCategoriaFicha(page, "credito", "falta");
-    await oferta("credito_score_pj").click();
-    await conferir(pj, ["credito_score_pj"], "Crédito e Renda");
+    // Sem consulta de crédito, a tela do assunto mostra a oferta dela. A base avulsa se escolhe na lista por categoria.
+    await abrirFaltasFicha(page);
+    await page.locator('#pfTelaFalta [data-fr-falta="credito_score_pj"]').check();
+    await page.locator("#pfTelaFalta [data-fr-consultar]:visible, #pfCompletar:visible").first().click();
+    await conferir(pj, ["credito_score_pj"]);
     await fechar();
     await abrirOfertasFicha(page);
     await page.click("#allSources");
@@ -355,8 +353,8 @@ async function cenario(width) {
     await conferir(pj, tjsp, "Processos");
     await fechar();
     // Completar a categoria: a CND já vem marcada com a região do endereço da ficha.
-    await abrirFaltasFicha(page);
-    await page.locator('#pfFaltas [data-completar="certidoes"]').click();
+    await abrirCategoriaFicha(page, "certidoes");
+    await page.locator('.pfSection[data-categoria="certidoes"] [data-fq-falta]').click();
     await g.locator("#direct").waitFor();
     for (const fonte of regional) assert.equal(await g.locator(`.op[data-fonte=${fonte}]`).getAttribute("aria-pressed"), "true", fonte);
     assert.equal(await g.locator("#alvo-0-uf").inputValue(), "RJ");
@@ -364,9 +362,8 @@ async function cenario(width) {
     await g.locator('[data-a="close"]').click();
     await g.waitFor({ state: "detached" });
     for (const fonte of regional) {
-        await abrirCategoriaFicha(page, "certidoes", "falta");
-        await page.locator(`[data-local=${fonte}] [data-consultar]`).click();
-        await conferir(pj, [fonte], "Certidões");
+        await consultarNaCategoria(page, "certidoes", [fonte]);
+        await conferir(pj, [fonte], "Completar Certidões");
         assert.equal(await g.locator("#alvo-0-uf").inputValue(), "RJ");
         if (fonte === "cnd_municipal") assert.equal(await g.locator("#alvo-0-municipio").inputValue(), "Rio de Janeiro");
         const cotacao = await cotar(false);
@@ -441,7 +438,7 @@ async function cenario(width) {
     // A oferta também reabre o lote salvo após falha na primeira leitura.
     sim.falha = true;
     await abrirCategoriaFicha(page, "dividas");
-    await oferta("protestos").click();
+    await page.locator('.pfRow[data-preset="protestos"] .offerPrice').click();
     await conferir(pf, ["protestos"], "Dívidas e Protestos");
     await g.getByText("Ver Resultado").click();
     await g.getByText("Não foi possível abrir o resultado desta consulta.").waitFor();
@@ -459,9 +456,8 @@ async function cenario(width) {
     await fechar();
     await page.waitForFunction(el => !el.isConnected, ficha);
     assert.deepEqual(leituras.slice(anteriores).sort(), ["ficha", "perfil"]);
-    await abrirCategoriaFicha(page, "localizar");
-    await page.locator("[data-check=quod]").click();
-    await conferir(pf, [quod], "Endereços e Telefones");
+    await consultarNaCategoria(page, "localizar", [quod]);
+    await conferir(pf, [quod], "Completar Contatos");
     assert.equal(pedidos.length, 0);
     assert.equal(cotacoes.length, cotadas);
     await fechar();
@@ -471,8 +467,8 @@ async function cenario(width) {
     await page.fill("#pfNote", "Rascunho sem salvar");
     await abrirCategoriaFicha(page, "localizar");
     assert.ok(await page.locator("#pfNote").isHidden());
-    await page.click('[data-check="quod"]');
-    await conferir(pf, [quod], "Endereços e Telefones");
+    await consultarNaCategoria(page, "localizar", [quod]);
+    await conferir(pf, [quod], "Completar Contatos");
     sim.valor = 7.25;
     const pedido = await cotar();
     assert.equal(pedido.finalidade_sensivel, "Análise de Risco");
@@ -493,7 +489,7 @@ async function cenario(width) {
     await fechar();
     await page.locator(".pil[data-final=false]").waitFor();
     await abrirFaltasFicha(page);
-    await page.locator("#pfFaltas .pfLinha:visible").last().scrollIntoViewIfNeeded();
+    await page.locator("#pfTelaFalta .frFalta:visible").last().scrollIntoViewIfNeeded();
     const scroll = page.locator(width <= 860 ? "#content" : ".pfQuadro");
     const top = await scroll.evaluate(el => el.scrollTop);
     assert.ok(top > 0);
@@ -512,15 +508,14 @@ async function cenario(width) {
     assert.equal(await page.locator("#pfNote").inputValue(), "Rascunho sem salvar");
     assert.equal(await page.locator(".pil").count(), 0);
     await abrirCategoriaFicha(page, "localizar");
-    await page.click("[data-check=quod]");
-    await g.getByText("Ver Resultado").click();
-    await g.locator(".rpPessoa").waitFor();
-    await sugestaoSP.waitFor();
+    await page.locator(`.pfSection[data-categoria="localizar"] [data-fq-abre="r:${quod}"]`).click();
+    // A linha abre o resultado da própria fonte, não o resumo da consulta inteira.
+    await g.getByText("4 Endereços e 4 Telefones").first().waitFor();
     assert.deepEqual(detalhes, [dividas.final.consulta_lote_id, idQuod, idQuod, idQuod]);
     assert.equal(pedidos.length, 1);
     assert.equal(cotacoes.length, cotadas + 1);
     // O resultado salvo ganha o endereço da fonte; fechar devolve a ficha, que relê o histórico.
-    assert.equal(page.url(), "http://localhost" + base + "#consulta/" + idQuod);
+    assert.equal(page.url(), "http://localhost" + base + "#consulta/" + idQuod + "/" + quod);
     const atual = await page.locator("#pfV4").elementHandle();
     await fechar();
     await page.waitForFunction(el => !el.isConnected, atual);
@@ -593,7 +588,8 @@ async function cenario(width) {
     assert.equal(ponte.at(-1).pessoas[0].id, pj.id);
     assert.equal(ponte.filter(r => !r.previa).length, 1);
     await fechar();
-    assert.equal(previas.length, 4);
+    // Aberto direto na fonte, o resultado pede a prévia da sugestão no resumo e de novo no detalhe.
+    assert.equal(previas.length, 5);
     for (const previa of previas) {
         assert.deepEqual(previa.fontes.toSorted(), tjsp);
         assert.equal(previa.dados_pf[0].documento, pf.documento);
@@ -628,20 +624,21 @@ async function cenario(width) {
         // Na volta de outra aba o acervo descarta o que guardou. A ficha sai da rede.
         await voltarDeOutraAba();
         chegadas.length = respondidas.length = 0;
-        await abrirCategoriaFicha(page, "dividas", "falta");
+        await abrirCategoriaFicha(page, "dividas");
         await marcarClique();
-        await oferta("protestos").click();
+        await page.locator('.pfSection[data-categoria="dividas"] [data-fq-falta]').click();
         const esqueleto = g.locator(".esqueletoGaveta");
         await esqueleto.locator(".esOpcao").first().waitFor();
         assert.deepEqual(respondidas, [], "O esqueleto aparece antes de qualquer resposta");
         await page.waitForFunction(() => window.tempos.esqueleto);
         const { clique, esqueleto: pintado } = await page.evaluate(() => window.tempos);
         assert.ok(pintado - clique < 150, "Esqueleto pintado em " + Math.round(pintado - clique) + " ms");
-        assert.equal(await g.locator("h2").innerText(), "Dívidas e Protestos");
+        assert.equal(await g.locator("h2").innerText(), "Completar Dívidas e Protestos");
         assert.equal(await esqueleto.getAttribute("aria-busy"), "true");
         assert.equal(await g.locator(".pe > .es-caixa").count(), 1);
         await captura("07-abrindo", tema);
-        await conferir(pf, ["protestos"], "Dívidas e Protestos");
+        await marcarFontes(page, ["protestos"]);
+        await conferir(pf, ["protestos"], "Completar Dívidas e Protestos");
         assert.deepEqual(chegadas.map(c => c.leitura).sort(), ["alvos", "catalogo", "ficha"]);
         assert.ok(Math.max(...chegadas.map(c => c.t)) < Math.min(...respondidas.map(r => r.t)),
             "Uma leitura esperou outra " + JSON.stringify({ chegadas, respondidas }));
@@ -658,9 +655,8 @@ async function cenario(width) {
         await fechar();
         // A segunda categoria da mesma pessoa abre sem ler de novo a ficha, o catálogo ou o cadastro.
         const lidas = chegadas.length;
-        await abrirCategoriaFicha(page, "processos");
-        await page.click('[data-judicial="0"]');
-        await conferir(pf, tjsp, "Processos");
+        await consultarNaCategoria(page, "localizar", [quod]);
+        await conferir(pf, [quod], "Completar Contatos");
         assert.deepEqual(chegadas.slice(lidas), []);
         await fechar();
         // Nova Consulta espera na mesma largura e com o mesmo cabeçalho em que chega.

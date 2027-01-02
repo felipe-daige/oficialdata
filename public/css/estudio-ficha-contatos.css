@@ -65,6 +65,8 @@
 .ctLista > .ctLinha { flex: 1 1 280px; }
 /* O e-mail pede a largura dele, para não quebrar na última letra. */
 .ctLista > .ctLinha[data-ct-tipo=email] { flex-basis: max-content; max-width: 100%; }
+/* Com o aviso de outro dono, a linha pede mais largura para o nome não quebrar em pedaços. */
+.ctLista > .ctLinha:has(.ctDono) { flex-basis: 400px; }
 .ctLinha { display: flex; box-sizing: border-box; align-items: center; gap: 8px; min-width: 0; min-height: 64px; padding: 8px 10px 8px 14px; background: var(--paper); animation: ct-sobe .35s calc(var(--i, 0) * 35ms) cubic-bezier(.2, .8, .2, 1) backwards; }
 .ctCaixa > li + li { border-top: 1px solid var(--edge); }
 :is(#pfV4 .ctTela, .ctPainel) .ctAbre { display: grid; flex: 1; align-content: center; justify-content: stretch; justify-items: start; gap: 2px; min-width: 0; min-height: 46px; padding: 0; border: 0; background: none; font-size: 16px; font-weight: 400; text-align: start; white-space: normal; }
@@ -76,6 +78,25 @@
 .ctFins { display: flex; flex-wrap: wrap; gap: 10px; }
 #pfV4 .ctTela .ctFim { flex: 1 1 280px; min-height: 48px; border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); text-align: center; }
 #pfV4 .ctTela .ctMais:hover { text-decoration: underline; }
+
+/* Contato de mais alguém: a cor de atenção separa do resto, e a linha toda leva à outra ficha. */
+.ctLinha:has(.ctDono) { flex-wrap: wrap; align-content: center; }
+.ctLinha > .ctDono { flex: 1 0 100%; }
+:is(#pfV4 .ctTela, .ctPainel) .ctDono { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 6px 12px; border: 0; border-radius: 12px; background: var(--atencao-fundo); color: var(--ink); font-size: 16px; text-align: start; white-space: normal; }
+:is(#pfV4 .ctTela, .ctPainel) .ctDono:hover b { text-decoration: underline; }
+.ctDono > span { flex: 1; min-width: 0; }
+.ctDono small, :is(#pfV4 .ctTela, .ctPainel) .ctDono small { color: var(--ink); }
+.ctDono > svg { color: var(--atencao); }
+.ctDonos { display: grid; gap: 8px; padding: 14px 16px; border-radius: 14px; background: var(--atencao-fundo); }
+.ctPainel .ctDonos > h3 { margin: 0; font-size: 18px; }
+.ctDonos ul { display: grid; gap: 8px; }
+.ctDonos li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--paper); }
+.ctDonos li > b { flex: 1 1 160px; min-width: 0; }
+.ctPainel .ctDonos .ctBotao { display: inline-flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 12px; background: var(--paper); color: var(--ink); font-size: 16px; font-weight: 600; white-space: nowrap; }
+.ctPainel .ctDonos .ctBotao:hover { background: var(--icone-fundo); }
+.ctDonos summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
+.ctFonte { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 14px; box-sizing: border-box; }
+.ctFonte > span:last-child { flex: 1; min-width: 0; }
 
 /* Gavetas */
 .ctPainel[data-ct-passo] { animation: ct-passa .3s cubic-bezier(.2, .8, .2, 1); }

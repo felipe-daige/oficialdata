@@ -31,6 +31,19 @@ class ContatoEstabelecimento
         });
     }
 
+    /** Mês (AAAA-MM) da base da Receita publicada aqui. É até quando o contato constava, não quando alguém o viu. */
+    public function competencia(): ?string
+    {
+        try {
+            $mes = Cache::remember('rfb:estabelecimentos-contatos:competencia', 3600,
+                fn () => app(SincronizacaoEstabelecimentos::class)->publicada());
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return preg_match('/^\d{4}-\d{2}$/', (string) $mes) === 1 ? $mes : null;
+    }
+
     /** @param list<string> $cnpjs @return array<string,array{telefone_1:?string,telefone_2:?string,email:?string}> */
     public function buscarMuitos(array $cnpjs): array
     {
