@@ -14,7 +14,7 @@
 .fr b { font-weight: 600; overflow-wrap: anywhere; }
 .fr small, .fr .apoio { display: block; float: none; color: var(--sub); font: var(--od-apoio); }
 .fr svg { display: block; flex: none; }
-.fr svg:not([class], .odSelo svg, .frGrafico svg) { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fr svg:not([class], .odSelo svg, .frCurva svg) { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .fr .odCategoria { width: 32px; height: 31px; margin: 0 0 3px; border-radius: 10px; }
 .fr .odCategoria > svg.odCategoriaTraco { width: 20px; height: 20px; }
 .fr :is(a, button, input):focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }
@@ -25,7 +25,7 @@
 /* Dívidas */
 .frRisco { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); margin-top: 12px; }
 .frRisco > :is(p, dl) { margin: 0; }
-.fr .frAbrir, #pfV4 .frCresceu > summary {
+.fr .frAbrir {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -41,25 +41,9 @@
     padding: 8px 12px;
     flex-wrap: wrap;
 }
-.fr .frAbrir:hover, #pfV4 .frCresceu > summary:hover { border-color: var(--blue); }
-#pfV4 .frCresceu > summary::-webkit-details-marker { display: none; }
-#pfV4 .frCresceu > summary:focus-visible { outline: 3px solid var(--blue); }
-#pfV4 .frCresceu > summary svg { transform: rotate(90deg); }
-#pfV4 .frCresceu[open] > summary svg { transform: rotate(-90deg); }
-.frGrafico { display: grid; gap: 10px; padding: 16px 10px; }
-.frGrafico output { text-align: center; font-weight: 600; }
-.frGrafico header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; }
-.frGrafico svg { width: 100%; height: 186px; margin-top: auto; stroke: none; overflow: visible; }
-.frGrafico text { font: 500 14px var(--font-sans); fill: var(--sub); }
-.frGrafico .frValor { font-weight: 650; fill: var(--ink); }
-.frBase { stroke: var(--edge); }
+.fr .frAbrir:hover { border-color: var(--blue); }
 .frArea { fill: var(--fr-ambar); opacity: .16; }
-.frFaixa { fill: var(--fr-ambar); opacity: .42; }
 .frDegrau { fill: none; stroke: var(--fr-ambar); stroke-width: 2.5; }
-.frAlvo { fill: transparent; }
-.frPonto { fill: var(--paper); stroke: var(--fr-ambar); stroke-width: 2.5; }
-.frPonto.fora { stroke: var(--line); stroke-dasharray: 3 3; }
-.frPonto.on { fill: var(--blue); stroke: var(--blue); }
 [data-fr-ponto] { cursor: pointer; }
 .frTribunal svg { color: var(--icone); }
 .frMuda { padding: 10px 14px; border-radius: 14px; background: var(--atencao-fundo); }
@@ -68,7 +52,7 @@
 .frMuda li > svg { color: var(--atencao); }
 .frMuda li.bom > svg { color: var(--ok); }
 
-.frGrafico small, .frEmpresas small { font-size: 14px; }
+.frEmpresas small { font-size: 14px; }
 /* Processos */
 .frFiltros { display: flex; flex-wrap: wrap; gap: 8px; }
 .fr .odPilula { min-height: 44px; padding: 0 10px; }
@@ -125,7 +109,7 @@ a.frTribunal:hover { background: var(--icone-fundo); }
 .fr[data-fr-processos] .frFiltros { margin-bottom: 12px; }
 .fr .frLegenda, .fr .frTribunal small { font-size: 14px; }
 
-.frRisco :is(small, .odLink, .frGrafico output) { font-size: 14px; }
+.frRisco :is(small, .odLink) { font-size: 14px; }
 .fr .frMuda .odLink { min-height: 44px; }
 .frRisco p { overflow-wrap: anywhere; }
 .frRisco .frAbrir { min-width: 0; width: 100%; }
@@ -165,7 +149,6 @@ a.frTribunal:hover { background: var(--icone-fundo); }
     .frEmpresas li { padding-left: 0; flex-wrap: wrap; }
     .frEmpresas li > span { min-width: 0; }
     .frEmpresas .odBotao { flex: none; }
-    .frGrafico svg { height: 150px; }
     .fr[data-fr-processos] .frFiltros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .frFiltros .odPilula { flex-wrap: wrap; }
     .frFalta:not(.frCabeca) { grid-template-columns: 36px 32px minmax(0, 1fr) auto; min-height: 58px; padding-block: 7px; }
@@ -199,3 +182,18 @@ a.frTribunal:hover { background: var(--icone-fundo); }
 .frDebito .odSelo { justify-self: start; margin-top: 4px; }
 .frNota { display: flex; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--icone-fundo); color: var(--ink); font-size: 16px; line-height: 1.4; }
 .frNota svg { flex: none; width: 20px; height: 20px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 2; }
+
+/* A curva da dívida: uma linha da ficha, com o texto à esquerda e o degrau à direita. */
+.frCurva { display: grid; grid-template-columns: auto minmax(90px, 1fr); align-items: center; gap: 20px; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); }
+.frCurva span { display: grid; gap: 2px; }
+.frCurva b { font-size: 16px; font-weight: 600; }
+.frCurva small { color: var(--sub); }
+.frCurva svg { display: block; width: 100%; height: 44px; border-bottom: 1px solid var(--edge); }
+.frCurva .frDegrau { vector-effect: non-scaling-stroke; }
+.frCurva .frArea { stroke: none; }
+/* No celular estreito a curva fica em uma linha só, para o que falta consultar continuar à vista. */
+@media (max-width: 340px) {
+    .frCurva { padding-block: 6px; }
+    .frCurva small { display: none; }
+    .frCurva svg { height: 30px; }
+}

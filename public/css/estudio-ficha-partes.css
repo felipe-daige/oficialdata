@@ -245,3 +245,12 @@
 @media (prefers-reduced-motion: no-preference) {
 }
 .fqFrase { margin: 0 0 12px; }
+
+/* Nada Consta e Sem Resposta: a conclusão vem primeiro, no mesmo lugar do total de quem tem registro. */
+.fqConclusao { display: flex; gap: 12px; margin-bottom: 14px; padding: 14px 16px; border-radius: 16px; background: var(--icone-fundo); color: var(--ink); }
+.fqConclusao[data-tom=ok] { background: var(--ok-fundo); }
+.fqConclusao > .fqIcone { flex: none; margin-top: 2px; color: var(--sub); }
+.fqConclusao[data-tom=ok] > .fqIcone, .fqConclusao[data-tom=ok] strong { color: var(--ok); }
+.fqConclusao > span:last-child { display: grid; gap: 4px; min-width: 0; font-size: 16px; line-height: 1.4; }
+.fqConclusao strong { font: var(--od-bloco); }
+.fqConclusao small { font-size: 14px; color: var(--ink); }

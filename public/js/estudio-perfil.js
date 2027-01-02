@@ -2140,15 +2140,26 @@ export function createProfile({
             const voltar = () => abrirFonte(id, origem, antes, categoria), completa = new URL(url, location.href);
             completa.search = "";
             const comprovante = !falhou && !h.comprovante_estado && h.comprovante_url;
-            partes.abrirItem(ctx, { ...linha, chave: h.chave, fonte: h.chave, apoio: linha.orgao, selo: [linha.tom, linha.rotulo],
-                topo: `<p class="fqFrase">${falhou ? "A fonte não respondeu de forma conclusiva. Isso não quer dizer que não há registro."
-                    : "Esta fonte não apontou registro na data da consulta."}</p>`,
-                dados: [["Resposta", linha.rotulo], ["Consultado em", h.consultado_em?.slice(0, 10)]],
+            const nome = tituloEstudio(linha.titulo), dia = h.consultado_em?.slice(0, 10), faltam = categoria ? ctx.faltaNoAssunto(categoria).filter(f => f.chave !== h.chave) : [];
+            // A dívida da União pode estar no CADIN mesmo sem aparecer na lista de devedores.
+            const noCadin = h.chave === "pgfn_devedores" && !falhou && leitura?.dividas?.itens?.some(x => x.fonte === "cadin_nacional" && !x.fora);
+            const completo = { titulo: "Ver Consulta Completa", icone: "doc", apoio: "Todas as fontes pedidas junto", principal: !falhou, fazer: b => ctx.abrirResultado(completa.href, b, voltar) };
+            // A mesma ordem de quem tem registro: próximos passos na lista e a consulta completa no botão de baixo.
+            partes.abrirItem(ctx, { ...linha, titulo: nome, chave: h.chave, fonte: h.chave, selo: null, dados: [],
+                apoio: [linha.orgao, dia && "Consultado em " + dia].filter(Boolean).join(", "),
+                topo: partes.conclusao(ctx, { chave: h.chave, categoria, falhou }),
                 acoes: [
-                    comprovante && { titulo: "Abrir Comprovante", icone: "doc", principal: true, fazer: () => window.open(comprovante, "_blank", "noopener") },
-                    { titulo: falhou ? "Tentar de Novo" : "Consultar de Novo", icone: "renovar", principal: falhou, preco: ctx.precoDe([h.chave]),
+                    noCadin && { titulo: "Ver Pendências Federais", icone: "atencao", apoio: "O CADIN traz débito com a União",
+                        fazer: () => $('.pfSection[data-categoria="dividas"] [data-fq-abre="cadin_nacional"]')?.click() },
+                    falhou && { titulo: "Tentar de Novo", icone: "renovar", principal: true, preco: ctx.precoDe([h.chave]), fazer: b => ctx.consultar({ familia: categoria, fonte: h.chave, voltar }, b) },
+                    comprovante && { titulo: "Abrir Comprovante", icone: "certificate", apoio: "PDF da resposta da fonte", fazer: () => window.open(comprovante, "_blank", "noopener") },
+                    faltam.length && { titulo: categoria === "processos" ? "Buscar em Outros Tribunais" : "Consultar o Que Falta", icone: "busca",
+                        apoio: faltam.slice(0, 2).map(f => f.nome).join(", ") + (faltam.length > 2 ? ` e mais ${faltam.length - 2}` : ""), fazer: b => ctx.completarAssunto(categoria, b) },
+                    !falhou && { titulo: "Consultar de Novo", icone: "renovar", apoio: "Ver se mudou desde " + (dia || "a última consulta"), preco: ctx.precoDe([h.chave]),
                         fazer: b => ctx.consultar({ familia: categoria, fonte: h.chave, voltar }, b) },
-                    { titulo: "Ver Consulta Completa", icone: "list", apoio: "Todas as fontes pedidas junto", principal: !falhou && !comprovante, fazer: b => ctx.abrirResultado(completa.href, b, voltar) },
+                    { titulo: "Criar Tarefa", icone: "tarefa", apoio: "Para lembrar de conferir de novo", fazer: b => ctx.tarefa({ titulo: "Conferir " + nome,
+                        descricao: [falhou ? "Sem Resposta" : "Nada Consta", dia].filter(Boolean).join(", "), origem: b, voltar }) },
+                    completo,
                 ].filter(Boolean) }, origem, antes, categoria);
         }
 

@@ -75,6 +75,28 @@ function grupos(ctx, lista) {
             (ctx.pecas.iconeCategoria?.(g.categoria) ?? "") + texto(esc, g.titulo) + `<b>${esc(g.itens.length)}</b>` + icone("arrow", icon))).join("")}</div></div>`;
 }
 
+// O que a ausência quer dizer em cada fonte e o que ela não cobre. A fonte vence a categoria.
+const ausencias = {
+    protestos: ["Nenhum protesto na central dos cartórios do Brasil.", ""],
+    pgfn_devedores: ["Nenhum débito na lista de devedores da União.", "A lista não mostra débito parcelado, garantido ou suspenso."],
+    cadin_nacional: ["Nenhuma pendência no cadastro federal de devedores.", ""],
+    pge_sp_divida_ativa: ["Nenhum débito cobrado pelo Estado de São Paulo.", "Dívida em outro estado não aparece aqui."],
+    pref_sp_cadin: ["Nenhuma pendência com a Prefeitura de São Paulo.", "Dívida em outra cidade não aparece aqui."],
+    dividas: ["Nenhuma dívida nesta fonte.", ""],
+    processos: ["Nenhum processo encontrado nesta fonte.", "Processo em segredo de justiça não aparece."],
+    certidoes: ["Nenhuma pendência apontada por este órgão.", ""],
+    integridade: ["O nome não está nesta lista.", ""],
+    bens: ["Nenhum bem encontrado nesta fonte.", "Bem em nome de empresa ou de parente não aparece."],
+    credito: ["Nenhum registro nesta base.", "Outra base pode ter registro que esta não tem."],
+};
+function conclusao(ctx, { chave, categoria, falhou }) {
+    const { esc, icon } = ctx.pecas;
+    const [frase, limite] = falhou ? ["A fonte não respondeu de forma conclusiva.", "Isso não quer dizer que não há registro."]
+        : ausencias[chave] ?? ausencias[categoria] ?? ["Nenhum registro nesta fonte.", ""];
+    return `<section class="fqConclusao" data-tom="${falhou ? "nao" : "ok"}">${icone(falhou ? "clock" : "check", icon)}<span><strong>${falhou ? "Sem Resposta" : "Nada Consta"}</strong>
+        <span>${esc(frase)}</span>${limite ? `<small>${esc(limite)}</small>` : ""}</span></section>`;
+}
+
 function bloco(html, classe = "fqPainel") {
     const el = document.createElement("div");
     el.className = classe;
@@ -307,5 +329,5 @@ function ligar(el, ctx, mapa = {}) {
     return () => el.removeEventListener("click", clicar);
 }
 
-export const partes = { quadro, falta, secoes, grupos, abrirGrupo, abrirItem, sugestao, passos, preco, ligar };
+export const partes = { quadro, falta, secoes, grupos, abrirGrupo, abrirItem, sugestao, passos, preco, ligar, conclusao };
 export { plural, busca, limpo as texto };
