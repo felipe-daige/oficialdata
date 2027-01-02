@@ -360,7 +360,8 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
             <textarea id="why" maxlength="2000" rows="2" aria-describedby="whyHint" placeholder="Explique por que precisa destes dados"></textarea>
             <small id="whyHint" class="apoio"></small></div>
           ${!pedirMotivo ? "" : `<div class="resumoEscolha" id="resumoPedido"><span class="pessoaDados"><b></b><span class="apoio"></span></span>
-            <button type="button" class="odLink acaoFicha" id="editarPedido">Editar</button></div>`}
+            <button type="button" class="odLink acaoFicha" id="editarPedido">Editar</button>
+            <span class="odCarimboLugar"><span class="odCarimbo vazio">Falta o Motivo</span></span></div>`}
         </div>
         ${pacote ? "" : `<p class="apoio${cartorio ? " notaCartorio" : ""}" id="nota">${catalogo ? contexto.nota : notas[i]}</p>`}
       </form>`, `
@@ -665,6 +666,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         alternativa: () => sugerirRetirada(selecao, saldo, cotacao),
       });
       destino.replaceChildren(pe);
+      movimentoEstudio.correr(destino);
       const pix = pe.querySelector(".pixPedido");
       if (pix) pix.id = "pixPedido";
       if (pendente && !impedimento && !botao.hidden && n) botao.textContent = "Conferindo Valor…";
@@ -838,7 +840,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         } else btn.ariaPressed = String(btn.ariaPressed !== "true");
         contexto.aoMarcar?.(btn, opcoes[j], botoes);
         atualizar();
-        if (btn.ariaPressed === "true") window.pingoEstudio(btn.querySelector(".ck"), botao);
+        if (btn.ariaPressed === "true") movimentoEstudio.voar(btn.querySelector(".ck"), botao);
       };
     });
     const escolhas = [...f.querySelectorAll(".motivosConsulta button")];
@@ -846,14 +848,17 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
     if (pedirMotivo) {
       $("resumoPedido").prepend(icone("busca"));
       $("editarPedido").onclick = voltarAEscolher;
-      if (linhaMotivo) motivoCaso.prepend(icone("doc"));
+      if (linhaMotivo) motivoCaso.insertAdjacentHTML("afterbegin", categoriasEstudio.icone("balanca"));
     }
     escolhas.forEach(btn => btn.onclick = () => {
       escolhas.forEach(b => b.ariaPressed = String(b === btn));
       $("outro").hidden = btn.dataset.motivo !== "Outro";
       if (!$("outro").hidden) $("why").focus();
       atualizar();
+      carimbar();
     });
+    const carimbar = () => movimentoEstudio.carimbar(f.querySelector(".odCarimbo"),
+      !motivoAceito(motivo()) ? "" : $("outro").hidden ? motivo() : "Outro Motivo");
     f.oninput = (e) => {
       const el = e.target;
       if (el.id !== "why") {
@@ -878,6 +883,7 @@ export function criarAtalhos({ api, icone, esc, toast, gaveta, acompanhar, root,
         contexto.apoio = alvo ? "Para " + (nome ? tituloEstudio(alvo) : alvo) : "";
         gaveta.apoio(contexto.apoio);
       }
+      if (el.id === "why") carimbar();
       if (el.id === "region") loadPlaces(false);
       if (el.id === "town") loadPlaces(true);
       atualizar();

@@ -902,8 +902,8 @@ body.dark #pfV4 {
 #pfV4 .pfJudicial { display: block; padding-block: 14px; }
 #pfV4 .pfSection .pfGrupo + .pfRow.pfJudicial { border-top: 1px solid var(--edge); }
 #pfV4 .pfJudicial .pfLabel { min-height: 0; margin-bottom: 8px; }
-#pfV4 .pfGrade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--edge); border-radius: 12px; background: var(--edge); }
-#pfV4 .pfGrade button { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; height: 60px; padding: 0 12px; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.2; text-align: left; }
+#pfV4 .pfGrade { display: grid; grid-auto-rows: 1fr; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--edge); border-radius: 12px; background: var(--edge); }
+#pfV4 .pfGrade button { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-width: 0; min-height: 60px; padding: 0 12px; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.2; text-align: left; }
 #pfV4 .pfGrade .grow { white-space: normal; }
 #pfV4 .pfGrade button:enabled:hover { background: var(--icone-fundo); }
 #pfV4 .pfGrade button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
@@ -913,6 +913,10 @@ body.dark #pfV4 {
 #pfV4 .pfGrade .symbol { background: var(--icone-bloco-fundo); color: var(--icone-bloco); }
 #pfV4 .pfGrade .symbol svg { width: 20px; height: 20px; color: inherit; }
 #pfV4 .pfGrade button > svg { flex: none; width: 16px; height: 16px; color: var(--icone); }
+/* O selo vai para baixo do nome: ao lado ele cobria a Justiça. */
+#pfV4 .pfGrade button:has(.odSelo) { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-content: center; justify-items: start; row-gap: 4px; min-height: 76px; }
+#pfV4 .pfGrade button:has(.odSelo) > :first-child { grid-row: 1 / 3; }
+#pfV4 .pfGrade button:has(.odSelo) > svg { display: none; }
 /* O logo do TSE traz o nome ao lado: na miniatura fica só o símbolo. */
 #pfV4 .pfGrade img[data-recorte] { object-fit: cover; object-position: left; }
 @container (max-width: 680px) {
@@ -924,6 +928,9 @@ body.dark #pfV4 {
     /* Duas colunas em 320 px: a seta sai para o nome da Justiça caber inteiro. */
     #pfV4 .pfJudicial:has(+ .pfJudicial) .pfGrade button { gap: 8px; padding: 0 8px; }
     #pfV4 .pfJudicial:has(+ .pfJudicial) .pfGrade button > svg { display: none; }
+}
+@container (max-width: 350px) {
+    #pfV4 .pfJudicial:has(+ .pfJudicial) .pfGrade .odSelo svg { display: none; }
 }
 
 
@@ -1351,7 +1358,6 @@ body.dark #pfV4 {
 #pfV4[data-leitura] #pfCompletar > .odBotaoPreco { margin: 0; padding: 2px 7px; }
 #pfV4[data-leitura] #pfCompletar:disabled { opacity: .6; }
 #pfV4[data-leitura] #pfCompletar[data-completa]:disabled { background: #2a9d60; color: #fff; opacity: 1; }
-.odPingo { position: fixed; inset: auto; width: 16px; height: 16px; margin: -8px; padding: 0; border: 0; border-radius: 50%; background: #ffc62e; pointer-events: none; }
 
 /* A lista dos assuntos, com o contador e a busca sempre à vista. */
 #pfV4 .pfLista:not([hidden]) { display: block; border: 0; border-radius: 0; background: none; }

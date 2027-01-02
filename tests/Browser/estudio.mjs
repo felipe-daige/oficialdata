@@ -1378,8 +1378,7 @@ try {
             { chave: "participacao_societaria", marca: brand, nome: "Participação societária (Receita Federal, base nacional)", url: "/rfb", preco_label: "Grátis" },
             { chave: "tjsp_eproc_distribuicao_primeiro_grau", nome: "TJSP · 1º grau", url: "/distribuicao" },
         ];
-        await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: catalog }));
-        await p.route("**/estudio/catalogo/1?familias=1", (r) => r.fulfill({ json: catalog }));
+        await p.route(/\/estudio\/catalogo\/1(\?|$)/, (r) => r.fulfill({ json: catalog }));
         await p.route("**/estudio/perfil/1", (r) => r.fulfill({ json: {
             ...responses.perfil, locais: [{ chave: "cnd_estadual", uf: "SP" }, { chave: "cnd_municipal", uf: "SP", municipio: "São Paulo" }], rede: { ...rede,
                 arestas: [
@@ -1478,7 +1477,7 @@ try {
         for (const quadro of await p.locator(".pfGrade").all()) {
             const medidas = await quadro.locator("button").evaluateAll(lista => lista.map(b => {
                 const r = b.getBoundingClientRect(), nome = b.querySelector(".grow");
-                return { l: Math.round(r.width), a: Math.round(r.height), corta: nome.scrollWidth > nome.clientWidth + 1 };
+                return { l: Math.round(r.width), a: Math.round(r.height), corta: [nome, ...b.querySelectorAll(".odSelo span")].some(x => x.scrollWidth > x.clientWidth + 1) };
             }));
             assert.ok(medidas.every(m => Math.abs(m.l - medidas[0].l) <= 1 && m.a === medidas[0].a && !m.corta), width + " " + JSON.stringify(medidas));
         }
@@ -1679,7 +1678,7 @@ try {
         assert.match(await federal.textContent(), /R\$\s3,00/);
         assert.equal(await progress(), esperado);
         assert.equal(await p.locator('#pfOptions button[data-consultar=cnd_federal]').count(), 0);
-        await p.route("**/estudio/catalogo/1", (r) => r.abort());
+        await p.route(/\/estudio\/catalogo\/1(\?fechadas|$)/, (r) => r.abort());
         await recarregar();
         await abrirCategoriaFicha(p, "certidoes", "falta");
         await federal.scrollIntoViewIfNeeded();
@@ -1689,7 +1688,7 @@ try {
         await abrirOfertasFicha(p);
         const tentar = p.locator("#pfOptions").getByRole("button", { name: "Tentar de Novo" });
         await tentar.waitFor();
-        await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: catalog }), { times: 1 });
+        await p.route(/\/estudio\/catalogo\/1(\?fechadas|$)/, (r) => r.fulfill({ json: catalog }), { times: 1 });
         await tentar.click();
         await abrirCategoriaFicha(p, "certidoes", "falta");
         await federal.locator('button[data-consultar=cnd_federal]').waitFor();
@@ -1735,7 +1734,7 @@ try {
             ...responses.ficha, p: { ...responses.ficha.p, documento: "04252011000110" },
             dados: { ...responses.ficha.dados, historico: [] },
         } }));
-        await p.route("**/estudio/catalogo/1", (r) => r.fulfill({ json: [] }));
+        await p.route(/\/estudio\/catalogo\/1(\?fechadas|$)/, (r) => r.fulfill({ json: [] }));
         await p.route("**/estudio/perfil/1", (r) => r.fulfill({ json: {
             ...responses.perfil, rede: { ...rede, nos: [root], arestas: [] },
         } }));

@@ -198,7 +198,7 @@ async function todosOsExemplos() {
     let atual = "";
     page.on("request", r => {
         const u = r.url();
-        if (!u.startsWith("data:") && !u.startsWith("http://localhost/images/") && u !== "http://localhost/") pedidos.push(atual + " " + u);
+        if (!u.startsWith("data:") && !u.startsWith("http://localhost/images/") && u !== "http://localhost/" && !u.endsWith("/css/acesso-restrito.css")) pedidos.push(atual + " " + u);
     });
     // Fonte com família cujo exemplo ainda é só texto: o catálogo mostra o cartão de texto dela.
     const soTexto = ["pge_sp_cndt"];

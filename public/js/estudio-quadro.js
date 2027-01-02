@@ -405,8 +405,8 @@ export function createBoard({
         window.EstudioAlvos.listarGuardados(sheet.querySelector("#qAlvos"), a.outros_alvos, { caso: a.id });
     }
     // Uma escolha entre poucas, com o mesmo botão das outras telas do Estúdio.
-    const escolhas = (rotulo, itens, atual) => `<fieldset><legend>${rotulo}</legend><div class="mt" role="group">${itens.map(([valor, nome]) =>
-        `<button type="button" data-escolha="${esc(valor)}" aria-pressed="${String(valor) === String(atual)}">${esc(nome)}</button>`).join("")}</div></fieldset>`;
+    const escolhas = (rotulo, itens, atual) => `<fieldset><legend>${rotulo}</legend><div class="odPilulas" role="group">${itens.map(([valor, nome]) =>
+        `<button type="button" class="odPilula" data-escolha="${esc(valor)}" aria-pressed="${String(valor) === String(atual)}">${esc(nome)}</button>`).join("")}</div></fieldset>`;
     function formularioDoCaso({ corpo, salvar, ...painel }) {
         const sheet = panel({ ...painel, subtitle: clean(tituloEstudio(active.nome)), back: null, body: `<div class="modoEstudio">${corpo}</div>`,
             footer: '<button type="button" class="odBotao principal" id="salvarCaso">Salvar no Caso</button>' });

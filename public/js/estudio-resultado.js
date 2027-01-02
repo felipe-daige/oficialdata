@@ -290,7 +290,7 @@
   class TrocaPessoas extends EstudioTela.Resultado {
     static molde = `<sc-if value="{{fichas}}"><div class="rpTroca" role="group" aria-label="Pessoas da Consulta">
         <button type="button" class="rpVerLote" aria-label="Ver Todas as Pessoas"><span data-icone="list" aria-hidden="true"></span></button>
-        <sc-for list="{{pessoas}}" as="x"><button type="button" class="rpFicha" data-chave="{{x.chave}}"
+        <sc-for list="{{pessoas}}" as="x"><button type="button" class="odPilula rpFicha" data-chave="{{x.chave}}"
           aria-pressed="{{x.atual}}" title="{{x.nome}}">${avatar("x")}<span>{{x.curto}}</span>
           <span class="rpContador" data-tom="{{x.nivel}}" aria-label="{{x.rotuloContagem}}">
             <sc-if value="{{x.temAchados}}">{{x.contagem}}</sc-if>

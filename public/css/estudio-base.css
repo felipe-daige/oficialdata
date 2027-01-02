@@ -578,8 +578,9 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 .odChave::before, .odChave::after { content: ""; position: absolute; border-radius: 999px; }
 .odChave::before { inset-inline: 0; height: 32px; background: var(--dot); }
 .odChave::after { left: 4px; width: 24px; height: 24px; background: white; box-shadow: 0 1px 3px #0004; transition: transform var(--mov-medio) var(--mov-curva); }
-.odChave[aria-checked=true]::before { background: var(--acao); }
-.odChave[aria-checked=true]::after { transform: translateX(20px); }
+/* A chave também vale como desenho dentro do cartão que liga e desliga inteiro. */
+:is(.odChave[aria-checked=true], [aria-checked=true] > .odChave)::before { background: var(--acao); }
+:is(.odChave[aria-checked=true], [aria-checked=true] > .odChave)::after { transform: translateX(20px); }
 .odChip, .odContador {
     display: inline-flex;
     align-items: center;
@@ -614,6 +615,18 @@ a:is(.odBotao, .odLink):active { transform: scale(.97); }
 .odMarca:disabled { opacity: .45; cursor: default; }
 /* Radio sem nenhuma escolha no grupo também é :indeterminate; o traço é só do checkbox. */
 .odMarca:indeterminate:not([type=radio]) { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='white' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E"); }
+/* As peças dos movimentos (movimentoEstudio, em estudio-identidade.js). */
+.odSolta { position: fixed !important; inset: auto; margin: 0 !important; overflow: visible; pointer-events: none !important; }
+.odPingo { padding: 0; border: 0; border-radius: 50%; background: #ffc62e; }
+.odRadar { padding: 0; border: 2px solid var(--blue); background: none; }
+.odCorrendo { position: relative; color: transparent; font-variant-numeric: tabular-nums; }
+.odCorrendo::after { content: attr(data-valor); position: absolute; inset: 0; color: var(--cor); white-space: nowrap; }
+.odCarimboLugar { display: flex; flex: 1 0 100%; justify-content: flex-end; }
+.odGrupo { display: inline-flex; }
+.odGrupo > * { box-shadow: 0 0 0 2px var(--acao); }
+.odGrupo > * + * { margin-left: -8px; }
+.odCarimbo { padding: 5px 10px; border: 2px solid var(--blue); border-radius: 8px; rotate: -4deg; color: var(--blue); font-size: 14px; font-weight: 700; line-height: 1.2; }
+.odCarimbo.vazio { border: 2px dashed var(--dot); rotate: none; color: var(--sub); font-weight: 400; }
 .odContador { min-height: 22px; min-width: 22px; padding: 0 6px; border-radius: 999px; background: var(--acao); color: white; }
 .odLogo { display: inline-grid; place-items: center; flex: none; width: var(--logo, 32px); height: var(--logo, 32px); border: 1px solid var(--edge); border-radius: 8px; background: white; object-fit: contain; padding: 3px; }
 .odLogo img { width: 100%; height: 100%; object-fit: contain; }

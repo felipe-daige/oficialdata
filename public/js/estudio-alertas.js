@@ -133,7 +133,10 @@
             alterado = () => Object.keys(mudancas()).length > 0;
             form.onclick = e => {
                 const controle = e.target.closest("[data-chave]");
-                if (controle) controle.setAttribute("aria-checked", controle.getAttribute("aria-checked") !== "true");
+                if (!controle) return;
+                const ligou = controle.getAttribute("aria-checked") !== "true";
+                controle.setAttribute("aria-checked", ligou);
+                if (ligou) movimentoEstudio.acender(controle);
             };
             const geral = form.querySelector("[data-erro-geral]");
             function erros(campos = {}) {

@@ -2284,7 +2284,7 @@ button.peek:hover,
 }
 .archiveControls .field { flex: 1; min-width: 0; }
 .archiveControls input { min-width: 0; }
-.archiveOptions :is(select,button) {
+.archiveOptions select {
   width: auto;
   min-height: 48px;
   background: var(--folha, var(--paper));
@@ -2293,12 +2293,6 @@ button.peek:hover,
   font-size: 14px;
   padding: 0 14px;
   border-radius: 12px;
-}
-.archiveOptions button:hover { background: var(--icone-fundo); border-color: var(--line); }
-.archiveOptions button[aria-pressed="true"] {
-  background: var(--acao-suave, var(--tint));
-  border-color: var(--link, var(--accent));
-  color: var(--link, var(--accent));
 }
 .archiveDay {
   font-size: 16px;
@@ -2422,7 +2416,7 @@ button.peek:hover,
   .archiveOptions :is(select,button) {
     min-width: 0;
     flex: 1;
-    min-height: 44px;
+    min-height: 48px;
     padding-inline: 7px;
     gap: 4px;
   }

@@ -995,22 +995,24 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     return open(Object.assign(contexto, {
       titulo: "Completar Ficha", simbolo: "brilho", familia: "pacote", completarFicha: true,
       apoio: "Para " + (nome(p) || documento(p)), pacote: grupos, pergunta: "Já Marcado", motivoCaso, voltar: info.voltar,
-      alvosHtml: `<div class="atalhosCompletar" role="group" aria-label="Marcar Rápido">
+      alvosHtml: `<div class="odPilulas atalhosCompletar" role="group" aria-label="Marcar Rápido">
         ${atalhos.map(([rotulo], j) => `<button type="button" class="odPilula" aria-pressed="${!j}">${rotulo}</button>`).join("")}</div>`,
       extra: acesso + contexto.extra + (motivoCaso ? `<div class="motivoCaso" id="motivoCaso">
-        ${icon("doc")}<span class="pessoaDados"><span class="apoio">Motivo do Caso</span><b>${esc(motivoCaso)}</b></span>
+        ${categoriasEstudio.icone("balanca")}<span class="pessoaDados"><span class="apoio">Motivo do Caso</span><b>${esc(motivoCaso)}</b></span>
         <button type="button" class="odLink acaoFicha" id="trocarMotivo">Trocar</button></div>` : ""),
       configurar(f, b, _, refazer) {
         [form, botoes, atualizar] = [f, b, refazer];
         form.querySelectorAll(".atalhosCompletar button").forEach((botao, j) => botao.onclick = () => {
           // O atalho nunca marca o cartório. Só na Cota e Nenhum também o desmarcam.
-          const antes = botoes.filter(b => b.ariaPressed === "true").length;
+          const antes = botoes.filter(b => b.ariaPressed === "true");
           grupos.forEach((g, i) => {
             if (!botoes[i].disabled && (!g.cartorio || j)) botoes[i].ariaPressed = String(!g.cartorio && atalhos[j][1](g));
           });
           sincronizar();
           atualizar();
-          window.pingoEstudio(botao, form.ownerDocument.getElementById("sendOrder"), botoes.filter(b => b.ariaPressed === "true").length - antes);
+          const agora = botoes.filter(b => b.ariaPressed === "true");
+          movimentoEstudio.onda(botoes.filter(b => antes.includes(b) !== agora.includes(b)).map(b => b.querySelector(".ck")));
+          movimentoEstudio.voar(botao, form.ownerDocument.getElementById("sendOrder"), agora.length - antes.length);
         });
         form.querySelector("#alvo-0-uf")?.addEventListener("input", () => {
           if (!contexto.camposOcultos?.size) sincronizar();
@@ -1102,7 +1104,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
     const vazio = !itens.length && !semEstado;
     const { motivoCaso } = info;
     const identificacao = motivoCaso ? `<div class="motivoCaso motivoPrimeiro" id="motivoCaso">
-      ${icon("doc")}<span class="pessoaDados"><span class="apoio">Motivo do Caso</span><b>${esc(motivoCaso)}</b></span>
+      ${categoriasEstudio.icone("balanca")}<span class="pessoaDados"><span class="apoio">Motivo do Caso</span><b>${esc(motivoCaso)}</b></span>
       <button type="button" class="odLink acaoFicha" id="trocarMotivo">Trocar</button></div>`
       : `<div class="pessoaEscolhida">${pessoa(p, true)}
         ${info.fixa ? "" : '<button type="button" id="trocarPessoa" class="odLink acaoFicha">Trocar</button>'}</div>`;

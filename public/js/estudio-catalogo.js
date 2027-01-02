@@ -494,11 +494,13 @@ window.estudioCatalogo = function ({
   // Marcar uma fonte não altera a lista filtrada. Preserve foco, rolagem e imagens.
   function setSelection(next) {
     const previous = sel;
+    const novas = [];
     sel = next;
     for (const button of $("list").querySelectorAll("button.service[data-a]")) {
       const i = Number(button.dataset.a.split(":")[1]);
       const on = sel.includes(i);
       if (button.classList.contains("selected") === on) continue;
+      if (on) novas.push(button);
       const action = serviceAction(i, on, button.classList.contains("hasPast"));
       button.classList.toggle("selected", on);
       button.setAttribute("aria-pressed", String(on));
@@ -509,6 +511,9 @@ window.estudioCatalogo = function ({
       if (relevantResult(j, previous) !== relevantResult(j, sel)) peek.outerHTML = hint(j, "p");
     }
     renderTotals();
+    const marcas = novas.map((b) => b.querySelector(".odMarca"));
+    if (novas.length > 1) movimentoEstudio.onda(marcas);
+    for (const marca of marcas.slice(0, 6)) movimentoEstudio.voar(marca, lista.pedido);
   }
   function renderTotals() {
     const { rows, skip, cost, unidades, total, aCotar } = calc(),
@@ -575,6 +580,7 @@ window.estudioCatalogo = function ({
       ) + (!sel.length
         ? btn("people", (selected ? "Editar Fichas" : "Escolher Ficha") + I("users"), "odBotao principal")
         : btn(step, esc(label) + (precoNoBotao ? "" : I("next")), "odBotao principal", precoNoBotao ? "data-preco" : ""));
+    for (const id of ["bottom", "cart"]) movimentoEstudio.correr($(id));
   }
   const situacoesHistorico = [["tudo", "Tudo"], ["andamento", "Em Andamento"], ["prontas", "Prontas"], ["sem_resposta", "Sem Resposta"]];
   // A primeira pintura usa os controles reais, antes de ligar os eventos
@@ -1258,7 +1264,7 @@ window.estudioCatalogo = function ({
       '<div class="archiveOptions"><select id="oldDays" aria-label="Período">' +
       '<option value="0">Todo o período</option><option value="1">Hoje</option>' +
       '<option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select>' +
-      btn("proofOnly", I("clip") + "Comprovantes", "", 'id="proofOnly" aria-pressed="false"') +
+      btn("proofOnly", I("clip") + "Comprovantes", "odPilula", 'id="proofOnly" aria-pressed="false"') +
       '</div></div><div id="recent"></div><div id="archiveEnd" role="status"></div>';
   }
   function historicoPendente() {

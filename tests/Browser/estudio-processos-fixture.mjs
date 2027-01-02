@@ -158,7 +158,7 @@ function portfolio(f) {
         (!f.pessoa || (f.pessoa === "nenhuma" ? !c.pessoa : c.pessoa === f.pessoa)) &&
         (!f.origin || c.origins.map(String).includes(f.origin)) &&
         (!f.origem || c.origins.includes(f.origem)) &&
-        (!f.court || c.court === f.court) && (!f.pasta || f.pasta < 0 || c.folders.includes(f.pasta)) &&
+        (!f.court || c.court === f.court) && ((f.pasta ?? -1) < 0 || (f.pasta ? c.folders.includes(f.pasta) : !c.folders.length)) &&
         (!f.fora || !c.folders.includes(f.fora)) && (!f.q || normal(c.name + c.cnj).includes(normal(f.q))));
     const { page, pages, total, rows } = pageOf(selected, f);
     return {

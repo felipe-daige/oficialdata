@@ -14,6 +14,7 @@ const html = `<!doctype html><html lang="pt-BR"><meta charset="utf-8">
 <link rel="stylesheet" href="/css/estudio-navegacao.css">
 <link rel="stylesheet" href="/css/estudio-identidade.css">
 <script defer src="/js/estudio-navegacao.js"></script>
+<script defer src="/js/estudio-identidade.js"></script>
 <style>
 :root { --rail: 0px }
 article { max-width: 1060px; padding: 24px 16px 100px; margin: auto }
@@ -66,6 +67,13 @@ h2 { font: var(--od-bloco) }
 for (const arquivo of readdirSync("public/js").filter(nome => /^estudio.*\.js$/.test(nome)))
     for (const campo of readFileSync("public/js/" + arquivo, "utf8").match(/<input[^>]*type="(?:checkbox|radio)"[^>]*/g) || [])
         assert.match(campo, /class="odMarca"/, `${arquivo}: ${campo}`);
+
+// Botão de escolha usa uma peça comum. Ficam de fora o que não é seletor: atalho de tipo, cartão do relatório,
+// linha com a marca dentro, estrela, conferência do contato e dia do calendário.
+const livres = /class="(?:tipo|conCard|fqLinha|star|cellNum)"|class="\$\{d === |contato" aria-pressed/;
+for (const arquivo of readdirSync("public/js").filter(nome => /^estudio.*\.js$/.test(nome)))
+    for (const campo of readFileSync("public/js/" + arquivo, "utf8").match(/<button[^>]*aria-pressed[^>]*/g) || [])
+        if (!livres.test(campo)) assert.match(campo, /class="[^"]*\b(?:odPilula|odAba|odOpcao|odBotao|op)\b/, `${arquivo}: ${campo}`);
 
 const browser = await chromium.launch();
 try {
@@ -226,7 +234,44 @@ try {
             }
         }
     }
+    // Os movimentos: a peça voa por cima de tudo e some, e o texto de verdade já é o final desde o começo.
+    await page.evaluate(() => {
+        document.querySelector("article").insertAdjacentHTML("afterbegin", `<section id="mov"><label class="linha"><input type="checkbox" class="odMarca" checked>
+            <span class="odLogo">L</span></label><button class="odBotao principal" id="soma">Consultar, R$ 10,00</button>
+            <p><span class="odCarimbo vazio">Falta o Motivo</span></p></section>`);
+        window.scrollTo(0, 0);
+    });
+    const mover = () => page.evaluate(async () => {
+        const m = movimentoEstudio, $ = s => document.querySelector("#mov " + s), soma = $("#soma");
+        const quantas = async () => { await new Promise(r => setTimeout(r, 60)); return document.querySelectorAll(".odSolta:popover-open").length; };
+        const fim = async () => { await new Promise(r => setTimeout(r, 1700)); return document.querySelectorAll(".odSolta").length; };
+        const r = {};
+        m.voar($("input"), soma);
+        r.logo = [await quantas(), document.querySelector(".odSolta")?.textContent, await fim()];
+        m.voar($("input"), soma, 9);
+        await new Promise(r => setTimeout(r, 400));
+        r.pingos = [await quantas(), await fim()];
+        m.acender($(".odLogo"));
+        r.radar = [await quantas(), await fim()];
+        m.guardar([m.fotografar($(".odLogo"))], () => soma);
+        r.pasta = [await quantas(), await fim()];
+        m.correr(soma);
+        soma.textContent = "Consultar, R$ 25,50";
+        m.correr(soma);
+        r.preco = [soma.textContent, await quantas().then(() => soma.querySelector(".odCorrendo")?.dataset.valor || ""), await fim().then(() => soma.innerHTML)];
+        m.carimbar($(".odCarimbo"), "Análise de Risco");
+        r.carimbo = [$(".odCarimbo").textContent, $(".odCarimbo").classList.contains("vazio"), $(".odCarimbo").getAnimations().length];
+        return r;
+    });
+    const vivo = await mover();
+    assert.deepEqual([vivo.logo, vivo.pingos, vivo.radar, vivo.pasta], [[1, "L", 0], [6, 0], [2, 0], [1, 0]]);
+    assert.equal(vivo.preco[0], "Consultar, R$ 25,50");
+    assert.match(vivo.preco[1], /^Consultar, R\$\s(?:1\d|2[0-5]),\d{2}$/);
+    assert.equal(vivo.preco[2], "Consultar, R$ 25,50");
+    assert.deepEqual(vivo.carimbo, ["Análise de Risco", false, 1]);
     await page.emulateMedia({ reducedMotion: "reduce" });
+    const parado = await mover();
+    assert.deepEqual([parado.logo[0], parado.pingos[0], parado.radar[0], parado.pasta[0], parado.preco[1]], [0, 0, 0, 0, ""]);
     assert.equal(await page.locator(".odChave").evaluate(el => getComputedStyle(el).transitionDuration.split(", ").every(t => t === "0s")), true);
     console.log("Padrão validado", pasta);
 } finally {

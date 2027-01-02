@@ -259,6 +259,11 @@ async function cenario(width, parte = "completar") {
         await cotado(completar, /^Consultar 6 Fontes, R\$\s3,90$/);
         // A barra fina da cota da escolha, com as usadas depois deste pedido (24/12/2026).
         assert.match(await g.locator(".precoConsumoTopo").innerText(), /^Consultas Depois Desta\n\d+ de 25 Usadas$/);
+        // O carimbo do motivo fica à vista, mesmo com o rodapé crescido pelo valor.
+        await page.waitForFunction(() => {
+            const fim = el => document.querySelector("dialog.gaveta[open] " + el).getBoundingClientRect().bottom;
+            return fim(".odCarimbo") <= fim(".corpo") + 1;
+        });
         await capturar("02-justificar");
         await editar();
         assert.match(await linha("processos").locator(".pr").innerText(), /R\$\s3,90/);

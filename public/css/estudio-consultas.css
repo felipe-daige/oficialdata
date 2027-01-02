@@ -181,30 +181,6 @@
 
 /* Completar Ficha: atalhos de marcação, lista corrida com a caixa à esquerda
    e o cartório num bloco à parte. */
-.gaveta .atalhosCompletar {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--bg);
-}
-.gaveta .atalhosCompletar button {
-  min-height: 40px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--sub);
-  font-size: 14px;
-  font-weight: 600;
-}
-.gaveta .atalhosCompletar button:hover { color: var(--blue); }
-.gaveta .atalhosCompletar button[aria-pressed="true"] {
-  color: var(--blue);
-  background: var(--paper);
-  box-shadow: 0 1px 2px #0f1f3814, 0 0 0 1px var(--edge);
-}
 .gaveta #direct.completarFicha > h3 { margin: 4px 0 -4px; font-size: 14px; font-weight: 600; color: var(--sub); }
 .gaveta #direct.completarFicha > h3:not(#pergunta) { padding-inline: 10px; }
 .gaveta #direct.completarFicha .op[data-familia] .pr { font-size: 16px; font-weight: 600; color: var(--ink); }

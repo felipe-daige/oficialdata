@@ -1,6 +1,6 @@
 // Conhecer Empresa e Conhecer Pessoa: os filtros de Relatórios e a gaveta do pedido, em três etapas.
 // O preço, as fontes e a cobrança são do servidor (/app/relatorios); aqui ficam só as escolhas.
-import { esc, icone, montar, pedir, reais } from "./estudio-alvo-ui.js";
+import { esc, escolherMotivo, icone, montar, pedir, reais } from "./estudio-alvo-ui.js";
 
 const dados = JSON.parse(document.getElementById("conhecerDados").textContent);
 const PEDIDOS = "/app/relatorios";
@@ -24,7 +24,7 @@ const EXEMPLOS = {
 };
 // Topo, lado claro, lado escuro e janela de cada parte da figura. Sem tom, vale o azul do desenho.
 const TONS = { conferir: ["#ffdb7a", "#f7b51f", "#cf8a06", "#fff8e3"], sem: ["#5a6d8c", "#41526e", "#314058", "#22304a"] };
-const MOTIVOS = [["Cadastro Novo", "pessoa"], ["Prevenção à Lavagem de Dinheiro", "checagem"], ["Revisão de Cadastro", "renovar"]];
+const MOTIVOS = [["Cadastro Novo", "pessoa"], ["Prevenção à Lavagem de Dinheiro", "checagem"], ["Revisão de Cadastro", "relogio"], ["Outro", "papel"]];
 const RESPOSTAS = [["Nada Contra", "#dfe9ff", "#1a4fd0", "check"], ["Pontos de Atenção", "#ffc62e", "#0e1a2b", "conferir"],
   ["Restrição Encontrada", "#c9362a", "#fff", "fechar"], ["Falta Resposta", "#41526e", "#fff", "semResposta"]];
 const LOGOS = ["mini/receita-federal.webp", "mini/pgfn.webp", "tcu.png", "mini/justica-trabalho.webp", "mini/ofac.webp"];
@@ -67,7 +67,7 @@ function abrirPedido(origem, { relacao = "cliente", fichas }) {
 
   // Tudo o que a pessoa escolheu. As etapas são redesenhadas daqui, então voltar não perde nada.
   const e = { relacao, documento: "", valor: "", nome: "", credito: false, exemplo: false,
-    motivo: MOTIVOS[0][0], outro: "", oferta: null, grupo: "", escolha: "" };
+    motivo: MOTIVOS[0][0], oferta: null, grupo: "", escolha: "" };
   let vez = 0;
   function umaFicha() {
     const [ficha] = fichas;
@@ -90,9 +90,9 @@ function abrirPedido(origem, { relacao = "cliente", fichas }) {
     return { ...r, preco: { total: r.total, credito_completo: r.credito_completo } };
   }
 
-  function rodape(acao, seguir, voltar) {
+  function rodape(acao, seguir, voltar, pode = true) {
     const botao = Object.assign(document.createElement("button"), { type: "button", textContent: acao });
-    if (pagas().length) botao.onclick = () => ui.executar(seguir, botao);
+    if (pagas().length && pode) botao.onclick = () => ui.executar(seguir, botao);
     else botao.disabled = true;
     let secundaria;
     if (voltar) {
@@ -110,6 +110,7 @@ function abrirPedido(origem, { relacao = "cliente", fichas }) {
     pe.classList.add("conPe");
     pe.id = "conPe";
     ui.g.pe(pe);
+    movimentoEstudio.correr(pe.querySelector(".precoDados > :last-child"), e);
     return botao;
   }
 
@@ -125,16 +126,6 @@ function abrirPedido(origem, { relacao = "cliente", fichas }) {
     });
     ui.g.el.querySelector(".corpo").scrollTop = 0;
     if (focar) ui.g.el.querySelector("h2").focus({ preventScroll: true });
-  }
-
-  // O erro fica no campo que o causou, e o foco vai para ele.
-  function errar(campo, mensagem) {
-    const lugar = ui.$(`#${campo}Erro`);
-    lugar.textContent = mensagem || "";
-    ui.$("#" + campo).toggleAttribute("aria-invalid", !!mensagem);
-    if (!mensagem) return;
-    ui.$("#" + campo).setAttribute("aria-invalid", "true");
-    ui.$("#" + campo).focus();
   }
 
   function escolher(focar) {
@@ -212,7 +203,7 @@ function abrirPedido(origem, { relacao = "cliente", fichas }) {
       <p class="rot">${varias() ? "Procuramos processos no Brasil todo. Os relatórios saem aos poucos, e avisamos por e-mail quando todos terminarem."
         : "Procuramos processos no Brasil todo. Costuma levar até uma hora, e avisamos por e-mail quando ficar pronto."}</p>
       <button type="button" class="conCredito" role="switch"><span>${paraDevedor ? '<span class="recomenda" data-recomenda>Recomendado para Devedor</span>' : ""}<b>${incluir}${dados.precos[vendo].credito ? `, <span class="conMais">+ ${curto(dados.precos[vendo].credito)}${varias() ? " em Cada" : ""}</span>` : ""}</b>
-        <span data-credito></span></span><span class="conChave"></span></button>
+        <span data-credito></span></span><span class="odChave" aria-hidden="true"></span></button>
       ${dados.creditoRestrito?.estado === "restrita" ? `<div class="conCredito odLinhaRestrita">
         <b>Incluir Crédito Completo</b>${window.acessoRestrito(dados.creditoRestrito, "Crédito Completo")}</div>` : ""}` : ""}`;
     if (!tipos.length) return rodape("Continuar", null, () => escolher());
@@ -285,26 +276,17 @@ function abrirPedido(origem, { relacao = "cliente", fichas }) {
 
   function justificar() {
     etapa(3, "Por Que Está Consultando?");
-    ui.corpo.innerHTML = `<div class="conMotivos" role="radiogroup" aria-label="Motivo da Consulta">${MOTIVOS.map(([motivo, d]) =>
-      `<label><input type="radio" class="odMarca" name="conMotivo" value="${motivo}" ${!e.outro && motivo === e.motivo ? "checked" : ""}>${icone(d)}${motivo}</label>`).join("")}</div>
-      <div class="conCampo"><label for="conOutro">Outro Motivo</label><textarea id="conOutro" maxlength="2000" data-finalidade data-sem-contador data-sem-atalhos
-        placeholder="Escreva com suas palavras" aria-describedby="conOutroErro">${esc(e.outro)}</textarea><p class="conErro" id="conOutroErro" role="alert"></p></div>
+    const carimbo = m => m.length < minimo ? "" : MOTIVOS.some(([pronto]) => pronto === m) ? m : "Outro Motivo";
+    const quem = fichas.length === 1 ? nomeEstudio(fichas[0].nome, fichas[0].documento) || PESSOAS[fichas[0].tipo].titulo : quantos(pagas().length);
+    ui.corpo.innerHTML = `<div data-motivos></div>
+      <div class="resumoEscolha">${icone("ficha")}<span class="pessoaDados"><b>${esc(quem)}</b><span class="apoio">${RELACOES[e.relacao][0]}</span></span>
+        <span class="odCarimboLugar"><span class="odCarimbo${carimbo(e.motivo) ? "" : " vazio"}">${carimbo(e.motivo) || "Falta o Motivo"}</span></span></div>
       <p class="rot">O motivo fica registrado no relatório.</p>`;
-    const campo = ui.$("#conOutro");
-    const radios = [...ui.corpo.querySelectorAll('[name="conMotivo"]')];
-    radios.forEach(radio => {
-      radio.onchange = () => {
-        e.motivo = radio.value;
-        e.outro = campo.value = "";
-        errar("conOutro");
-      };
-    });
-    // Escrever um motivo próprio solta o pronto; apagar o texto devolve o que estava marcado.
-    campo.oninput = () => {
-      e.outro = campo.value.trim() ? campo.value : "";
-      radios.forEach(radio => { radio.checked = !e.outro && radio.value === e.motivo; });
-      errar("conOutro");
-    };
+    escolherMotivo(ui.$("[data-motivos]"), { motivo: e.motivo, motivos: MOTIVOS, pergunta: "Para que é este relatório?", minimo, aoMudar: motivo => {
+      e.motivo = motivo;
+      movimentoEstudio.carimbar(ui.$(".odCarimbo"), carimbo(motivo));
+      rodapeFinal();
+    } });
     rodapeFinal();
   }
 
@@ -316,15 +298,11 @@ function abrirPedido(origem, { relacao = "cliente", fichas }) {
       voltar.onclick = conferir;
       return ui.g.pe(window.rodapePedidoEstudio({ botao, custo: Math.round(total() * 100), secundaria: voltar }));
     }
-    rodape(varias() ? `Pedir ${quantos(pagas().length)}` : "Consultar", consultar, conferir);
+    rodape(varias() ? `Pedir ${quantos(pagas().length)}` : "Consultar", consultar, conferir, e.motivo.length >= minimo);
   }
 
   async function consultar() {
-    const motivo = e.outro.trim() || e.motivo;
-    if (motivo.length < minimo) {
-      ui.tela.inert = false;
-      return errar("conOutro", `Conte um pouco mais: são pelo menos ${minimo} letras.`);
-    }
+    const { motivo } = e;
     let r;
     try {
       if (varias()) return await pedirVarias(motivo);
@@ -440,6 +418,7 @@ function somar() {
   noLugar("bottom").innerHTML = `${aviso}<div class="between"><span class="muted">${quantidade}</span><span class="amount">${valor}</span></div>${conferir("full")}`;
   noLugar("falta").innerHTML = aviso;
   noLugar("cart").innerHTML = `<span><small>${quantidade}</small><b>${valor}</b></span>` + (lista.who.length ? conferir("") : btn("people", "Escolher Fichas", "odBotao principal", 'aria-haspopup="dialog"'));
+  for (const id of ["bottom", "cart"]) movimentoEstudio.correr(noLugar(id));
 }
 function marcar(cartao, sim) {
   cartao.setAttribute("aria-pressed", String(sim));

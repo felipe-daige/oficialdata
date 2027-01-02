@@ -181,6 +181,8 @@ export async function escaparGaveta(page, origem) {
 // Com leitura, a lista de assuntos é a entrada. No celular ela e o assunto são telas separadas,
 // e no computador o "resumo" é a própria lista, sempre à vista.
 export async function irParaFicha(page, chave) {
+    // O menu lateral aberto pelo ponteiro cobre a lista de categorias.
+    if (page.viewportSize().width > 860) await page.mouse.move(page.viewportSize().width - 8, 8);
     const ficha = page.locator("#pfV4:not(.es-ficha)");
     await ficha.waitFor();
     if (await ficha.getAttribute("data-leitura") === null) return page.locator(`#pfMenu [data-pf-ir="${chave}"]`).click();
@@ -284,9 +286,11 @@ async function testarTextos() {
         "/lista": dados.lista, "/sincronizar": dados.sincronizar, "/caso/1": caso,
         "/inicio": { casos: [], voltar: [], mudancas: [], atalhos: {} },
         ["/ficha/" + pessoa.id]: dados.ficha[pessoa.id], ["/catalogo/" + pessoa.id]: dados.catalogoFicha,
+        ...Object.fromEntries(dados.lista.pessoas.map(p => ["/alvos/" + p.id + "/identidade", { falta: [], busca: null }])),
         ["/perfil/" + pessoa.id]: caso, "/consultas": { itens: dados.catalogo.PF, minimo: 10 },
         "/consultas/fichas": { pessoas: [{ ...pessoa, historico: [] }], paginas: 1 },
         ["/consultas/lote/" + lote.final.consulta_lote_id]: lote.resultado,
+        ["/consultas/lote/" + lote.final.consulta_lote_id + "/pessoa/r:1"]: lote.resultado,
     };
     const navegador = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
     try {
@@ -331,17 +335,16 @@ async function testarTextos() {
             await page.goto(origem + rota);
             await conferir(nome, seletor);
         }
-        const homem = dados.lista.pessoas.find(p => p.nome === "Pedro Lima");
         const empresa = dados.lista.pessoas.find(p => p.documento.length === 14);
-        for (const [alvo, sexo, titulo] of [
-            [pessoa, "Feminino", "Imóveis em Nome Dela"],
-            [homem, "M", "Imóveis em Nome Dele"],
-            [empresa, null, "Imóveis da Empresa"],
-            [pessoa, null, "Imóveis em Nome de Marina"],
-        ]) {
+        for (const alvo of [pessoa, empresa]) {
             const ficha = structuredClone(dados.ficha[alvo.id]);
-            ficha.dados.identidade = sexo ? [{ label: "Sexo", valor: sexo }] : [];
             respostas["/ficha/" + alvo.id] = ficha;
+            // A consulta termina na peça do Resultado, com a pessoa do pedido.
+            respostas["/consultas/lote/" + lote.final.consulta_lote_id + "/resultado"] = {
+                lote: { id: lote.final.consulta_lote_id, final: true, manchete: "Resultado da Consulta" },
+                pessoas: [{ chave: "r:1", pessoa_id: alvo.id, nome: alvo.nome, documento: alvo.documento, pj: alvo.documento.length === 14, achados: [],
+                    assuntos: [{ fontes: lote.final.rede.alvos[0].fontes.map(f => ({ chave: f.chave, nome: f.nome, estado: f.veredito, familia: f.familia })) }] }],
+            };
             Object.assign(lote.final.rede.alvos[0], { documento: alvo.documento, nome: alvo.nome });
             await page.evaluate(info => sessionStorage.setItem("estudio:lote:test:" + info.id,
                 JSON.stringify({ ...info, inicio: Date.now() - 2500 })), {
@@ -350,9 +353,9 @@ async function testarTextos() {
             });
             await page.goto(origem + base + "?resultado=" + alvo.id + "#inicio");
             await page.locator(".pilulas .pil").click();
-            await conferir("Gaveta de resultado", "dialog.gaveta[open] .listaImoveis");
-            await page.locator(".listaImoveis").getByRole("heading", { name: titulo, exact: true }).waitFor({ timeout: 6000 });
-            assert.equal(await page.locator(".listaEmpresas h4").innerText(), "Participações Societárias");
+            await conferir("Gaveta de resultado", "dialog.gaveta[open] .odCatAbre");
+            await page.locator('dialog.gaveta[open] .odCatAbre[aria-expanded="false"]').first().click();
+            await conferir("Categoria aberta", 'dialog.gaveta[open] .odCatAbre[aria-expanded="true"]');
         }
         assert.deepEqual(erros, []);
         assert.deepEqual(encontrados, [], "Separadores visíveis no Estúdio");

@@ -31,14 +31,6 @@ globalThis.identidadeEstudio = (() => {
         return `<span class="${layout} odAvatar" data-avatar="${id}" aria-hidden="true">${icone(id)}</span>`;
     }
 
-    // A lista que se redesenha ao marcar perde a transição do círculo; aqui ele gira no elemento novo.
-    function girarMarca(marca) {
-        if (!marca || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-        const ligada = marca.matches(':checked, [aria-pressed="true"] > *');
-        marca.animate(ligada ? [{ transform: "none", backgroundColor: "transparent" }, {}] : [{ transform: "rotate(360deg)" }, { transform: "none" }],
-            { duration: 300, easing: "cubic-bezier(.2, 1.7, .4, 1)" });
-    }
-
     // Pessoa: primeiro e último nome. Empresa: as duas primeiras palavras, porque a última costuma ser LTDA.
     function iniciais(nome, indicacao = "PF") {
         const palavras = (String(nome ?? "").match(/\p{L}+/gu) || []).filter((p, i) => !i || !/^(da|das|de|do|dos|e)$/i.test(p));
@@ -56,7 +48,189 @@ globalThis.identidadeEstudio = (() => {
     // O traço solto, para desenhos que montam o próprio <svg> (a arte do Início).
     const desenho = (indicacao) => desenhos[tipo(indicacao)] || "";
 
-    return { girarMarca, tipo, icone, avatar, iniciais, letras, desenho };
+    return { tipo, icone, avatar, iniciais, letras, desenho };
+})();
+
+// Os movimentos do Estúdio, um de cada, iguais em toda tela. Mostram o que acabou de acontecer e nunca
+// seguram o estado: a escolha, o preço e o texto já mudaram quando o desenho começa. Com menos movimento
+// pedido no aparelho, nenhum deles roda.
+globalThis.movimentoEstudio = (() => {
+    const calmo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const visivel = el => el?.isConnected && el.getClientRects().length > 0;
+    const PECAS = ".odLogo, .marcaFonte, .mark, .institution, .odAvatar, .odCategoria";
+
+    // O popover põe a peça por cima da gaveta, que é um dialog.
+    function soltar(peca, { x, y, width, height }) {
+        Object.assign(peca.style, { left: x + "px", top: y + "px", width: width + "px", height: height + "px" });
+        peca.classList.add("odSolta");
+        peca.setAttribute("aria-hidden", "true");
+        peca.popover = "manual";
+        document.body.append(peca);
+        peca.showPopover();
+        return peca;
+    }
+    // A cópia leva o estilo pronto, porque sai da folha da tela e até do shadow onde nasceu.
+    function copiar(el) {
+        const copia = el.cloneNode(true), pares = [[el, copia]];
+        el.querySelectorAll("*").forEach((no, i) => pares.push([no, copia.querySelectorAll("*")[i]]));
+        for (const [de, para] of pares) {
+            const estilo = getComputedStyle(de);
+            for (const nome of estilo) para.style.setProperty(nome, estilo.getPropertyValue(nome));
+            para.removeAttribute("id");
+        }
+        return copia;
+    }
+    // Tira a foto antes de a lista se redesenhar; a peça só aparece quando voa.
+    const fotografar = el => visivel(el) && !calmo() ? { lugar: el.getBoundingClientRect(), copia: copiar(el) } : null;
+    const daLinha = origem => {
+        const linha = origem.closest("label, .op, .service, .person, .fqLinha") || origem.parentElement;
+        return [...linha?.querySelectorAll(PECAS) ?? []].find(visivel);
+    };
+    const pulsar = el => el.animate([{ scale: 1 }, { scale: 1.05 }, { scale: 1 }], { duration: 260 });
+
+    function voarPeca(peca, lugar, destino, { atraso = 0, final = .3, pouso = pulsar } = {}) {
+        setTimeout(() => {
+            const alvo = typeof destino === "function" ? destino() : destino;
+            if (!visivel(alvo)) return;
+            const para = alvo.getBoundingClientRect();
+            const dx = para.x + para.width / 2 - lugar.x - lugar.width / 2, dy = para.y + para.height / 2 - lugar.y - lugar.height / 2;
+            soltar(peca, lugar).animate([
+                { transform: "none" },
+                { transform: `translate(${dx * .35}px, ${dy * .35 - 60}px) scale(1.15)`, offset: .4 },
+                { transform: `translate(${dx}px, ${dy}px) scale(${final})`, opacity: .6 },
+            ], { duration: 520, easing: "cubic-bezier(.45, .05, .55, .95)" }).onfinish = () => {
+                peca.remove();
+                if (alvo.isConnected) pouso(alvo);
+            };
+        }, atraso);
+    }
+
+    /**
+     * O que foi marcado voa para onde a escolha é somada. Uma só leva a logo ou o avatar da linha;
+     * um grupo solta até seis pingos da marca, em sequência.
+     */
+    function voar(origem, destino, quantos = 1) {
+        if (!visivel(origem) || !destino || quantos < 1 || calmo()) return;
+        const foto = quantos === 1 && fotografar(daLinha(origem));
+        if (foto) return voarPeca(foto.copia, foto.lugar, destino);
+        const de = origem.getBoundingClientRect();
+        for (let n = 0; n < Math.min(quantos, 6); n++) {
+            const pingo = document.createElement("i");
+            pingo.className = "odPingo";
+            const x = de.x + de.width / 2 - 8 + (n && (n % 2 ? 5 : -5));
+            voarPeca(pingo, { x, y: de.y + de.height / 2 - 8, width: 16, height: 16 }, destino, { atraso: n * 75, final: .7 });
+        }
+    }
+
+    // A lista que se redesenha ao marcar perde a transição do círculo; aqui ele gira no elemento novo.
+    function girar(marca, atraso = 0) {
+        if (!visivel(marca) || calmo()) return;
+        const ligada = marca.matches(':checked, [aria-pressed="true"] > *');
+        marca.animate(ligada ? [{ transform: "none", backgroundColor: "transparent", backgroundImage: "none" }, {}]
+            : [{ transform: "rotate(360deg)", backgroundColor: "var(--acao)" }, { transform: "none" }],
+        { duration: 300, delay: atraso, fill: "backwards", easing: "cubic-bezier(.2, 1.7, .4, 1)" });
+    }
+    // Marcar várias de uma vez: uma bola depois da outra, sem passar de meio segundo no total.
+    const onda = marcas => {
+        const lista = [...marcas].filter(visivel);
+        lista.forEach((marca, n) => girar(marca, n * Math.min(45, 500 / lista.length)));
+    };
+
+    // O preço corre do valor anterior ao novo. O texto de verdade já é o final: o que corre é um desenho por cima.
+    const REAIS = /R\$\s?[\d.]+(?:,\d{2})?/;
+    const numero = texto => Number(texto.replace(/[^\d,]/g, "").replace(",", "."));
+    const anteriores = new WeakMap();
+    function correr(caixa, chave = caixa) {
+        const nos = document.createTreeWalker(caixa, NodeFilter.SHOW_TEXT);
+        let no;
+        while ((no = nos.nextNode()) && !(REAIS.test(no.data) && visivel(no.parentElement)));
+        const valor = no ? numero(no.data.match(REAIS)[0]) : 0, antes = anteriores.get(chave);
+        if (no || antes === undefined) anteriores.set(chave, valor);
+        if (!no || antes === undefined || antes === valor || calmo()) return;
+        const texto = document.createElement("span"), inicio = performance.now();
+        const partes = no.data, centavos = /,\d{2}/.test(partes.match(REAIS)[0]) ? 2 : 0;
+        texto.className = "odCorrendo";
+        // Mudou de novo no meio da corrida: o desenho anterior sai antes.
+        if (no.parentElement.matches(".odCorrendo")) no.parentElement.replaceWith(no);
+        texto.style.setProperty("--cor", getComputedStyle(no.parentElement).color);
+        no.replaceWith(texto);
+        texto.append(no);
+        (function passo(agora) {
+            const t = Math.min(1, Math.max(0, (agora - inicio) / 380));
+            if (t === 1 || !texto.isConnected) return texto.replaceWith(no);
+            const atual = antes + (valor - antes) * (1 - (1 - t) ** 3);
+            texto.dataset.valor = partes.replace(REAIS, () => "R$\u00a0" + atual.toLocaleString("pt-BR", { minimumFractionDigits: centavos, maximumFractionDigits: centavos }));
+            requestAnimationFrame(passo);
+        })(inicio);
+    }
+
+    // O motivo bate no pedido como um carimbo, e a folha sente a batida. O lugar dele já está reservado.
+    function carimbar(carimbo, motivo) {
+        if (!carimbo) return;
+        if (motivo !== undefined) {
+            const texto = motivo || "Falta o Motivo", igual = carimbo.textContent === texto;
+            carimbo.textContent = texto;
+            carimbo.classList.toggle("vazio", !motivo);
+            if (igual || !motivo) return;
+        }
+        if (!visivel(carimbo)) return;
+        // No celular o rodapé cobre o fim da lista: o motivo batido sempre fica à vista.
+        // O rodapé cresce quando o valor chega, então a tela acompanha por alguns segundos.
+        const lugar = carimbo.parentElement, corpo = lugar.closest(".corpo");
+        const mostrar = () => lugar.scrollIntoView({ block: "nearest", behavior: calmo() ? "auto" : "smooth" });
+        if (corpo) {
+            const medida = new ResizeObserver(mostrar);
+            medida.observe(corpo);
+            setTimeout(() => medida.disconnect(), 3000);
+        } else mostrar();
+        if (calmo()) return;
+        carimbo.animate([{ scale: 2.4, opacity: 0 }, { scale: .94, opacity: 1, offset: .7 }, { scale: 1 }],
+            { duration: 340, delay: 120, fill: "backwards", easing: "cubic-bezier(.5, 0, .8, .4)" });
+        carimbo.parentElement.animate([{ translate: "0" }, { translate: "0 3px" }, { translate: "0" }], { duration: 160, delay: 360 });
+    }
+
+    /**
+     * As fotos entram na pasta: ela abre a tampa, recebe uma por uma e fecha. `destino` é buscado na hora,
+     * porque a tela pode ter se redesenhado.
+     */
+    function guardar(fotos, destino) {
+        const lista = fotos.filter(Boolean).slice(0, 6), pasta = destino();
+        if (!lista.length || !visivel(pasta) || calmo()) return;
+        const duracao = 520 + lista.length * 90;
+        pasta.animate([{ transform: "none" }, { transform: "perspective(160px) rotateX(-42deg)", offset: .25 },
+            { transform: "perspective(160px) rotateX(-42deg)", offset: .8 }, { transform: "none" }], { duration: duracao + 160 });
+        lista.forEach(({ copia, lugar }, n) => voarPeca(copia, lugar, destino, {
+            atraso: n * 90, final: .2, pouso: alvo => alvo.animate([{ scale: 1 }, { scale: 1.14 }, { scale: 1 }], { duration: 220 }),
+        }));
+    }
+    // Quem ficou sobe para o lugar novo em vez de pular. `medir` dá [chave, elemento] antes e depois.
+    function reacomodar(medir) {
+        const antes = new Map(calmo() ? [] : [...medir()].map(([chave, el]) => [chave, el.getBoundingClientRect().top]));
+        return () => {
+            for (const [chave, el] of medir()) {
+                const y = antes.get(chave) - el.getBoundingClientRect().top;
+                if (y) el.animate([{ transform: `translateY(${y}px)` }, { transform: "none" }], { duration: 280, easing: "cubic-bezier(.2, .8, .2, 1)" });
+            }
+        };
+    }
+
+    // O radar acende uma vez quando algo passa a ser acompanhado.
+    function acender(el) {
+        if (!visivel(el) || calmo()) return;
+        const lugar = el.getBoundingClientRect(), { borderRadius } = getComputedStyle(el);
+        for (const atraso of [0, 260]) {
+            const anel = soltar(Object.assign(document.createElement("i"), { className: "odRadar" }), lugar);
+            anel.style.borderRadius = borderRadius;
+            anel.animate([{ transform: "none", opacity: .9 }, { transform: "scale(2.3)", opacity: 0 }],
+                { duration: 900, delay: atraso, fill: "backwards", easing: "ease-out" }).onfinish = () => anel.remove();
+        }
+    }
+
+    // Quem chega voando só aparece no grupo quando pousa.
+    const nascer = el => visivel(el) && !calmo() &&
+        el.animate([{ scale: 0 }, { scale: 1.15, offset: .7 }, { scale: 1 }], { duration: 240, delay: 480, fill: "backwards" });
+
+    return { visivel, nascer, voar, girar, onda, correr, carimbar, fotografar, guardar, reacomodar, acender };
 })();
 
 // Data de documento e prova é inteira (26/12/2026). Lista usa Hoje, Ontem ou dia e mês com a hora.

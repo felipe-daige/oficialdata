@@ -180,7 +180,8 @@ window.fichasEstudio = function ({
       );
   }
 
-  const ava = (j) => identidadeEstudio.letras(people[j][0] === "Sem nome" ? "" : people[j][0], people[j][2]);
+  const letrasDe = (j, classe) => identidadeEstudio.letras(people[j][0] === "Sem nome" ? "" : people[j][0], people[j][2], classe);
+  const ava = (j) => letrasDe(j);
   const identity = (j) =>
     ava(j) + '<span class="grow"><b>' + esc(people[j][0]) + "</b><small>" + esc(people[j][1]) + "</small></span>";
   function person(j, arr, action) {
@@ -349,8 +350,10 @@ window.fichasEstudio = function ({
         botao: btn("adddoc", "Adicionar Alvo", "odBotao principal"),
       });
     $("matches").insertAdjacentHTML("beforeend", paginacaoEstudio(page, peoplePages));
-    $("apply").textContent = draft.length
-      ? "Usar " + qty(draft.length, "Ficha", "Fichas")
+    // Quem já foi escolhido se junta no botão: os três últimos, do mais antigo ao mais novo.
+    $("apply").innerHTML = draft.length
+      ? '<span class="odGrupo" aria-hidden="true">' + draft.slice(-3).map((j) => letrasDe(j, "mini")).join("") + "</span><span>Usar " +
+        qty(draft.length, "Ficha", "Fichas") + "</span>"
       : who.length
         ? "Limpar Seleção"
         : "Selecione uma Ficha";
@@ -437,13 +440,16 @@ window.fichasEstudio = function ({
   }
   const avisarLimite = () => toast("Escolha até " + limite + " fichas por pedido.", { estado: "falhou" });
   // Marca ou desmarca, sem passar do limite do pedido.
+  // O botão do pedido que está à vista: o do painel ou o da barra do celular.
+  const pedido = () => [...shadow.querySelectorAll("#bottom .principal, #cart .principal")].find(movimentoEstudio.visivel);
+  const voar = (origem, arr, i, destino) => !arr.includes(i) && arr.length < limite && movimentoEstudio.voar(origem, destino);
   function alternar(arr, j) {
     if (arr.includes(j) || arr.length < limite) return flip(arr, j);
     avisarLimite();
     return arr;
   }
   function pulse(a) {
-    identidadeEstudio.girarMarca(shadow.querySelector('[data-a="' + a + '"] > .odMarca'));
+    movimentoEstudio.girar(shadow.querySelector('[data-a="' + a + '"] > .odMarca'));
   }
 
   // As ações da lista e da gaveta. Devolve false para o que é de quem usa a peça.
@@ -451,6 +457,7 @@ window.fichasEstudio = function ({
     const [k, v] = a.split(":"), i = Number(v);
     switch (k) {
       case "p":
+        if (origem) voar(origem, who, i, pedido);
         who = alternar(who, i);
         if ($("q").value) showSelectedPeople();
         render();
@@ -458,8 +465,10 @@ window.fichasEstudio = function ({
         return true;
       case "draft":
         $("look").blur();
+        voar(origem, draft, i, () => d.querySelector(".odGrupo") || $("apply"));
         draft = alternar(draft, i);
         drawMatches();
+        if (draft.at(-1) === i) movimentoEstudio.nascer(d.querySelector(".odGrupo > :last-child"));
         d.querySelector('[data-a="draft:' + i + '"]')?.focus({ preventScroll: true });
         return true;
       case "people":
@@ -540,7 +549,7 @@ window.fichasEstudio = function ({
   }
 
   return {
-    people, trail, iniciar, carregar, esperando, ligar, agir, pulse, render, renderPeople, renderTarget, pick,
+    people, trail, iniciar, carregar, esperando, ligar, agir, pedido, pulse, render, renderPeople, renderTarget, pick,
     drawer, resolver, ava, identity, incluir, incluirVarios,
     html: { btn, esc, sign, qty, notice, fragmento, flip },
     get who() { return who; },

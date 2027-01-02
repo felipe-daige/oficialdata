@@ -508,25 +508,6 @@
     z-index: 1;
     border-bottom: 1px solid var(--edge);
 }
-.switches {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    background: var(--bg);
-    border-radius: 12px;
-    padding: 4px;
-    gap: 4px;
-}
-.switches button {
-    padding: 7px 1px;
-    color: var(--sub);
-    border-radius: 8px;
-}
-.switches button[aria-pressed="true"] {
-    background: var(--paper);
-    color: var(--blue);
-    box-shadow: 0 1px 4px #0c24451c;
-    font-weight: 600;
-}
 .pickers,
 #extra {
     display: flex;

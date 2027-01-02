@@ -130,7 +130,7 @@ async function testar(width, tema) {
     const p = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce", locale: "pt-BR", hasTouch: width === 390 });
     p.setDefaultTimeout(7500);
     const erros = [];
-    let envio, andamento = 0, verFichaCompleta = false;
+    let envio, andamento = 0, naPagina = false, verFichaCompleta = false;
     p.on("pageerror", erro => erros.push(erro.stack));
     await p.route("**/*", async route => {
         const req = route.request(), { hostname, pathname } = new URL(req.url());
@@ -174,7 +174,7 @@ async function testar(width, tema) {
         const lote = pathname.match(/\/consultas\/lote\/(\d+)(?:\/(resultado|pessoa\/p:501))?$/);
         if (lote && caminhos.includes(Number(lote[1]))) {
             if (lote[2] === "resultado") return json(resultado(Number(lote[1])));
-            if (Number(lote[1]) === 9901 && !lote[2] && andamento === 2) return json({
+            if (Number(lote[1]) === 9901 && andamento === 2 && !naPagina) return json({
                 ...detalhe(9901), credito_reunido: { ...reunido, bases: reunido.bases.map(b => b.chave === "quod"
                     ? { ...b, consultada: true, respondeu: true, quantidade: 0, data: dia } : b) },
             });
@@ -263,6 +263,7 @@ async function testar(width, tema) {
         await foto("resultado");
         await g.getByRole("button", { name: "Fechar Painel" }).click();
         await g.waitFor({ state: "hidden" });
+        naPagina = true;
         for (const [id, esperado] of [[9901, "63.031,94"], [9902, "Score de Crédito"], [9903, "Resultado Incompleto"],
             [9904, "Em 2 Bases Consultadas"], [9905, "Uma base informou mais do que detalhou."]]) {
             await ir("#resultado/" + id);
