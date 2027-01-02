@@ -10,7 +10,7 @@ use Throwable;
 
 class LeiloesSincronizarCommand extends Command
 {
-    protected $signature = 'leiloes:sync {fonte?* : mega, zuk (padrão: ambas)}';
+    protected $signature = 'leiloes:sync {fonte?* : mega, zuk, biasi, frazao (padrão: todas)}';
 
     protected $description = 'Atualiza os leilões de imóveis da capital paulista no banco rfb';
 
@@ -20,7 +20,7 @@ class LeiloesSincronizarCommand extends Command
         $falhou = false;
         foreach (array_unique($this->argument('fonte') ?: array_keys($fontes)) as $chave) {
             if (! isset($fontes[$chave])) {
-                $this->error('Fonte desconhecida. Use mega ou zuk.');
+                $this->error('Fonte desconhecida. Use '.implode(', ', array_keys($fontes)).'.');
                 $falhou = true;
 
                 continue;

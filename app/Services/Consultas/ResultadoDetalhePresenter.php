@@ -4262,7 +4262,7 @@ class ResultadoDetalhePresenter
                 'estimado' => (string) ($d['regime_tributario_nota'] ?? 'Estimado pelo sistema, a RFB não publica o regime deste CNPJ.'),
                 default => null,
             }),
-            $this->item('Endereço', $this->endereco($d['endereco'] ?? null)),
+            ...$this->itensEndereco($d['endereco'] ?? null),
             $this->item('Telefone', $d['telefone_1'] ?? null),
         ];
 
@@ -4550,8 +4550,7 @@ class ResultadoDetalhePresenter
                 'Este documento já está no seu cadastro. Quem afirma a titularidade da linha é a '
                     .'base; o seu cadastro só diz quem é a pessoa.',
             ),
-            $this->item(
-                'Endereço',
+            ...$this->itensEndereco(
                 $d['endereco'] ?? null,
                 'O endereço vem do cadastro associado à linha, não de registro público. Serve para '
                     .'localizar e conferir; a citação exige a diligência de sempre.',
@@ -7419,7 +7418,7 @@ class ResultadoDetalhePresenter
             $this->item('Inscrição', $dados['inscricao_data'] ?? null),
             $this->item('Telefone', $dados['telefone'] ?? null),
             $this->item('Tipo de unidade', $dados['tipo_unidade'] ?? null),
-            $this->item('Endereço', $this->endereco($endereco) ?? $this->textoRegistro($endereco)),
+            ...$this->itensEndereco($endereco),
             // Comprovante da JUCESP: código de autenticidade para conferir a ficha na origem.
             $this->item('Autenticidade', $documentos['autenticidade'] ?? null),
             $this->item('Autenticado em', $documentos['autenticidade_datahora'] ?? null),
@@ -8649,6 +8648,25 @@ class ResultadoDetalhePresenter
         return ($d['regime_tributario_origem'] ?? null) === 'estimado'
             ? $regime.' (estimado)'
             : $regime;
+    }
+
+    /** Uma linha para a rua e uma para cada parte. O texto corrido que não dá para separar fica inteiro. */
+    private function itensEndereco(mixed $e, ?string $tooltip = null): array
+    {
+        $partes = is_string($e) ? \App\Support\Mapas\EnderecoTexto::partes($e) : (is_array($e) ? $e : null);
+        $texto = fn (string $chave) => is_scalar($partes[$chave] ?? null) ? trim((string) $partes[$chave]) : '';
+        $rua = trim($texto('tipo_logradouro').' '.($texto('logradouro') ?: $texto('endereco')));
+        if ($rua === '') {
+            return [$this->item('Endereço', is_array($e) ? $this->endereco($e) ?? $this->textoRegistro($e) : $e, $tooltip)];
+        }
+
+        return [
+            $this->item('Endereço', implode(', ', array_filter([$rua, $texto('numero')], fn ($p) => $p !== '')), $tooltip),
+            $this->item('Complemento', $texto('complemento')),
+            $this->item('Bairro', $texto('bairro')),
+            $this->item('Cidade', implode('/', array_filter([$texto('municipio'), $texto('uf')]))),
+            $this->item('CEP', preg_replace('/^(\d{5})(\d{3})$/', '$1-$2', $texto('cep'))),
+        ];
     }
 
     private function endereco(mixed $e): ?string

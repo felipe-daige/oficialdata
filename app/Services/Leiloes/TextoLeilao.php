@@ -129,7 +129,7 @@ final class TextoLeilao
             (bool) preg_match('/\b(?:apartamento|apto|cobertura|flat|kitnet|studio|estúdio|quitinete)s?\b/iu', $titulo) => 'apartamento',
             (bool) preg_match('/\b(?:casa|sobrado)s?\b/iu', $titulo) => 'casa',
             (bool) preg_match('/\b(?:vaga|box|garagem)\b/iu', $titulo) && ! preg_match('/\b(?:comercial|sala|loja|escritório|galpão|prédio)\b/iu', $titulo) => 'vaga',
-            (bool) preg_match('/\b(?:comercia(?:l|is)|salas?|lojas?|escritórios?|galp(?:ão|ões)|industria(?:l|is)|prédios?|posto de combustível|hotel|hotéis)\b/iu', $titulo) => 'comercial',
+            (bool) preg_match('/\b(?:comercia(?:l|is)|salas?|lojas?|escritórios?|galp(?:ão|ões)|industria(?:l|is)|prédios?(?! residencia)|posto de combustível|hotel|hotéis)\b/iu', $titulo) => 'comercial',
             (bool) preg_match('/\b(?:terreno|lote|gleba)\b/iu', $titulo) => 'terreno',
             default => 'outro',
         };
@@ -240,6 +240,13 @@ final class TextoLeilao
         }
         if (preg_match('~(?:somente|apenas|exclusiv[oa](?:mente)?|restrit[oa]) (?:aos? |para (?:os )?|os )?condôminos|condôminos (?:do (?:prédio|edifício|condomínio) )?poderão (?:arrematar|participar)~iu', $tudo)) {
             $alertas[] = 'so_condominos';
+        }
+        // Habitação popular tem teto de renda para comprar. A ressalva genérica dos editais do Itaú cita HIS em todo anúncio.
+        $proprio = preg_replace('~programa habitacional destinad[oa] à promoção[^.]*~iu', '', $tudo);
+        if (preg_match('~\b(?:enquadrad|classificad|caracterizad|averbad)[oa]s?\b.{0,60}(?:interesse social|mercado popular|\b(?-i:HIS|HMP)\b)~iu', $proprio)
+            || preg_match('~\b(?:HIS|HMP)[- ]?[12]\b~u', $proprio)
+            || preg_match('~\bfamílias? com renda\b|\brenda familiar (?:mensal )?(?:de até|máxima|limitada|entre)\b~iu', $proprio)) {
+            $alertas[] = 'limite_renda';
         }
 
         return $alertas;

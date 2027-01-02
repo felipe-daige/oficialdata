@@ -18,7 +18,7 @@ class SincronizacaoLeiloes
 
     public static function view(string $chave): string
     {
-        if (! in_array($chave, ['mega', 'zuk'], true)) {
+        if (! preg_match('/^[a-z]+$/D', $chave) || ! array_key_exists($chave, config('leiloes.fontes', []))) {
             throw new RuntimeException('Fonte de leilões desconhecida.');
         }
 

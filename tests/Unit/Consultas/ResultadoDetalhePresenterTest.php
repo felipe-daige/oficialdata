@@ -94,6 +94,19 @@ it('monta bloco de dados cadastrais com itens e listas (CNAEs/QSA)', function ()
     expect($tituloListas)->toContain('CNAEs')->toContain('Quadro societário (QSA)');
 });
 
+it('mostra cada parte do endereço do CNPJ em uma linha própria', function () {
+    $itens = fn (mixed $endereco) => array_column(array_filter(
+        (fn () => $this->itensEndereco($endereco))->call(app(ResultadoDetalhePresenter::class)), fn ($i) => $i['valor'] !== null), 'valor', 'label');
+
+    expect($itens(['tipo_logradouro' => 'RUA', 'logradouro' => 'DAS FLORES', 'numero' => '10', 'complemento' => 'SALA 2', 'bairro' => 'CENTRO',
+        'municipio' => 'DOURADOS', 'uf' => 'MS', 'cep' => '79800000']))->toBe(['Endereço' => 'RUA DAS FLORES, 10', 'Complemento' => 'SALA 2',
+            'Bairro' => 'CENTRO', 'Cidade' => 'DOURADOS/MS', 'CEP' => '79800-000'])
+        ->and($itens(['municipio' => 'DOURADOS', 'uf' => 'MS']))->toBe(['Endereço' => 'DOURADOS/MS'])
+        ->and($itens('R DAS FLORES, 10 - AP 1 - CENTRO, DOURADOS-MS 79800000')['Bairro'])->toBe('Centro')
+        ->and($itens('Sítio sem número'))->toBe(['Endereço' => 'Sítio sem número'])
+        ->and($itens(null))->toBe([]);
+});
+
 it('monta blocos ricos das fontes PF sem tratar cadastro como certidao generica', function () {
     $blocos = (new ResultadoDetalhePresenter)->blocos(resultadoComDados([
         'cadastro_pf' => [
@@ -782,7 +795,7 @@ it('sócio da JUCESP vira linha legível, não dump do registro', function () {
     $itens = collect($bloco['itens'])->pluck('valor', 'label');
     // `documentos` é MAPA: virou item rotulado, não 3 valores soltos numa lista.
     expect($itens['Autenticidade'])->toBe('296974469');
-    expect($itens['Endereço'])->toBe('RUA X, 690, OSASCO/SP');
+    expect($itens['Endereço'])->toBe('RUA X, 690')->and($itens['Cidade'])->toBe('OSASCO/SP');
 });
 
 // ── Certidão "sem emissão" (fonte recusou emitir online) ─────────────────────

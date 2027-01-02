@@ -11,8 +11,8 @@ A Ficha do Imóvel consulta o mapa por [GET /v1/leiloes/sao-paulo](../plataforma
 
 ## Carga e recuperação
 
-- `php artisan leiloes:sync` percorre Mega Leilões e Zuk. Para repetir apenas uma, use `php artisan leiloes:sync mega` ou `php artisan leiloes:sync zuk`. O comando retorna falha se alguma fonte falhar e tenta as demais.
-- `LEILOES_ATIVO` controla a agenda e começa desligado. Com a agenda ativa, a Mega está marcada para 05:45 e a Zuk para 05:55 de São Paulo (08:45 e 08:55 UTC). As coletas usam uma trava comum. Os horários ficam em `AgendaCargas`.
+- `php artisan leiloes:sync` percorre Mega Leilões, Zuk, Biasi e Frazão. Para repetir apenas uma, use `php artisan leiloes:sync mega` `zuk`, `biasi` ou `frazao` no lugar de `mega`. O comando retorna falha se alguma fonte falhar e tenta as demais.
+- `LEILOES_ATIVO` controla a agenda e começa desligado. Com a agenda ativa, a Mega está marcada para 05:45 e a Zuk para 05:55 e a Biasi para 06:05 e a Frazão para 06:15 de São Paulo (08:45, 08:55, 09:05 e 09:15 UTC). As coletas usam uma trava comum. Os horários ficam em `AgendaCargas`.
 - O navegador respeita as restrições de cada fonte. HTTP 403 ou 429 encerra a coleta da fonte. A Zuk respondeu 429 com um segundo entre páginas e aceitou seis (cerca de 13 minutos por carga). As páginas de bairro só são abertas na zona que encheu a listagem. Página com erro entra na contagem de falhas. Anúncio encerrado, suspenso, de teste ou de outro município fica fora do mapa.
 - Mais de 20% de erros, menos anúncios distintos que o mínimo da fonte ou queda superior a `leiloes.queda_maxima` preservam a publicação anterior. Consulte `erro` em `rfb.lista_publica_carga` para a tentativa e `data.fontes` para a idade do que está disponível.
 - Cada carga aprovada cria uma tabela no [banco rfb](../plataforma/schema.md). A troca da view e a conclusão do registro de carga acontecem juntas. A versão representa o instante UTC da publicação.
@@ -37,5 +37,7 @@ A referência é calculada durante a carga e pode faltar. O nível rua admite ou
 
 ## Log
 
+- 02/01/2027 — Frazão Leilões como quarta fonte, pelo mapa do site: a lista de lotes de cada leilão é fechada para robôs e não é usada. Alerta `limite_renda` para habitação popular (HIS e HMP), só quando o texto enquadra o próprio imóvel.
+- 02/01/2027 — Biasi Leilões como terceira fonte. Parte da página inicial, segue cada leilão aberto com todas as páginas e lê os lotes cujo endereço termina em São Paulo/SP (36 na conferência). Praça sem valor anunciado não entra.
 - 02/01/2027 — Endereço das fotos do anúncio na API, por decisão de Felipe, para os cards da Ficha. As fotos são do leiloeiro: a Ficha mostra o crédito e o link.
 - 01/01/2027 — Carga por fonte, localização pelo GeoSampa e referência pelo ITBI na API privada da Ficha. Conferência com anúncios reais: alertas de direitos do fiduciante ou do promissário, metade ideal e nua-propriedade descritos fora do título, modalidade da Zuk pelo vendedor e área construída.
