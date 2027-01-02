@@ -1573,6 +1573,15 @@
   const lugarDivida = d => [d.cidade && tituloEstudio(d.cidade), d.uf].filter(Boolean).join(", ");
   const comLink = texto => escCredito(texto).replace(/https?:\/\/[^\s<"']+/g, url => `<a href="${url}" target="_blank" rel="noopener">${url.replace(/^https?:\/\//, "").replace(/\/$/, "")}</a>`);
 
+  // De qual consulta veio o bloco: nome, órgão, dia e comprovante.
+  function consultaDaDivida({ consulta, orgao, dia, pdf }) {
+    if (!consulta) return "";
+    const apoio = [orgao && orgao !== consulta && orgao, dia && "Consultado em " + dia].filter(Boolean).join(", ");
+    return `<div class="creditoConsulta"><span><b>Consulta: ${escCredito(consulta)}</b>${apoio ? `<small>${escCredito(apoio)}</small>` : ""}</span>
+      ${pdf ? `<a href="${escCredito(pdf)}" target="_blank" rel="noopener" aria-label="Comprovante de ${escCredito(consulta)}">${icon("doc")}Comprovante</a>` : ""}</div>`;
+  }
+  const comprovanteDe = url => /^(?:https?:\/\/[^/]+)?(\/app\/consulta\/resultado\/\d+\/comprovante\/[\w:]+(?:\?preview=1)?)$/.exec(url || "")?.[1];
+
   // Um registro cabe em uma linha com tudo o que a fonte informou. Só o credor com vários abre uma lista.
   function listaDividas(f, limite) {
     const { um = "Registro", varios = "Registros", porOrigem } = fontesDivida[f.fonte] || {};
@@ -1892,7 +1901,7 @@
             ${media ? "" : `<header class="creditoOrigem"><span class="marcaFonte" data-logo="${escCredito(f.logo)}" aria-hidden="true"></span>
               <span class="creditoOrigemNome"><b>${escCredito(titulo)}</b>${explica ? `<small>${explica}</small>` : ""}</span>
               <span class="creditoOrigemTotal"><strong>${subtotal != null ? reaisCredito(subtotal) : pendencias ? porExtenso(pendencias, "Pendência") : quantos}</strong>${
-                subtotal != null ? `<small>${quantos}</small>` : pendencias ? `<small>Valor não Publicado</small>` : ""}</span></header>`}
+                subtotal != null ? `<small>${quantos}</small>` : pendencias ? `<small>Valor não Publicado</small>` : ""}</span></header>${consultaDaDivida(f)}`}
             ${lista}
             ${media ? verCredores(f.grupos.length, f.formato, limite, true, f.resultado, f.fonte) : ""}
             ${f.total > f.registros.length ? `<p class="creditoNota">A fonte informou ${porExtenso(f.total, "registro")} e detalhou ${f.registros.length}.</p>` : ""}
@@ -1916,6 +1925,8 @@
         const f = fontes.find(f => mesmaFonte(f, fonte));
         const valores = registros.map(d => d.valor).filter(Number.isFinite);
         return { fonte, nome: registros[0].nome, logo: f?.marca?.logo || f?.logo, registros,
+          consulta: (f?.nome || registros[0].nome || "").replace(/, com a data de cada protesto$/, ""), orgao: f?.orgao,
+          dia: dataCredito(f?.data || registros[0].data), pdf: comprovanteDe(f?.comprovante_url),
           total: registros.length, centavos: valores.length ? somarValores(valores) : null };
       });
       const resumo = detalhe?.resumo;

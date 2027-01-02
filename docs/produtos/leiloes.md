@@ -23,9 +23,11 @@ O GeoSampa recebe o SQL municipal separado em setor, quadra e lote. Quando o lot
 
 O cálculo exige apartamento com área total ou privativa e descarta parte ideal, nua-propriedade, usufruto e venda de direitos. O [ITBI de São Paulo](quanto-vale.md) usa área construída, incluindo áreas comuns. Sem CEP, a rua normalizada e o número precisam apontar para um único CEP na base de vendas.
 
-1. Prédio segue a regra do Quanto vale, com o CEP, número e área total.
+1. Prédio segue a regra do Quanto vale, com o CEP, número e área total. Sem três vendas em 12 meses, usa 24 meses, com faixa mais larga.
 2. Rua usa o mesmo CEP, vendas dos últimos 12 meses com área entre 85% e 115% da anunciada e pelo menos cinco vendas. A mediana dos preços por m² determina o valor central e os fatores de `leiloes.rua.faixa` determinam a faixa.
-3. Prédio com área estimada atende o anúncio que só traz a área privativa, de 30 a 120 m². Entre as vendas do prédio em 24 meses com área construída de 1,25 a 2,1 vezes a privativa, acha o tamanho mais perto de 1,6 vez e compara só com ele. Exige três vendas. O valor é a mediana do que foi pago.
+3. Prédio com área estimada atende o anúncio sem área total, ou que repete a privativa no lugar dela, de 30 a 120 m². Entre as vendas do prédio em 24 meses com área construída de 1,25 a 2,1 vezes a privativa, acha o tamanho mais perto de 1,6 vez e compara só com ele. Exige três vendas. O valor é a mediana do que foi pago.
+
+Onde faltam vendas do prédio em 12 meses, o prédio em 24 meses erra 12% no caso mediano e mais de 40% em 11% dos casos. A rua erra 18% e 18%. Por isso o prédio em 24 meses vem antes da rua.
 
 Medição de 02/01/2027: cada venda recente foi estimada só com vendas feitas pelo menos 30 dias antes, com a privativa simulada pela proporção vista em 80 leilões que trazem as duas áreas. O erro mediano ficou em 11%, contra 10% do nível prédio, e cerca de 10% dos casos erram mais de 40% nos dois. Abaixo de 30 m² e acima de 120 m² o erro cresce. Vendas da vizinhança (mesmo começo de CEP) erraram 19% no caso mediano e mais de 40% em 22% dos casos: não são usadas.
 
@@ -40,6 +42,7 @@ A referência é calculada durante a carga e pode faltar. O nível rua admite ou
 
 ## Log
 
+- 02/01/2027 — Prédio em 24 meses antes da rua, e período das vendas na API (`meses`). Corrige a leitura do item abaixo: a maioria dos anúncios traz a área total; faltavam vendas em 12 meses ou a total repetia a privativa.
 - 02/01/2027 — Preço para o apartamento que só traz a área privativa, pelo tamanho compatível no próprio prédio.
 - 02/01/2027 — Fotos dos anúncios mais antigos da D1, que ficam em outra pasta, e vaga em prédio com "Casa" no nome lida como vaga.
 - 02/01/2027 — Leilões Judiciais, com os leilões unificados do TRT da 2ª Região. O robots fecha as páginas seguintes das listas, então a leitura usa a primeira página de cada tipo e a de cada leilão já achado. Pode faltar lote que só aparece na segunda página. Venda direta fica fora, e o nome das partes não é guardado.

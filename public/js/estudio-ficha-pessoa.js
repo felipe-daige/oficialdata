@@ -1,15 +1,6 @@
-import { partes } from "./estudio-ficha-partes.js";
+import { capaContatos, contatosDaFicha } from "./estudio-ficha-contatos.js";
+import { partes, texto, busca, plural } from "./estudio-ficha-partes.js";
 
-const tiposContato = {
-    telefone: { titulo: "Telefone" },
-    email: { titulo: "E-mail" },
-    home: { titulo: "Endereço" },
-};
-const marcasContato = {
-    confirmado: ["ok", "Confirmado"],
-    sem_resposta: ["nao", "Sem Resposta"],
-    descartado: ["at", "Descartado"],
-};
 const tela = conteudo => `<div class="fpTela">${conteudo}</div>`;
 const categoria = chave => globalThis.categoriasEstudio.icone(chave);
 const selo = (ctx, tom, rotulo) => ctx.pecas.selo(tom, rotulo);
@@ -17,8 +8,6 @@ const ouvir = (el, tipo, evento) => {
     el.addEventListener(tipo, evento);
     return () => el.removeEventListener(tipo, evento);
 };
-const texto = valor => String(valor ?? "").replace(/\s*[·—]\s*/g, ", ");
-const busca = valor => texto(valor).normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
 const idPositivo = id => /^\d+$/.test(String(id)) && Number.isSafeInteger(Number(id)) && Number(id) > 0;
 const urlResultado = url => typeof url === "string" && /^(?:#[\w/]|\/(?![/\\])|https?:\/\/)/i.test(url)
     && !/[\s\\]/.test(url);
@@ -57,7 +46,7 @@ function fatosDaFicha(ctx) {
     return fatos;
 }
 
-const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
 
 // A capa: o anel de nove partes, um aviso só e o contato. O resto fica nas categorias.
 const capa = {
@@ -84,17 +73,7 @@ const capa = {
         const nome = (grave || n) + resto;
         return `<button type="button" class="pfSelo" data-tom="at" data-pf-atencao aria-haspopup="dialog" aria-label="${esc(nome)}">${icon("atencao")}<span>${esc(grave || n)}<span class="pfLongo">${esc(resto)}</span></span>${icon("arrow")}</button>`;
     },
-    falar(ctx) {
-        const marcas = ctx.estado?.marcas ?? {};
-        const contatos = ordenarContatos(contatosDaFicha(ctx), marcas);
-        const c = contatos.find(c => c.tipo !== "home" && marcas[c.chave] !== "descartado" && linksDoContato(c).length);
-        return c ? atalhosContato(c, ctx, true) : "";
-    },
-    aoFalar(ctx, chave, origem) {
-        const contato = contatosDaFicha(ctx).find(c => String(c.chave) === String(chave));
-        if (!contato) return;
-        comoFoi(ctx, contato, origem?.dataset?.fpTipo ?? tipoTentativa[contato.tipo]);
-    },
+    ...capaContatos,
     // O que a lista de assuntos diz de Contatos e de Vínculos.
     totais(ctx) {
         const contatos = contatosDaFicha(ctx), conta = (tipo, um, varios) => {
@@ -258,218 +237,6 @@ const identidade = {
             if (b) variantes(ctx, campos[Number(b.dataset.fpCampo)], b);
         });
         return () => { desligar(); limpar?.(); };
-    },
-};
-
-// A rua e o número abrem o endereço; o resto vem em linhas. Sem as partes, separa só o que está antes da vírgula.
-function lugarDoEndereco(n, valor) {
-    if (!n?.logradouro?.trim()) {
-        const [rua, ...resto] = texto(valor).split(/,(?!\s*(?:\d|s\/?n\b))\s*/i);
-        return { rua, resto: resto.join(", "), dados: resto.length ? [["Endereço", texto(valor)]] : [] };
-    }
-    const cidade = [n.cidade, n.uf].filter(Boolean).join("/"), cep = String(n.cep ?? "").replace(/^(\d{5})(\d{3})$/, "$1-$2");
-    return { rua: [n.logradouro, n.numero].filter(Boolean).join(", "), resto: [n.complemento, n.bairro, cidade].filter(Boolean).join(", "),
-        dados: [["Complemento", n.complemento], ["Bairro", n.bairro], ["Cidade", cidade], ["CEP", cep]].filter(([, v]) => v) };
-}
-
-function contatosDaFicha(ctx) {
-    const itens = [];
-    for (const tipo of Object.keys(tiposContato)) {
-        const origens = Array.isArray(ctx.contatos)
-            ? ctx.contatos.filter(c => c.tipo === tipo)
-            : ctx.contatos?.[tipo] ?? ctx.grupos?.[tipo] ?? [];
-        const unicos = new Map();
-        for (const contato of origens) {
-            const { n, e } = contato;
-            const chave = contato.chave ?? n?.id;
-            const valor = String(contato.valor ?? n?.sub ?? n?.rotulo ?? "");
-            if (chave == null || !valor.trim()) continue;
-            const normal = tipo === "telefone" ? valor.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "") : busca(valor.trim());
-            const id = normal && !/[*•]/.test(valor) ? normal : String(chave);
-            const item = unicos.get(id) ?? { chave, tipo, valor, apoio: contato.apoio, fontes: new Map(), data: "", previa: n?.previa,
-                lugar: tipo === "home" ? lugarDoEndereco(n, valor) : null,
-                comuns: n ? (ctx.compartilhados?.(n) ?? []).map(o => o.rotulo).filter(Boolean) : [] };
-            if (ctx.estado?.marcas?.[chave] && !ctx.estado?.marcas?.[item.chave]) Object.assign(item, { chave, valor });
-            for (const fonte of contato.fontes ?? [e?.fonte, ...(e?.fontes ?? [])]) {
-                const original = typeof fonte === "string" ? fonte : fonte?.chave;
-                const chaveFonte = original === "cadastro_local" ? "cadastro" : original;
-                if (chaveFonte && chaveFonte !== "manual") item.fontes.set(chaveFonte, typeof fonte === "string" ? {} : fonte);
-            }
-            const data = contato.data ?? e?.visto_em ?? "";
-            const ordemData = data.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$3-$2-$1");
-            if (!item.ordemData || ordemData > item.ordemData) Object.assign(item, { data, ordemData });
-            unicos.set(id, item);
-        }
-        itens.push(...unicos.values());
-    }
-    itens.forEach((c, i) => { c.indice = i; });
-    return itens;
-}
-const externo = url => /^https/.test(url) ? 'target="_blank" rel="noopener noreferrer"' : "";
-const simboloContato = (glyph, icon) => glyph === "whatsapp" ? globalThis.iconeWhatsapp : icon(glyph);
-
-function linksDoContato(c) {
-    const nacional = c.valor.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
-    if (c.tipo === "telefone") {
-        if (!/^(?:\+55)?[\d ().-]+$/.test(c.valor) || !/^[1-9]\d{9,10}$/.test(nacional)) return [];
-        return [["Ligar", "telefone", "tel:+55" + nacional], /^[1-9]\d9\d{8}$/.test(nacional) && ["WhatsApp", "whatsapp", "https://wa.me/55" + nacional]].filter(Boolean);
-    }
-    if (c.tipo === "email") return /^[^\s<>@?]+@[^\s<>@?]+$/.test(c.valor) ? [["E-mail", "email", "mailto:" + encodeURIComponent(c.valor).replace("%40", "@")]] : [];
-    return [["Rota", "mapa", "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(c.valor)]];
-}
-
-// Confirmado primeiro, descartado por último. Entre os outros vale o que mais fontes trazem e o mais novo.
-function ordenarContatos(contatos, marcas) {
-    const peso = { confirmado: 0, descartado: 2 };
-    return [...contatos].sort((a, b) => (peso[marcas[a.chave]] ?? 1) - (peso[marcas[b.chave]] ?? 1)
-        || b.fontes.size - a.fontes.size || (b.ordemData || "").localeCompare(a.ordemData || ""));
-}
-
-function apoioContato(c, status, ctx) {
-    const { esc } = ctx.pecas;
-    if (Object.hasOwn(marcasContato, status)) return selo(ctx, ...marcasContato[status]);
-    if (c.comuns.length) return `<small data-tom="at">Também de ${esc(texto(c.comuns[0]))}${c.comuns.length > 1 ? ` e mais ${c.comuns.length - 1}` : ""}</small>`;
-    const apoio = [c.fontes.size > 0 && plural(c.fontes.size, "Fonte", "Fontes"), c.data].filter(Boolean).join(", ") || c.apoio;
-    return apoio ? `<small>${esc(apoio)}</small>` : "";
-}
-
-const tipoTentativa = { telefone: "Ligação", email: "E-mail", home: "Visita" };
-const tentativa = icone => icone === "whatsapp" ? "WhatsApp" : tipoTentativa[icone] || "Visita";
-
-function comoFoi(ctx, c, tipo) {
-    partes.comoFoi(ctx, tipo, async rotulo => {
-        if (!rotulo) return ctx.anotarContato(c, null, tipo);
-        const marca = ["Atendeu", "Respondeu", "Mora Aqui"].includes(rotulo) ? "confirmado"
-            : ["Não Atendeu", "Não Respondeu", "Ninguém Atendeu"].includes(rotulo) ? "sem_resposta" : "descartado";
-        if (await ctx.anotarContato(c, marca, tipo + ", " + rotulo) && ctx.estado) (ctx.estado.marcas ??= {})[c.chave] = marca;
-    });
-}
-
-function atalhosContato(c, ctx, capa = false) {
-    const { esc, icon } = ctx.pecas;
-    return linksDoContato(c).map(([rotulo, glyph, url]) => {
-        const nome = rotulo + " para " + c.valor;
-        const atributo = capa ? "data-pf-falar" : "data-fp-falar";
-        return `<a class="${capa ? "odBotao" : "fpRedondo"}" href="${esc(url)}" ${atributo}="${esc(c.chave)}" data-fp-tipo="${tentativa(glyph)}"
-            aria-label="${esc(nome)}" ${externo(url)}>${simboloContato(glyph, icon)}${capa ? `<span>${rotulo}</span>` : ""}</a>`;
-    }).join("");
-}
-
-function itemContato(c, ctx) {
-    const tipo = tipoTentativa[c.tipo];
-    const acoes = linksDoContato(c).map(([titulo, icone, url]) => ({
-        titulo, icone, fazer() {
-            if (externo(url)) window.open(url, "_blank", "noopener,noreferrer");
-            else location.href = url;
-            comoFoi(ctx, c, tentativa(icone));
-        },
-    }));
-    if (c.previa?.token && ctx.previaLocal) acoes.push({ titulo: "Ver Imagens", icone: "mapa", fazer: b => abrirEndereco(c, ctx, b) });
-    if (globalThis.navigator?.clipboard?.writeText) acoes.push({ titulo: "Copiar", icone: "copiar", async fazer() {
-        try {
-            await navigator.clipboard.writeText(c.valor);
-            ctx.avisoCurto?.("Copiado");
-        } catch { ctx.avisoCurto?.("Não Foi Possível Copiar"); }
-    } });
-    acoes.push({ titulo: "Como Foi?", icone: "note", fazer: () => comoFoi(ctx, c, tipo) });
-    if (ctx.tarefa) acoes.push({ titulo: "Criar Tarefa", icone: "tarefa",
-        fazer: origem => ctx.tarefa({ titulo: tiposContato[c.tipo].titulo + " de " + ctx.nome, descricao: c.valor, origem }) });
-    const marca = ctx.estado?.marcas?.[c.chave];
-    if (marca && ctx.marcarContato) acoes.push({ titulo: "Limpar Marcação", icone: "cross", fazer: () => ctx.marcarContato(c.chave, null) });
-    const fontes = [...c.fontes].map(([chave, f]) => f.nome || ctx.marcas?.[chave]?.nome || chave);
-    const dados = [...(c.lugar?.dados ?? []), ["Fontes", fontes.join(", ") || "Não Informado"]];
-    if (c.data) dados.push(["Visto em", c.data]);
-    if (c.comuns.length) dados.push(["Também de", c.comuns.join(", ")]);
-    return { id: c.indice, tipo: tiposContato[c.tipo].titulo, titulo: c.lugar?.rua || c.valor, apoio: c.lugar?.resto || tiposContato[c.tipo].titulo, dados, acoes, selo: Object.hasOwn(marcasContato, marca) ? marcasContato[marca] : undefined };
-}
-
-function gruposContato(ctx) {
-    const marcas = ctx.estado?.marcas ?? {};
-    const contatos = ordenarContatos(contatosDaFicha(ctx), marcas);
-    const grupos = Object.entries({ telefone: "Telefones", email: "E-mails", home: "Endereços" }).map(([id, titulo]) => ({
-        id, titulo, tom: "in", contatos: contatos.filter(c => c.tipo === id),
-    })).filter(g => g.contatos.length);
-    // Reserva uma linha para cada tipo disponível.
-    let vagas = 5;
-    grupos.forEach((g, i) => {
-        g.n = Math.min(g.contatos.length, vagas - (grupos.length - i - 1));
-        vagas -= g.n;
-    });
-    return grupos;
-}
-
-function listaContatos(ctx, grupos) {
-    const { esc, icon } = ctx.pecas;
-    return grupos.map(({ id, titulo, contatos, n }) => {
-        const linhas = contatos.slice(0, n).map((c, posicao) => {
-            const status = ctx.estado?.marcas?.[c.chave];
-            const { rua, resto } = c.lugar ?? { rua: c.valor };
-            const mapa = c.previa?.token && ctx.previaLocal ? `<button type="button" class="fpMapa" data-fp-mapa="${esc(c.previa.token)}"
-                ${posicao < 2 ? "data-fp-ja" : ""} aria-haspopup="dialog" aria-label="Ver ${esc(rua)} do Alto e da Rua">
-                <span>${icon("pin")}${posicao < 2 ? "" : "Ver Imagem"}</span></button>` : "";
-            return `<li class="fpContato ${c.tipo === "home" ? "fpEndereco" : ""}" data-fp-marca="${esc(status || "")}">
-                ${mapa}<button type="button" class="fpAbre" data-fq-item="${c.indice}" aria-haspopup="dialog"><b>${esc(rua)}</b>
-                ${resto ? `<small>${esc(resto)}</small>` : ""}${apoioContato(c, status, ctx)}</button>${atalhosContato(c, ctx)}</li>`;
-        });
-        return `<section class="fpGrupo"><h3>${contatos.length === 1 ? tiposContato[id].titulo : titulo}</h3>
-            <ul class="fpCaixa">${linhas.join("")}</ul>${n < contatos.length ? botao("Ver Mais " + (contatos.length - n), `data-fq-grupo="${id}"`) : ""}</section>`;
-    }).join("");
-}
-
-// O endereço de perto: satélite e, pedida só agora, a fachada com a data da foto.
-async function abrirEndereco(c, ctx, origem) {
-    const { esc } = ctx.pecas, corpo = document.createElement("div");
-    corpo.className = "modoEstudio fpLugar";
-    corpo.innerHTML = `<p><b>${esc(c.lugar.rua)}</b>${c.lugar.resto ? `<br>${esc(c.lugar.resto)}` : ""}</p><p role="status">Buscando a Imagem</p>`;
-    globalThis.EstudioGaveta.abrir({ titulo: "Endereço", corpo, origem });
-    const previa = await ctx.previaLocal(c.previa.token, true).catch(() => null);
-    const figura = (imagem, legenda) => `<figure><img src="${esc(imagem)}" alt="" width="640" height="320"><figcaption>${esc(legenda)}</figcaption></figure>`;
-    const ausente = { sem_cobertura: "O Google não tem foto desta rua.", endereco_impreciso: "Falta o número exato para mostrar a fachada." };
-    corpo.lastElementChild.outerHTML = !previa ? '<p role="status">Imagem Indisponível</p>'
-        : (previa.fachada ? figura(previa.fachada.preview, previa.fachada.capturada_em_rotulo ? "Vista da Rua, foto de " + previa.fachada.capturada_em_rotulo : "Vista da Rua, data da foto não informada")
-            : ausente[previa.fachada_ausente] ? `<p>${ausente[previa.fachada_ausente]}</p>` : "")
-        + figura(previa.satelite.preview, previa.ponto?.precisao === "aproximada" ? "Vista do Alto, centro da região" : "Vista do Alto");
-}
-
-const localizar = {
-    html(ctx) {
-        const grupos = gruposContato(ctx);
-        return tela(partes.quadro(ctx, "localizar") + (grupos.length ? `<div class="fpContatos">${listaContatos(ctx, grupos)}</div>` : ""));
-    },
-    ligar(el, ctx) {
-        const grupos = gruposContato(ctx);
-        const itens = grupos.flatMap(g => g.contatos.slice(0, g.n).map(c => itemContato(c, ctx)));
-        const outros = grupos.filter(g => g.n < g.contatos.length).map(g => ({
-            id: g.id, titulo: g.titulo, itens: g.contatos.slice(g.n).map(c => itemContato(c, ctx)),
-        }));
-        const limpar = partes.ligar(el, ctx, { grupos: outros, itens });
-        const contatos = grupos.flatMap(g => g.contatos);
-        const imagens = new Map();
-        let ativo = true;
-        el.querySelectorAll("[data-fp-ja]").forEach(async b => {
-            const token = b.dataset.fpMapa;
-            if (!imagens.has(token)) {
-                imagens.set(token, ctx.previaLocal(token).catch(() => null));
-            }
-            const satelite = (await imagens.get(token))?.satelite;
-            if (!ativo || !b.isConnected) return;
-            // Sem imagem, o cartão fica só com o endereço.
-            if (!satelite) return b.remove();
-            const imagem = new Image(640, 320);
-            imagem.alt = "";
-            imagem.src = satelite.preview;
-            imagem.onload = () => b.replaceChildren(imagem);
-            imagem.onerror = () => b.remove();
-        });
-        const desligar = ouvir(el, "click", evento => {
-            const b = evento.target.closest("[data-fp-falar], [data-fp-mapa]");
-            if (!b) return;
-            if (b.dataset.fpMapa) {
-                const c = contatos.find(c => c.previa?.token === b.dataset.fpMapa);
-                if (c) abrirEndereco(c, ctx, b);
-            } else capa.aoFalar(ctx, b.dataset.fpFalar, b);
-        });
-        return () => { ativo = false; desligar(); limpar?.(); };
     },
 };
 
@@ -781,4 +548,4 @@ const bens = {
 };
 
 export { acaoFichaLigada, pessoasDaFicha };
-export const fichaPessoa = { capa, identidade, localizar, vinculos, bens };
+export const fichaPessoa = { capa, identidade, vinculos, bens };

@@ -2,11 +2,12 @@
 import { fichaPessoa } from "./estudio-ficha-pessoa.js";
 import { fichaRisco } from "./estudio-ficha-risco.js";
 import { fichaCredito } from "./estudio-ficha-credito.js";
+import { fichaContatos } from "./estudio-ficha-contatos.js";
 import { completarBasico } from "./estudio-ficha-identidade.js";
 import { partes } from "./estudio-ficha-partes.js";
 import { buscaDaFicha } from "./estudio-ficha-busca.js";
 
-const telas = { ...fichaPessoa, ...fichaRisco, ...fichaCredito };
+const telas = { ...fichaPessoa, ...fichaRisco, ...fichaCredito, ...fichaContatos };
 // Preserve o texto original para a cópia e para as chaves de agrupamento.
 const textoFicha = (valor) => String(valor ?? "").replace(/\s*[·—]\s*/g, ", ");
 
@@ -1587,6 +1588,11 @@ export function createProfile({
             estado, imoveis, faltas: [], cota: null, marcas: { ...f.marcas, ...data.marcas },
             contatos: { home: groups.home, telefone: groups.telefone, email: groups.email },
             compartilhados: sharedWith,
+            // As tentativas guardadas, da mais nova para a mais antiga.
+            get tentativas() { return log; },
+            sinal: passo.signal,
+            nomeFonte: chave => src(chave),
+            redesenharContatos: () => desenharContatos(),
             imovel: (id, dados) => api("/imovel/" + id, dados, dados ? "PATCH" : undefined),
             previaLocal: (token, fachada) => api(`${path}/localizacao/${token}${fachada ? "?fachada=1" : ""}`),
             // Com o painel aberto, a bolinha cai no botão dele.
@@ -1670,6 +1676,7 @@ export function createProfile({
             irPara,
             aoEscolher: pintarPrincipal,
             abrirPerfil,
+            abrirFonte,
             abrirQuadro: () => view(1),
             async guardar(mudanca) {
                 const antes = Object.fromEntries(Object.keys(mudanca).map(k => [k, estado[k]]));
@@ -1703,12 +1710,15 @@ export function createProfile({
         // A marca do contato muda a capa, o selo da linha e a ordem da lista.
         function contatoMudou() {
             pintarCapa();
+            desenharContatos();
+        }
+        function desenharContatos() {
             const secao = $('.pfSection[data-categoria="localizar"]');
             if (!secao?.querySelector(".pfTela")) return;
             const foco = secao.querySelector(".pfTela").contains(document.activeElement) && document.activeElement.dataset;
             desenharTela("localizar");
             if (secao.checkVisibility()) ligarTela("localizar", secao.querySelector(".pfTela"));
-            if (foco) [...secao.querySelectorAll("[data-fp-falar], [data-fq-item]")].find(b => foco.fpFalar ? b.dataset.fpFalar === foco.fpFalar && b.dataset.fpTipo === foco.fpTipo : b.dataset.fqItem === foco.fqItem)?.focus({ preventScroll: true });
+            if (foco) [...secao.querySelectorAll("[data-fp-falar], [data-ct-abre]")].find(b => foco.fpFalar ? b.dataset.fpFalar === foco.fpFalar && b.dataset.fpTipo === foco.fpTipo : b.dataset.ctAbre === foco.ctAbre)?.focus({ preventScroll: true });
         }
         if (leitura) passo.signal.addEventListener("abort", partes.ligar($("#pfMeses"), ctx, { get grupos() { return gruposDoTempo; } }));
         function pintarCapa() {
@@ -1737,7 +1747,7 @@ export function createProfile({
                 apoio.innerHTML = comSinal(chave);
                 if (tom) apoio.dataset.tom = tom;
                 $(`.pfSection[data-categoria="${chave}"] .pfResposta`).textContent =
-                    chave === "credito" ? telas.credito.titulo(leitura.credito) : apoio.textContent;
+                    chave === "credito" ? telas.credito.titulo(leitura.credito) : chave === "localizar" ? telas.localizar.titulo(ctx) : apoio.textContent;
                 botao.toggleAttribute("data-vazia", apoio.textContent === SEM_CONSULTA);
             }
         }
@@ -2129,13 +2139,12 @@ export function createProfile({
         }
 
         // A fonte sem ocorrência ou sem resposta cabe em um painel curto. A que trouxe registro abre nela mesma.
-        function abrirFonte(id, origem) {
+        function abrirFonte(id, origem, antes = null, categoria = origem.closest("[data-categoria]")?.dataset.categoria) {
             const url = resultadosDoQuadro.get(id), h = results.get(id.slice(2));
             const linha = Object.values(ctx.quadros).flat().find(l => l.id === id);
             const falhou = !!h && h.estado !== "Consulta em andamento" && semResposta(h);
-            if (!linha || !falhou && linha.rotulo !== "Nada Consta") return ctx.abrirResultado(url, origem);
-            const categoria = origem.closest("[data-categoria]")?.dataset.categoria;
-            const voltar = () => abrirFonte(id, origem), completa = new URL(url, location.href);
+            if (!linha || !falhou && linha.rotulo !== "Nada Consta") return ctx.abrirResultado(url, origem, antes);
+            const voltar = () => abrirFonte(id, origem, antes, categoria), completa = new URL(url, location.href);
             completa.search = "";
             const comprovante = !falhou && !h.comprovante_estado && h.comprovante_url;
             partes.abrirItem(ctx, { ...linha, chave: h.chave, fonte: h.chave, apoio: linha.orgao, selo: [linha.tom, linha.rotulo],
@@ -2147,7 +2156,7 @@ export function createProfile({
                     { titulo: falhou ? "Tentar de Novo" : "Consultar de Novo", icone: "renovar", principal: falhou, preco: ctx.precoDe([h.chave]),
                         fazer: b => ctx.consultar({ familia: categoria, fonte: h.chave, voltar }, b) },
                     { titulo: "Ver Consulta Completa", icone: "list", apoio: "Todas as fontes pedidas junto", principal: !falhou && !comprovante, fazer: b => ctx.abrirResultado(completa.href, b, voltar) },
-                ].filter(Boolean) }, origem, null, categoria);
+                ].filter(Boolean) }, origem, antes, categoria);
         }
 
         $("#pfV4").addEventListener("click", event => {

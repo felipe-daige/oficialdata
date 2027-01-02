@@ -6,6 +6,7 @@ tags: [backlog]
 ---
 
 - [x] 02/01/2027 | [Ficha sem o bloco repetido Todas as Consultas](produtos/investigacao/README.md#minha-conta), e Situação do CPF e Óbito dentro da gaveta de Identidade.
+- [x] 02/01/2027 | [Consulta de origem em cada bloco de dívida](produtos/investigacao/README.md#log-de-progresso), com órgão, dia e comprovante.
 - [x] 02/01/2027 | [Dívidas do resultado em um bloco por fonte](produtos/investigacao/README.md#log-de-progresso), com cabeçalho maior e cada registro em uma linha.
 - [x] 02/01/2027 | [CADIN de São Paulo](produtos/investigacao/README.md#log-de-progresso): estadual fora de venda e municipal com pendências e onde regularizar.
 - [x] 02/01/2027 | [Homônimos com a data de nascimento e botão Escolher](produtos/investigacao/README.md#log-de-progresso).
@@ -13,6 +14,7 @@ tags: [backlog]
 - [x] 02/01/2027 | [Nenhuma Destas nos homônimos de Adicionar Alvo](produtos/investigacao/README.md#log-de-progresso).
 - [ ] 02/01/2027 | [Assunto anterior na ficha](produtos/investigacao/README.md#minha-conta), no computador e no celular. Falta publicar.
 - [x] 02/01/2027 | [Atalho por CPF em Adicionar Alvo e selo Recomendada em uma linha no celular](produtos/investigacao/README.md#log-de-progresso).
+- [x] 02/01/2027 | [Contatos na ficha](produtos/investigacao/contatos-ficha.md): tela e gavetas novas prontas, no ar.
 - [x] 02/01/2027 | [Crédito e Renda na ficha](produtos/investigacao/credito-renda-ficha.md): score em três cores, teste de aluguel, gavetas e atalhos. No ar.
 - [x] 02/01/2027 | Parecer de locação trata a faixa Ruim da Boa Vista como alto risco. Antes, ela passava como boa.
 - [ ] 01/01/2027 | [Leilões da capital paulista](produtos/leiloes.md) — validar a carga e a API privada da Ficha antes de ativar a agenda.

@@ -344,6 +344,7 @@
           <sc-if value="{{c.filtros.length}}"><div class="rpListaTopo"><input type="search" class="rpBusca" data-busca-de="{{c.chave}}" placeholder="Buscar Fonte" aria-label="Buscar Fonte">
             <div class="odPilulas" role="group" aria-label="Filtrar Fontes"><sc-for list="{{c.filtros}}" as="x"><button type="button" class="odPilula"
               data-chave="{{x.nome}}" data-filtro="{{x.nome}}" aria-pressed="{{x.atual}}">{{x.nome}} <span class="num">{{x.n}}</span></button></sc-for></div></div></sc-if>
+          <sc-if value="{{c.tituloFontes}}"><h4 class="rpTituloFontes">{{c.tituloFontes}}</h4></sc-if>
           <ul class="rpLista rpFontes" aria-label="Fontes Consultadas"><sc-for list="{{c.fontes}}" as="f"><li class="rpLinhaFonte" data-chave="{{f.chave}}" data-novo="{{f.nova}}">
             <button type="button" class="rpFonte" data-fonte="{{f.chave}}">
               <span class="rpLogo" data-logo="{{f.logo}}" data-manter></span>
@@ -732,7 +733,7 @@
             estados: chave === "bens" ? mapaDos(itens) : null, mais: resto > 0 ? "Mais " + plural(resto, um, muitos) : "",
             verTodos: ver ? itens.length === 1 ? `Ver ${artigo} ${um}` : `Ver ${artigo}s ${plural(itens.length, um, muitos)}` : "",
             verFontes: naTela.resto ? "Ver as " + plural(fontes.length, "Fonte", "Fontes") : "",
-            filtros: naTela.filtros, semFontes: naTela.vazia,
+            filtros: naTela.filtros, semFontes: naTela.vazia, tituloFontes: chave === "dividas" && leitura && naTela.lista.length ? "Todas as Consultas" : "",
             fontes: naTela.lista.map(f => ({ ...f, selo: seloDaFonte(f.estado), pdf: caminhoPdf(f.pdf),
               abaixo: f.estado === "Em Andamento" ? "Te avisamos quando chegar" : f.emissao || f.validade
                 ? [f.emissao && "Emitida em " + f.emissao, f.validade && "Válida até " + f.validade].filter(Boolean).join(", ")

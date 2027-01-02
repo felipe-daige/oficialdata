@@ -36,6 +36,10 @@ const leitura = { respostas: { processos: "É parte ré em 20 de 30 processos." 
     processos: { ...lado, valor_re_ativos: null, sem_uf: [], ufs: { MG: { estado: "tem", consultado_em: "30/12/2026", ...lado,
         tribunais: [{ chave: "tjmg_eproc_primeiro_grau", nome: "TJMG", url: "/app/consulta/lote/3?fonte=tjmg_eproc_primeiro_grau", ...lado }] } } } };
 const historico = [{ chave: "tjmg_eproc_primeiro_grau", origem: "TJMG", estado: "Consultado", indicador: { estado: "irregular", label: "30 Processos" }, detalhes_url: "/app/consulta/lote/3?fonte=tjmg_eproc_primeiro_grau" }];
+const semProcesso = [["trf3_pje_primeiro_grau", "TRF3, 1º Grau"], ["trf3_pje_segundo_grau", "TRF3, 2º Grau"], ["trf6_eproc_processos", "TRF6, 1º Grau"]];
+for (const [chave, origem] of semProcesso) historico.push({ chave, origem, estado: "Consultado", consultado_em: "30/12/2026 10:00", indicador: { estado: "nao_encontrado", label: "Nada Consta" }, detalhes_url: "/app/consulta/lote/4?fonte=" + chave });
+const nada = { total: 0, re: 0, autora: 0, sem_lado: 0, ativos: 0 };
+leitura.processos.sem_uf.push({ chave: "trf3_pje_primeiro_grau", nome: "TRF3", url: "/app/consulta/lote/4?fonte=trf3_pje_primeiro_grau", ...nada }, { chave: "trf6_eproc_processos", nome: "TRF6", url: "/app/consulta/lote/4?fonte=trf6_eproc_processos", ...nada });
 const marcas = { tjmg_eproc_primeiro_grau: { nome: "TJMG", logo: "/images/orgaos/tjmg.png" } };
 
 for (const [width, height] of larguras([[1440, 900], [390, 844], [320, 700]])) for (const tema of temas(["claro", "escuro"])) {
@@ -117,6 +121,21 @@ for (const [width, height] of larguras([[1440, 900], [390, 844], [320, 700]])) f
         const foto = nome => process.env.FOTOS && page.screenshot({ path: `${process.env.FOTOS}/${nome}-${width}-${tema}.png` });
         const cabe = async parte => assert.deepEqual(await g.evaluate(el => [...el.querySelectorAll("*")].filter(n => n.checkVisibility() && !n.closest("svg, .odPilulas, .fqLeitor")
             && (n.getBoundingClientRect().right > el.getBoundingClientRect().right + 1 || n.getBoundingClientRect().left < el.getBoundingClientRect().left - 1)).map(n => n.className || n.tagName)), [], `${onde} ${parte}`);
+        // Justiça consultada e sem processo também abre: a lista dos tribunais, a resposta de cada um e a volta.
+        await page.locator('.pfSection[data-categoria="processos"] .fqLinha', { hasText: "Justiça Federal" }).click();
+        await apoio("3 itens");
+        assert.equal(await g.locator("[data-fq-indice]").count(), 3, `${onde}: um por tribunal e grau`);
+        await cabe("justiça sem processo");
+        await foto("justica");
+        await g.locator("[data-fq-indice]").nth(2).click();
+        await g.getByText("Esta fonte não apontou registro na data da consulta.").waitFor();
+        await g.getByText("30/12/2026", { exact: true }).waitFor();
+        await foto("justica-fonte");
+        await g.getByRole("button", { name: "Voltar" }).click();
+        await apoio("3 itens");
+        await page.keyboard.press("Escape");
+        await g.waitFor({ state: "hidden" });
+
         await page.locator('[data-fq-abre="lado-re"]').click();
         await linhas.first().waitFor();
         assert.deepEqual([pedidos[0].lado, pedidos[0].inicio, await linhas.count()], ["re", 0, 12], onde);

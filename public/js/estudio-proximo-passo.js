@@ -148,7 +148,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
             titulo: "Ver se Está Parcelada", acao: "Emitir Certidão Federal",
             mostra: "Se a dívida com a União foi parcelada ou suspensa. Nesse caso, a certidão sai com efeito de negativa." },
           { familia: "dividas", fonte: "protestos", simbolo: "wallet", titulo: "Falta Ver os Protestos", acao: "Consultar Protestos",
-            mostra: "Dívida com banco, loja ou pessoa que foi levada a cartório." },
+            mostra: "Dívida com banco, loja ou pessoa que foi levada a cartório. Busca na CENPROT, a central dos cartórios." },
           protesto && { id: "certidao_protesto", familia: "certidoes", simbolo: "certificate", protesto, titulo: "Certidão do Protesto",
             mostra: "O cartório, a data e o valor para pedir a certidão." },
         ].filter(Boolean);
@@ -204,7 +204,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
         const n = credito?.negativacoes?.protestos;
         if (n > 0) return { familia: "dividas", fonte: "protestos", simbolo: "wallet",
           titulo: n === 1 ? "Ver o Protesto" : `Ver os ${n} Protestos`,
-          motivo: "O bureau avisou que há protestos." };
+          motivo: `A consulta de crédito avisou que há ${n === 1 ? "protesto" : "protestos"}, sem dizer o cartório nem o valor. Busca na CENPROT, a central dos cartórios.` };
         const renda = rendaPresumida(credito?.renda);
         if (renda) return alternativa("localizar", "pin", "Endereços e Telefones",
           "Onde encontrar a pessoa, com a data em que cada contato foi visto.");
@@ -388,7 +388,7 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       ? `<dl class="mostraProximo"><dt>${item.serve ? "Para Que Serve" : "O Que Pode Mostrar"}</dt><dd>${esc(item.mostra)}</dd></dl>` : "";
     card.innerHTML = `<span class="iconeProximo"></span><div><span class="rotuloProximo">${item.olho ? "Fique de Olho" : "Próximo Passo"}</span>
       <b>${esc(item.titulo)}</b>${item.motivo ? `<span class="apoio">${esc(item.motivo)}</span>` : ""}</div>${texto}<button type="button"></button>`;
-    const logo = item.base || (item.fonte === "protestos" && !linha ? "protestos" : null);
+    const logo = item.base || (item.fonte === "protestos" ? "protestos" : null);
     const desenho = logo && basesCreditoEstudio.logo(logo);
     if (desenho) card.classList.add(linha ? "proximoCredito" : "proximoLogo");
     card.querySelector(".iconeProximo").innerHTML = desenho || categoriasEstudio.icone(item.simbolo);
@@ -424,7 +424,11 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
         botao.setAttribute("aria-label", item.titulo + (previa.cotando ? "" : ", " + botao.textContent));
         if (previa.cotando) botao.append(valorEmEspera());
       } else if (!linha) rotularBotao(botao, item, previa);
-      // A linha de Protestos não mostra preço, então não espera por ele.
+      // A linha de Protestos abre a escolha, que cota de novo: o preço entra no botão quando chega, sem travar o clique.
+      else if (previa.acao === "Consultar" && !previa.cotando && previa.total > 0) {
+        botao.textContent = "Consultar, " + formatarReais(previa.total);
+        botao.prepend(icone("consultar"));
+      }
       const espera = !!previa.cotando && (!linha || !!item.base);
       botao.disabled = espera;
       if (espera) botao.setAttribute("aria-busy", "true");
