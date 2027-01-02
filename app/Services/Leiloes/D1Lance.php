@@ -92,7 +92,7 @@ class D1Lance implements FonteLeiloes
         $avaliacao = preg_match('/Avaliação:\s*(R\$\s*[\d.]+,\d{2})/u', $descricao, $m) ? TextoLeilao::valor($m[1]) : null;
         $datas = array_values($datas);
         // A página usa a foto de 1.600 px. A de 960 basta e pesa bem menos.
-        $fotos = str_replace('/w1600/', '/w960/', $doc->fotos('~^https://midia\.d1lance\.com\.br/public/imgs/lotes/imagens/otimizadas/w1600/lote_\d+\.webp\.webp$~'));
+        $fotos = str_replace('/w1600/', '/w960/', $doc->fotos('~^https://midia\.d1lance\.com\.br/public/imgs/lotes/imagens/(?:otimizadas/)?w1600/\w+\.(?:webp|jpe?g|png|_j_p_g)\.webp$~'));
         $url = self::BASE.$caminho;
 
         return compact('codigo', 'url', 'modalidade', 'datas', 'avaliacao', 'fotos') + $endereco
