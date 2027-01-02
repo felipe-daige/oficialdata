@@ -290,6 +290,19 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 // Uma coluna só em qualquer largura: nenhum resultado divide a linha com outro.
                 assert.ok(await secao(chave).locator(".fqQuadro .fqCaixa").evaluateAll(l => l.every(caixa =>
                     new Set([...caixa.querySelectorAll(".fqLinha")].map(e => Math.round(e.getBoundingClientRect().left))).size <= 1)), `${onde} ${chave}: lista em uma coluna`);
+                // No pé, o anterior e o próximo, na ordem do menu. O primeiro assunto não tem anterior.
+                const posicao = categorias.indexOf(chave), pe = secao(chave).locator(".pfVizinhos");
+                assert.deepEqual(await pe.locator("button").evaluateAll(l => l.map(b => [b.querySelector("em").textContent, b.dataset.pfIr])),
+                    [posicao && ["Anterior", categorias[posicao - 1]], categorias[posicao + 1] ? ["Próximo", categorias[posicao + 1]] : ["Voltar", "resumo"]].filter(Boolean), `${onde} ${chave}: vizinhos`);
+                if (posicao) {
+                    await pe.getByRole("button", { name: "Anterior" }).click();
+                    const volta = secao(categorias[posicao - 1]).locator(".pfVizinhos");
+                    await volta.getByRole("button", { name: "Próximo" }).click();
+                    await pe.waitFor();
+                    await page.locator(mobile ? "#content" : ".pfQuadro").evaluate(el => { el.scrollTop = el.scrollHeight; });
+                    await foto(chave + "-pe");
+                    await page.locator(mobile ? "#content" : ".pfQuadro").evaluate(el => { el.scrollTop = 0; });
+                }
                 await cabe(chave);
                 await foto(chave);
                 if (mobile) {
