@@ -54,6 +54,9 @@ class Bem
     /** Terreno de marinha, aforamento, ocupação de área da União (SPU) — não aparece em matrícula comum. */
     public const TIPO_IMOVEL_UNIAO = 'imovel_uniao';
 
+    /** Imóvel no cadastro do IPTU em nome do alvo: tem inscrição e endereço, e a matrícula ainda não se conhece. */
+    public const TIPO_IMOVEL_IPTU = 'imovel_iptu';
+
     public const TIPO_VEICULO = 'veiculo';
 
     public const TIPO_MARCA = 'marca';
@@ -70,6 +73,7 @@ class Bem
         self::TIPO_IMOVEL_URBANO => 'Imóvel urbano',
         self::TIPO_IMOVEL_RURAL => 'Imóvel rural',
         self::TIPO_IMOVEL_UNIAO => 'Imóvel da União',
+        self::TIPO_IMOVEL_IPTU => 'Imóvel no IPTU',
         self::TIPO_VEICULO => 'Veículo',
         self::TIPO_MARCA => 'Marca',
         self::TIPO_EMPRESA => 'Participação societária',
@@ -90,6 +94,7 @@ class Bem
         self::TIPO_IMOVEL_URBANO,
         self::TIPO_IMOVEL_RURAL,
         self::TIPO_IMOVEL_UNIAO,
+        self::TIPO_IMOVEL_IPTU,
     ];
 
     /**
@@ -220,6 +225,9 @@ class Bem
      */
     public const VINCULO_EX_SOCIO = 'ex_socio';
 
+    /** IPTU: de quem a prefeitura cobra o imposto. Pode ser o dono, o comprador com contrato ou o possuidor. */
+    public const VINCULO_CONTRIBUINTE = 'contribuinte';
+
     public const VINCULO_INDETERMINADO = 'INDETERMINADO';
 
     public const VINCULOS = [
@@ -235,6 +243,7 @@ class Bem
         self::VINCULO_EX_SOCIO => 'Ex-sócio',
         self::VINCULO_ADMINISTRADOR => 'Administrador',
         self::VINCULO_EX_ADMINISTRADOR => 'Ex-administrador',
+        self::VINCULO_CONTRIBUINTE => 'Contribuinte do IPTU',
         self::VINCULO_INDETERMINADO => 'Vínculo não informado',
     ];
 
@@ -262,6 +271,7 @@ class Bem
             .'esta linha não a afirma.',
         self::VINCULO_EX_ADMINISTRADOR => 'Constava como administrador ou representante e deixou de '
             .'constar. A data é a competência em que a saída foi detectada, não a do arquivamento na junta.',
+        self::VINCULO_CONTRIBUINTE => 'A prefeitura cobra o IPTU deste imóvel do alvo. Costuma ser o dono, mas quem confirma é a matrícula.',
         self::VINCULO_INDETERMINADO => 'A fonte ligou o bem ao documento sem dizer a que título. '
             .'Pode ser dono, ex-dono, credor, usufrutuário ou locador, só a confirmação registral resolve.',
     ];

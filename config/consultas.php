@@ -235,6 +235,13 @@ return [
             'tentativas_captcha' => (int) env('THEMA_GRP_TENTATIVAS_CAPTCHA', 3),
             'user_agent' => env('THEMA_GRP_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
         ],
+        // São Luís: lista de imóveis por CPF/CNPJ e certidão do imóvel. ALTCHA resolvido no próprio PHP, R$ 0.
+        // Contrato: docs/provedores/prefeituras/sao-luis-stm.md.
+        'stm_sao_luis' => [
+            'base_url' => env('STM_SAO_LUIS_BASE_URL', 'https://stm.semfaz.saoluis.ma.gov.br'),
+            'timeout' => (int) env('STM_SAO_LUIS_TIMEOUT', 40),
+            'user_agent' => env('STM_SAO_LUIS_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
+        ],
         // Vitória, sistema tributário próprio: sem captcha. Contrato: docs/provedores/prefeituras/vitoria-tributario.md.
         'vitoria_tributario' => [
             'timeout' => (int) env('VITORIA_TRIBUTARIO_TIMEOUT', 60),
@@ -3726,6 +3733,7 @@ return [
         'cnd_municipal_direta' => 'certidoes_estaduais',
         'cnd_imovel_municipal' => 'imoveis',
         'situacao_fiscal_imovel' => 'imoveis',
+        'imoveis_iptu' => 'imoveis',
         'cnd_estadual_direta_mg' => 'certidoes_estaduais',
         'geosampa_melhoramento_viario' => 'imoveis',
         'geosampa_tombamento' => 'imoveis',
@@ -4099,6 +4107,7 @@ return [
         'cnd_municipal_direta' => 'CND Municipal',
         'cnd_imovel_municipal' => 'Certidão de débitos do imóvel (IPTU)',
         'situacao_fiscal_imovel' => 'Situação fiscal do imóvel (IPTU em aberto e dívida ativa)',
+        'imoveis_iptu' => 'Imóveis no IPTU de São Luís',
         // Mesmo nome da `cnd_estadual`, pelo mesmo motivo do par municipal: é o MESMO produto, e
         // o rótulo aparece na barra de progresso e no histórico. Dizer "(SEFAZ direta)" ali contaria
         // ao comprador qual caminho respondeu o pedido dele — informação nossa, não dele.
@@ -4761,6 +4770,9 @@ return [
             // Vitória, sistema tributário próprio (ASP.NET), certidão pela INSCRIÇÃO FISCAL do carnê, sem captcha.
             // Aberta em 01/12/2026 (negativa emitida pelo driver em produção). docs/provedores/prefeituras/vitoria-tributario.md.
             'es:vitoria' => ['nome' => 'Vitória', 'uf' => 'ES', 'sistema' => 'vitoria_tributario', 'base_url' => 'https://tributario.vitoria.es.gov.br/Servicos', 'identificador' => 'inscricao_fiscal', 'ativo' => (bool) env('CND_IMOVEL_VITORIA_ATIVO', true)],
+            // São Luís, sistema próprio (JSF), certidão pela inscrição de 17 dígitos; ALTCHA resolvido no PHP. Aberta em
+            // 02/01/2027 (negativa emitida pelo driver). docs/provedores/prefeituras/sao-luis-stm.md.
+            'ma:sao-luis' => ['nome' => 'São Luís', 'uf' => 'MA', 'sistema' => 'stm_sao_luis', 'base_url' => 'https://stm.semfaz.saoluis.ma.gov.br', 'ativo' => (bool) env('CND_IMOVEL_SAO_LUIS_ATIVO', true)],
             // Portal SIAT da DSF, certidão negativa imobiliária pela inscrição, sem captcha. Aberta em 01/12/2026
             // (negativa emitida pelo driver em produção). docs/provedores/prefeituras/dsf-siat.md.
             'sp:sorocaba' => ['nome' => 'Sorocaba', 'uf' => 'SP', 'sistema' => 'dsf_siat', 'base_url' => 'https://portalsiat.sorocaba.sp.gov.br', 'ativo' => (bool) env('CND_IMOVEL_SOROCABA_ATIVO', true)],
@@ -5351,6 +5363,7 @@ return [
         // não gravou o preço por alvo. Este valor sozinho NÃO define o preço da vitrine.
         'cnd_imovel_municipal' => (float) env('CONSULTA_CREDITOS_CND_IMOVEL_MUNICIPAL', 4.90),
         'situacao_fiscal_imovel' => (float) env('CONSULTA_CREDITOS_SITUACAO_FISCAL_IMOVEL', 2.99),
+        'imoveis_iptu' => (float) env('CONSULTA_CREDITOS_IMOVEIS_IPTU', 2.99),
         // Origem GRATUITA e SEM custo nosso por chamada (não há captcha nem provedor): o
         // certificado A1 já está pago e o portal do CDT não cobra. O preço acompanha a
         // `cnd_estadual` porque para quem compra é a MESMA certidão — só muda por onde ela sai.

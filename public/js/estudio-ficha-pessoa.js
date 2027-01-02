@@ -564,7 +564,7 @@ const vinculos = {
 };
 
 const etapas = ["achado", "lida", "dona", "vendeu"];
-const tiposImovel = /^imovel_(matriculado|urbano|rural|uniao)$/;
+const tiposImovel = /^imovel_(matriculado|urbano|rural|uniao|iptu)$/;
 
 function cartoesBens(ctx) {
     const imoveis = ctx.imoveis ?? [];
@@ -616,11 +616,12 @@ function precoAtalho(ctx, chave) {
 const IMOVEIS_A_VISTA = 6;
 
 // A frase que abre a gaveta: de quem é e se há algum problema. Só afirma o que a matrícula disse.
-function conclusaoDoBem(ctx, etapa, { penhora, onus = [] } = {}, uniao = false) {
+function conclusaoDoBem(ctx, etapa, { penhora, onus = [] } = {}, { uniao, achar } = {}) {
     const dele = ctx.pj ? "da empresa" : ctx.feminino === true ? "dela" : ctx.feminino === false ? "dele" : "desta pessoa";
     if (uniao) return ["in", `Imóvel da União, em uso no nome ${ctx.pj ? "da empresa" : dele}.`];
     if (etapa === "vendeu") return ["in", `Já foi ${dele}. Não é mais.`];
     if (etapa === "lida") return ["in", `A matrícula foi lida e não confirma que é ${dele}.`];
+    if (etapa !== "dona" && achar) return ["in", `A prefeitura cobra o IPTU ${dele}. Quem confirma o dono é a matrícula.`];
     if (etapa !== "dona") return ["in", `Pode ser ${dele}. A matrícula confirma.`];
     if (penhora) return ["at", `É ${dele}, mas está com penhora.`];
     if (onus.length) return ["at", `É ${dele}, mas tem ${onus.length > 1 ? onus.length + " ônus" : onus[0].toLowerCase()}.`];
@@ -662,7 +663,13 @@ async function consultasDoBem(ctx, bem, el, gaveta) {
             pronto(novo) { lidos.set(bem.bem_id, Promise.resolve(novo)); gaveta.reabrir(); } })
         : ctx.consultar({ fontes: c.fontes, campos: c.campos }, origem);
     const matricula = consultas.find(c => c.chave === "matricula");
-    if (aguarda) {
+    const busca = aguarda && bem.achar && (dados.consultas ?? []).find(c => c.chave === "matricula" && c.abrir);
+    if (busca) {
+        // A busca no cartório já foi feita: o botão abre o resultado, sem cobrar de novo.
+        principal.disabled = false;
+        principal.querySelector("b").textContent = "Ver Busca no Cartório";
+        principal.onclick = e => { e.stopPropagation(); globalThis.EstudioGaveta.fechar(); location.hash = busca.abrir; };
+    } else if (aguarda) {
         principal.disabled = !matricula;
         if (matricula) {
             if (matricula.estado === "consultar") principal.insertAdjacentHTML("beforeend", partes.preco(ctx, matricula.selo));
@@ -673,7 +680,7 @@ async function consultasDoBem(ctx, bem, el, gaveta) {
     const outras = consultas.filter(c => c !== matricula || !(aguarda || bem.atalho))
         .map(c => c === matricula ? { ...c, titulo: "Ler Matrícula de Novo", apoio: "Dono e Ônus Atualizados" } : c)
         .sort((a, b) => !!a.falta - !!b.falta);
-    const aviso = aguarda && !matricula ? "A consulta da matrícula está indisponível agora."
+    const aviso = busca ? "" : aguarda && !matricula ? "A consulta da matrícula está indisponível agora."
         : aguarda && matricula.falta ? `Para ler a matrícula, informe: ${matricula.falta.rotulo}.` : "";
     const vistas = outras.slice(0, CONSULTAS_A_VISTA);
     el.innerHTML = (aviso ? `<p class="fpMotivo">${esc(aviso)}</p>` : "") + (outras.length ? titulo + `<div class="fqCaixa">${vistas.map((c, i) =>
@@ -694,12 +701,13 @@ function itensBens(ctx) {
         const imovel = imoveis.includes(bem) || tiposImovel.test(bem.tipo);
         const nivel = etapas.indexOf(leitura?.etapa ?? { confirmado: "dona", falta: "achado", foi: "vendeu" }[bem.situacao]);
         const titularidade = ctx.pj ? "É Proprietária" : ctx.feminino === true ? "É Dona" : ctx.feminino === false ? "É Dono" : "Titular";
+        const lerOuAchar = bem.achar ? "Achar Matrícula" : "Ler Matrícula";
         const vendeu = leitura?.etapa === "vendeu" ? "Já Vendeu" : "Já Foi Titular";
-        const passos = ["Achado", leitura?.lida_em ? "Lida em " + leitura.lida_em : nivel > 0 ? "Matrícula Lida" : "Ler Matrícula",
+        const passos = ["Achado", leitura?.lida_em ? "Lida em " + leitura.lida_em : nivel > 0 ? "Matrícula Lida" : lerOuAchar,
             nivel === 3 ? vendeu : nivel === 2 ? (titularidade === "Titular" ? "Titularidade Confirmada" : titularidade) : "Confirmar Titularidade"];
         const onus = leitura?.onus ?? [], penhora = leitura?.penhora;
         const estado = !imovel ? undefined : bem.uniao ? ["in", "Da União"] : nivel === 3 ? ["in", vendeu] : penhora ? ["at", "Com Penhora"] : onus.length ? ["at", "Com Ônus"]
-            : nivel < 1 ? ["falta", "Ler Matrícula"] : penhora === false ? ["ok", "Sem Penhora"] : nivel === 2 ? ["ok", titularidade] : ["in", "Matrícula Lida"];
+            : nivel < 1 ? ["falta", lerOuAchar] : penhora === false ? ["ok", "Sem Penhora"] : nivel === 2 ? ["ok", titularidade] : ["in", "Matrícula Lida"];
         const linhasDoBem = (bem.linhas ?? []).map(f => [f.rotulo, f.valor]);
         const dados = [["Endereço", imovel && !linhasDoBem.some(([, v]) => v === bem.endereco) && bem.endereco], ["Detalhe", !imovel && bem.endereco && bem.apoio],
             ["Dívida Garantida", leitura?.divida], ...linhasDoBem].filter(([, v]) => v != null && v !== false && v !== "");
@@ -707,7 +715,7 @@ function itensBens(ctx) {
         // Cada ônus aparece uma vez, a penhora primeiro. Sem ônus, a ausência de penhora também informa.
         const nomesOnus = [...new Set([...(penhora ? ["Penhora"] : []), ...onus.map(t => tituloEstudio(t))])];
         const marcas = nomesOnus.length ? nomesOnus.map(t => ["at", t]) : penhora === false ? [["ok", "Sem Penhora"]] : [];
-        const [tomFrase, frase] = imovel ? conclusaoDoBem(ctx, etapas[nivel], leitura, bem.uniao) : [];
+        const [tomFrase, frase] = imovel ? conclusaoDoBem(ctx, etapas[nivel], leitura, bem) : [];
         // O cartão do imóvel, com o desenho, mora na gaveta.
         const fatos = [bem.endereco && bem.apoio, valor].filter(Boolean).map(v => `<small>${ctx.pecas.esc(texto(v))}</small>`).join("")
             + (marcas.length ? `<div class="fpMarcas">${marcas.map(([tom, t]) => selo(ctx, tom, t)).join("")}</div>` : "");
@@ -724,7 +732,7 @@ function itensBens(ctx) {
             acoes: [
                 preco && ctx.consultar && { titulo: "Ler Matrícula", icone: "busca", preco, fazer: b => ctx.consultar({ fontes: [bem.atalho.chave], campos: bem.atalho.campos }, b) },
                 !preco && imoveis.includes(bem) && nivel < 1 && !bem.uniao && ctx.imovel && ctx.consultar && idPositivo(bem.bem_id)
-                    && { titulo: "Ler Matrícula", icone: "busca", espera: true, fazer() {} },
+                    && { titulo: lerOuAchar, icone: "busca", espera: true, fazer() {} },
                 imovel && idPositivo(bem.bem_id) && { titulo: "Abrir Imóvel", icone: "casa", fazer() {
                     globalThis.EstudioGaveta.fechar();
                     location.hash = "#imovel/" + bem.bem_id;

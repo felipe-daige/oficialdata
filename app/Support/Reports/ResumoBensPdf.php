@@ -11,6 +11,7 @@ final class ResumoBensPdf
         'imovel_matriculado' => 'Matrículas vinculadas',
         'imovel_uniao' => 'Imóveis da União',
         'imovel_rural' => 'Parcelas rurais',
+        'imovel_iptu' => 'Imóveis no IPTU',
         'marca' => 'Marcas',
         'credito' => 'Valores a receber',
     ];

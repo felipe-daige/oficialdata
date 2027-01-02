@@ -177,7 +177,8 @@ final class ImovelEstudio
         $uniao = $bem->tipo === Bem::TIPO_IMOVEL_UNIAO;
         // A lista não espera a rede: o cartório ainda não traduzido chega com a página do imóvel.
         $atalho = $this->campos($i, rede: false);
-        $fonte = $uniao ? null : $this->executavel(self::MATRICULA, $atalho, $bem->alvo_documento);
+        $iptu = self::semMatricula($bem, $i);
+        $fonte = $uniao || $iptu ? null : $this->executavel(self::MATRICULA, $atalho, $bem->alvo_documento);
         $apto = $fonte !== null && $this->faltante($fonte, $atalho) === null;
 
         return [
@@ -188,7 +189,7 @@ final class ImovelEstudio
             },
             'situacao' => $situacao, 'titulo' => $i['titulo'], 'endereco' => $i['endereco'],
             'linhas' => array_slice($this->fatos($i), 0, 3),
-            'uniao' => $uniao,
+            'uniao' => $uniao, 'achar' => $iptu,
             'atalho' => $apto && $situacao === 'falta' ? ['titulo' => 'Consultar Matrícula', 'chave' => $fonte, 'campos' => $this->camposDaFonte($fonte, $atalho)] : null,
         ];
     }
@@ -201,8 +202,13 @@ final class ImovelEstudio
         $campos = $this->campos($i);
         $rural = $i['tipo'] === 'rural';
         $uniao = $bem->tipo === Bem::TIPO_IMOVEL_UNIAO;
+        $iptu = self::semMatricula($bem, $i);
         $linhas = [
-            ...($uniao ? [] : [['matricula', 'matricula', 'Matrícula Explicada', 'Titulares, Ônus e Histórico', self::MATRICULA]]),
+            ...match (true) {
+                $uniao => [],
+                $iptu => [['matricula', 'matricula', 'Achar Matrícula', 'Busca nos Cartórios do Estado', ['pesquisa_previa_bens']]],
+                default => [['matricula', 'matricula', 'Matrícula Explicada', 'Titulares, Ônus e Histórico', self::MATRICULA]],
+            },
             ...($rural ? [
                 ['mapa', 'mapa', 'Mapa da Propriedade', 'Área no Mapa e Crédito Rural', ['mapa_propriedade']],
                 ['car', 'car', 'Cadastro Ambiental Rural', 'Situação do CAR e Áreas de Preservação', ['car_imovel']],
@@ -214,7 +220,7 @@ final class ImovelEstudio
             ]),
             ...($rural ? [['demonstrativo', 'car', 'Demonstrativo do CAR', 'Reserva Legal e Preservação Permanente', ['car_demonstrativo']]] : []),
             ...(! $rural && self::emSaoPaulo($i) ? [['riscos', 'mapa', 'Riscos do Terreno', 'Contaminação, Obras e Mais', self::RISCOS]] : []),
-            ...($uniao ? [] : [['certidao', 'certidoes', 'Certidão Oficial', 'Direto do Cartório', ['registradores_certidao']]]),
+            ...($uniao || $iptu ? [] : [['certidao', 'certidoes', 'Certidão Oficial', 'Direto do Cartório', ['registradores_certidao']]]),
         ];
         $ofertas = collect($this->catalogo->gruposPorChave($usuario, array_values(array_unique(array_merge(...array_column($linhas, 4))))))
             ->flatMap(fn ($g) => $g['fontes'])->keyBy('chave')->all();
@@ -226,7 +232,7 @@ final class ImovelEstudio
             $fonte = $chave === 'riscos' ? ($executaveis[0] ?? null) : $this->executavel($fontes, $campos, $bem->alvo_documento, $ofertas);
             $cidadeEmPreparo = $chave === 'iptu' && empty($campos['imovel_prefeitura']);
             $abrir = match (true) {
-                $chave === 'matricula' => $this->matriculaPronta($conta, $i),
+                $chave === 'matricula' => $iptu ? $this->buscaPronta($usuario, $bem, $i) : $this->matriculaPronta($conta, $i),
                 $executaveis !== [] => null,
                 default => $this->resultadoPronto($usuario, $bem, $i, $chave, $fontes, $campos),
             };
@@ -335,6 +341,24 @@ final class ImovelEstudio
         }
 
         return null;
+    }
+
+    /** A busca no cartório é por pessoa e estado: a que já foi feita serve a todos os imóveis dela ali. */
+    private function buscaPronta(int $conta, BemEncontrado $bem, array $i): ?array
+    {
+        $resultado = ConsultaResultado::where('status', ConsultaResultado::STATUS_SUCESSO)
+            ->whereHas('lote', fn ($q) => $q->where('user_id', $conta))
+            ->where('alvo_documento', $bem->alvo_documento)->whereNotNull('resultado_dados->pesquisa_previa_bens')
+            ->orderByRaw('consultado_em desc nulls last')->orderByDesc('id')->get()
+            ->first(function (ConsultaResultado $r) use ($i) {
+                $bloco = (array) $r->getDado('pesquisa_previa_bens', []);
+
+                return ! isset($r->resultado_dados['_fontes_erro']['pesquisa_previa_bens'])
+                    && in_array($bloco['status_consulta'] ?? null, ['SUCESSO', 'NAO_ENCONTRADO'], true)
+                    && self::iguais($bloco['uf'] ?? data_get($bloco, 'dados.uf') ?? data_get($r->resultado_dados, '_alvo_contexto.uf'), $i['uf']);
+            });
+
+        return $resultado === null ? null : ['href' => '#consulta/'.$resultado->consulta_lote_id.'/pesquisa_previa_bens', 'data' => $resultado->consultado_em?->format('d/m/Y')];
     }
 
     private function resultadoPronto(int $conta, BemEncontrado $bem, array $i, string $chave, array $fontes, array $campos): ?array
@@ -460,6 +484,10 @@ final class ImovelEstudio
             'area' => $bem->medidaFormatada() ?? $detalhes['area'] ?? null,
             'municipio' => $municipio, 'uf' => $uf, 'cidade' => implode('/', array_filter([$municipio, $uf])) ?: null,
         ];
+        // O endereço já é a segunda linha do cartão: no título ele sairia repetido.
+        if (self::semMatricula($bem, $i)) {
+            $i['titulo'] = ($i['tipo'] === 'apartamento' ? 'Apartamento' : 'Imóvel').' no IPTU';
+        }
         $i['municipio'] ??= $municipio;
         $i['uf'] ??= $uf;
         $i['cidade'] ??= implode('/', array_filter([$i['municipio'], $i['uf']])) ?: null;
@@ -476,6 +504,12 @@ final class ImovelEstudio
             'inscricao_iptu' => $d['inscricao_iptu'] ?? $detalhes['inscricao_imobiliaria'] ?? $detalhes['inscricao_iptu'] ?? null,
             'parcela_codigo' => $detalhes['codigo_parcela'] ?? ($bem->fonte === 'sigef_parcelas' ? $bem->identificador : null),
         ];
+    }
+
+    /** O cadastro do IPTU não traz a matrícula: o passo é achá-la no cartório, não ler uma que não se conhece. */
+    private static function semMatricula(BemEncontrado $bem, array $i): bool
+    {
+        return $bem->tipo === Bem::TIPO_IMOVEL_IPTU && blank($i['matricula']);
     }
 
     private static function emSaoPaulo(array $i): bool
@@ -498,7 +532,7 @@ final class ImovelEstudio
             'sql' => self::emSaoPaulo($i) ? $i['inscricao_iptu'] : null,
             'imovel_prefeitura' => $prefeitura['valor'] ?? null, 'inscricao_imobiliaria' => $i['inscricao_iptu'],
             'car' => $i['car'], 'cib' => $i['cib'], 'codigo_imovel' => $i['codigo_incra'],
-            'uf_sede' => $i['uf'], 'municipio_sede' => $i['municipio'],
+            'uf' => $i['uf'], 'uf_sede' => $i['uf'], 'municipio_sede' => $i['municipio'],
             'parcela_codigo' => $i['parcela_codigo'],
         ], fn ($valor) => filled($valor));
     }

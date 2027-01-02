@@ -120,6 +120,9 @@ const bensCheios = seq(18, i => ({ bem_id: 200 + i, titulo: i % 2 ? `Apartamento
     desenho: i % 3 ? "pista" : i % 2 ? "apartamento" : "casa", linhas: [{ rotulo: "Cidade", valor: "Campo Grande/MS" }, { rotulo: "Matrícula", valor: String(9000 + i) }],
     uniao: i === 5,
     atalho: i % 3 && ![2, 5, 7].includes(i) ? { titulo: "Consultar Matrícula", chave: "protestos", campos: {} } : null }));
+// O imóvel que veio do IPTU ainda não tem matrícula: o passo é achá-la.
+for (const i of [8, 10]) Object.assign(bensCheios[i], { titulo: "Imóvel no IPTU", tipo: "imovel_iptu", matricula: null, achar: true, atalho: null, desenho: "casa", endereco: "Rua Rio Amazonas, 17, Conjunto Residencial Geniparana, CEP 65058-762, Quadra R",
+    linhas: [{ rotulo: "Cidade", valor: "São Luís/MA" }, { rotulo: "Inscrição", valor: "00000000000001234" }] });
 const satelite = { preview: "/satelite.svg" };
 const previa = { ponto: { precisao: "exata" }, satelite, fachada: null, fachada_ausente: null };
 const comFachada = { ...previa, fachada: { preview: "/satelite.svg", capturada_em_rotulo: "03/2024" } };
@@ -153,6 +156,12 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 if (imovel) {
                     if (pedido.method() === "PATCH") gravados.push(pedido.postDataJSON());
                     const semCartorio = imovel === bensCheios[2].bem_id, cib = pedido.method() === "PATCH" && "ABCD1234";
+                    if (bensCheios.find(b => b.bem_id === imovel).achar) return route.fulfill({ json: { id: imovel, consultas: [
+                        { chave: "matricula", icone: "matricula", titulo: "Achar Matrícula", apoio: "Busca nos Cartórios do Estado", selo: "A Partir de R$ 53,18", fontes: ["protestos"], campos: { uf: "MA" },
+                            ...(imovel === bensCheios[8].bem_id ? { estado: "consultar" } : { estado: "pronta", abrir: "#consulta/2/pesquisa_previa_bens" }) },
+                        { chave: "iptu", icone: "iptu", titulo: "IPTU", apoio: "Situação Fiscal do Imóvel", estado: "consultar", selo: "R$ 2,99", fontes: ["protestos"], campos: {} },
+                        { chave: "cib", icone: "cib", titulo: "Cadastro na Receita", apoio: "Cadastro Imobiliário Brasileiro", estado: "falta", selo: "R$ 0,50", falta: { campo: "cib", rotulo: "CIB" }, fontes: ["cib_imovel"], campos: {} },
+                    ] } });
                     return route.fulfill({ json: { id: imovel, consultas: [
                         { chave: "matricula", icone: "matricula", titulo: "Matrícula Explicada", apoio: "Titulares", estado: semCartorio ? "falta" : "consultar", selo: "A Partir de R$ 11,35",
                             falta: semCartorio ? { campo: "imovel_cartorio", rotulo: "Cartório" } : null, fontes: ["protestos"], campos: {} },
@@ -404,6 +413,17 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                     nome.selectNodeContents(b.querySelector(".fqTexto b"));
                     return nome.getBoundingClientRect().right < b.querySelector(".fqPreco").getBoundingClientRect().left;
                 }), `${onde}: o nome não encosta no preço`);
+                await painel.getByRole("button", { name: "Próximo Imóvel" }).click();
+                await painel.getByText("Quem confirma o dono é a matrícula.").waitFor();
+                await painel.locator(".fqPrincipal").getByText("R$").waitFor();
+                assert.match(await painel.locator(".fqPrincipal").innerText(), /Achar Matrícula/, onde);
+                await oferta("Situação Fiscal do Imóvel").waitFor();
+                await foto("bem-iptu");
+                // Busca no cartório já feita: o botão abre o resultado e não cobra outra.
+                for (let n = 0; n < 2; n++) await painel.getByRole("button", { name: "Próximo Imóvel" }).click();
+                await painel.getByRole("button", { name: "Ver Busca no Cartório" }).waitFor();
+                assert.doesNotMatch(await painel.locator(".fqPrincipal").innerText(), /R\$/, onde);
+                assert.ok(await painel.getByRole("button", { name: "Ver Busca no Cartório" }).isEnabled(), onde);
                 await fechar();
                 await secao("bens").getByRole("button", { name: "Ver Todos os 18" }).click();
                 await painel.locator(".fqLinha").first().waitFor();

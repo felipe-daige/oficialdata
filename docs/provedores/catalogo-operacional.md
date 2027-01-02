@@ -122,6 +122,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `cnd_municipal` | [prefeituras](prefeituras/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `cnd_municipal_direta` | [prefeituras](prefeituras/catalogo-operacional.md) | `prefeitura_municipal` | fora da vitrine |
 | `cnd_imovel_municipal` | [prefeituras](prefeituras/catalogo-operacional.md) | `prefeitura_imovel` | vitrine (Registro de imóveis) |
+| `imoveis_iptu` | [prefeituras](prefeituras/sao-luis-stm.md) | `stm_sao_luis` | vitrine (Registro de imóveis), PF e PJ |
 | `situacao_fiscal_imovel` | [prefeituras](prefeituras/prescon.md) | `prefeitura_situacao` (`prescon`) | vitrine (Registro de imóveis), PF e PJ |
 | `cadastro` | [receita-federal](receita-federal/catalogo-operacional.md) | `minhareceita` | PJ |
 | `cadastro_pf` | [receita-federal](receita-federal/catalogo-operacional.md) | `infosimples` | PF |

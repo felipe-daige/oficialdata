@@ -612,6 +612,7 @@ class ResultadoDetalhePresenter
         'avcb_imovel',
         // Situação fiscal do imóvel (07/12/2026): dado, não certidão.
         'situacao_fiscal_imovel',
+        'imoveis_iptu',
         'sivisa_sp',
         // Imóvel: registro, ambiental e patrimônio da União (2026-07-30).
         'car_demonstrativo',
@@ -703,6 +704,7 @@ class ResultadoDetalhePresenter
         'pm_sp_licenca_bombeiros' => 'AVCB',
         'avcb_imovel' => 'AVCB',
         'situacao_fiscal_imovel' => 'IPTU',
+        'imoveis_iptu' => 'IPTU-IMÓVEIS',
         'sivisa_sp' => 'SIVISA',
         'car_demonstrativo' => 'CAR-DEM',
         'onr_mapa_registro' => 'RI',
@@ -2284,6 +2286,7 @@ class ResultadoDetalhePresenter
                 'pm_sp_licenca_bombeiros',
                 'avcb_imovel',
                 'situacao_fiscal_imovel',
+                'imoveis_iptu',
                 'sivisa_sp',
                 'car_demonstrativo',
                 'onr_mapa_registro',
@@ -7404,7 +7407,7 @@ class ResultadoDetalhePresenter
             $this->item('Área da União', $dados['area_terreno_uniao'] ?? null),
             $this->item('Fração', $dados['fracao_terreno'] ?? null),
             $this->item('Responsável', $dados['responsavel'] ?? null),
-            $this->item('Imóveis da União', $dados['total_imoveis'] ?? null),
+            $this->item($chave === 'imoveis_iptu' ? 'Imóveis no IPTU' : 'Imóveis da União', $dados['total_imoveis'] ?? null),
             $this->item('Situação da área', $dados['situacao_area'] ?? null),
             $this->item('Nome da área', $dados['nome_area'] ?? null),
             $this->item('Situação cadastral', $dados['situacao'] ?? null),
@@ -7553,7 +7556,7 @@ class ResultadoDetalhePresenter
             // ANVISA: uma linha por autorização de funcionamento.
             'autorizacoes' => 'Autorizações de funcionamento',
             // SPU: um alvo pode ocupar vários imóveis da União — cada linha é um deles.
-            'imoveis' => 'Imóveis da União',
+            'imoveis' => $chave === 'imoveis_iptu' ? 'Imóveis no IPTU' : 'Imóveis da União',
             'representantes' => 'Representantes',
             // Situação fiscal do imóvel: uma linha por exercício/tributo em aberto.
             'iptu_em_aberto' => 'IPTU em aberto',
@@ -8567,7 +8570,7 @@ class ResultadoDetalhePresenter
      * Chave de registro sem acento (é o contrato da API) com o rótulo que a tela escreve. Situação
      * fiscal do imóvel: `exercicio` saía "Exercicio" no card (08/12/2026).
      */
-    private const ROTULOS_REGISTRO = ['exercicio' => 'Exercício'];
+    private const ROTULOS_REGISTRO = ['exercicio' => 'Exercício', 'inscricao_imobiliaria' => 'Inscrição', 'endereco' => 'Endereço', 'municipio' => 'Município', 'uf' => 'UF'];
 
     private function textoRegistro(mixed $valor, int $nivel = 0): ?string
     {

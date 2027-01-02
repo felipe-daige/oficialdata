@@ -1003,6 +1003,9 @@ $fontesPublicasValidadas = [
     // Situação fiscal do imóvel (07/12/2026), provada em produção pelo caminho completo da fonte:
     // Itapecerica da Serra, IPTU 2026 em aberto e inscrição inválida, R$ 0. docs/provedores/prefeituras/smokes.md
     'situacao_fiscal_imovel',
+    // Imóveis no IPTU de São Luís (02/01/2027), provada pelo driver: lista com 23 imóveis e CNPJ sem imóvel, R$ 0.
+    // docs/provedores/prefeituras/smokes.md
+    'imoveis_iptu',
     // CIB do imóvel (22/12/2026), provado em produção pelo atendente do rpa-1: CIB do Rio
     // (VQ9GCFQ-1), inscrição de Dourados/MS, inscrição sem CIB e CIB inexistente, R$ 0.
     // docs/provedores/receita-federal/smokes.md
@@ -2713,6 +2716,7 @@ return [
         'cnd_estadual_direta_mg' => 'estadual',
         'cnd_imovel_municipal' => 'municipal',
         'situacao_fiscal_imovel' => 'municipal',
+        'imoveis_iptu' => 'municipal',
 
         // Societária e licenças. Junta Comercial é órgão ESTADUAL (executa o registro do comércio
         // sob supervisão federal do DREI); vigilância sanitária e bombeiros também são estaduais.
@@ -4231,6 +4235,14 @@ return [
                         .'está registrada, que pode não ser o do imóvel.',
                 ],
             ],
+        ],
+        'imoveis_iptu' => [
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'descricao' => 'Imóveis em nome do CPF/CNPJ no IPTU de São Luís/MA, com inscrição e endereço.',
+            'especificidades' => [[
+                'rotulo' => 'Só São Luís',
+                'texto' => 'Mostra de quem a prefeitura cobra o IPTU. Quem confirma o dono é a matrícula.',
+            ]],
         ],
         'spu_dados_imoveis' => [
             'tipos_pessoa' => ['PF', 'PJ'],
@@ -7363,6 +7375,7 @@ return [
         // (R$ 2,99). Origem gratuita; custo nosso ~R$ 0,01 de captcha.
         'cnd_imovel_municipal' => 4.90,
         'situacao_fiscal_imovel' => 2.99,
+        'imoveis_iptu' => 2.99,
         // TJES: mesmo preço único das demais certidões de tribunal (decisão de 2026-09-18).
         'certidao_tjsc_civel_1g' => 1.00,
         'certidao_tjsc_civel_2g' => 1.00,
@@ -7924,6 +7937,7 @@ return [
         'cnd_imovel_municipal' => 0.04,
         // Situação fiscal do imóvel: Prescon sem captcha, R$ 0 de origem.
         'situacao_fiscal_imovel' => 0.00,
+        'imoveis_iptu' => 0.00,
         'certidao_tjgo_civel_1g_pf' => 0.03,
         'certidao_tjgo_criminal_1g_pf' => 0.03,
 
@@ -9711,6 +9725,7 @@ return [
         'pref_sp_valor_referencia' => 'itbi valor venal imovel prefeitura sao paulo transmissao',
         'cnd_imovel_municipal' => 'iptu certidao negativa debitos imovel prefeitura inscricao imobiliaria carne',
         'situacao_fiscal_imovel' => 'iptu em aberto divida ativa debitos imovel prefeitura situacao fiscal inscricao imobiliaria carne',
+        'imoveis_iptu' => 'imoveis da pessoa pelo cpf cnpj iptu sao luis maranhao prefeitura bens casa apartamento terreno patrimonio inscricao imobiliaria',
         'spu_dados_imoveis' => 'terreno de marinha uniao foro laudemio praia imovel publico',
         'spu_certidao_imoveis' => 'terreno de marinha uniao foro laudemio certidao imovel publico',
 
@@ -10138,6 +10153,8 @@ return [
                 'cnd_imovel_municipal',
                 // Situação fiscal do imóvel (sem fé pública), mesma entrada, cobertura própria.
                 'situacao_fiscal_imovel',
+                // Imóveis da pessoa no cadastro do IPTU, pelo CPF/CNPJ (São Luís/MA).
+                'imoveis_iptu',
                 // AVCB pelo endereço digitado do imóvel (SP). A do CNPJ segue em licenças.
                 'avcb_imovel',
                 // Entra pelo MESMO SQL do `pref_sp_valor_referencia` — o campo já existe na tela.

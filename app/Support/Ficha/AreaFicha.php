@@ -53,6 +53,7 @@ class AreaFicha
         'imovel_matriculado' => ['imóvel matriculado', 'imóveis matriculados'],
         'imovel_rural' => ['imóvel rural', 'imóveis rurais'],
         'imovel_uniao' => ['imóvel da União', 'imóveis da União'],
+        'imovel_iptu' => ['imóvel no IPTU', 'imóveis no IPTU'],
         'credito' => ['crédito a receber', 'créditos a receber'],
         'marca' => ['marca registrada', 'marcas registradas'],
     ];

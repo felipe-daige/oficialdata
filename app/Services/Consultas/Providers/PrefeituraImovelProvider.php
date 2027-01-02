@@ -31,6 +31,7 @@ class PrefeituraImovelProvider implements ConsultaProvider
         private ?DsfSiatImovelProvider $dsf = null,
         private ?VitoriaTributarioProvider $vitoria = null,
         private ?ThemaGrpImovelProvider $grp = null,
+        private ?StmSaoLuisProvider $saoLuis = null,
     ) {}
 
     public function nome(): string
@@ -54,6 +55,7 @@ class PrefeituraImovelProvider implements ConsultaProvider
             'dsf_siat' => $this->dsf ??= app(DsfSiatImovelProvider::class),
             'vitoria_tributario' => $this->vitoria ??= app(VitoriaTributarioProvider::class),
             'thema_grp' => $this->grp ??= app(ThemaGrpImovelProvider::class),
+            'stm_sao_luis' => $this->saoLuis ??= app(StmSaoLuisProvider::class),
             default => null,
         };
 

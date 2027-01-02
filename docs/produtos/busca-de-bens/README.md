@@ -48,6 +48,7 @@ Fontes registradas, liberadas em prod, já respondendo "bens do titular":
 | Fonte | Bem que revela | Custo |
 |---|---|---|
 | `pesquisa_previa_bens` | matrículas urbanas em que o CPF/CNPJ aparece, por UF (ONR); nasce como indício e encadeia para a prova registral | emolumento da UF + margem do plano |
+| `imoveis_iptu` | imóveis no IPTU de São Luís/MA, com inscrição e endereço (contribuinte, não dono); fora do kit nacional | R$ 0 |
 | `spu_dados_imoveis` | imóveis da União ocupados (terreno de marinha, aforamento) — `lista_imoveis`, RIP | ~R$ 0,24 |
 | `spu_certidao_imoveis` | mesma relação, com documento oponível | ~R$ 0,26 |
 | `sigef_parcelas` | parcelas rurais georreferenciadas em nome do alvo (INCRA) | origem própria gratuita; captcha separado, ver contrato INCRA |
