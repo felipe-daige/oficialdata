@@ -132,8 +132,8 @@ for (const [width, height] of larguras([[1366, 900], [1024, 768], [390, 844], [3
                 rede: { total_alvos: 1, alvos: [{ documento: p.documento, tipo_pessoa: "PF", fontes: fontesDeDividas.map(f => ({ chave: f.chave, nome: f.origem, status: "SUCESSO" })) }] } });
             if (pathname === base + "/consultas/lote/5/resultado") return json({ lote: { id: 5, final: true, manchete: "Consulta Fictícia", apoio: "3 fontes", achados: 1, pessoas_atencao: 1 },
                 pessoas: [{ chave: "p:21", pessoa_id: 21, nome: p.nome, documento: p.documento, pj: false, achados: [], contagem: { achados: 1 },
-                    assuntos: [{ chave: "dividas", fontes: fontesDeDividas.map((f, i) => ({ chave: f.chave, nome: f.origem, orgao: f.origem, familia: "dividas",
-                        estado: ["Nada Consta", "Fora do Ar", "Consta"][i], frase: "", linhas: [], itens: i === 2 ? ["Registro Fictício"] : [], data: "30/12/2026" })) }] }] });
+                    assuntos: [{ chave: "dividas", fontes: [...fontesDeDividas, { chave: "pgfn_devedores", origem: "Lista de Devedores da PGFN" }].map((f, i) => ({ chave: f.chave, nome: f.origem, orgao: f.orgao || (i === 3 ? "Procuradoria-Geral da Fazenda Nacional" : f.origem), familia: "dividas", comprovante_url: i === 3 ? "https://oficialdata.test/app/consulta/resultado/5/comprovante/pgfn_devedores?preview=1" : null,
+                        estado: ["Nada Consta", "Fora do Ar", "Consta", "Consta"][i], frase: "", linhas: [], itens: i === 2 ? ["Registro Fictício"] : [], data: "30/12/2026" })) }] }] });
             if (pathname.startsWith(base + "/consultas/lote/5/pessoa/")) return json({ resumo: { dividas: 10, total_aberto: 33600.5 }, dividas: dividasDoResultado.concat(pendenciasDaPrefeitura
                 .map(x => ({ fonte: x.fonte, nome: "CADIN Municipal", data: "2026-12-30T12:00:00Z", credor: x.titulo, valor: null, desde: null, pendencias: x.pendencias, regularizar: x.regularizar }))) });
             if (pathname.endsWith("/fontes/calcular-custo")) {
@@ -309,6 +309,13 @@ for (const [width, height] of larguras([[1366, 900], [1024, 768], [390, 844], [3
         assert.match(await blocos.nth(2).innerText(), /26 Pendências[\s\S]*Órgão Modelo[\s\S]*20 Pendências[\s\S]*Onde Regularizar Rua Exemplo, 1, das 8h às 16h/);
         assert.equal(await blocos.nth(2).getByRole("link", { name: "exemplo.test/regularizar" }).getAttribute("href"), "https://exemplo.test/regularizar");
         assert.doesNotMatch(await g.innerText(), /não Informado|R D Ativa/i);
+        // Cada bloco diz de qual consulta veio.
+        const consulta = blocos.nth(1).locator(".creditoConsulta");
+        assert.match(await consulta.innerText(), /Consulta: Lista de Devedores da PGFN\s+Procuradoria-Geral da Fazenda Nacional, Consultado em 30\/12\/2026/);
+        assert.equal(await consulta.getByRole("link", { name: "Comprovante de Lista de Devedores da PGFN" }).getAttribute("href"), "/app/consulta/resultado/5/comprovante/pgfn_devedores?preview=1");
+        assert.match(await blocos.nth(2).locator(".creditoConsulta").innerText(), /^Consulta: CADIN Municipal\s+Consultado em 30\/12\/2026$/);
+        assert.equal(await blocos.nth(2).locator(".creditoConsulta a").count(), 0);
+        await g.getByRole("heading", { name: "Todas as Consultas" }).waitFor();
         await cabe(g, "blocos de dívida");
         await foto("blocos");
         await blocos.nth(1).locator(".creditoAbrirCredor").click();

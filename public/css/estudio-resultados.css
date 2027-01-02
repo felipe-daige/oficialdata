@@ -1003,6 +1003,12 @@ body.dark .creditoPeca { --ambar: #f5b04e; }
 .creditoOrigem { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px; background: var(--icone-fundo); overflow-wrap: anywhere; }
 .creditoOrigem b, .creditoOrigem strong { display: block; font-size: 18px; line-height: 1.2; }
 .creditoOrigem small { margin-top: 4px; }
+.creditoConsulta { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 10px 14px; border-top: 1px solid var(--edge); overflow-wrap: anywhere; }
+.creditoConsulta b { font-weight: 600; }
+.creditoConsulta small { margin-top: 2px; }
+:is(#pfV4, .gaveta, .rpPagina) .creditoConsulta a { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 44px; padding: 0; color: var(--blue); font-size: 14px; font-weight: 700; text-decoration: none; }
+.creditoConsulta svg { width: 16px; height: 16px; }
+.rpTituloFontes { margin: 20px 0 4px; font-size: 16px; }
 .creditoOrigemTotal { text-align: right; font-variant-numeric: tabular-nums; }
 .creditoOrigemTotal strong { white-space: nowrap; }
 :is(#pfV4, .gaveta, .rpPagina) .creditoPeca .creditoBloco .creditoAbrirCredor { min-height: 60px; padding: 12px 14px; }
