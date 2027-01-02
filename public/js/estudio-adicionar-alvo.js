@@ -740,7 +740,7 @@ function abrir({
       <h3>Dados Básicos da Ficha</h3>
       ${auto ? `<p class="auto${girando ? "" : " ok"}">${girando ? '<span class="gira" aria-hidden="true"></span>' : icone("check")}<span>${esc(auto)}</span>${seloAuto}</p>` :
         esgotou ? `${aviso(esgotou, "atencao")}<div class="faixaConsumo">${window.seloConsumo({ tipo: "gratis", usado: atual.previa.gratis.limite, limite: atual.previa.gratis.limite })}<a href="/app/planos?estudio=1">Assinar para Ilimitado</a></div>` :
-        `<p class="apoio">${bloco ? "Ou digite você mesmo." : "Preencha o que souber. O resto, descubra."}</p>`}
+        `<p class="apoio">${bloco ? "Ou digite você mesmo." : atual.buscouNome ? "Preencha o que souber." : "Preencha o que souber. O resto, descubra."}</p>`}
       ${bloco ? "" : atalho()}
       ${atual.erroBusca ? aviso(atual.erroBusca, "atencao") : ""}
       ${cand.length ? listaCandidatos(cand) : ""}
@@ -841,7 +841,12 @@ function abrir({
     const repetido = casoRepetido();
     const iguais = quem && mesmoNome();
     let principal;
-    if (iguais) {
+    if (atual.cand) principal = ui.pe("Nenhuma Destas", async () => {
+      // Nada é buscado de novo: a lista sai e o CPF pode ser digitado, ou a ficha nasce sem ele.
+      atual.cand = null;
+      pintar();
+    });
+    else if (iguais) {
       const outra = () => {
         atual.outra = true;
         continuar();
