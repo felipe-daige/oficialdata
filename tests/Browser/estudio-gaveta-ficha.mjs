@@ -232,7 +232,6 @@ async function cenario(width) {
         const css = getComputedStyle(el);
         return [css.color, css.backgroundColor, getComputedStyle(el.querySelector("svg")).color];
     });
-    const oferta = chave => page.locator(`.pfRow[data-preset="${chave}"] .offerPrice`);
     const abertas = page.locator("dialog[open]");
     const protestos = lote => lote.pagina + "?fonte=protestos";
     const resultado = g.locator(".rpPessoa");
@@ -341,7 +340,7 @@ async function cenario(width) {
     // Sem consulta de crédito, a tela do assunto mostra a oferta dela. A base avulsa se escolhe na lista por categoria.
     await abrirFaltasFicha(page);
     await page.locator('#pfTelaFalta [data-fr-falta="credito_score_pj"]').check();
-    await page.locator("#pfTelaFalta [data-fr-consultar]").click();
+    await page.locator("#pfTelaFalta [data-fr-consultar]:visible, #pfCompletar:visible").first().click();
     await conferir(pj, ["credito_score_pj"]);
     await fechar();
     await abrirOfertasFicha(page);
@@ -439,7 +438,7 @@ async function cenario(width) {
     // A oferta também reabre o lote salvo após falha na primeira leitura.
     sim.falha = true;
     await abrirCategoriaFicha(page, "dividas");
-    await oferta("protestos").click();
+    await page.locator('.pfRow[data-preset="protestos"] .offerPrice').click();
     await conferir(pf, ["protestos"], "Dívidas e Protestos");
     await g.getByText("Ver Resultado").click();
     await g.getByText("Não foi possível abrir o resultado desta consulta.").waitFor();
@@ -457,9 +456,8 @@ async function cenario(width) {
     await fechar();
     await page.waitForFunction(el => !el.isConnected, ficha);
     assert.deepEqual(leituras.slice(anteriores).sort(), ["ficha", "perfil"]);
-    await abrirCategoriaFicha(page, "localizar");
-    await page.locator("[data-check=quod]").click();
-    await conferir(pf, [quod], "Endereços e Telefones");
+    await consultarNaCategoria(page, "localizar", [quod]);
+    await conferir(pf, [quod], "Completar Contatos");
     assert.equal(pedidos.length, 0);
     assert.equal(cotacoes.length, cotadas);
     await fechar();
@@ -469,8 +467,8 @@ async function cenario(width) {
     await page.fill("#pfNote", "Rascunho sem salvar");
     await abrirCategoriaFicha(page, "localizar");
     assert.ok(await page.locator("#pfNote").isHidden());
-    await page.click('[data-check="quod"]');
-    await conferir(pf, [quod], "Endereços e Telefones");
+    await consultarNaCategoria(page, "localizar", [quod]);
+    await conferir(pf, [quod], "Completar Contatos");
     sim.valor = 7.25;
     const pedido = await cotar();
     assert.equal(pedido.finalidade_sensivel, "Análise de Risco");
@@ -510,8 +508,7 @@ async function cenario(width) {
     assert.equal(await page.locator("#pfNote").inputValue(), "Rascunho sem salvar");
     assert.equal(await page.locator(".pil").count(), 0);
     await abrirCategoriaFicha(page, "localizar");
-    await page.click("[data-check=quod]");
-    await g.getByText("Ver Resultado").click();
+    await page.locator(`.pfSection[data-categoria="localizar"] [data-fq-abre="r:${quod}"]`).click();
     await g.locator(".rpPessoa").waitFor();
     await sugestaoSP.waitFor();
     assert.deepEqual(detalhes, [dividas.final.consulta_lote_id, idQuod, idQuod, idQuod]);
