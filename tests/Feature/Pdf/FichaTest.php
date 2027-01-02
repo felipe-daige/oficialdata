@@ -295,6 +295,7 @@ it('imprime os oito maiores credores e soma os demais no recorte', function () {
 });
 
 it('reúne o crédito mais recente por base da ficha e mantém o acervo separado por conta', function () {
+    config(['advocacia.fontes_somente_admin' => ['serasa']]); // Venda fechada.
     $doc = '52998224725';
     $conta = $this->admin;
     $id = DB::table('pessoas')->insertGetId(['user_id' => $conta->id, 'documento' => $doc, 'nome' => 'Pessoa de Exemplo']);
@@ -354,6 +355,7 @@ it('reúne o crédito mais recente por base da ficha e mantém o acervo separado
 });
 
 it('deixa o cliente do KYC abrir o próprio lote com Quod e guarda a Serasa para admin', function () {
+    config(['advocacia.fontes_somente_admin' => ['serasa']]); // Venda fechada.
     $cliente = User::factory()->create();
     respostaFicha($cliente, '11222333000181', 'quod_restritivo_acoes', ['status' => 'Negativa']);
     respostaFicha($cliente, '11222333000181', 'serasa', ['status' => 'Negativa']);

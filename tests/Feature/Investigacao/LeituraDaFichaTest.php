@@ -69,6 +69,7 @@ it('restringe resultados, certidões e fichas à conta titular', function () {
 });
 
 it('omite a fonte sensível da leitura e dos seus desdobramentos', function () {
+    config(['advocacia.fontes_somente_admin' => ['serasa']]); // Venda fechada.
     $id = pessoaParaLeitura($this->titular);
     guardarParaLeitura($this->titular, 'serasa', ['serasa' => ['score' => 111, 'status' => 'Positiva']]);
     guardarParaLeitura($this->titular, 'quod_restritivo_acoes', ['quod_restritivo_acoes' => ['negativacoes' => ['quantidade' => 8]]]);
@@ -80,6 +81,12 @@ it('omite a fonte sensível da leitura e dos seus desdobramentos', function () {
         ->assertJsonCount(1, 'dados.leitura.credito.scores')->assertJsonPath('dados.leitura.credito.negativacoes', null)
         ->assertJsonPath('dados.leitura.fontes.credito.0.chave', 'credito_score_pf')
         ->assertJsonMissing(['score' => 111]);
+
+    // Com a venda aberta, o cliente lê as três bases que pediu.
+    config(['advocacia.fontes_somente_admin' => []]);
+    $this->getJson('/app/investigacao/estudio/ficha/'.$id)->assertOk()
+        ->assertJsonPath('dados.leitura.credito.bases.*.base', ['boavista', 'serasa', 'quod'])
+        ->assertJsonPath('dados.leitura.credito.scores.1.valor', 111);
 });
 
 it('separa o alerta do score da negativação e dá o valor negativado em reais', function () {
@@ -120,6 +127,7 @@ it('usa os cortes do parecer de locação e conserva a faixa publicada no score'
 ]);
 
 it('expõe a falha da base sem transformar a falta de resposta em ausência de negativação', function () {
+    config(['advocacia.fontes_somente_admin' => ['serasa']]); // Venda fechada.
     $id = pessoaParaLeitura($this->titular);
     $fonte = 'credito_score_pf';
     $lote = guardarParaLeitura($this->titular, $fonte, ['_fontes_meta' => [$fonte => ['status' => 'TIMEOUT']]]);
@@ -189,6 +197,7 @@ it('ordena as negativações com credor e cruza apenas processos como ré com o 
 });
 
 it('informa a consulta de protestos mesmo sem dados de bureau', function (array $dados, string $estado) {
+    config(['advocacia.fontes_somente_admin' => ['serasa']]); // Venda fechada.
     $id = pessoaParaLeitura($this->titular);
     guardarParaLeitura($this->titular, 'protestos', $dados);
 
@@ -575,6 +584,7 @@ it('usa a mesma contagem da ficha e pagina a carteira da conta no perfil e no lo
         $this->postJson($url, ['contra' => []])->assertUnprocessable()->assertJsonValidationErrors('contra');
     }
     $this->postJson($perfil)->assertJsonPath('total', $leitura['total']);
+    config()->set('advocacia.fontes_somente_admin', ['serasa']);
     config()->set('advocacia.fontes_credito_estudio', [$fonte]);
     foreach ([$perfil, $pessoa] as $url) {
         $this->postJson($url)->assertOk()->assertJsonPath('total', 0)->assertJsonCount(0, 'itens');

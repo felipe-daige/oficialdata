@@ -42,7 +42,10 @@ it('publica a mesma oferta restrita nas leituras autenticadas e mantém a seleç
     foreach (["$base/consultas", "$base/consultas?modo=lista", "$base/consultas?modo=familias&tipo_pessoa=PF", "$base/catalogo/$pessoa"] as $rota) {
         $dados = $this->getJson($rota)->assertOk()->json();
         $itens = collect($dados['itens'] ?? $dados)->keyBy('chave');
-        foreach (['investigativa_cpf', 'serasa', 'quod_restritivo_acoes', 'credito_completo'] as $chave) {
+        foreach (['serasa', 'quod_restritivo_acoes', 'credito_completo'] as $chave) {
+            expect($itens->get($chave)['estado'] ?? null)->toBe('disponivel', "$rota / $chave");
+        }
+        foreach (['investigativa_cpf'] as $chave) {
             $oferta = $itens->get($chave);
             expect($oferta)->not->toBeNull("$rota / $chave")
                 ->and($oferta['estado'])->toBe('restrita')
@@ -115,7 +118,7 @@ it('mostra a restrita como restrita a quem nunca depositou', function () {
     $this->titular->forceFill(['credits' => 150])->save();
     $this->actingAs($this->titular);
     $itens = collect($this->getJson('/app/investigacao/estudio/consultas')->assertOk()->json('itens'))->keyBy('chave');
-    foreach (['cndt', 'serasa', 'credito_completo'] as $chave) {
+    foreach (['cndt', 'investigativa_cpf'] as $chave) {
         expect($itens[$chave]['estado'])->toBe('restrita', $chave)->and($itens[$chave]['valor'] ?? null)->toBeNull();
     }
     expect(app(CatalogoFontesAvulsas::class)->chavesDisponiveis())->not->toContain('cndt');
@@ -167,13 +170,18 @@ it('respeita pausa e preserva o estado do catálogo público após um override',
         ->and($item)->not->toHaveKey('pedir_acesso_url');
 });
 
-it('permite abrir um padrão do config, preserva o gate administrativo e usa o suporte interno sem WhatsApp', function () {
+it('permite abrir um padrão do config, fecha a Serasa com o Crédito Completo e usa o suporte interno sem WhatsApp', function () {
     $this->actingAs($this->admin);
     $this->post(route('app.admin.fontes.salvar', 'investigativa_cpf'), ['ativo' => '1', 'restrita' => '0'])->assertRedirect();
-    $this->post(route('app.admin.fontes.salvar', 'serasa'), ['ativo' => '1', 'restrita' => '0'])->assertRedirect();
     expect(FonteSensivel::chavesDoEixo())->not->toContain('investigativa_cpf')
-        ->and(FonteSensivel::somenteAdmin('serasa'))->toBeTrue()
-        ->and(FonteSensivel::liberadaPara($this->titular, 'serasa'))->toBeFalse();
+        ->and(FonteSensivel::liberadaPara($this->titular, 'serasa'))->toBeTrue();
+    // O admin fecha a venda sem deploy. O Crédito Completo e a Quod do Estúdio fecham junto.
+    $this->post(route('app.admin.fontes.salvar', 'serasa'), ['ativo' => '1', 'restrita' => '1'])->assertRedirect();
+    $this->actingAs($this->titular);
+    app()->forgetInstance(App\Support\AccountContext::class);
+    expect(FonteSensivel::liberada('serasa'))->toBeFalse()
+        ->and(FonteSensivel::restrita(FonteSensivel::CREDITO_COMPLETO))->toBeTrue()
+        ->and(FonteSensivel::visivelNoEstudio('quod_restritivo_acoes'))->toBeFalse();
 
     config(['support.comercial_whatsapp_url' => '']);
     expect(FonteSensivel::ofertaRestrita('Teste')['pedir_acesso_url'])->toBe('/app/investigacao/estudio#conta/suporte');

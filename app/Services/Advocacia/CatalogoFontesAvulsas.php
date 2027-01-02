@@ -180,7 +180,7 @@ class CatalogoFontesAvulsas
     {
         return $this->kitsAtivosMemo[$userId] ??= \App\Models\ConsultaKit::globais()->ativos()
             ->paraUsuario($userId)->get()
-            ->reject(fn ($kit) => array_filter((array) $kit->fontes, \App\Support\FonteSensivel::somenteAdmin(...)) !== []);
+            ->reject(fn ($kit) => array_filter((array) $kit->fontes, \App\Support\FonteSensivel::soAvulsa(...)) !== []);
     }
 
     /**
@@ -603,7 +603,7 @@ class CatalogoFontesAvulsas
                 && ! \App\Support\Consultas\CndEstadualAdministrativa::permitida()) {
                 continue;
             }
-            if (! $vitrineLogada && \App\Support\FonteSensivel::somenteAdmin($chave)
+            if (! $vitrineLogada && \App\Support\FonteSensivel::soAvulsa($chave)
                 && ((! $usuario && ! $comReservas) || ! \App\Support\FonteSensivel::liberada($chave))) {
                 continue;
             }
@@ -2093,8 +2093,8 @@ class CatalogoFontesAvulsas
      */
     public function motivoNaoMonitoravel(string $chave, ?string $tipoPessoa = null, bool $finalidadeDeclarada = false, string $modo = MonitoramentoAssinatura::MODO_FREQUENCIA): ?string
     {
-        if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE || \App\Support\FonteSensivel::somenteAdmin($chave)) {
-            return 'indisponivel'; // Piloto manual, sem emissão recorrente.
+        if ($chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE || \App\Support\FonteSensivel::soAvulsa($chave)) {
+            return 'indisponivel'; // Pedido manual, sem emissão recorrente.
         }
         $modo = self::normalizarModo($modo);
 
@@ -2385,7 +2385,7 @@ class CatalogoFontesAvulsas
 
         $out = [];
         foreach (\App\Models\ConsultaKit::doUsuario($userId)->ativos()->get() as $preset) {
-            $fontes = array_values(array_diff(array_intersect((array) $preset->fontes, $disponiveis), array_filter($disponiveis, \App\Support\FonteSensivel::somenteAdmin(...))));
+            $fontes = array_values(array_diff(array_intersect((array) $preset->fontes, $disponiveis), array_filter($disponiveis, \App\Support\FonteSensivel::soAvulsa(...))));
             if ($fontes === []) {
                 continue;
             }

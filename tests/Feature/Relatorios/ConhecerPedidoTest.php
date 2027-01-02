@@ -434,6 +434,7 @@ it('o orçamento do Conhecer só leva o que a gaveta mostra', function () {
 });
 
 it('recusa crédito completo para quem pode emitir o Conhecer mas não pode comprar Serasa', function () {
+    config(['advocacia.fontes_somente_admin' => ['serasa']]); // Venda fechada.
     config(['relatorios.liberado_para' => 'todos', 'relatorios.conhecer.liberado_para' => 'todos']);
     $usuario = conhecerUser(admin: false);
 
@@ -441,6 +442,11 @@ it('recusa crédito completo para quem pode emitir o Conhecer mas não pode comp
         $this->actingAs($usuario)->postJson($rota, conhecerCorpo(['credito_completo' => true]))->assertForbidden();
     }
     expect(RelatorioPedido::count())->toBe(0);
+
+    // Com a venda aberta, o mesmo cliente passa da trava.
+    config(['advocacia.fontes_somente_admin' => []]);
+    App\Services\Relatorios\CreditoRelatorio::autorizar($usuario);
+    expect(App\Support\FonteSensivel::liberadaPara($usuario, 'serasa'))->toBeTrue();
 });
 
 it('mantém o pedido sem opção e estorna só o preço avulso gravado para a base adicional que falhou', function () {

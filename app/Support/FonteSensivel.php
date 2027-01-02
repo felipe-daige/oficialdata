@@ -83,10 +83,16 @@ final class FonteSensivel
         return self::liberadaPara(self::ator(), $chave);
     }
 
-    /** A liberação manual da conta não substitui o papel administrativo neste piloto. */
+    /** A liberação manual da conta não substitui o papel administrativo durante um piloto. */
     public static function somenteAdmin(string $chave): bool
     {
         return in_array($chave, (array) config('advocacia.fontes_somente_admin', []), true);
+    }
+
+    /** Venda só no pedido avulso de quem está logado: não entra em página pública, kit nem monitoramento. */
+    public static function soAvulsa(string $chave): bool
+    {
+        return self::somenteAdmin($chave) || in_array($chave, (array) config('advocacia.fontes_so_avulsas', []), true);
     }
 
     /**
@@ -122,8 +128,8 @@ final class FonteSensivel
     /** A publicação e a saúde públicas continuam com as regras do catálogo original. */
     public static function liberadaNaVitrinePublica(string $chave): bool
     {
-        if (self::somenteAdmin($chave)) {
-            return self::liberada($chave);
+        if (self::soAvulsa($chave)) {
+            return self::ator() !== null && self::liberada($chave);
         }
 
         return ! self::restritaNoConfig($chave) || self::contaLiberada(self::ator(), $chave);

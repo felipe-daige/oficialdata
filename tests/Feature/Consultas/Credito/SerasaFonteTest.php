@@ -120,18 +120,18 @@ it('usa os IDs, o preço, o piso e a trava de depósito do crédito avulso', fun
         ->and(CustoFonte::de('serasa'))->toBe(5.49)
         ->and(app(CatalogoFontesAvulsas::class)->precoDe('serasa'))->toBe(9.90)
         ->and(config('consultas.providers.sollos.precos'))->toMatchArray([128 => 4.90, 149 => 5.49])
-        ->and(FonteSensivel::somenteAdmin('serasa'))->toBeTrue();
+        ->and(FonteSensivel::somenteAdmin('serasa'))->toBeFalse()
+        ->and(FonteSensivel::soAvulsa('serasa'))->toBeTrue();
 
     foreach ([[false, false, false, false], [true, false, true, true], [true, false, true, false], [false, true, false, false]] as $modo) {
         expect(EixoFranquia::de('serasa', ...$modo))->toBeNull();
     }
 });
 
-it('oferece o pedido de acesso à Serasa e reserva o despacho avulso ao ator admin', function () {
+it('vende a Serasa avulsa ao cliente com motivo e a mantém fora da API e das páginas públicas', function () {
     Bus::fake();
-    $user = User::factory()->create(['is_admin' => false]);
-    $conta = Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Conta sintética']);
-    $conta->forceFill(['fontes_sensiveis_liberadas' => ['serasa' => ['em' => now()->toIso8601String(), 'por' => null]]])->save();
+    $user = User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_CLIENTE]);
+    Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Conta sintética']);
     $alvo = Cliente::forceCreate(['user_id' => $user->id, 'documento' => str_repeat('0', 14),
         'nome' => 'Alvo sintético', 'razao_social' => 'Alvo sintético', 'tipo_pessoa' => 'PJ', 'uf' => 'GO']);
     app(SaldoService::class)->add($user, 100, type: 'purchase');
@@ -144,32 +144,29 @@ it('oferece o pedido de acesso à Serasa e reserva o despacho avulso ao ator adm
         'dados_pf' => [['tipo' => 'cliente', 'id' => $alvo->id, 'documento' => $alvo->documento, 'tipo_pessoa' => 'PJ']],
         'finalidade_sensivel' => 'Teste sintético de autorização.'];
 
-    expect(FonteSensivel::liberadaPara($user, 'serasa'))->toBeFalse()
-        ->and(collect($catalogo->grupos(userId: $user->id))->pluck('fontes')->flatten(1)->firstWhere('chave', 'serasa'))
-        ->toMatchArray(['estado' => 'restrita', 'selecionavel' => false])
-        ->and($catalogo->chavesDisponiveis(userId: $user->id))->not->toContain('serasa')
-        ->and(app(CatalogoPerguntas::class)->estadoDasQueEntregam(['serasa'], 'PJ', $user->id))->toBe([])
+    expect(FonteSensivel::liberadaPara($user, 'serasa'))->toBeTrue()
+        ->and($chaves($catalogo->grupos(userId: $user->id)))->toContain('serasa')
+        ->and($chaves($catalogo->grupos()))->not->toContain('serasa')
+        ->and($catalogo->motivoNaoMonitoravel('serasa', 'PJ', true))->toBe('indisponivel')
         ->and(array_keys(app(CatalogoApisProprias::class)->canonicas()))->not->toContain('serasa')
         ->and(array_column(app(EscoposApi::class)->emissiveis(), 'chave_fonte'))->not->toContain('serasa')
         ->and(array_column(ResumoFontesPublicas::catalogoPublico(), 'chave'))->not->toContain('serasa');
-    $this->getJson('/app/investigacao/estudio/consultas?modo=familias&tipo_pessoa=PJ')->assertForbidden();
-    $this->postJson('/app/consulta/nova/fontes/executar', $pedido)->assertUnprocessable();
+
+    // Dado de crédito pede o motivo antes de cobrar.
+    $quote = $this->postJson('/app/consulta/nova/fontes/calcular-custo', $pedido)->assertOk()->json();
+    expect($quote['custo_total_reais'])->toEqual(9.90);
+    $pedido['total_confirmado'] = $quote['custo_total_reais'];
+    $this->postJson('/app/consulta/nova/fontes/executar', ['finalidade_sensivel' => ''] + $pedido)->assertUnprocessable();
     Bus::assertNothingBatched();
     expect(ConsultaLote::count())->toBe(0);
 
-    $admin = $user->fresh();
-    $admin->update(['is_admin' => true]);
-    $this->actingAs($admin);
-    app()->forgetInstance(\App\Support\AccountContext::class);
-
-    expect($chaves($catalogo->grupos(userId: $admin->id)))->toContain('serasa')
-        ->and($chaves($catalogo->grupos()))->not->toContain('serasa');
-    $this->getJson('/app/investigacao/estudio/consultas?modo=familias&tipo_pessoa=PJ')->assertOk()->assertJsonFragment(['chave' => 'serasa']);
-    $quote = $this->postJson('/app/consulta/nova/fontes/calcular-custo', $pedido)->assertOk()->json();
-    $this->postJson('/app/consulta/nova/fontes/executar', $pedido + ['total_confirmado' => $quote['custo_total_reais']])->assertOk();
+    $this->postJson('/app/consulta/nova/fontes/executar', $pedido)->assertOk();
     Bus::assertBatched(fn ($batch) => collect($batch->jobs)
-        ->contains(fn ($job) => $job instanceof ProcessarConsultaJob && $job->atorSerasaId === $admin->id));
+        ->contains(fn ($job) => $job instanceof ProcessarConsultaJob && $job->atorSerasaId === $user->id));
     Http::assertNothingSent();
+
+    auth()->logout();
+    expect($chaves($catalogo->grupos()))->not->toContain('serasa');
 });
 
 it('executa a Serasa na fila só quando o pedido já nasceu autorizado', function (bool $autorizado) {
