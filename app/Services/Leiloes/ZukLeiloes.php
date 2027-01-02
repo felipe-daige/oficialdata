@@ -147,7 +147,10 @@ class ZukLeiloes implements FonteLeiloes
         }
         $metragem = preg_replace('/Metragem (privativa|total|terreno|construída)/iu', 'Área $1 ', $metragem);
 
-        return compact('codigo', 'url', 'modalidade', 'datas', 'avaliacao') + $endereco
+        // Os relacionados usam a pasta `mini`; as fotos do anúncio ficam em `detalhe`.
+        $fotos = $doc->fotos('~^https://imagens\.portalzuk\.com\.br/detalhe/\d{4}/\d{2}/[a-f0-9]{32}\.(?:jpe?g|png|webp)$~');
+
+        return compact('codigo', 'url', 'modalidade', 'datas', 'avaliacao', 'fotos') + $endereco
             + TextoLeilao::fatos($titulo, $descricao.' '.$ocupacao.' '.$metragem, $bairro, $observacoes);
     }
 }

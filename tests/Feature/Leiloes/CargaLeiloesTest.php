@@ -277,12 +277,13 @@ it('entrega o mapa sem cobrança, exclui campos privados e filtra cada praça no
     $h = acessoLeiloes();
     $this->getJson($rota, $h)->assertOk()->assertJsonPath('data.atualizado_em', null)
         ->assertJsonPath('data.leiloes', [])->assertJsonPath('data.fontes', []);
-    $r = sincronizarLeiloesTeste(['J1' => anuncioLeilao()]);
+    $r = sincronizarLeiloesTeste(['J1' => ['fotos' => ['https://cdn1.megaleiloes.com.br/batches/1/a.jpg']] + anuncioLeilao()]);
     $resposta = $this->getJson($rota, $h)->assertOk()->assertJsonPath('header.billable', false)
         ->assertJsonPath('data.atualizado_em', $r['versao'])->assertJsonPath('data.fontes.0.total', 1)
         ->assertJsonPath('data.leiloes.0.id', 'mega-J1')->assertJsonPath('data.leiloes.0.area_tipo', 'privativa')
         ->assertJsonPath('data.leiloes.0.posicao', 'lote')->assertJsonCount(1, 'data.leiloes.0.datas')
-        ->assertJsonPath('data.leiloes.0.datas.0.ordem', 2);
+        ->assertJsonPath('data.leiloes.0.datas.0.ordem', 2)
+        ->assertJsonPath('data.leiloes.0.fotos', ['https://cdn1.megaleiloes.com.br/batches/1/a.jpg']);
     $gravado = DB::connection('rfb')->table('lista_leiloes_mega')->value('dados');
     foreach (['Pessoa Fictícia', '00000000000', 'reservado', '00200300456', 'contribuinte', 'cpf', 'html', 'teste@example.test'] as $proibido) {
         expect($resposta->getContent())->not->toContain($proibido)->and($gravado)->not->toContain($proibido);

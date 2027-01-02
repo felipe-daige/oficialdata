@@ -106,7 +106,10 @@ class MegaLeiloes implements FonteLeiloes
         $url = self::BASE.parse_url($url, PHP_URL_PATH);
         $avaliacao = TextoLeilao::valor($doc->texto('//*[contains(@class,"rating-value")]//*[@class="value"]'));
 
-        return compact('codigo', 'url', 'modalidade', 'datas', 'avaliacao') + $endereco
+        // O carrossel de relacionados usa o mesmo servidor: a pasta com o número do lote separa as fotos.
+        $fotos = $doc->fotos('~^https://cdn1\.megaleiloes\.com\.br/batches/'.substr($codigo, 1).'/[a-f0-9]{32}_670x380\.(?:jpe?g|png|webp)$~');
+
+        return compact('codigo', 'url', 'modalidade', 'datas', 'avaliacao', 'fotos') + $endereco
             + TextoLeilao::fatos($titulo, $descricao, $endereco['bairro']);
     }
 }

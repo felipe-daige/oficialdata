@@ -26,7 +26,7 @@ O cálculo exige apartamento com área total e descarta parte ideal, nua-proprie
 1. Prédio segue a regra do Quanto vale, com o CEP, número e área total.
 2. Rua usa o mesmo CEP, vendas dos últimos 12 meses com área entre 85% e 115% da anunciada e pelo menos cinco vendas. A mediana dos preços por m² determina o valor central e os fatores de `leiloes.rua.faixa` determinam a faixa.
 
-A referência é calculada durante a carga e pode faltar. O nível rua admite outros prédios. A área exibida prioriza privativa, depois total e terreno. Os dados publicados se limitam a fatos do imóvel, condições de venda e link canônico. A coleta descarta HTML, narrativas, pessoas, contatos e processos.
+A referência é calculada durante a carga e pode faltar. O nível rua admite outros prédios. A área exibida prioriza privativa, depois total e terreno. Os dados publicados se limitam a fatos do imóvel, condições de venda, link canônico e endereço das fotos do próprio anúncio. A imagem não é copiada: quem exibe carrega do leiloeiro. A coleta descarta HTML, narrativas, pessoas, contatos e processos.
 
 ## Validação
 
@@ -37,4 +37,5 @@ A referência é calculada durante a carga e pode faltar. O nível rua admite ou
 
 ## Log
 
+- 02/01/2027 — Endereço das fotos do anúncio na API, por decisão de Felipe, para os cards da Ficha. As fotos são do leiloeiro: a Ficha mostra o crédito e o link.
 - 01/01/2027 — Carga por fonte, localização pelo GeoSampa e referência pelo ITBI na API privada da Ficha. Conferência com anúncios reais: alertas de direitos do fiduciante ou do promissário, metade ideal e nua-propriedade descritos fora do título, modalidade da Zuk pelo vendedor e área construída.

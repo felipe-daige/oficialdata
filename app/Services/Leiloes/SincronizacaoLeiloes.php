@@ -125,6 +125,7 @@ class SincronizacaoLeiloes
             'bairro' => $imovel['bairro'], 'cep' => $imovel['cep'],
             'area' => $area, 'area_tipo' => $areaTipo, 'datas' => $imovel['datas'],
             'avaliacao' => $imovel['avaliacao'], 'ocupacao' => $imovel['ocupacao'], 'alertas' => $imovel['alertas'],
+            'fotos' => $imovel['fotos'] ?? [],
             'referencia' => $this->referencia->calcular($imovel),
         ];
 
