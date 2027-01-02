@@ -2,11 +2,12 @@
 import { fichaPessoa } from "./estudio-ficha-pessoa.js";
 import { fichaRisco } from "./estudio-ficha-risco.js";
 import { fichaCredito } from "./estudio-ficha-credito.js";
+import { fichaContatos } from "./estudio-ficha-contatos.js";
 import { completarBasico } from "./estudio-ficha-identidade.js";
 import { partes } from "./estudio-ficha-partes.js";
 import { buscaDaFicha } from "./estudio-ficha-busca.js";
 
-const telas = { ...fichaPessoa, ...fichaRisco, ...fichaCredito };
+const telas = { ...fichaPessoa, ...fichaRisco, ...fichaCredito, ...fichaContatos };
 // Preserve o texto original para a cópia e para as chaves de agrupamento.
 const textoFicha = (valor) => String(valor ?? "").replace(/\s*[·—]\s*/g, ", ");
 
@@ -1587,6 +1588,10 @@ export function createProfile({
             estado, imoveis, faltas: [], cota: null, marcas: { ...f.marcas, ...data.marcas },
             contatos: { home: groups.home, telefone: groups.telefone, email: groups.email },
             compartilhados: sharedWith,
+            // As tentativas guardadas, da mais nova para a mais antiga.
+            get tentativas() { return log; },
+            sinal: passo.signal,
+            redesenharContatos: () => desenharContatos(),
             imovel: (id, dados) => api("/imovel/" + id, dados, dados ? "PATCH" : undefined),
             previaLocal: (token, fachada) => api(`${path}/localizacao/${token}${fachada ? "?fachada=1" : ""}`),
             // Com o painel aberto, a bolinha cai no botão dele.
@@ -1703,12 +1708,15 @@ export function createProfile({
         // A marca do contato muda a capa, o selo da linha e a ordem da lista.
         function contatoMudou() {
             pintarCapa();
+            desenharContatos();
+        }
+        function desenharContatos() {
             const secao = $('.pfSection[data-categoria="localizar"]');
             if (!secao?.querySelector(".pfTela")) return;
             const foco = secao.querySelector(".pfTela").contains(document.activeElement) && document.activeElement.dataset;
             desenharTela("localizar");
             if (secao.checkVisibility()) ligarTela("localizar", secao.querySelector(".pfTela"));
-            if (foco) [...secao.querySelectorAll("[data-fp-falar], [data-fq-item]")].find(b => foco.fpFalar ? b.dataset.fpFalar === foco.fpFalar && b.dataset.fpTipo === foco.fpTipo : b.dataset.fqItem === foco.fqItem)?.focus({ preventScroll: true });
+            if (foco) [...secao.querySelectorAll("[data-fp-falar], [data-ct-abre]")].find(b => foco.fpFalar ? b.dataset.fpFalar === foco.fpFalar && b.dataset.fpTipo === foco.fpTipo : b.dataset.ctAbre === foco.ctAbre)?.focus({ preventScroll: true });
         }
         if (leitura) passo.signal.addEventListener("abort", partes.ligar($("#pfMeses"), ctx, { get grupos() { return gruposDoTempo; } }));
         function pintarCapa() {
@@ -1737,7 +1745,7 @@ export function createProfile({
                 apoio.innerHTML = comSinal(chave);
                 if (tom) apoio.dataset.tom = tom;
                 $(`.pfSection[data-categoria="${chave}"] .pfResposta`).textContent =
-                    chave === "credito" ? telas.credito.titulo(leitura.credito) : apoio.textContent;
+                    chave === "credito" ? telas.credito.titulo(leitura.credito) : chave === "localizar" ? telas.localizar.titulo(ctx) : apoio.textContent;
                 botao.toggleAttribute("data-vazia", apoio.textContent === SEM_CONSULTA);
             }
         }
