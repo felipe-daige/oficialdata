@@ -171,7 +171,8 @@ final class ImovelEstudio
         $situacao = $i['situacao'];
         $atalho = $this->campos($i);
         $fonte = $this->executavel(self::MATRICULA, $atalho, $bem->alvo_documento);
-        $apto = $fonte !== null && $this->faltante($fonte, $atalho) === null;
+        $falta = $fonte !== null ? $this->faltante($fonte, $atalho) : null;
+        $apto = $fonte !== null && $falta === null;
 
         return [
             'bem_id' => $bem->id, 'desenho' => match (true) {
@@ -181,6 +182,8 @@ final class ImovelEstudio
             },
             'situacao' => $situacao, 'titulo' => $i['titulo'], 'endereco' => $i['endereco'],
             'linhas' => array_slice($this->fatos($i), 0, 3),
+            'motivo' => $apto || $situacao !== 'falta' ? null : ($falta
+                ? 'Para consultar a matrícula, falta este dado: '.$falta['rotulo'].'.' : 'A consulta da matrícula está indisponível agora.'),
             'atalho' => $apto && $situacao === 'falta' ? ['titulo' => 'Consultar Matrícula', 'chave' => $fonte, 'campos' => $this->camposDaFonte($fonte, $atalho)] : null,
         ];
     }

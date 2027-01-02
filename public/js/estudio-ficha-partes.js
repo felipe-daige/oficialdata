@@ -11,14 +11,14 @@ const preco = (ctx, valor) => valor == null || valor === "" ? "" :
 const atributo = (esc, valor) => esc(String(valor)).replace(/"/g, "&quot;");
 
 // Toda linha tem figura: a logo oficial do órgão ou, sem ela, o ícone da categoria.
-const logos = (ctx, itens, categoria) => itens.map(item => ctx.logo?.(item) || ctx.pecas.iconeCategoria?.(categoria || "doc") || "");
+const logos = (ctx, itens, categoria) => itens.map(item => ctx.logo?.(item) || ctx.pecas.iconeCategoria?.(item.categoria || categoria || "doc") || "");
 
 function quadro(ctx, chave, itens = ctx.quadros?.[chave] ?? [], lista = "") {
     const { esc, icon } = ctx.pecas;
     if (!itens.length && !lista) return "";
     const ordenados = [...itens].sort((a, b) => ordem.indexOf(a.tom) - ordem.indexOf(b.tom)), marcas = logos(ctx, ordenados, chave);
     const resultados = ordenados.map((item, i) => {
-        const conteudo = marcas[i] + texto(esc, item.titulo) + coluna(selo(item.tom, item.rotulo));
+        const conteudo = marcas[i] + texto(esc, item.titulo, item.sub) + coluna(selo(item.tom, item.rotulo));
         return item.abre == null ? `<div class="fqLinha">${conteudo}</div>`
             : botao("fqLinha", `data-fq-abre="${atributo(esc, item.abre)}"`, conteudo + icone("arrow", icon));
     });
@@ -28,11 +28,11 @@ function quadro(ctx, chave, itens = ctx.quadros?.[chave] ?? [], lista = "") {
 // Cada situação é uma lista de uma coluna, com os nomes à vista. A lista longa termina em Ver Todas, que abre a gaveta com filtro.
 function secoes(ctx, chave, lista) {
     const { esc, icon } = ctx.pecas;
-    return lista.map(({ titulo, total, itens, todas, pe = "" }) => {
+    return lista.map(({ titulo, total, itens, todas, verTodas = "Ver Todas as", pe = "" }) => {
         const marcas = logos(ctx, itens, chave);
-        return `<section class="fqGrupo"><h3>${esc(titulo)}<span>${esc(total)}</span></h3><div class="fqCaixa">${itens.map((item, i) =>
+        return `<section class="fqGrupo">${titulo ? `<h3>${esc(titulo)}<span>${esc(total)}</span></h3>` : ""}<div class="fqCaixa">${itens.map((item, i) =>
             linha(ctx, { ...item, ...item.curto }, `data-fq-abre="${atributo(esc, item.id)}" aria-haspopup="dialog"`, marcas[i])).join("")
-            + (todas ? botao("fqLink", `data-fq-abre="${atributo(esc, todas)}" aria-haspopup="dialog"`, `Ver Todas as ${esc(total)}` + icone("arrow", icon)) : "")}</div>${pe}</section>`;
+            + (todas ? botao("fqLink", `data-fq-abre="${atributo(esc, todas)}" aria-haspopup="dialog"`, `${verTodas} ${esc(total)}` + icone("arrow", icon)) : "")}</div>${pe}</section>`;
     }).join("");
 }
 
@@ -63,11 +63,9 @@ function grupos(ctx, lista) {
     if (!total) return "";
     if (total <= 5) return ativos.map(g => `<section class="fqGrupo"><h3>${esc(g.titulo)}</h3><div class="fqCaixa">${g.itens.map(item =>
         linha(ctx, item, `data-fq-item="${atributo(esc, item.id)}" aria-haspopup="dialog"`)).join("")}</div></section>`).join("");
-    const ponto = g => `<i data-fq-tom="${atributo(esc, g.tom)}"></i>`;
-    const barra = ativos.length > 1 ? `<div class="fqBarra" aria-hidden="true">${ativos.map(g => `<span style="flex-grow:${g.itens.length}">${ponto(g)}</span>`).join("")}</div>` : "";
-    return `<div class="fqGrupos">${barra}<div class="fqCaixa">${ativos.map(g =>
+    return `<div class="fqGrupos"><div class="fqCaixa">${ativos.map(g =>
         botao("fqLinha", `data-fq-grupo="${atributo(esc, g.id)}" aria-haspopup="dialog"`,
-            ponto(g) + texto(esc, g.titulo) + `<b>${esc(g.itens.length)}</b>` + icone("arrow", icon))).join("")}</div></div>`;
+            (ctx.pecas.iconeCategoria?.(g.categoria) ?? "") + texto(esc, g.titulo) + `<b>${esc(g.itens.length)}</b>` + icone("arrow", icon))).join("")}</div></div>`;
 }
 
 function bloco(html, classe = "fqPainel") {
@@ -93,16 +91,25 @@ function abrirItem(ctx, item, origem, voltar) {
             icone(a.icone, icon) + texto(esc, a.titulo, a.apoio) + preco(ctx, a.preco) + (destaque ? "" : icone("arrow", icon)));
     }
     const outras = acoes.filter(a => a !== principal);
-    const corpo = bloco((item.selo && !campos.some(([, valor]) => valor === item.selo[1]) ? selo(...item.selo) : "") + dados
+    const corpo = bloco((item.topo ?? "") + (!item.topo && item.selo && !campos.some(([, valor]) => valor === item.selo[1]) ? selo(...item.selo) : "") + dados
         + (outras.length ? `<div class="fqCaixa">${outras.map(acao).join("")}</div>` : ""));
-    const pe = principal && bloco(acao(principal), "fqPe");
+    // Item de uma lista: Anterior e Próximo trocam o conteúdo sem fechar a gaveta.
+    const lista = item.lista?.() ?? [], posicao = lista.findIndex(x => x.id === item.id), varios = lista.length > 1 && posicao >= 0;
+    const ir = (passo, rotulo) => `<button type="button" class="fqIr" data-fq-ir="${passo}" aria-label="${rotulo}"${lista[posicao + passo] ? "" : " disabled"}>${icone("arrow", icon)}</button>`;
+    const pe = (principal || varios) && bloco((varios ? ir(-1, "Imóvel Anterior") : "") + (principal ? acao(principal) : "") + (varios ? ir(1, "Próximo Imóvel") : ""), varios ? "fqPe fqPeLista" : "fqPe");
     function executar(e) {
+        const passo = Number(e.target.closest("[data-fq-ir]")?.dataset.fqIr);
+        if (passo) {
+            abrirItem(ctx, lista[posicao + passo], origem, voltar);
+            const botoes = [...document.querySelectorAll(".gaveta[open] [data-fq-ir]:enabled")];
+            return (botoes.find(x => Number(x.dataset.fqIr) === passo) ?? botoes[0])?.focus({ preventScroll: true });
+        }
         const b = e.target.closest("[data-fq-acao]");
         if (b) acoes[b.dataset.fqAcao].fazer(b);
     }
     corpo.onclick = executar;
     if (pe) pe.onclick = executar;
-    window.EstudioGaveta.abrir({ tamanho: "menor", titulo: informado(item.titulo), apoio: item.apoio, corpo, pe, origem, voltar });
+    window.EstudioGaveta.abrir({ tamanho: "menor", titulo: informado(item.titulo), apoio: varios ? `Imóvel ${posicao + 1} de ${lista.length}` : item.apoio, corpo, pe, origem, voltar });
 }
 
 const normalizar = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();

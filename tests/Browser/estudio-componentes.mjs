@@ -210,9 +210,9 @@ export async function abrirCategoriaFicha(page, chave, grupo) {
         else await irParaFicha(page, chave);
     }
     await secao.locator(".pfTituloCategoria, .odCatCorpo > div > :nth-child(2)").filter({ visible: true }).first().waitFor();
-    // As linhas das consultas ficam guardadas abaixo da tela da categoria.
-    const todas = secao.locator(`details[data-pf-grupo="${chave}-todas"]:not([open]) > summary`);
-    if (await todas.count()) await todas.click();
+    // As linhas das consultas ficam guardadas: quem as abre é o menu Mais Ações.
+    const todas = secao.locator(`details[data-pf-grupo="${chave}-todas"]:not([open])`);
+    if (await todas.count()) await todas.evaluate(el => { el.open = true; });
     if (grupo) {
         const detalhes = secao.locator(`details[data-pf-grupo="${chave}-${grupo}"]`);
         if (await detalhes.getAttribute("open") === null) await detalhes.locator("summary").click();

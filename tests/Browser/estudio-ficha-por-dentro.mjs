@@ -104,7 +104,7 @@ const cheia = { ...leitura, obito: { estado: "ok", rotulo: "Sem Óbito Registrad
     identidade: { grupos: [{ titulo: "Registro", campos: [["nome", "Nome", "Roberto de Almeida Vasconcelos"], ["nascimento", "Nascimento", "03/07/1961"], ["mae", "Mãe", "Helena de Almeida", "Helena A. Vasconcelos"], ["rg", "RG", "22.111.333-4"], ["estado_civil", "Estado Civil", "Divorciado", "Casado"], ["profissao", "Profissão", "Empresário"], ["escolaridade", "Escolaridade", "Superior"]].map(([chave, rotulo, valor, outro]) => ({ chave, rotulo, valor, diverge: !!outro, conferir: !!outro, escolhido: null, consultar: null,
         valores: [{ valor, fontes: [fonte("cadastro_pf", "RFB", "Receita Federal", 1)] }, ...(outro ? [{ valor: outro, fontes: [fonte("investigativa_cpf", "CPF", "Consulta CPF", 6)] }] : [])] })) }] },
     outros_bens: [{ tipo: "marca", total: 20, rotulo: "20 Marcas", itens: seq(20, i => ({ id: "marca" + i, titulo: "Marca Modelo " + (i + 1), apoio: "Registro em Vigor", em: "12/2026", url: null })) }],
-    bens: Object.fromEntries(seq(18, i => [200 + i, i % 3 ? { etapa: "achado", onus: [] } : { etapa: "dona", valor: 200000 + i * 1000, ano: 2010, penhora: i % 2 === 0, onus: [], lida_em: "02/12/2026" }])),
+    bens: Object.fromEntries(seq(18, i => [200 + i, i % 3 ? { etapa: "achado", onus: [] } : { etapa: "dona", valor: 200000 + i * 1000, ano: 2010, penhora: i % 2 === 0, onus: i ? [] : ["Penhora", "Alienação fiduciária"], divida: i ? null : "R$ 90.000,00", lida_em: i ? new Date().toLocaleDateString("pt-BR") : "15/09/2026" }])),
     credito: { ...leitura.credito, score: 187, faixa: "Baixo", renda: 31400, negativacoes: 9 },
     dividas: { ...leitura.dividas, total: 2138917.85, uniao: 2138917.85, itens: [...seq(23, i => ({ id: "u" + i, titulo: "Imposto de Renda", fonte: "pgfn_devedores", origem: "Dívida Ativa", valor: 92996.43, data: `20${10 + i % 14}-03`, situacao: "Ativa", soma: true, fora: null, url: "/app/consulta/lote/2?fonte=pgfn_devedores" })), ...seq(11, i => ({ id: "p" + i, titulo: `Protesto ${i + 1}`, fonte: "protestos", origem: "1º Tabelionato", valor: 1320, data: "2024-06", situacao: null, soma: false, fora: null, url: null }))] },
     processos: { ...ladoCheio, valor_re_ativos: 312000, sem_uf: [], ufs: { MS: { estado: "tem", consultado_em: "30/12/2026", ...ladoCheio, tribunais: [{ chave: "tjms", nome: "TJMS", url: "/app/consulta/lote/3?fonte=tjms", ...ladoCheio }] }, MT: { estado: "tem", consultado_em: "30/12/2026", total: 113956, re: 0, autora: 0, ativos: 0, tribunais: [{ chave: "tjmt", nome: "TJMT", url: null, total: 113956, re: 0, autora: 0, ativos: 0 }] }, SP: { estado: "nada", consultado_em: "30/12/2026", total: 0, re: 0, autora: 0, ativos: 0, tribunais: [{ chave: "trf3", nome: "TRF3", total: 0, re: 0, autora: 0, ativos: 0 }] } } },
@@ -116,7 +116,10 @@ const roberto = { id: 5, nome: "Roberto de Almeida Vasconcelos", documento: "111
 const falecida = { ...leitura, obito: { estado: "at", rotulo: "Óbito em 14/03/2024", em: "30/12/2026", url: "/app/consulta/lote/9?fonte=obito" }, situacao_cpf: { estado: "at", rotulo: "CPF Titular Falecido", em: "30/12/2026", url: null } };
 cenas.cheia = [roberto, historico, cheia];
 cenas.obito = [{ ...pf, id: 6, nome: "Zulmira Prado" }, historico, falecida];
-const bensCheios = seq(18, i => ({ bem_id: 200 + i, titulo: i % 2 ? `Apartamento ${20 + i}` : `Casa, matrícula ${9000 + i}`, tipo: "imovel_matriculado", situacao: "confirmado", matricula: String(9000 + i), endereco: `Rua Ipê, ${100 + i}` }));
+const bensCheios = seq(18, i => ({ bem_id: 200 + i, titulo: i % 2 ? `Apartamento ${20 + i}` : `Casa, matrícula ${9000 + i}`, tipo: "imovel_matriculado", situacao: i % 3 ? "falta" : "confirmado", matricula: String(9000 + i), endereco: `Rua Ipê, ${100 + i}`,
+    desenho: i % 3 ? "pista" : i % 2 ? "apartamento" : "casa", linhas: [{ rotulo: "Cidade", valor: "Campo Grande/MS" }, { rotulo: "Matrícula", valor: String(9000 + i) }],
+    motivo: i === 2 ? "Para consultar a matrícula, falta este dado: Cartório." : null,
+    atalho: i % 3 && i !== 2 ? { titulo: "Consultar Matrícula", chave: "protestos", campos: {} } : null }));
 const satelite = { preview: "/satelite.svg" };
 const previa = { ponto: { precisao: "exata" }, satelite, fachada: null, fachada_ausente: null };
 const comFachada = { ...previa, fachada: { preview: "/satelite.svg", capturada_em_rotulo: "03/2024" } };
@@ -330,9 +333,36 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
                 if (mobile && !await page.locator(".pfAssuntos").first().isVisible()) await voltar();
                 await abrir("bens");
-                assert.equal(await secao("bens").locator(".fpBem:visible").count(), 4, onde);
-                await secao("bens").getByRole("button", { name: "Ver Mais 14" }).click();
-                assert.equal(await secao("bens").locator(".fpBem:visible").count(), 18, onde);
+                // Cada imóvel é uma linha. As etapas ficam na gaveta.
+                assert.equal(await secao("bens").locator(".fqGrupo .fqLinha:visible").count(), 6, onde);
+                assert.equal(await secao("bens").locator(".fqPassos").count(), 0, onde);
+                await secao("bens").locator(".fqGrupo .fqLinha").first().click();
+                await painel.locator(".fqPassos").waitFor();
+                assert.ok(await painel.locator(".fpMaquete svg").isVisible(), `${onde}: o desenho do imóvel`);
+                assert.equal(await painel.locator(".odSelo", { hasText: /^Penhora$/ }).count(), 1, `${onde}: cada ônus uma vez`);
+                assert.match(await painel.innerText(), /Imóvel 1 de 18[\s\S]*mas está com penhora\.[\s\S]*Consulte de novo antes de fechar negócio[\s\S]*Dívida Garantida\s+R\$ 90\.000,00/, onde);
+                assert.match(await painel.innerText(), /Abrir Imóvel/, onde);
+                assert.ok(await painel.locator(".fpBem").evaluate(el => [...el.querySelectorAll("*")]
+                    .every(f => f.getBoundingClientRect().right <= el.getBoundingClientRect().right)), `${onde}: o cartão do imóvel não vaza`);
+                await foto("bem");
+                assert.ok(await painel.getByRole("button", { name: "Imóvel Anterior" }).isDisabled(), onde);
+                await painel.getByRole("button", { name: "Próximo Imóvel" }).click();
+                await painel.getByText("Imóvel 2 de 18").waitFor();
+                assert.match(await painel.locator(".fqPrincipal").innerText(), /Ler Matrícula\s+R\$/, onde);
+                assert.ok((await painel.locator(".fqPrincipal").boundingBox()).height < 60, `${onde}: nome e preço na mesma linha`);
+                await foto("bem-falta");
+                await painel.getByRole("button", { name: "Próximo Imóvel" }).click();
+                await painel.getByText("falta este dado: Cartório.").waitFor();
+                await foto("bem-motivo");
+                await painel.getByRole("button", { name: "Próximo Imóvel" }).click();
+                await painel.getByText("e não tem penhora.").waitFor();
+                assert.equal(await painel.locator(".fpAvisoBem").count(), 0, `${onde}: leitura recente não avisa`);
+                await foto("bem-livre");
+                await fechar();
+                await secao("bens").getByRole("button", { name: "Ver Todos os 18" }).click();
+                await painel.locator(".fqLinha").first().waitFor();
+                assert.match(await painel.innerText(), /12 de 18|18/, onde);
+                await fechar();
                 await voltar();
                 await abrir("historico");
                 assert.equal(await page.locator("#pfTempo li").count(), 6, onde);
