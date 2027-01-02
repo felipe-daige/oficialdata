@@ -24,7 +24,7 @@ async function cenario(width, tema) {
     const page = await browser.newPage({ viewport: { width, height: width === 390 ? 844 : 900 }, hasTouch: width === 390, reducedMotion: "reduce" });
     page.setDefaultTimeout(9000);
     const erros = [], salvos = [], buscas = [];
-    let busca = restrita, salvo = {}, comCertidoes = false;
+    let busca = restrita, salvo = {}, comCertidoes = false, falhaSalvar = false;
     page.on("pageerror", e => erros.push(e.message));
     await page.route("**/*", async route => {
         const req = route.request(), { pathname } = new URL(req.url());
@@ -56,6 +56,10 @@ async function cenario(width, tema) {
         if (pathname === `${base}/alvos/${pf.id}/identidade`) {
             if (req.method() === "GET") return json({ falta: ["nome", "nascimento"], busca });
             const corpo = req.postDataJSON();
+            if (falhaSalvar) {
+                falhaSalvar = false;
+                return json({ message: "A ficha não respondeu." }, 503);
+            }
             salvos.push(corpo);
             if (corpo.nascimento === "31/02/1975") return json({ errors: { nascimento: ["Confira a data de nascimento, no formato dd/mm/aaaa."] } }, 422);
             salvo = corpo;
@@ -118,11 +122,12 @@ async function cenario(width, tema) {
     assert.deepEqual(salvos.at(-1), { nome: "Marina Teles", nascimento: "03/02/1975" });
     assert.equal(buscas.length, 0);
 
-    // Busca aberta: pede o motivo, preenche os campos e só grava depois de Salvar.
+    // Busca aberta: pede o motivo, e o que ela acha já entra na ficha, sem confirmar. Se gravar falhar, os campos ficam prontos.
     busca = { disponivel: true, conhecida: false, automatica: false, preco: 19.9, na_cota: false };
     await abrir();
     await foto("basico-busca");
     const antes = salvos.length;
+    falhaSalvar = true;
     await g.locator("[data-atalho]").click();
     await g.locator(".motivosConsulta").waitFor();
     assert.ok(await g.locator("[data-seguir]").isDisabled());
@@ -130,6 +135,8 @@ async function cenario(width, tema) {
     await g.locator('[data-motivo="Cobrança de Dívida"]').click();
     await g.locator("[data-seguir]").click();
     await g.getByText("Encontrado").waitFor();
+    await g.getByText("A ficha não respondeu.").waitFor();
+    assert.equal(await g.locator("[data-atalho]").count(), 0);
     assert.equal(buscas[0].preco_confirmado, 19.9);
     assert.equal(buscas[0].finalidade, "Cobrança de Dívida");
     assert.equal(await g.locator("#fbNasc").inputValue(), "03/02/1975");
@@ -140,6 +147,14 @@ async function cenario(width, tema) {
     await page.waitForFunction(() => /Marina Teles/i.test(document.querySelector("dialog.gaveta[open] h2")?.textContent));
     assert.equal(salvos.length, antes + 1);
     assert.equal(buscas.length, 1);
+    await abrir();
+    await g.locator("[data-atalho]").click();
+    await g.locator('[data-motivo="Cobrança de Dívida"]').click();
+    await g.locator("[data-seguir]").click();
+    await page.waitForFunction(() => /Marina Teles/i.test(document.querySelector("dialog.gaveta[open] h2")?.textContent));
+    assert.equal(await g.locator(".fnBasico").count(), 0);
+    assert.deepEqual(salvos.at(-1), { nome: "MARINA TELES", nascimento: "03/02/1975" });
+    buscas.pop();
 
     // Com o Quod, o botão abre a consulta comum.
     busca = { disponivel: true, preco: 9.9, na_cota: false, fonte: "cadastro_quod" };
@@ -259,7 +274,7 @@ async function cenario(width, tema) {
         await page.keyboard.press("Escape");
     }
 
-    // Busca aberta na página: motivo, resultado nos campos e Salvar.
+    // Busca aberta na página: o motivo, e o resultado já na ficha.
     busca = { disponivel: true, conhecida: false, automatica: false, preco: 19.9, na_cota: false };
     salvo = {};
     await page.goto("http://localhost" + base + "#perfil/" + pf.id);
@@ -271,9 +286,10 @@ async function cenario(width, tema) {
     await foto("pagina-motivo");
     await caixa.locator('[data-motivo="Cobrança de Dívida"]').click();
     await caixa.locator("[data-seguir]").click();
-    await caixa.getByText("Encontrado").waitFor();
+    await page.waitForFunction(() => !document.querySelector(".fnBasico"));
     assert.equal(buscas.length, 2);
-    await foto("pagina-encontrado");
+    assert.deepEqual(salvos.at(-1), { nome: "MARINA TELES", nascimento: "03/02/1975" });
+    await foto("pagina-salva");
     assert.deepEqual(erros, []);
     await page.close();
     console.log("Básico da ficha", width, tema, "OK");
