@@ -772,7 +772,7 @@ async function naFicha(width) {
         await passo.waitFor();
         assert.equal(await passo.locator("b").innerText(), "Pedir as 2 Matrículas");
         assert.equal(await limpo(passo.locator(".odBotao")), "Pediras2," + preco(valor));
-        const ultimo = await linha.locator(".fpBem").last().boundingBox();
+        const ultimo = await linha.locator(".fqGrupo .fqLinha").last().boundingBox();
         assert.ok((await passo.boundingBox()).y >= ultimo.y + ultimo.height, "O passo fica abaixo dos imóveis");
         for (const tema of temas(["claro", "escuro"])) {
             if ((tema === "escuro") !== !!await p.locator("body.dark").count())

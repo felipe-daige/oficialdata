@@ -104,7 +104,7 @@ const cheia = { ...leitura, obito: { estado: "ok", rotulo: "Sem Óbito Registrad
     identidade: { grupos: [{ titulo: "Registro", campos: [["nome", "Nome", "Roberto de Almeida Vasconcelos"], ["nascimento", "Nascimento", "03/07/1961"], ["mae", "Mãe", "Helena de Almeida", "Helena A. Vasconcelos"], ["rg", "RG", "22.111.333-4"], ["estado_civil", "Estado Civil", "Divorciado", "Casado"], ["profissao", "Profissão", "Empresário"], ["escolaridade", "Escolaridade", "Superior"]].map(([chave, rotulo, valor, outro]) => ({ chave, rotulo, valor, diverge: !!outro, conferir: !!outro, escolhido: null, consultar: null,
         valores: [{ valor, fontes: [fonte("cadastro_pf", "RFB", "Receita Federal", 1)] }, ...(outro ? [{ valor: outro, fontes: [fonte("investigativa_cpf", "CPF", "Consulta CPF", 6)] }] : [])] })) }] },
     outros_bens: [{ tipo: "marca", total: 20, rotulo: "20 Marcas", itens: seq(20, i => ({ id: "marca" + i, titulo: "Marca Modelo " + (i + 1), apoio: "Registro em Vigor", em: "12/2026", url: null })) }],
-    bens: Object.fromEntries(seq(18, i => [200 + i, i % 3 ? { etapa: "achado", onus: [] } : { etapa: "dona", valor: 200000 + i * 1000, ano: 2010, penhora: i % 2 === 0, onus: [], lida_em: "02/12/2026" }])),
+    bens: Object.fromEntries(seq(18, i => [200 + i, i % 3 ? { etapa: "achado", onus: [] } : { etapa: "dona", valor: 200000 + i * 1000, ano: 2010, penhora: i % 2 === 0, onus: i ? [] : ["Penhora", "Alienação fiduciária"], divida: i ? null : "R$ 90.000,00", lida_em: i ? new Date().toLocaleDateString("pt-BR") : "15/09/2026" }])),
     credito: { ...leitura.credito, score: 187, faixa: "Baixo", renda: 31400, negativacoes: 9 },
     dividas: { ...leitura.dividas, total: 2138917.85, uniao: 2138917.85, itens: [...seq(23, i => ({ id: "u" + i, titulo: "Imposto de Renda", fonte: "pgfn_devedores", origem: "Dívida Ativa", valor: 92996.43, data: `20${10 + i % 14}-03`, situacao: "Ativa", soma: true, fora: null, url: "/app/consulta/lote/2?fonte=pgfn_devedores" })), ...seq(11, i => ({ id: "p" + i, titulo: `Protesto ${i + 1}`, fonte: "protestos", origem: "1º Tabelionato", valor: 1320, data: "2024-06", situacao: null, soma: false, fora: null, url: null }))] },
     processos: { ...ladoCheio, valor_re_ativos: 312000, sem_uf: [], ufs: { MS: { estado: "tem", consultado_em: "30/12/2026", ...ladoCheio, tribunais: [{ chave: "tjms", nome: "TJMS", url: "/app/consulta/lote/3?fonte=tjms", ...ladoCheio }] }, MT: { estado: "tem", consultado_em: "30/12/2026", total: 113956, re: 0, autora: 0, ativos: 0, tribunais: [{ chave: "tjmt", nome: "TJMT", url: null, total: 113956, re: 0, autora: 0, ativos: 0 }] }, SP: { estado: "nada", consultado_em: "30/12/2026", total: 0, re: 0, autora: 0, ativos: 0, tribunais: [{ chave: "trf3", nome: "TRF3", total: 0, re: 0, autora: 0, ativos: 0 }] } } },
@@ -116,7 +116,10 @@ const roberto = { id: 5, nome: "Roberto de Almeida Vasconcelos", documento: "111
 const falecida = { ...leitura, obito: { estado: "at", rotulo: "Óbito em 14/03/2024", em: "30/12/2026", url: "/app/consulta/lote/9?fonte=obito" }, situacao_cpf: { estado: "at", rotulo: "CPF Titular Falecido", em: "30/12/2026", url: null } };
 cenas.cheia = [roberto, historico, cheia];
 cenas.obito = [{ ...pf, id: 6, nome: "Zulmira Prado" }, historico, falecida];
-const bensCheios = seq(18, i => ({ bem_id: 200 + i, titulo: i % 2 ? `Apartamento ${20 + i}` : `Casa, matrícula ${9000 + i}`, tipo: "imovel_matriculado", situacao: "confirmado", matricula: String(9000 + i), endereco: `Rua Ipê, ${100 + i}` }));
+const bensCheios = seq(18, i => ({ bem_id: 200 + i, titulo: i % 2 ? `Apartamento ${20 + i}` : `Casa, matrícula ${9000 + i}`, tipo: "imovel_matriculado", situacao: i % 3 ? "falta" : "confirmado", matricula: String(9000 + i), endereco: `Rua Ipê, ${100 + i}`,
+    desenho: i % 3 ? "pista" : i % 2 ? "apartamento" : "casa", linhas: [{ rotulo: "Cidade", valor: "Campo Grande/MS" }, { rotulo: "Matrícula", valor: String(9000 + i) }],
+    uniao: i === 5,
+    atalho: i % 3 && ![2, 5, 7].includes(i) ? { titulo: "Consultar Matrícula", chave: "protestos", campos: {} } : null }));
 const satelite = { preview: "/satelite.svg" };
 const previa = { ponto: { precisao: "exata" }, satelite, fachada: null, fachada_ausente: null };
 const comFachada = { ...previa, fachada: { preview: "/satelite.svg", capturada_em_rotulo: "03/2024" } };
@@ -146,6 +149,20 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 if (/^\/(js|css|images|binary_files)\//.test(pathname)) return route.fulfill({ path: "public" + pathname });
                 if (pathname === `${base}/ficha/${p.id}`)
                     return route.fulfill({ json: { p, marcas, origens: [], casos: [], dados: { situacao: "Regular", historico: linhas, leitura: lida, informados: digitados, bens: cena === "cheia" ? bensCheios : lida?.bens ? bens : [] } } });
+                const imovel = Number(pathname.match(/\/imovel\/(\d+)$/)?.[1]);
+                if (imovel) {
+                    if (pedido.method() === "PATCH") gravados.push(pedido.postDataJSON());
+                    const semCartorio = imovel === bensCheios[2].bem_id, cib = pedido.method() === "PATCH" && "ABCD1234";
+                    return route.fulfill({ json: { id: imovel, consultas: [
+                        { chave: "matricula", icone: "matricula", titulo: "Matrícula Explicada", apoio: "Titulares", estado: semCartorio ? "falta" : "consultar", selo: "A Partir de R$ 11,35",
+                            falta: semCartorio ? { campo: "imovel_cartorio", rotulo: "Cartório" } : null, fontes: ["protestos"], campos: {} },
+                        { chave: "iptu", icone: "iptu", titulo: "IPTU", apoio: "Situação Fiscal do Imóvel", estado: "preparo", selo: "Cidade em Preparação", fontes: [], campos: {} },
+                        { chave: "cib", icone: "cib", titulo: "Cadastro na Receita", apoio: "Cadastro Imobiliário Brasileiro", estado: cib ? "consultar" : "falta", selo: "R$ 0,50",
+                            falta: cib ? null : { campo: "cib", rotulo: "CIB" }, fontes: ["cib_imovel"], campos: {} },
+                        { chave: "riscos", icone: "mapa", titulo: "Riscos do Terreno", apoio: "Contaminação, Obras e Mais", estado: "consultar", selo: "R$ 2,50", fontes: ["protestos"], campos: {} },
+                        { chave: "certidao", icone: "certidoes", titulo: "Certidão Oficial", apoio: "Direto do Cartório", estado: "consultar", selo: "A Partir de R$ 36,72", fontes: ["protestos"], campos: {} },
+                    ].filter(c => imovel !== bensCheios[5].bem_id || !["matricula", "certidao"].includes(c.chave)) } });
+                }
                 if (pathname === "/satelite.svg") return route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320"><path fill="#5d7a52" d="M0 0h640v320H0z"/><path stroke="#c9c4b8" stroke-width="26" d="M0 210 640 120M230 0l70 320"/></svg>' });
                 if (pathname.includes("/localizacao/")) return route.fulfill({ json: pedido.url().includes("fachada=1") ? comFachada : previa });
                 if (pathname === `${base}/perfil/${p.id}` && pedido.method() === "PUT") {
@@ -330,9 +347,67 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
                 if (mobile && !await page.locator(".pfAssuntos").first().isVisible()) await voltar();
                 await abrir("bens");
-                assert.equal(await secao("bens").locator(".fpBem:visible").count(), 4, onde);
-                await secao("bens").getByRole("button", { name: "Ver Mais 14" }).click();
-                assert.equal(await secao("bens").locator(".fpBem:visible").count(), 18, onde);
+                // Cada imóvel é uma linha. As etapas ficam na gaveta.
+                assert.equal(await secao("bens").locator(".fqGrupo .fqLinha:visible").count(), 6, onde);
+                assert.equal(await secao("bens").locator(".fqPassos").count(), 0, onde);
+                await secao("bens").locator(".fqGrupo .fqLinha").first().click();
+                await painel.locator(".fqPassos").waitFor();
+                assert.ok(await painel.locator(".fpMaquete svg").isVisible(), `${onde}: o desenho do imóvel`);
+                assert.equal(await painel.locator(".odSelo", { hasText: /^Penhora$/ }).count(), 1, `${onde}: cada ônus uma vez`);
+                await painel.locator("[data-fp-consulta]").first().waitFor();
+                assert.match(await painel.innerText(), /Imóvel 1 de 18[\s\S]*mas está com penhora\.[\s\S]*Consulte de novo antes de fechar negócio[\s\S]*Ler Matrícula de Novo[\s\S]*Dívida Garantida\s+R\$ 90\.000,00/, onde);
+                assert.match(await painel.innerText(), /Abrir Imóvel/, onde);
+                assert.ok(await painel.locator(".fpBem").evaluate(el => [...el.querySelectorAll("*")]
+                    .every(f => f.getBoundingClientRect().right <= el.getBoundingClientRect().right)), `${onde}: o cartão do imóvel não vaza`);
+                await painel.locator("[data-fp-consulta]").first().waitFor();
+                await foto("bem");
+                assert.ok(await painel.getByRole("button", { name: "Imóvel Anterior" }).isDisabled(), onde);
+                await painel.getByRole("button", { name: "Próximo Imóvel" }).click();
+                await painel.getByText("Imóvel 2 de 18").waitFor();
+                assert.match(await painel.locator(".fqPrincipal").innerText(), /Ler Matrícula\s+R\$/, onde);
+                assert.ok((await painel.locator(".fqPrincipal").boundingBox()).height < 60, `${onde}: nome e preço na mesma linha`);
+                // O preparo não aparece, e o que falta diz o dado. Informar o CIB guarda no imóvel e libera o preço.
+                const oferta = nome => painel.locator("[data-fp-consulta]", { hasText: nome });
+                await oferta("Riscos do Terreno").waitFor();
+                assert.deepEqual(await painel.locator("[data-fp-consulta] b").allInnerTexts(), ["Riscos do Terreno", "Certidão Oficial", "Cadastro na Receita"], onde);
+                assert.match(await oferta("Certidão Oficial").innerText(), /Desde R\$ 36,72/, onde);
+                assert.ok(await painel.locator(".fqExtra").evaluate(el => [...el.querySelectorAll("*")]
+                    .every(f => f.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1)), `${onde}: as consultas do imóvel não vazam`);
+                await foto("bem-falta");
+                await oferta("Cadastro na Receita").click();
+                await painel.getByLabel("CIB").fill("ABCD1234");
+                await painel.getByRole("button", { name: "Salvar" }).click();
+                await painel.getByText("Imóvel 2 de 18").waitFor();
+                await oferta("Cadastro na Receita").getByText("R$ 0,50").waitFor();
+                assert.deepEqual(gravados.at(-1), { campo: "cib", valor: "ABCD1234" }, onde);
+                await painel.getByRole("button", { name: "Próximo Imóvel" }).click();
+                await painel.getByText("Para ler a matrícula, informe: Cartório.").waitFor();
+                assert.ok(await painel.getByRole("button", { name: "Ler Matrícula" }).isEnabled(), onde);
+                await foto("bem-motivo");
+                await painel.getByRole("button", { name: "Próximo Imóvel" }).click();
+                await painel.getByText("e não tem penhora.").waitFor();
+                assert.equal(await painel.locator(".fpAvisoBem").count(), 0, `${onde}: leitura recente não avisa`);
+                await oferta("Riscos do Terreno").waitFor();
+                await foto("bem-livre");
+                for (let n = 0; n < 2; n++) await painel.getByRole("button", { name: "Próximo Imóvel" }).click();
+                await painel.getByText("Imóvel da União, em uso no nome desta pessoa.").waitFor();
+                assert.equal(await painel.locator(".fqPassos").count() + await painel.getByRole("button", { name: "Ler Matrícula" }).count(), 0, `${onde}: imóvel da União não pede matrícula`);
+                for (let n = 0; n < 2; n++) await painel.getByRole("button", { name: "Próximo Imóvel" }).click();
+                await painel.locator(".fqPrincipal").getByText("Desde R$ 11,35").waitFor();
+                await foto("bem-preco");
+                assert.ok(await painel.locator(".fqPrincipal").evaluate(b => b.scrollWidth <= b.clientWidth && [...b.children]
+                    .every(f => f.getBoundingClientRect().right <= b.getBoundingClientRect().right)), `${onde}: o preço cabe no botão`);
+                assert.ok(await painel.locator(".fqPreco").evaluateAll(l => l.every(p => p.getClientRects().length === 1 && p.clientHeight < 34)), `${onde}: o preço fica em uma linha`);
+                assert.ok(await painel.locator(".fqPrincipal").evaluate(b => {
+                    const nome = document.createRange();
+                    nome.selectNodeContents(b.querySelector(".fqTexto b"));
+                    return nome.getBoundingClientRect().right < b.querySelector(".fqPreco").getBoundingClientRect().left;
+                }), `${onde}: o nome não encosta no preço`);
+                await fechar();
+                await secao("bens").getByRole("button", { name: "Ver Todos os 18" }).click();
+                await painel.locator(".fqLinha").first().waitFor();
+                assert.match(await painel.innerText(), /12 de 18|18/, onde);
+                await fechar();
                 await voltar();
                 await abrir("historico");
                 assert.equal(await page.locator("#pfTempo li").count(), 6, onde);

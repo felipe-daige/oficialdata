@@ -1401,6 +1401,9 @@ body.dark #pfV4 {
 /* O assunto aberto. */
 #pfV4 .pfDepois { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 0 16px 14px; }
 #pfV4 .pfDepois:empty { display: none; }
+/* No computador, a lista de uma categoria só aparece aberta, pelo menu Mais Ações. No celular a categoria não tem esse menu. */
+@media (min-width: 861px) { #pfV4[data-leitura] .pfSection .pfGrupo:has(> [data-pf-grupo$="-todas"]:not([open])) { display: none; } }
+@media (max-width: 860px) { #pfMenuTodas { display: none; } }
 #pfV4 [data-pf-tela]:not([hidden]) { box-sizing: border-box; min-width: 0; }
 #pfV4[data-leitura] #pfTelaFalta [data-fr-consultar] { display: none; }
 .pfAchar .fqFiltro { position: sticky; top: 0; z-index: 1; }

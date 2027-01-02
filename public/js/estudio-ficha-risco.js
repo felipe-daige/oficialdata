@@ -387,7 +387,7 @@ function telaProcessos(ctx) {
 const processos = assunto("processos", (ctx, { abre }) => {
     const p = ctx.leitura?.processos;
     if (!p) return {};
-    const justicas = new Map();
+    const nomes = palavrasLado(ctx), justicas = new Map();
     const incluir = (t, uf, estado) => {
         const nome = justica(t);
         if (!justicas.has(nome)) justicas.set(nome, []);
@@ -405,20 +405,21 @@ const processos = assunto("processos", (ctx, { abre }) => {
         const sem = tribunais.some(t => t.estado === "sem") || fontes.some(x => x.tom === "nao");
         const achou = tribunais.some(t => t.estado === "tem");
         const limpo = tribunais.every(t => t.estado === "nada" || fontes.some(x => fonteDe(x) === t.chave && x.tom === "ok"));
-        const tom = tribunais.some(t => t.re) ? "at" : total || achou ? "in" : sem || !limpo ? "nao" : "ok";
-        const rotulo = total ? (total > 9999 ? numero(total) : plural(total, "Processo", "Processos")) : achou ? "Total Não Informado"
+        const re = tribunais.reduce((n, t) => n + (t.re ?? 0), 0);
+        const tom = re ? "at" : total || achou ? "in" : sem || !limpo ? "nao" : "ok";
+        const rotulo = re ? `${nomes.re} em ${numero(re)}` : total ? (total > 9999 ? numero(total) : plural(total, "Processo", "Processos")) : achou ? "Total Não Informado"
             : sem ? "Sem Resposta" : limpo ? "Sem Processos" : "Não Informado";
         if (total) abre[id] = origem => porLado(ctx, titulo, tribunais, origem);
         else if (tribunais.length === 1 && tribunais[0].url && ctx.abrirResultado) abre[id] = origem => ctx.abrirResultado?.(tribunais[0].url, origem);
-        linhas.push({ id, titulo, tom, rotulo, abre: abre[id] && id,
+        linhas.push({ id, titulo, tom, rotulo, abre: abre[id] && id, ...(re && { sub: numero(total) + " no Total" }),
             ...(LOGO_JUSTICA[titulo] ? { logo: "/images/orgaos/" + LOGO_JUSTICA[titulo] } : tribunais.length === 1 && { fonte: tribunais[0].chave, url: tribunais[0].url }) });
     }
-    const nomes = palavrasLado(ctx), { esc, icon, dinheiro } = ctx.pecas;
+    const { esc, icon, dinheiro } = ctx.pecas;
     // Aqui o número é de processos. Dentro do lado vem a conta de cada tribunal.
     const lados = gruposPorLado(ctx, [...justicas.values()].flat()).filter(g => g.itens.length).map(g => {
         const id = "lado-" + g.id;
         abre[id] = origem => partes.abrirGrupo(ctx, g, origem);
-        return `<button type="button" class="fqLinha" data-fq-abre="${id}" aria-haspopup="dialog"><i data-fq-tom="${g.tom}"></i>
+        return `<button type="button" class="fqLinha" data-fq-abre="${id}" aria-haspopup="dialog">${ctx.pecas.iconeCategoria({ re: "processos", autora: "pessoa" }[g.id] ?? "doc")}
             <span class="fqTexto"><b>${esc(g.titulo)}</b></span><b class="fqValor">${esc(numero(g.id === "sem_lado" ? semLado(p) : p[g.id]))}</b><span class="fqIcone">${icon("arrow")}</span></button>`;
     });
     const resumo = lados.length ? `<div class="fqCaixa">${lados.join("")}</div>` : "";
@@ -438,7 +439,7 @@ const processos = assunto("processos", (ctx, { abre }) => {
             el.querySelector(frLado ? `[data-fr-lado="${frLado}"]` : `[data-fr-uf="${frUf}"]`).focus({ preventScroll: true });
         } });
     };
-    return { linhas: linhas.length ? linhas : undefined, corpo: resumo + valor + botao(ctx, "mapa", "Ver no Mapa") };
+    return { linhas: linhas.length ? linhas : undefined, lista: resumo, corpo: valor + botao(ctx, "mapa", "Ver no Mapa") };
 });
 
 /* Certidões */

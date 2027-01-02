@@ -8,6 +8,7 @@ use App\Models\MatriculaLeitura;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Cartorio\LeituraMatricula;
 use App\Services\Cartorio\LeituraMatriculaService;
+use App\Services\Consultas\Cartorio\ServentiaPorCns;
 use App\Services\Consultas\Fontes\Advocacia\CibImovelFonte;
 use App\Services\Consultas\Providers\SicarWfsProvider;
 use App\Services\Patrimonio\PatrimonioService;
@@ -29,6 +30,9 @@ final class ImovelEstudio
 
     private const IPTU = ['cnd_imovel_municipal', 'situacao_fiscal_imovel'];
 
+    /** Camadas da Prefeitura de São Paulo que pedem só a inscrição do IPTU (SQL). */
+    private const RISCOS = ['geosampa_desapropriacao', 'geosampa_tombamento', 'geosampa_areas_contaminadas', 'geosampa_geotecnico', 'geosampa_melhoramento_viario'];
+
     private const CAMPOS = [
         'cib' => 'CIB', 'codigo_incra' => 'Código do Incra', 'inscricao_iptu' => 'Inscrição do IPTU', 'car' => 'CAR',
     ];
@@ -37,7 +41,7 @@ final class ImovelEstudio
         'confirmado' => 'Confirmado na Matrícula', 'falta' => 'Falta Confirmar', 'foi' => 'Já Foi Dono',
     ];
 
-    public function __construct(private CatalogoFontesAvulsas $catalogo) {}
+    public function __construct(private CatalogoFontesAvulsas $catalogo, private ServentiaPorCns $serventias) {}
 
     public function daLeitura(?ConsultaResultado $resultado, array $dados): array
     {
@@ -169,18 +173,21 @@ final class ImovelEstudio
     {
         $i = $this->dados($bem);
         $situacao = $i['situacao'];
-        $atalho = $this->campos($i);
-        $fonte = $this->executavel(self::MATRICULA, $atalho, $bem->alvo_documento);
+        $uniao = $bem->tipo === Bem::TIPO_IMOVEL_UNIAO;
+        // A lista não espera a rede: o cartório ainda não traduzido chega com a página do imóvel.
+        $atalho = $this->campos($i, rede: false);
+        $fonte = $uniao ? null : $this->executavel(self::MATRICULA, $atalho, $bem->alvo_documento);
         $apto = $fonte !== null && $this->faltante($fonte, $atalho) === null;
 
         return [
             'bem_id' => $bem->id, 'desenho' => match (true) {
                 $situacao === 'foi' => 'vendida',
-                $situacao === 'falta' || $i['tipo'] === 'outro' => 'pista',
+                ($situacao === 'falta' && ! $uniao) || $i['tipo'] === 'outro' => 'pista',
                 default => $i['tipo'],
             },
             'situacao' => $situacao, 'titulo' => $i['titulo'], 'endereco' => $i['endereco'],
             'linhas' => array_slice($this->fatos($i), 0, 3),
+            'uniao' => $uniao,
             'atalho' => $apto && $situacao === 'falta' ? ['titulo' => 'Consultar Matrícula', 'chave' => $fonte, 'campos' => $this->camposDaFonte($fonte, $atalho)] : null,
         ];
     }
@@ -192,8 +199,9 @@ final class ImovelEstudio
         $pessoa = DB::table('pessoas')->where(['user_id' => $usuario, 'documento' => $bem->alvo_documento])->first(['id', 'nome']);
         $campos = $this->campos($i);
         $rural = $i['tipo'] === 'rural';
+        $uniao = $bem->tipo === Bem::TIPO_IMOVEL_UNIAO;
         $linhas = [
-            ['matricula', 'matricula', 'Matrícula Explicada', 'Titulares, Ônus e Histórico', self::MATRICULA],
+            ...($uniao ? [] : [['matricula', 'matricula', 'Matrícula Explicada', 'Titulares, Ônus e Histórico', self::MATRICULA]]),
             ...($rural ? [
                 ['mapa', 'mapa', 'Mapa da Propriedade', 'Área no Mapa e Crédito Rural', ['mapa_propriedade']],
                 ['car', 'car', 'Cadastro Ambiental Rural', 'Situação do CAR e Áreas de Preservação', ['car_imovel']],
@@ -203,16 +211,24 @@ final class ImovelEstudio
                 ['iptu', 'iptu', 'IPTU', 'Situação Fiscal do Imóvel', self::IPTU],
                 ['cib', 'cib', 'Cadastro na Receita', 'Cadastro Imobiliário Brasileiro', ['cib_imovel']],
             ]),
+            ...($rural ? [['demonstrativo', 'car', 'Demonstrativo do CAR', 'Reserva Legal e Preservação Permanente', ['car_demonstrativo']]] : []),
+            ...(! $rural && self::emSaoPaulo($i) ? [['riscos', 'mapa', 'Riscos do Terreno', 'Contaminação, Obras e Mais', self::RISCOS]] : []),
+            ...($uniao ? [] : [['certidao', 'certidoes', 'Certidão Oficial', 'Direto do Cartório', ['registradores_certidao']]]),
         ];
         $ofertas = collect($this->catalogo->gruposPorChave($usuario, array_values(array_unique(array_merge(...array_column($linhas, 4))))))
             ->flatMap(fn ($g) => $g['fontes'])->keyBy('chave')->all();
         $consultas = [];
         foreach ($linhas as [$chave, $icone, $titulo, $apoio, $fontes]) {
-            $fonte = $this->executavel($fontes, $campos, $bem->alvo_documento, $ofertas);
+            // Os riscos são um pedido só: entram as camadas que respondem agora e ainda não foram consultadas.
+            $executaveis = $chave !== 'riscos' ? [] : array_values(array_filter($fontes, fn ($f) => $this->executavel([$f], $campos, $bem->alvo_documento, $ofertas) !== null
+                && $this->resultadoPronto($usuario, $bem, $i, $chave, [$f], $campos) === null));
+            $fonte = $chave === 'riscos' ? ($executaveis[0] ?? null) : $this->executavel($fontes, $campos, $bem->alvo_documento, $ofertas);
             $cidadeEmPreparo = $chave === 'iptu' && empty($campos['imovel_prefeitura']);
-            $abrir = $chave === 'matricula'
-                ? $this->matriculaPronta($conta, $i)
-                : $this->resultadoPronto($usuario, $bem, $i, $chave, $fontes, $campos);
+            $abrir = match (true) {
+                $chave === 'matricula' => $this->matriculaPronta($conta, $i),
+                $executaveis !== [] => null,
+                default => $this->resultadoPronto($usuario, $bem, $i, $chave, $fontes, $campos),
+            };
             $falta = $fonte ? $this->faltante($fonte, $campos) : null;
             $estado = match (true) {
                 $abrir !== null => 'pronta',
@@ -224,7 +240,7 @@ final class ImovelEstudio
                 'pronta' => 'Pronta',
                 'preparo' => $cidadeEmPreparo ? 'Cidade em Preparação' : 'Em Preparação',
                 'falta' => 'Falta '.$falta['rotulo'],
-                default => $this->preco($ofertas[$fonte] ?? []),
+                default => $this->preco($ofertas[$fonte] ?? [], max(1, count($executaveis))),
             };
             if (filled($abrir['data'] ?? null)) {
                 $apoio .= ', de '.$abrir['data'];
@@ -232,12 +248,13 @@ final class ImovelEstudio
             $consultas[] = compact('chave', 'icone', 'titulo', 'apoio', 'estado', 'selo') + [
                 'campos' => (object) $this->camposDaFonte($fonte, $campos),
                 'falta' => $estado === 'falta' ? $falta : null, 'abrir' => $abrir['href'] ?? null,
-                'fontes' => $fonte === null ? [] : [$fonte],
+                'fontes' => $executaveis ?: ($fonte === null ? [] : [$fonte]),
             ];
         }
         $porChave = array_column($consultas, 'estado', 'chave');
         $onus = $i['onus'] ?? [];
         $resumo = match (true) {
+            $uniao => 'Imóvel da União',
             $i['situacao'] !== 'confirmado' => self::ROTULOS[$i['situacao']],
             $onus !== [] => implode(', ', array_map(fn ($tipo) => LeituraMatricula::TIPOS_ONUS[$tipo] ?? 'Ônus', array_unique($onus))),
             $i['onus_conhecidos'] ?? false => LeituraMatricula::SEM_ONUS,
@@ -322,7 +339,9 @@ final class ImovelEstudio
     private function resultadoPronto(int $conta, BemEncontrado $bem, array $i, string $chave, array $fontes, array $campos): ?array
     {
         $identificador = match ($chave) {
-            'mapa', 'car' => 'car',
+            'mapa', 'car', 'demonstrativo' => 'car',
+            'riscos' => 'sql',
+            'certidao' => 'imovel_matricula',
             'ccir' => 'codigo_imovel',
             'cib' => 'cib',
             'iptu' => 'inscricao_imobiliaria',
@@ -357,6 +376,11 @@ final class ImovelEstudio
                     $confere = $confere && (self::iguais($cidade, $campos['imovel_prefeitura'] ?? null)
                         || ($cidade === null && self::iguais(data_get($bloco, 'dados.municipio'), $bem->municipio)
                             && self::iguais(data_get($bloco, 'dados.uf'), $bem->uf)));
+                }
+                // Matrícula de mesmo número existe em outro cartório: só vale com o cartório e a cidade iguais.
+                if ($chave === 'certidao') {
+                    $confere = $confere && collect(['imovel_cartorio', 'imovel_municipio', 'imovel_uf'])
+                        ->every(fn ($c) => self::iguais($contexto[$c] ?? null, $campos[$c] ?? null));
                 }
                 if ($chave === 'sigef') {
                     $confere = collect($bloco['parcelas'] ?? [])->contains(fn ($p) => self::iguais($p['codigo_parcela'] ?? null, $campos['parcela_codigo'] ?? null)
@@ -393,7 +417,7 @@ final class ImovelEstudio
 
     private function faltante(string $fonte, array $campos): ?array
     {
-        $declarados = ['inscricao_imobiliaria' => 'inscricao_iptu', 'codigo_imovel' => 'codigo_incra'];
+        $declarados = ['inscricao_imobiliaria' => 'inscricao_iptu', 'sql' => 'inscricao_iptu', 'codigo_imovel' => 'codigo_incra'];
         foreach ($this->catalogo->requisitosAlvoDe($fonte) as $requisito) {
             if (blank($campos[$requisito] ?? null)) {
                 $campo = $declarados[$requisito] ?? $requisito;
@@ -405,7 +429,7 @@ final class ImovelEstudio
         return null;
     }
 
-    private function preco(array $oferta): string
+    private function preco(array $oferta, int $quantas = 1): string
     {
         if (! ($oferta['cota']['cheia'] ?? true)) {
             return 'Usa Sua Cota';
@@ -413,7 +437,7 @@ final class ImovelEstudio
         if (($oferta['preco_sob_consulta'] ?? false) || ! isset($oferta['preco'])) {
             return 'Sob Consulta';
         }
-        $valor = 'R$ '.number_format($oferta['preco'], 2, ',', '.');
+        $valor = 'R$ '.number_format($oferta['preco'] * $quantas, 2, ',', '.');
 
         return ($oferta['preco_a_partir_de'] ?? false) ? 'A Partir de '.$valor : $valor;
     }
@@ -451,14 +475,24 @@ final class ImovelEstudio
         ];
     }
 
-    private function campos(array $i): array
+    private static function emSaoPaulo(array $i): bool
+    {
+        return self::normalizar($i['municipio'] ?? '') === self::normalizar('São Paulo') && $i['uf'] === 'SP';
+    }
+
+    private function campos(array $i, bool $rede = true): array
     {
         $prefeitura = collect(CidadesImovel::opcoes())->first(fn ($o) => self::iguais(strtok($o['label'], '('), $i['cidade']));
         $numero = $i['cartorio_numero'] ?? self::numeroCartorio($i['cartorio']);
+        // O pedido vai à cidade do cartório, que pode ser outra. O código dele (CNS) diz as duas coisas.
+        $cns = str_pad((string) preg_replace('/\D/', '', (string) ($i['cns'] ?? '')), 6, '0', STR_PAD_LEFT);
+        $serventia = $i['situacao'] === 'falta' && $cns !== '000000' ? $this->serventias->resolver($cns, $rede) : null;
+        $numero = $serventia['cartorio'] ?? $numero;
 
         return array_filter([
             'imovel_matricula' => $i['matricula'], 'imovel_cartorio' => $numero,
-            'imovel_municipio' => $i['municipio'], 'imovel_uf' => $i['uf'],
+            'imovel_municipio' => $serventia['cidade'] ?? $i['municipio'], 'imovel_uf' => $serventia['uf'] ?? $i['uf'],
+            'sql' => self::emSaoPaulo($i) ? $i['inscricao_iptu'] : null,
             'imovel_prefeitura' => $prefeitura['valor'] ?? null, 'inscricao_imobiliaria' => $i['inscricao_iptu'],
             'car' => $i['car'], 'cib' => $i['cib'], 'codigo_imovel' => $i['codigo_incra'],
             'uf_sede' => $i['uf'], 'municipio_sede' => $i['municipio'],
@@ -506,7 +540,9 @@ final class ImovelEstudio
 
     private static function numeroCartorio(?string $cartorio): ?string
     {
-        return preg_match('/^\s*0*(\d+)(?:\s*[º°]|\s*$)/u', (string) $cartorio, $m) === 1 ? $m[1] : null;
+        $numero = preg_match('/^\s*0*(\d+)\s*$/', (string) $cartorio, $m) === 1 ? $m[1] : ServentiaPorCns::ordinalDoNome($cartorio);
+
+        return $numero === null ? null : (string) $numero;
     }
 
     private static function localRegistro(array $i): ?string

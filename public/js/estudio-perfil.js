@@ -908,6 +908,7 @@ export function createProfile({
                     !leitura && !pj && !d.obito && { id: "pfMenuObito", icone: "doc", titulo: "Consulta de Óbito" },
                     f.procedencia && { id: "pfMenuOrigem", icone: "doc", titulo: "Procedência da Ficha" },
                     leitura && { id: "pfMenuConsulta", icone: "busca", titulo: "Nova Consulta", apoio: "Escolher o que você quer saber" },
+                    leitura && { id: "pfMenuTodas", icone: "list", titulo: "Todas as Consultas", apoio: "As desta categoria, uma a uma" },
                     leitura && { id: "pfMenuQuadro", icone: "rede", titulo: "Ver no Quadro", apoio: "O desenho das ligações" },
                     // Sem o seletor de caso na capa, cada caso da pessoa tem a própria linha.
                     ...(leitura ? f.casos || [] : []).map(c => ({ href: "#caso/" + Number(c.id), icone: "folder", titulo: "Abrir Caso", apoio: tituloEstudio(c.nome || "Caso " + c.id) })),
@@ -983,6 +984,14 @@ export function createProfile({
         const nomeBotao = $("#pfNameSources");
         if (leitura) {
             $("#pfMenuQuadro").onclick = () => view(1);
+            // A lista fica no fim da categoria e só aparece quando é pedida.
+            $("#pfMenuTodas").onclick = () => {
+                const lista = $(`#pfGrupo-${CSS.escape(vista)}-todas`);
+                if (!lista) return view(3);
+                lista.open = true;
+                lista.parentElement.scrollIntoView({ block: "start" });
+                lista.firstElementChild.focus({ preventScroll: true });
+            };
             $("#pfMenuCopiar").onclick = () => $(".vDocument [data-copy]").click();
             // O clique que fecha a folha também fecharia o menu recém-aberto.
             $("#pfMenuSistema").onclick = () => setTimeout(() => $("#menu").click());
@@ -1311,11 +1320,11 @@ export function createProfile({
                 <small>${esc(i.em)}</small></li>`).join("") || "<li><p>Nada registrado ainda.</p></li>";
             // Histórico comprido mostra o mais novo e guarda o resto por mês.
             const meses = Map.groupBy(longo ? mostrar.slice(6) : [], i => i.em.slice(3, 10));
-            gruposDoTempo = [...meses].map(([mes, lista]) => ({ id: "mes-" + mes, tom: "g0",
+            gruposDoTempo = [...meses].map(([mes, lista]) => ({ id: "mes-" + mes, categoria: "calendario",
                 titulo: tituloEstudio(new Date(mes.slice(3) + "-" + mes.slice(0, 2) + "-15").toLocaleDateString("pt-BR", { month: "long", year: "numeric" })),
                 itens: lista.map((i, n) => ({ id: mes + n, titulo: i.titulo, apoio: [i.apoio, i.em].filter(Boolean).join(", "), url: i.url,
                     dados: [["Quando", i.em], ["O Que", i.apoio], ["Quem", i.autor]].filter(([, v]) => v) })) }));
-            if (leitura) $("#pfMeses").innerHTML = partes.grupos({ pecas: { esc, icon } }, gruposDoTempo);
+            if (leitura) $("#pfMeses").innerHTML = partes.grupos({ pecas: { esc, icon, iconeCategoria } }, gruposDoTempo);
         }
         function marcarVisita() {
             if (!leitura || visitou) return;
@@ -1577,6 +1586,7 @@ export function createProfile({
             estado, imoveis, faltas: [], cota: null, marcas: { ...f.marcas, ...data.marcas },
             contatos: { home: groups.home, telefone: groups.telefone, email: groups.email },
             compartilhados: sharedWith,
+            imovel: (id, dados) => api("/imovel/" + id, dados, dados ? "PATCH" : undefined),
             previaLocal: (token, fachada) => api(`${path}/localizacao/${token}${fachada ? "?fachada=1" : ""}`),
             // Com o painel aberto, a bolinha cai no botão dele.
             botaoPrincipal: () => EstudioGaveta.el.querySelector("[data-pf-azul]") || $("#pfCompletar"),
