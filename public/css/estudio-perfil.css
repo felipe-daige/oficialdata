@@ -1278,7 +1278,6 @@ body.dark #pfV4 {
 #pfV4 .pfTituloCategoria[data-leitura] > .odBotao { flex: none; }
 #pfV4 .pfTituloCategoria[data-leitura] > .odBotao:disabled { visibility: hidden; }
 #pfV4 .pfTela:has(> .fpTela) { padding: 0 16px 12px; }
-#pfV4 #pfFaltas:has(> .pfGrupo > [data-pf-grupo="falta-todas"]) { padding: 0; }
 #pfV4 .pfObjetivos { display: grid; }
 #pfV4 [data-pf-objetivo] > svg { align-self: center; }
 
@@ -1511,7 +1510,7 @@ body.dark #pfV4 {
     #pfV4[data-leitura] .pfTela:has(> .fpTela) { padding: 0; }
     #pfV4[data-leitura] .pfDepois { padding: 0; }
     #pfV4[data-leitura] .pfTela:not([hidden]) + .pfDepois { margin-top: 12px; }
-    #pfV4[data-leitura] .pfGrupo:has(> [data-pf-grupo$="-todas"], > [data-pf-grupo=cruzamentos]) { margin-top: 12px; border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); overflow: hidden; }
+    #pfV4[data-leitura] .pfGrupo:has(> [data-pf-grupo$="-todas"], > [data-pf-grupo=cruzamentos], > [data-pf-grupo="processos-justica"]) { margin-top: 12px; border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); overflow: hidden; }
     #pfV4[data-leitura] .pfFalta { margin: 0; border: 0; border-radius: 0; background: none; overflow: visible; }
     #pfV4[data-leitura] #pfTelaFalta > .fr { margin-bottom: 12px; border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); overflow: hidden; }
     #pfV4[data-leitura] #pfTempo li { grid-template-columns: 34px minmax(0, 1fr) auto; }

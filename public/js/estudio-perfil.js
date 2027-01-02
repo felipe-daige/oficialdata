@@ -780,7 +780,7 @@ export function createProfile({
                     status ? info(status) : "",
                     ...identity.filter((v) => v.valor && !sameValue(v.valor, name)).map((v) => info(identityValue(v, profileType), tituloEstudio(v.label))),
                 ].filter(Boolean), 1) : personalRows(),
-                linhas: linhasDe("doc", cadastral), atalhos: pj ? "" : camposAusentes,
+                linhas: linhasDe("doc", cadastral), atalhos: pj || leitura ? "" : camposAusentes,
                 fontes: [cadastral, ...(pj ? [] : complements.filter(([chave]) => chave !== "cadastro_pf"))],
             },
             localizar: {
@@ -910,7 +910,7 @@ export function createProfile({
                     !leitura && !pj && !d.obito && { id: "pfMenuObito", icone: "doc", titulo: "Consulta de Óbito" },
                     f.procedencia && { id: "pfMenuOrigem", icone: "doc", titulo: "Procedência da Ficha" },
                     leitura && { id: "pfMenuConsulta", icone: "busca", titulo: "Nova Consulta", apoio: "Escolher o que você quer saber" },
-                    leitura && { id: "pfMenuTodas", icone: "list", titulo: "Todas as Consultas", apoio: "As desta categoria, uma a uma" },
+                    leitura && { id: "pfMenuTodas", icone: "list", titulo: "Consultas Feitas", apoio: "As desta categoria, uma a uma" },
                     leitura && { id: "pfMenuQuadro", icone: "rede", titulo: "Ver no Quadro", apoio: "O desenho das ligações" },
                     // Sem o seletor de caso na capa, cada caso da pessoa tem a própria linha.
                     ...(leitura ? f.casos || [] : []).map(c => ({ href: "#caso/" + Number(c.id), icone: "folder", titulo: "Abrir Caso", apoio: tituloEstudio(c.nome || "Caso " + c.id) })),
@@ -948,7 +948,7 @@ export function createProfile({
         <button class="odAba" id="pfFaltaCelular" type="button" data-pf-ir="falta" aria-controls="pfFaltaPainel" aria-expanded="false">${contaFalta(pendentes.size)}Falta Consultar${icon("arrow")}</button>
         <section id="pfFaltaPainel" class="pfCartao pfFalta" hidden>
             ${leitura ? `<div class="pfTituloCategoria" data-leitura>${contaFalta(pendentes.size)}<div><h2>Falta Consultar</h2><p class="pfResposta" id="pfRespostaFalta">${barra("70%")}</p></div></div><div id="pfTelaFalta"><div class="fr" aria-hidden="true">${linhasEspera(Math.min(pendentes.size, 6))}</div></div>` : "<header><h2>Falta Consultar</h2></header>"}
-            <div id="pfFaltas"></div><p id="pfFaltasVazio" hidden>Nenhuma consulta pendente na ficha.</p>
+            ${leitura ? "" : '<div id="pfFaltas"></div><p id="pfFaltasVazio" hidden>Nenhuma consulta pendente na ficha.</p>'}
         </section>
         <section id="pfSem" class="pfCartao" hidden><header><h2>Sem Resposta do Órgão</h2>
             <button class="odBotao" data-pf-ir="resumo">Voltar ao Resumo</button></header><div></div></section>
@@ -1653,7 +1653,7 @@ export function createProfile({
                 }
                 return !!feito;
             },
-            conferir: chave => conferir(chave),
+            conferirRegistro: (fontes, origem) => conferirRegistro(fontes, origem),
             tarefa: ({ titulo, descricao, origem, voltar }) => window.tarefaEstudio({ titulo, descricao, origem, voltar, ligados: [{ tipo: "pessoa", id: p.id }] }),
             // O acompanhamento tem tela própria, com a escolha das fontes e o preço do mês.
             avisarPessoa: () => location.assign(monitor),
@@ -1785,11 +1785,12 @@ export function createProfile({
             return { icone: destino, titulo, motivo, preco: precoCategoria.get(destino),
                 fazer: origem => completarCom(titulo, faltas.get(destino).filter(([fonte]) => fontes.includes(fonte)), "brilho", { origem, desmarcar: true }) };
         }
-        // A tela do assunto, o passo seguinte e, fechadas, as linhas de todas as consultas.
+        // A tela do assunto, o passo seguinte e, fechadas, as linhas das consultas feitas. O que falta fica só na gaveta.
         const passosDoAssunto = new Map(), soltar = new Map();
         function montarTela(chave, corpo) {
             const proximo = corpo.querySelector("[data-proximo-bens]");
-            const resto = [...corpo.children].slice(1).filter(filho => filho !== proximo);
+            const justica = [...corpo.querySelectorAll(":scope > .pfJudicial")];
+            const resto = [...corpo.children].slice(1).filter(filho => filho !== proximo && !justica.includes(filho));
             const total = corpo.querySelectorAll(".pfLinha").length;
             const anterior = ordem[ordem.indexOf(chave) - 1], seguinte = ordem[ordem.indexOf(chave) + 1];
             corpo.insertAdjacentHTML("beforeend", '<div class="pfTela"></div><div class="pfDepois"></div>');
@@ -1802,7 +1803,14 @@ export function createProfile({
                 lista.innerHTML = pistas.map(linhaCruz).join("");
                 corpo.append(grupo("cruzamentos", "Cruzamentos", contar(pistas.length, "Encontrado", "Encontrados"), [lista]));
             }
-            if (resto.length) corpo.append(grupo(chave + "-todas", "Todas as Consultas", contar(total, "Consulta", "Consultas"), resto));
+            if (total) corpo.append(grupo(chave + "-todas", "Consultas Feitas", contar(total, "Consulta", "Consultas"), resto));
+            else {
+                const guardado = document.createElement("div");
+                guardado.hidden = true;
+                guardado.append(...resto);
+                corpo.append(guardado);
+            }
+            if (justica.length) corpo.append(grupo(chave + "-justica", "Escolher por Justiça", "Ou por Assunto", justica));
             // No pé, o assunto anterior e o próximo. O primeiro não tem anterior, e o último volta à lista.
             const vizinho = (destino, rotulo) => `<button type="button" class="pfAssunto pfSegue"${rotulo === "Anterior" ? " data-volta" : ""} data-pf-ir="${destino || "resumo"}">${iconeCategoria(destino || "list")}
                 <span><b>${destino ? tituloCategoria(destino) : "Todos os Assuntos"}</b><small${tomResumo[destino] ? ` data-tom="${tomResumo[destino]}"` : ""}>${destino ? comSinal(destino) : "Você viu o último"}</small></span><em>${rotulo}</em>${icon("arrow")}</button>`;
@@ -1871,7 +1879,7 @@ export function createProfile({
                 faltantes.before(destino);
                 respostasPorCategoria.set(chave, falhas);
             } else falhas.remove();
-            if (faltantes.childElementCount) {
+            if (!leitura && faltantes.childElementCount) {
                 const n = faltantes.childElementCount;
                 const destino = grupo(chave + "-falta", "Falta Consultar", contar(n, "Consulta", "Consultas"), [faltantes]);
                 corpo.append(destino);
@@ -1883,7 +1891,6 @@ export function createProfile({
             if (corpo.childElementCount === 1) corpo.insertAdjacentHTML("beforeend", '<p class="pfSemDados">Nenhum dado nesta categoria.</p>');
             section.querySelector(".odCatAbre").onclick = () => navegar(chave, true);
         }
-        if (leitura) $("#pfFaltas").replaceChildren(grupo("falta-todas", "Todas as Consultas", "Por Categoria", [...$("#pfFaltas").children]));
         const texto = v => normalizeText(v).replace(/[().,/+-]/g, "").trim();
         const buscar = (valor, termos) => termos.every(termo => texto(valor).includes(termo));
 
@@ -2016,8 +2023,8 @@ export function createProfile({
                     for (const row of rows) moverPara(row, detalhes.lastElementChild);
                     total += rows.length;
                 }
-                $("#pfFaltasVazio").hidden = !!total;
                 if (leitura) ligarTela("falta", $("#pfTelaFalta"));
+                else $("#pfFaltasVazio").hidden = !!total;
             } else if (vista === "sem") for (const itens of respostasPorCategoria.values()) moverPara(itens, sem.lastElementChild);
             ajustar();
             if (leitura) topo();
@@ -2305,8 +2312,15 @@ export function createProfile({
                 button.onclick = () => completarAssunto(chave, button.checkVisibility() && button.getClientRects().length ? button : $("#pfCompletar"));
             }
         }
-        function completarAssunto(chave, origem, voltar) {
-            const faltam = (faltas.get(chave) || []).filter(([fonte]) => catalogoPorChave?.has(fonte));
+        // Situação do CPF e Óbito abrem a gaveta de Identidade inteira, só com a fonte tocada marcada.
+        async function conferirRegistro(fontes, origem) {
+            await loadCatalog().catch(() => null);
+            if (!offers.isConnected) return;
+            const fonte = fontes.find(chave => catalogoPorChave?.get(chave)?.estado === "disponivel");
+            return completarAssunto("identidade", origem, null, fonte ? [[fonte]] : []);
+        }
+        function completarAssunto(chave, origem, voltar, marcar) {
+            const faltam = marcar || (faltas.get(chave) || []).filter(([fonte]) => catalogoPorChave?.has(fonte));
             const pedido = window.fontesDoAssunto.pedido(chave, { faltam, fontes: blocos[chave].fontes || [], regiao, semRegiao });
             pedido.atalhos = atalhosDe(chave);
             if (chave === "credito" && reunido) {
@@ -2481,7 +2495,7 @@ export function createProfile({
             const linhasDaFicha = new Set(all(".pfLinha").map(el => el.dataset.linha));
             const topics = new Map();
             for (const c of catalog) {
-                if (linhasDaFicha.has(c.chave) || presets.has(c.chave) || results.has(c.chave) || catalogOnly.has(c.chave) || !window.fontesDoAssunto.daPessoa(c)) continue;
+                if (linhasDaFicha.has(c.chave) || fontesDaFicha.has(c.chave) || presets.has(c.chave) || results.has(c.chave) || catalogOnly.has(c.chave) || !window.fontesDoAssunto.daPessoa(c)) continue;
                 const title = categoriaDaFonte(c.chave);
                 if (!topics.has(title)) topics.set(title, []);
                 topics.get(title).push(c);

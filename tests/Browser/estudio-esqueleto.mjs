@@ -272,30 +272,17 @@ async function testarFicha({ page, segurar, capturar, medir }) {
     assert.ok(prontas.length === 12 && prontas.every(([nome, top, height], i) => nome === naEspera[i][0]
         && Math.abs(top - naEspera[i][1]) <= 2 && Math.abs(height - naEspera[i][2]) <= 2), JSON.stringify({ naEspera, prontas }));
     await abrirFaltasFicha(page);
-    const secoes = { oferta: ".pfFalta .pfRow[data-preset=cadastro_pf]", regioes: ".pfFalta [data-local=cnd_estadual]" };
+    // Uma lista só: a espera ocupa o lugar dela e o catálogo confirma quais fontes entram.
     await page.locator("#pfOptions[data-esqueleto]").waitFor({ state: "attached" });
-    const antesCatalogo = {};
-    for (const [nome, seletor] of Object.entries(secoes)) {
-        await page.locator(seletor).evaluate(el => el.scrollIntoView({ block: "center" }));
-        antesCatalogo[nome] = await capturar(nome, seletor);
-    }
-    const ofertas = () => page.locator("#pfFaltas .pfLinha:visible").evaluateAll(lista => lista.map(el => ({
-        grupo: el.closest("details").dataset.pfGrupo,
-        chave: el.dataset.linha,
-        local: el.dataset.lugar,
-        altura: el.getBoundingClientRect().height,
-    })));
-    const alturas = await ofertas();
-    const chavesOfertadas = new Set(respostas["/catalogo/3"].map(f => f.chave));
-    assert.ok(alturas.some(f => !chavesOfertadas.has(f.chave)), "A espera inclui fontes que ainda precisam ser confirmadas");
+    assert.ok(await page.locator("#pfTelaFalta .fr[aria-hidden=true]").isVisible());
+    assert.equal(await page.locator(".pfFalta details, #pfTelaFalta [data-fr-falta]").count(), 0);
     catalogo();
-    await page.locator('#pfOptions .pfTopic').first().waitFor({ state: "attached" });
-    assert.deepEqual(await ofertas(), alturas.filter(f => chavesOfertadas.has(f.chave)));
-    for (const [nome, seletor] of Object.entries(secoes)) {
-        await page.locator(seletor).evaluate(el => el.scrollIntoView({ block: "center" }));
-        // As perguntas de Falta Consultar chegam acima da lista. Aqui a medida é a altura da linha.
-        medir(nome, antesCatalogo[nome], (await page.locator(seletor).boundingBox()).height);
-    }
+    await page.locator("#pfTelaFalta [data-fr-falta]").first().waitFor({ state: "attached" });
+    const chavesOfertadas = new Set(respostas["/catalogo/3"].map(f => f.chave));
+    const ofertas = await page.locator("#pfTelaFalta [data-fr-falta]").evaluateAll(els => els.map(el => el.dataset.frFalta));
+    assert.ok(ofertas.length && ofertas.every(chave => chavesOfertadas.has(chave)), ofertas.join());
+    assert.equal(new Set(ofertas).size, ofertas.length, "Cada fonte aparece uma vez");
+    assert.equal(await page.locator(".pfFalta details").count(), 0);
 }
 
 async function testarConsultas({ page, segurar, capturar, medir }) {
