@@ -1781,7 +1781,7 @@ export function createProfile({
             const proximo = corpo.querySelector("[data-proximo-bens]");
             const resto = [...corpo.children].slice(1).filter(filho => filho !== proximo);
             const total = corpo.querySelectorAll(".pfLinha").length;
-            const seguinte = ordem[ordem.indexOf(chave) + 1];
+            const anterior = ordem[ordem.indexOf(chave) - 1], seguinte = ordem[ordem.indexOf(chave) + 1];
             corpo.insertAdjacentHTML("beforeend", '<div class="pfTela"></div><div class="pfDepois"></div>');
             passo.signal.addEventListener("abort", partes.ligar(corpo.lastElementChild, ctx, { get sugestao() { return passosDoAssunto.get(chave); } }));
             if (proximo) corpo.append(proximo);
@@ -1793,8 +1793,10 @@ export function createProfile({
                 corpo.append(grupo("cruzamentos", "Cruzamentos", contar(pistas.length, "Encontrado", "Encontrados"), [lista]));
             }
             if (resto.length) corpo.append(grupo(chave + "-todas", "Todas as Consultas", contar(total, "Consulta", "Consultas"), resto));
-            corpo.insertAdjacentHTML("beforeend", `<button type="button" class="pfAssunto pfSegue" data-pf-ir="${seguinte || "resumo"}">${iconeCategoria(seguinte || "list")}
-                <span><b>${seguinte ? tituloCategoria(seguinte) : "Todos os Assuntos"}</b><small${tomResumo[seguinte] ? ` data-tom="${tomResumo[seguinte]}"` : ""}>${seguinte ? comSinal(seguinte) : "Você viu o último"}</small></span><em>${seguinte ? "Próximo" : "Voltar"}</em>${icon("arrow")}</button>`);
+            // No pé, o assunto anterior e o próximo. O primeiro não tem anterior, e o último volta à lista.
+            const vizinho = (destino, rotulo) => `<button type="button" class="pfAssunto pfSegue"${rotulo === "Anterior" ? " data-volta" : ""} data-pf-ir="${destino || "resumo"}">${iconeCategoria(destino || "list")}
+                <span><b>${destino ? tituloCategoria(destino) : "Todos os Assuntos"}</b><small${tomResumo[destino] ? ` data-tom="${tomResumo[destino]}"` : ""}>${destino ? comSinal(destino) : "Você viu o último"}</small></span><em>${rotulo}</em>${icon("arrow")}</button>`;
+            corpo.insertAdjacentHTML("beforeend", `<div class="pfVizinhos" role="group" aria-label="Outros Assuntos">${anterior ? vizinho(anterior, "Anterior") : ""}${vizinho(seguinte, seguinte ? "Próximo" : "Voltar")}</div>`);
             desenharTela(chave);
         }
         // Desenha de novo quando o catálogo chega: só então se sabe o que falta e quanto custa.

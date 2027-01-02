@@ -52,6 +52,7 @@ final class AgendaCargas
         'lista_leiloes_globo' => '25 9 * * *',
         'lista_leiloes_grupolance' => '30 9 * * *',
         'lista_leiloes_web' => '33 9 * * *',
+        'lista_leiloes_judiciais' => '38 9 * * *',
         'lista_leiloes_dlance' => '35 9 * * *',
     ];
 

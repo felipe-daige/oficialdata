@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 uses(RefreshDatabase::class);
 
@@ -190,7 +191,9 @@ it('troca a publicação, reaproveita a posição e mantém a última carga boa 
     expect($r['linhas'])->toBe(5)->and(strlen($r['versao']))->toBe(20);
     $this->travel(1)->days();
     $cinco['J5'] = new RuntimeException('Página inesperada com conteúdo reservado');
+    $avisos = Log::spy();
     expect(sincronizarLeiloesTeste($cinco))->toMatchArray(['linhas' => 4, 'erros' => 1]);
+    $avisos->shouldHaveReceived('warning')->once()->with('Leilão não lido.', Mockery::on(fn ($c) => $c['fonte'] === 'mega' && $c['motivo'] === 'Página inesperada com conteúdo reservado'));
     Http::assertSentCount(11);
     expect($db->table('lista_leiloes_mega')->count())->toBe(4)
         ->and($db->select("select tablename from pg_tables where schemaname = current_schema() and tablename like 'lista_leiloes_mega_c%'"))->toHaveCount(1);
