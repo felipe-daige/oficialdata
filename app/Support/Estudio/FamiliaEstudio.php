@@ -36,9 +36,9 @@ class FamiliaEstudio
         'vinculos' => '/^jucesp_nire_socio/',
         'localizar' => '/^titular_email$/',
         'integridade' => '/^(improbidade$|ceis$|cnep$|cgu_cnc|cepim$|leniencia$|ceaf$|tce_|tcu_|ibama_|sit_trabalho_escravo$|ofac_|onu_|ue_|uk_|pep_|icij_)/',
-        'bens' => '/^(veicular_|registradores_|onr_|spu_|cib_|nirf_|sncr_|geosampa_|inpi_|avcb_|cetesb_areas_contaminadas$|mapa_propriedade$|situacao_fiscal_imovel$|imoveis_iptu$|pref_sp_valor_referencia$|pesquisa_previa_)/',
+        'bens' => '/^(veicular_|registradores_|onr_|spu_|cib_|nirf_|sncr_|geosampa_|inpi_|avcb_|cetesb_areas_contaminadas$|mapa_propriedade$|situacao_fiscal_imovel$|imoveis_iptu$|pref_sp_valor_referencia$|pesquisa_previa_|garantia_safra$)/',
         'dividas' => '/^(quod_restritivo_acoes$|sefaz_mg_(cadin|protesto)$|pref_sp_divida_ativa$)/',
-        'credito' => '/^(bcb_valores_receber$|garantia_safra$)/',
+        'credito' => '/^bcb_valores_receber$/',
         'processos' => '/^(trt|tse_processos$|datajud_|siam_processos$|cade_processos$|cnj_seeu|comprot_|rfb_representacao|mandado_prisao$)/',
     ];
 

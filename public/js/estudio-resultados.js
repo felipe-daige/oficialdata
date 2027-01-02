@@ -1759,7 +1759,7 @@
           grupo ? `<p><span>${porExtenso(grupo.quantidade, um, plural)}</span><strong>${reaisCredito(centavosCredito(grupo.valor))}</strong></p>` : "").join("")}</div>`).join("")}</div></section>` : ""}
       ${reunido.parcial ? '<p class="creditoNota">Uma base informou mais do que detalhou.</p>' : ""}
       ${falhas.map(b => `<p class="creditoNota">${b.chave === "protestos" ? "A consulta de protestos" : "A " + escCredito(b.nome)} não respondeu. Pode haver dívida nela.</p>`).join("")}
-      <div data-credito-passo></div><p class="creditoNota">${dias ? escCredito(dias) + ". " : ""}Base privada de crédito, não é certidão.</p>
+      <div data-credito-passo></div><p class="creditoNota">${dias ? escCredito(dias) + ". " : ""}Informação de bureau de crédito, não é certidão.</p>
     </section>`;
   }
 
@@ -1797,7 +1797,7 @@
         ${listaCredores(grupos, total, creditoCredor, limite, media)}
         ${verCredores(grupos.length, creditoCredor, limite, media, resultado, fonte)}
         ${qtd > registros.length && !neg?.nada ? `<p class="creditoNota">O bureau informou ${porExtenso(qtd, "registro")} e detalhou ${registros.length}.</p>` : ""}
-        ${!media ? `<div data-credito-passo></div><p class="creditoNota">${dia ? "Consulta de " + dia + ". " : ""}Base privada de crédito, não é certidão.</p>` : ""}
+        ${!media ? `<div data-credito-passo></div><p class="creditoNota">${dia ? "Consulta de " + dia + ". " : ""}Informação de bureau de crédito, não é certidão.</p>` : ""}
       </section>`;
     },
     montar(el, html) {

@@ -32,7 +32,7 @@ class SerasaFonte extends FonteSollosBase implements FonteSemComprovanteDaOrigem
 
     protected function origemBase(): string
     {
-        return 'Informação de crédito da Serasa (base privada). A consulta não emite certidão.';
+        return 'Informação de crédito da Serasa. A consulta não emite certidão.';
     }
 
     /** O cache de deduplicação da consulta guarda o envelope retornado pelo provider. */

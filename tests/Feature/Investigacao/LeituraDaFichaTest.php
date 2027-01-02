@@ -126,7 +126,7 @@ it('expõe a falha da base sem transformar a falta de resposta em ausência de n
 
     expect(leituraDaPessoa($id)['credito'])->toMatchArray([
         'score' => null, 'negativacoes' => null, 'renda' => null, 'zona' => null, 'scores' => [], 'itens' => [], 'protestos' => 'falta',
-        'bases' => [['base' => 'boavista', 'nome' => 'Boa Vista', 'fonte' => $fonte, 'estado' => 'falha',
+        'bases' => [['base' => 'boavista', 'nome' => 'Boa Vista', 'fonte' => $fonte, 'estado' => 'falha', 'quantidade' => null,
             'url' => route('app.consulta.lote.show', ['id' => $lote->id]).'?fonte='.$fonte]],
     ]);
 });
@@ -193,7 +193,7 @@ it('informa a consulta de protestos mesmo sem dados de bureau', function (array 
     guardarParaLeitura($this->titular, 'protestos', $dados);
 
     expect(leituraDaPessoa($id)['credito'])->toMatchArray(['protestos' => $estado, 'negativacoes' => null,
-        'bases' => [['base' => 'boavista', 'nome' => 'Boa Vista', 'fonte' => 'credito_score_pf', 'estado' => 'falta', 'url' => null]],
+        'bases' => [['base' => 'boavista', 'nome' => 'Boa Vista', 'fonte' => 'credito_score_pf', 'estado' => 'falta', 'quantidade' => null, 'url' => null]],
     ]);
 })->with([
     [['protestos' => ['status' => 'Negativa', 'nada_consta' => true, 'total_registros' => 0]], 'respondeu'],
@@ -408,6 +408,17 @@ it('mostra as pendências do CADIN paulistano e onde regularizar', function () {
     $itens = leituraDaPessoa($id)['dividas']['itens'];
     expect($itens[0])->toMatchArray(['titulo' => 'Órgão Modelo', 'pendencias' => 20, 'regularizar' => 'Rua Exemplo, 1', 'valor' => null, 'soma' => false])
         ->and($itens[1])->toMatchArray(['titulo' => 'Procuradoria - Departamento Fiscal', 'pendencias' => 6])->not->toHaveKey('regularizar');
+});
+
+it('identifica o protesto sem credor pelo dia e pela cidade', function () {
+    $id = pessoaParaLeitura($this->titular);
+    guardarParaLeitura($this->titular, 'protestos', ['protestos' => ['status' => 'Positiva', 'nada_consta' => false, 'total_registros' => 2, 'registros' => [
+        ['data_protesto' => '2026-06-12', 'cidade' => 'SAO PAULO', 'uf' => 'SP', 'valor_protestado' => 'R$ 870,00'],
+        ['credor' => 'Credor Modelo', 'valor_protestado' => 'R$ 10,00']]]]);
+
+    $itens = leituraDaPessoa($id)['dividas']['itens'];
+    expect($itens[0])->toMatchArray(['sem_nome' => true, 'dia' => '12/06/2026', 'data' => '2026-06', 'lugar' => 'São Paulo, SP', 'valor' => 870.0])
+        ->and($itens[1])->toMatchArray(['titulo' => 'Credor Modelo', 'sem_nome' => false, 'dia' => null, 'lugar' => null]);
 });
 
 it('esconde a falha da fonte fora de venda e conserva a resposta guardada', function () {

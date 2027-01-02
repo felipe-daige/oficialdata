@@ -94,6 +94,6 @@
             <div><strong>Pedir Comprovantes</strong> de acordo ou de quitação.</div>
             <div><strong>Pedir Garantia</strong> antes de contratar ou vender a prazo.</div>
         @endif
-        <div style="{{ $apoio }} margin-top: 12px;">Base privada de crédito, não é certidão. Use só para a finalidade declarada.</div>
+        <div style="{{ $apoio }} margin-top: 12px;">Informação de bureau de crédito, não é certidão. Use só para a finalidade declarada.</div>
     @endunless
 </div>

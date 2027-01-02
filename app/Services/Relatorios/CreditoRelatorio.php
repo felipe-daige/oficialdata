@@ -189,7 +189,7 @@ class CreditoRelatorio
     {
         return [
             'chave' => $chave,
-            'origem' => 'Bureau de crédito · base privada',
+            'origem' => 'Bureau de crédito',
             'em' => $this->leitor->metaDe($dados, $chave)['em'] ?? null,
             'situacao' => $this->leitor->situacao($dados, $chave),
         ] + array_intersect_key($this->leitor->bloco($dados, $chave) ?? [], array_flip($campos));
