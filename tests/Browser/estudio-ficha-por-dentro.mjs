@@ -424,6 +424,7 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 await painel.getByRole("button", { name: "Ver Busca no Cartório" }).waitFor();
                 assert.doesNotMatch(await painel.locator(".fqPrincipal").innerText(), /R\$/, onde);
                 assert.ok(await painel.getByRole("button", { name: "Ver Busca no Cartório" }).isEnabled(), onde);
+                await foto("bem-iptu-feita");
                 await fechar();
                 await secao("bens").getByRole("button", { name: "Ver Todos os 18" }).click();
                 await painel.locator(".fqLinha").first().waitFor();
