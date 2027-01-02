@@ -15,15 +15,14 @@ const logos = (ctx, itens, categoria) => itens.map(item => ctx.logo?.(item) || c
 
 function quadro(ctx, chave, itens = ctx.quadros?.[chave] ?? [], lista = "") {
     const { esc, icon } = ctx.pecas;
-    const faltas = ctx.faltaNoAssunto?.(chave) ?? [], abertas = faltas.filter(f => f.estado === "disponivel");
-    if (!itens.length && !faltas.length && !lista) return "";
+    if (!itens.length && !lista) return "";
     const ordenados = [...itens].sort((a, b) => ordem.indexOf(a.tom) - ordem.indexOf(b.tom)), marcas = logos(ctx, ordenados, chave);
     const resultados = ordenados.map((item, i) => {
         const conteudo = marcas[i] + texto(esc, item.titulo) + coluna(selo(item.tom, item.rotulo));
         return item.abre == null ? `<div class="fqLinha">${conteudo}</div>`
             : botao("fqLinha", `data-fq-abre="${atributo(esc, item.abre)}"`, conteudo + icone("arrow", icon));
     });
-    return `<div class="fqQuadro">${lista}${resultados.length ? `<div class="fqCaixa">${resultados.join("")}</div>` : ""}${faltas.length ? falta(ctx, chave, faltas, abertas.length) : ""}</div>`;
+    return `<div class="fqQuadro">${lista}${resultados.length ? `<div class="fqCaixa">${resultados.join("")}</div>` : ""}</div>`;
 }
 
 // Cada situação é uma lista de uma coluna, com os nomes à vista. A lista longa termina em Ver Todas, que abre a gaveta com filtro.
@@ -37,9 +36,11 @@ function secoes(ctx, chave, lista) {
     }).join("");
 }
 
-// O que falta no assunto cabe em um toque. A escolha, o preço e a confirmação ficam na gaveta.
-function falta(ctx, chave, faltas, abertas) {
-    const { esc, icon } = ctx.pecas;
+// O que falta no assunto cabe em um toque e vem depois do resultado. A escolha, o preço e a confirmação ficam na gaveta.
+function falta(ctx, chave) {
+    const faltas = ctx.faltaNoAssunto?.(chave) ?? [], { esc, icon } = ctx.pecas;
+    if (!faltas.length) return "";
+    const abertas = faltas.some(f => f.estado === "disponivel");
     const nomes = faltas.map(f => f.nome);
     const marcas = [...new Map(faltas.map(f => ctx.logo?.(f) || "").filter(Boolean).map(l => [l.match(/src="([^"]+)"/)?.[1] ?? l, l])).values()].slice(0, 3);
     return botao("fqFalta", `data-fq-falta="${atributo(esc, chave)}" aria-haspopup="dialog"`,
@@ -293,4 +294,4 @@ function ligar(el, ctx, mapa = {}) {
     return () => el.removeEventListener("click", clicar);
 }
 
-export const partes = { quadro, secoes, grupos, abrirGrupo, abrirItem, sugestao, comoFoi, passos, ligar };
+export const partes = { quadro, falta, secoes, grupos, abrirGrupo, abrirItem, sugestao, comoFoi, passos, ligar };

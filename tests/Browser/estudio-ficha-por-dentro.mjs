@@ -274,10 +274,22 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
             assert.ok(await falta.evaluate(el => !el.closest("details") && el.getBoundingClientRect().bottom < innerHeight), `${onde}: à vista sem rolar`);
             assert.equal(await secao("dividas").locator("[data-fq-marca]").count(), 0, onde);
             assert.ok(await secao("dividas").locator('.fqQuadro .odLogo img[src*="pgfn"]').count(), `${onde}: a logo oficial na linha`);
+            // O dado que diverge aparece uma vez só, no próprio campo, e vem primeiro no grupo.
+            assert.equal(await secao("identidade").locator(".fqLinha", { hasText: "Diverge" }).count(), 0, onde);
+            if (["cheia", "pessoa"].includes(cena)) assert.ok(await secao("identidade").locator("[data-fp-campo] .odSelo", { hasText: "Diverge" }).count(), onde);
+            assert.ok(await secao("identidade").locator(".fpCampos").evaluateAll(l => l.every(g => {
+                const d = [...g.children].map(c => c.textContent.includes("Diverge"));
+                return d.lastIndexOf(true) === d.filter(Boolean).length - 1;
+            })), `${onde}: divergência primeiro`);
+            // O score aparece uma vez, com a faixa. O que falta vem depois do resultado, em toda categoria.
+            assert.equal(await secao("credito").locator(".frScore").count(), 1, onde);
+            assert.equal(await secao("credito").locator(".fqLinha", { hasText: /^Score/ }).count(), 0, onde);
+            assert.equal(await page.locator(".pfTela .fqFalta").count(), 0, `${onde}: Falta Consultar antes do resultado`);
+            assert.ok(await page.locator(".pfDepois > .fqFalta").count(), onde);
             // Toda linha de resultado da ficha tem a logo do órgão ou o ícone da categoria.
             assert.equal(await page.locator(".fqQuadro .fqLinha").evaluateAll(l => l.filter(e => !e.querySelector(".odLogo, .odCategoria")).length), 0, `${onde}: linha sem figura`);
             for (const [chave, marca] of [["credito", "boavista"], ["integridade", "govbr"], ["integridade", "tcu"]])
-                assert.ok(await secao(chave).locator(`.fqQuadro .fqLinha .odLogo img[src*="${marca}"]`).count(), `${onde}: falta a logo ${marca}`);
+                assert.ok(await secao(chave).locator(`.fqQuadro .odLogo img[src*="${marca}"]`).count(), `${onde}: falta a logo ${marca}`);
             assert.ok(await page.locator('#pfTempo .odLogo img[src*="pgfn"]').count(), `${onde}: histórico com a logo do órgão`);
             await falta.click();
             await painel.filter({ hasText: "Completar Dívidas e Protestos" }).waitFor();
@@ -309,7 +321,7 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 await voltar();
                 // A escolha entre duas versões vai para o servidor.
                 await abrir("identidade");
-                await secao("identidade").locator(".fqLinha").filter({ hasText: "Mãe" }).click();
+                await secao("identidade").locator("[data-fp-campo]").filter({ hasText: "Mãe" }).click();
                 await painel.locator(".fpVariantes").waitFor();
                 await foto("diverge");
                 await painel.getByRole("button", { name: "Esta É a Certa" }).last().click();
