@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 02/01/2027 | [CADIN de São Paulo](produtos/investigacao/README.md#log-de-progresso): estadual fora de venda e municipal com pendências e onde regularizar.
 - [x] 02/01/2027 | [Homônimos com a data de nascimento e botão Escolher](produtos/investigacao/README.md#log-de-progresso).
 - [x] 02/01/2027 | [Linha de uma fonte na ficha abre aquela fonte](produtos/investigacao/README.md#log-de-progresso), não o resumo da consulta inteira.
 - [x] 02/01/2027 | [Nenhuma Destas nos homônimos de Adicionar Alvo](produtos/investigacao/README.md#log-de-progresso).

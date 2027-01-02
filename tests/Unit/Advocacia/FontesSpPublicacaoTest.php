@@ -266,13 +266,11 @@ test('publica somente fontes com fluxo por pessoa e smoke confirmado', function 
          * 2026-09-08 — as 4 fontes abertas para fechar a "Lista Padrão Antecessor(es) SP", o
          * checklist de due diligence que um cliente mandou. Todas com smoke pago no mesmo dia:
          *
-         * - `sefaz_sp_cadin`: `612` R$ 0,20 (nada consta com comprovante). Mesmo critério do
-         *   `pref_sp_cadin` acima — numa fonte de lista o `612` prova a grafia dos params.
+         * - `sefaz_sp_cadin`: saiu de venda em 02/01/2027 (InfoSimples sem saldo).
          * - `jucesp_simplificada`: `200` R$ 0,28, PDF com 31 filiais e 49 participantes.
          * - `jucesp_documentos` + `jucesp_documento`: `200` R$ 0,28 cada, 1.826 atos na relação e
          *   o PDF de 9 páginas do ato escolhido.
          */
-        'sefaz_sp_cadin',
         'jucesp_simplificada',
         'jucesp_documentos',
         'jucesp_documento',

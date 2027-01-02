@@ -52,6 +52,9 @@ const fontesDeDividas = [
     { ...historico("sefaz_sp_cadin"), origem: "CADIN de SP", estado: "Consulta indisponível" },
     { ...historico("pref_sp_cadin"), origem: "CADIN Municipal", indicador: { estado: "irregular", label: "Consta" } },
 ];
+const pendenciasDaPrefeitura = [["Órgão Modelo", 20], ["Procuradoria Modelo", 6]].map(([titulo, pendencias], i) => ({
+    id: "pref_sp_cadin-5-" + i, fonte: "pref_sp_cadin", titulo, origem: "Prefeitura de SP", valor: null, data: null, situacao: null, soma: false, fora: null,
+    pendencias, regularizar: "Rua Exemplo, 1, das 8h às 16h", url: detalhe("pref_sp_cadin") }));
 const pessoaPorId = new Map([p, caio, rita, empresa].map(pessoa => [pessoa.id, pessoa]));
 const folha = (pessoa, c, extra = {}) => ({ p: pessoa, marcas, origens: [], casos: [], dados: {
     informados: [], historico: c ? [...c.bases.filter(b => b.estado === "respondeu").map(b => historico(b.fonte)),
@@ -95,7 +98,7 @@ for (const [width, height] of larguras([[1366, 900], [1024, 768], [390, 844], [3
             if (ficha) {
                 const pessoa = pessoaPorId.get(Number(ficha[1]));
                 lidas.push(pessoa.id);
-                if (pessoa === p) return json(folha(p, dados, { fontes: fontesDeDividas, bens: imoveis, processos, dividas: { uniao: 18940.12, itens: [] } }));
+                if (pessoa === p) return json(folha(p, dados, { fontes: fontesDeDividas, bens: imoveis, processos, dividas: { uniao: 18940.12, itens: pendenciasDaPrefeitura } }));
                 if (pessoa === caio) return json(folha(caio, null));
                 if (pessoa === rita) return json(folha(rita, { ...credito, score: 700, zona: "bom", scores: [pontuacao(700, "bom")], negativacoes: 0, itens: [] }));
                 return json(folha(empresa, { ...credito, score: 2, zona: null, maximo: null, negativacoes: 0, itens: [],
@@ -125,6 +128,8 @@ for (const [width, height] of larguras([[1366, 900], [1024, 768], [390, 844], [3
                 pessoas: [{ chave: "p:21", pessoa_id: 21, nome: p.nome, documento: p.documento, pj: false, achados: [], contagem: { achados: 1 },
                     assuntos: [{ chave: "dividas", fontes: fontesDeDividas.map((f, i) => ({ chave: f.chave, nome: f.origem, orgao: f.origem, familia: "dividas",
                         estado: ["Nada Consta", "Fora do Ar", "Consta"][i], frase: "", linhas: [], itens: i === 2 ? ["Registro Fictício"] : [], data: "30/12/2026" })) }] }] });
+            if (pathname.startsWith(base + "/consultas/lote/5/pessoa/")) return json({ resumo: { dividas: 2, total_aberto: null }, dividas: pendenciasDaPrefeitura
+                .map(x => ({ fonte: x.fonte, nome: "CADIN Municipal", data: "2026-12-30T12:00:00Z", credor: x.titulo, valor: null, desde: null, pendencias: x.pendencias, regularizar: x.regularizar })) });
             if (pathname.endsWith("/fontes/calcular-custo")) {
                 cotacoes.push(pedido.postDataJSON());
                 return json({ custo_total_reais: 4.49, saldo_disponivel_reais: 150, saldo_suficiente: true });
@@ -270,10 +275,30 @@ for (const [width, height] of larguras([[1366, 900], [1024, 768], [390, 844], [3
         await g.getByRole("button", { name: /Ver Consulta Completa/ }).click();
         await g.getByRole("heading", { name: "Consulta Fictícia" }).waitFor();
         await fechar();
-        await fonte("pref_sp_cadin").click();
-        await g.getByRole("heading", { name: "CADIN Municipal" }).waitFor();
+        // A Prefeitura não publica valor nem data: a linha conta as pendências e diz onde regularizar.
+        const prefeitura = dividas.locator(".fqQuadro button").filter({ hasText: "CADIN Municipal" });
+        assert.match(await prefeitura.innerText(), /26 Pendências/);
+        await prefeitura.click();
+        await g.getByText("20 Pendências").waitFor();
+        assert.doesNotMatch(await g.innerText(), /Não Informad|Sem Data/);
+        await foto("prefeitura");
+        await g.getByRole("button", { name: /Órgão Modelo/ }).click();
+        await g.getByText("Rua Exemplo, 1, das 8h às 16h").waitFor();
+        assert.doesNotMatch(await g.innerText(), /Não Informad|Sem Data/);
+        await cabe(g, "pendências da Prefeitura");
+        await foto("prefeitura-item");
+        await g.getByRole("button", { name: /Ver Consulta/ }).click();
         await g.getByText("Registro Fictício").waitFor();
         await foto("fonte-consta");
+        await fechar();
+        await fonte("sefaz_sp_cadin").click();
+        await g.getByRole("button", { name: /Ver Consulta Completa/ }).click();
+        const credor = g.locator(".creditoCredor").filter({ hasText: "Órgão Modelo" });
+        assert.match(await credor.innerText(), /20 Pendências/);
+        await credor.getByRole("button").click();
+        await credor.getByText("Rua Exemplo, 1, das 8h às 16h").waitFor();
+        assert.doesNotMatch(await credor.innerText(), /Não Informad/);
+        await foto("prefeitura-resultado");
         await fechar();
         assert.deepEqual(consultas, []);
 
