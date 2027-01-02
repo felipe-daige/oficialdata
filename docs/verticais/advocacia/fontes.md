@@ -51,7 +51,7 @@ Fonte que descobre entrada faltando devolve `INDISPONIVEL` **sem cobrar**. Nunca
 | `jucesp_simplificada` | sede em **SP** + credencial GOV.BR | a Junta só tem ato de empresa registrada em SP; `612` é billable |
 | `jucesp_documentos` | **`nire`** + sede em SP + credencial | a origem **recusa CNPJ**: `606` billable (R$ 0,28) dizendo "NIRE deve ser informado". O NIRE sai da simplificada ou da ficha |
 | `jucesp_documento` | **`registro`** (+ `protocolo`) + `nire` | o param é `registro`, NÃO `protocolo` — descoberto em `606` billable. Os dois saem de `jucesp_documentos` |
-| `sefaz_sp_cadin` | sede/alvo em **SP** para fazer sentido | consulta ao CADIN do ESTADO; nada-consta de outro ente não vale aqui |
+| `sefaz_sp_cadin` (fora de venda desde 02/01/2027, InfoSimples sem saldo) | sede/alvo em **SP** para fazer sentido | consulta ao CADIN do ESTADO; nada-consta de outro ente não vale aqui |
 | `cnd_municipal` | município mapeado, no ar e (às vezes) **inscrição municipal** | slug `pref/{uf}/{cidade}/cnd` não é gerável do nome; mapa tem **76 entradas / 71 municípios** após a poda de 2026-07-29 |
 | `cnd_estadual` | UF coberta | UF fora da cobertura é chamada cobrada à toa |
 | `cadastro_pf` | nascimento | — |
