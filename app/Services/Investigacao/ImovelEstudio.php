@@ -189,7 +189,7 @@ final class ImovelEstudio
                 default => $i['tipo'],
             },
             'situacao' => $situacao, 'titulo' => $i['titulo'], 'endereco' => $i['endereco'],
-            'linhas' => $iptu ? $this->fatos($i) : array_slice($this->fatos($i), 0, 3),
+            'linhas' => isset($i['partes']) ? $this->fatos($i) : array_slice($this->fatos($i), 0, 3),
             'uniao' => $uniao, 'achar' => $iptu,
             'atalho' => $apto && $situacao === 'falta' ? ['titulo' => 'Consultar Matrícula', 'chave' => $fonte, 'campos' => $this->camposDaFonte($fonte, $atalho)] : null,
         ];
@@ -494,6 +494,12 @@ final class ImovelEstudio
                 filled($i['partes']['unidade'] ?? null) => 'Apartamento '.$i['partes']['unidade'],
                 default => 'Apartamento no IPTU',
             };
+        }
+        // O registro da União vem "RUA,NÚMERO,BAIRRO".
+        if ($bem->tipo === Bem::TIPO_IMOVEL_UNIAO && count($uniao = array_map('trim', explode(',', (string) $i['endereco']))) === 3 && $uniao[0] !== '') {
+            $i['titulo'] = 'Imóvel da União';
+            $i['partes'] = ['bairro' => TextoOficial::nomeProprio($uniao[2])];
+            $i['endereco'] = TextoOficial::nomeProprio($uniao[0]).($uniao[1] === '' ? '' : ', '.$uniao[1]);
         }
         $i['municipio'] ??= $municipio;
         $i['uf'] ??= $uf;

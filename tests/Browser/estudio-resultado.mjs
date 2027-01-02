@@ -173,7 +173,7 @@ const detalhes = {
     "p:503": detalhe({ certidoes: [{ chave: "cnd_federal", estado: "negativa" }] }),
     "r:7001": detalhe(),
     "p:530": detalhe({
-        contatos: [{ tipo: "endereco", valor: "Rua das Flores, 10, Campinas/SP", fonte: "cadastro_quod", cidade: "Campinas", uf: "SP", visto_em: "2026-11-02" }],
+        contatos: [{ tipo: "endereco", valor: "Rua das Flores, 10, Campinas/SP", fonte: "cadastro_quod", rua: "Rua das Flores, 10", bairro: "Jardim Botânico", complemento: "Apto 31", cep: "13000-000", cidade: "Campinas", uf: "SP", visto_em: "2026-11-02" }],
         processos: Array.from({ length: 1017 }, (_, i) => ({ numero: String(i).padStart(7, "0") + "-45.2025.8.26.0100", classe: i % 2 ? "Execução Fiscal" : "Procedimento Comum Cível",
             tribunal: i % 3 ? "TJSP" : "TJMG", fonte: i % 3 ? "tjsp_esaj_primeiro_grau" : "tjmg_eproc_primeiro_grau" })),
         vinculos: { socios: [], parentes: [], pistas: [], empresas: Array.from({ length: 24 }, (_, i) => ({ cnpj: String(11222333000100 + i),

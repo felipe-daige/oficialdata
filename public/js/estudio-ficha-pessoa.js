@@ -261,6 +261,17 @@ const identidade = {
     },
 };
 
+// A rua e o número abrem o endereço; o resto vem em linhas. Sem as partes, separa só o que está antes da vírgula.
+function lugarDoEndereco(n, valor) {
+    if (!n?.logradouro?.trim()) {
+        const [rua, ...resto] = texto(valor).split(/,(?!\s*(?:\d|s\/?n\b))\s*/i);
+        return { rua, resto: resto.join(", "), dados: resto.length ? [["Endereço", texto(valor)]] : [] };
+    }
+    const cidade = [n.cidade, n.uf].filter(Boolean).join("/"), cep = String(n.cep ?? "").replace(/^(\d{5})(\d{3})$/, "$1-$2");
+    return { rua: [n.logradouro, n.numero].filter(Boolean).join(", "), resto: [n.complemento, n.bairro, cidade].filter(Boolean).join(", "),
+        dados: [["Complemento", n.complemento], ["Bairro", n.bairro], ["Cidade", cidade], ["CEP", cep]].filter(([, v]) => v) };
+}
+
 function contatosDaFicha(ctx) {
     const itens = [];
     for (const tipo of Object.keys(tiposContato)) {
@@ -276,6 +287,7 @@ function contatosDaFicha(ctx) {
             const normal = tipo === "telefone" ? valor.replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "") : busca(valor.trim());
             const id = normal && !/[*•]/.test(valor) ? normal : String(chave);
             const item = unicos.get(id) ?? { chave, tipo, valor, apoio: contato.apoio, fontes: new Map(), data: "", previa: n?.previa,
+                lugar: tipo === "home" ? lugarDoEndereco(n, valor) : null,
                 comuns: n ? (ctx.compartilhados?.(n) ?? []).map(o => o.rotulo).filter(Boolean) : [] };
             if (ctx.estado?.marcas?.[chave] && !ctx.estado?.marcas?.[item.chave]) Object.assign(item, { chave, valor });
             for (const fonte of contato.fontes ?? [e?.fonte, ...(e?.fontes ?? [])]) {
@@ -365,10 +377,10 @@ function itemContato(c, ctx) {
     const marca = ctx.estado?.marcas?.[c.chave];
     if (marca && ctx.marcarContato) acoes.push({ titulo: "Limpar Marcação", icone: "cross", fazer: () => ctx.marcarContato(c.chave, null) });
     const fontes = [...c.fontes].map(([chave, f]) => f.nome || ctx.marcas?.[chave]?.nome || chave);
-    const dados = [["Fontes", fontes.join(", ") || "Não Informado"]];
+    const dados = [...(c.lugar?.dados ?? []), ["Fontes", fontes.join(", ") || "Não Informado"]];
     if (c.data) dados.push(["Visto em", c.data]);
     if (c.comuns.length) dados.push(["Também de", c.comuns.join(", ")]);
-    return { id: c.indice, titulo: c.valor, apoio: tiposContato[c.tipo].titulo, dados, acoes, selo: Object.hasOwn(marcasContato, marca) ? marcasContato[marca] : undefined };
+    return { id: c.indice, tipo: tiposContato[c.tipo].titulo, titulo: c.lugar?.rua || c.valor, apoio: c.lugar?.resto || tiposContato[c.tipo].titulo, dados, acoes, selo: Object.hasOwn(marcasContato, marca) ? marcasContato[marca] : undefined };
 }
 
 function gruposContato(ctx) {
@@ -391,13 +403,13 @@ function listaContatos(ctx, grupos) {
     return grupos.map(({ id, titulo, contatos, n }) => {
         const linhas = contatos.slice(0, n).map((c, posicao) => {
             const status = ctx.estado?.marcas?.[c.chave];
-            const [rua, ...resto] = c.tipo === "home" ? c.valor.split(/,\s*(?!\d)/) : [c.valor];
+            const { rua, resto } = c.lugar ?? { rua: c.valor };
             const mapa = c.previa?.token && ctx.previaLocal ? `<button type="button" class="fpMapa" data-fp-mapa="${esc(c.previa.token)}"
                 ${posicao < 2 ? "data-fp-ja" : ""} aria-haspopup="dialog" aria-label="Ver ${esc(rua)} do Alto e da Rua">
                 <span>${icon("pin")}${posicao < 2 ? "" : "Ver Imagem"}</span></button>` : "";
             return `<li class="fpContato ${c.tipo === "home" ? "fpEndereco" : ""}" data-fp-marca="${esc(status || "")}">
                 ${mapa}<button type="button" class="fpAbre" data-fq-item="${c.indice}" aria-haspopup="dialog"><b>${esc(rua)}</b>
-                ${resto.length ? `<small>${esc(resto.join(", "))}</small>` : ""}${apoioContato(c, status, ctx)}</button>${atalhosContato(c, ctx)}</li>`;
+                ${resto ? `<small>${esc(resto)}</small>` : ""}${apoioContato(c, status, ctx)}</button>${atalhosContato(c, ctx)}</li>`;
         });
         return `<section class="fpGrupo"><h3>${contatos.length === 1 ? tiposContato[id].titulo : titulo}</h3>
             <ul class="fpCaixa">${linhas.join("")}</ul>${n < contatos.length ? botao("Ver Mais " + (contatos.length - n), `data-fq-grupo="${id}"`) : ""}</section>`;
@@ -408,7 +420,7 @@ function listaContatos(ctx, grupos) {
 async function abrirEndereco(c, ctx, origem) {
     const { esc } = ctx.pecas, corpo = document.createElement("div");
     corpo.className = "modoEstudio fpLugar";
-    corpo.innerHTML = `<p>${esc(c.valor)}</p><p role="status">Buscando a Imagem</p>`;
+    corpo.innerHTML = `<p><b>${esc(c.lugar.rua)}</b>${c.lugar.resto ? `<br>${esc(c.lugar.resto)}` : ""}</p><p role="status">Buscando a Imagem</p>`;
     globalThis.EstudioGaveta.abrir({ titulo: "Endereço", corpo, origem });
     const previa = await ctx.previaLocal(c.previa.token, true).catch(() => null);
     const figura = (imagem, legenda) => `<figure><img src="${esc(imagem)}" alt="" width="640" height="320"><figcaption>${esc(legenda)}</figcaption></figure>`;

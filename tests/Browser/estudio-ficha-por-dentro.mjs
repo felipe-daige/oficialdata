@@ -84,7 +84,7 @@ const no = (id, rotulo, extra) => ({ id, rotulo, ...extra });
 const nos = [
     no("fone", "(11) 98888-1111", { tipo_informacao: "telefone" }), no("fone2", "(11) 3333-2222", { tipo_informacao: "telefone" }),
     no("mail", "marina.prado@exemplo.com", { tipo_informacao: "email" }),
-    no("casa", "Rua das Acácias, 120, Vila Nova, São Paulo/SP", { tipo_informacao: "localizacao" }),
+    no("casa", "Rua das Acácias, 120, Bloco B Ap 22, Vila Nova · São Paulo/SP · 01409000", { tipo_informacao: "localizacao", logradouro: "Rua das Acácias", numero: "120", complemento: "Bloco B Ap 22", bairro: "Vila Nova", cidade: "São Paulo", uf: "SP", cep: "01409000" }),
     no("filho", "Caio Prado", { tipo_pessoa: "PF", vinculo: "parente" }), no("loja", "Prado Comércio de Papéis Ltda", { tipo_pessoa: "PJ", vinculo: "socio" }),
     no("obra", "Obra Prima Engenharia Ltda", { tipo_pessoa: "PJ", vinculo: "socio" }), no("socio", "Paulo Neri", { tipo_pessoa: "PF", vinculo: "indicio" }),
 ];
@@ -459,6 +459,14 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 assert.match(gravados.at(-1).nota, /Ligação, Não Atendeu: \(11\) 98888-1111$/, onde);
                 await secao("localizar").locator(".fpAbre .odSelo", { hasText: "Sem Resposta" }).waitFor();
                 await foto("contato-marcado");
+                // O endereço abre com a rua no título e o resto em linhas, sem repetir o texto colado.
+                const casa = secao("localizar").locator(".fpEndereco").first();
+                assert.match(await casa.innerText(), /Rua das Acácias, 120\s+Bloco B Ap 22, Vila Nova, São Paulo\/SP/, onde);
+                await casa.locator(".fpAbre").click();
+                await painel.getByText("01409-000", { exact: true }).waitFor();
+                assert.match(await painel.innerText(), /Rua das Acácias, 120[\s\S]*Complemento\s+Bloco B Ap 22\s+Bairro\s+Vila Nova\s+Cidade\s+São Paulo\/SP\s+CEP\s+01409-000/, onde);
+                await foto("endereco");
+                await fechar();
                 await voltar();
                 await page.locator("[data-pf-anotar]:visible").first().click();
                 assert.equal(await painel.getByRole("button", { name: /Atendeu/ }).count(), 0, `${onde}: Anotar é só escrever`);

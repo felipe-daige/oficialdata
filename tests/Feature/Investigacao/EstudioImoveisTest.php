@@ -212,6 +212,16 @@ it('acha o cartório pelo código e libera a matrícula, e não oferece matrícu
         ->and($consultas['riscos']['fontes'])->toHaveCount(5);
 });
 
+it('o imóvel da União separa rua e bairro do texto colado', function () {
+    $bem = BemEncontrado::create(['user_id' => $this->admin->id, 'alvo_tipo' => 'participante', 'alvo_documento' => '52998224725',
+        'tipo' => App\Support\Bem::TIPO_IMOVEL_UNIAO, 'identificador' => '9', 'descricao' => 'SERGIO LORETO,1020,SAO JOSE', 'fonte' => 'spu_dados_imoveis',
+        'confianca' => App\Support\Bem::CONFIANCA_REGISTRO_OFICIAL, 'municipio' => 'Recife', 'uf' => 'PE', 'detalhes' => ['endereco' => 'SERGIO LORETO,1020,SAO JOSE']]);
+
+    $cartao = app(App\Services\Investigacao\ImovelEstudio::class)->cartao($bem);
+    expect($cartao)->toMatchArray(['titulo' => 'Imóvel da União', 'endereco' => 'Sergio Loreto, 1020'])
+        ->and(array_column($cartao['linhas'], 'rotulo'))->toBe(['Endereço', 'Bairro', 'Cidade']);
+});
+
 it('o imóvel do IPTU leva a achar a matrícula e já traz a inscrição para a certidão', function () {
     $fonte = Mockery::mock(Fonte::class);
     $fonte->shouldReceive('pronta')->andReturn(true);
