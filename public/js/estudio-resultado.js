@@ -548,7 +548,7 @@
         const pessoa = pessoaDe(estado, opcoes.pessoa) ||
           (opcoes.fonte && dados.pessoas.find(p => fonteDe(p, opcoes.fonte))) || dados.pessoas[0];
         mostrar(estado, pessoa.chave, { lote: dados.pessoas.length >= 7 && !opcoes.fonte && !opcoes.pessoa });
-        if (opcoes.fonte && (abrirFonte || fonteDe(pessoa, opcoes.fonte))) tocar(estado, pessoa, opcoes.fonte);
+        if (opcoes.fonte && (abrirFonte || fonteDe(pessoa, opcoes.fonte))) tocar(estado, pessoa, opcoes.fonte, null, { naFonte: opcoes.naFonte });
       } catch {
         if (!naGaveta()) return;
         if (cena) espera = esperar();
@@ -1003,12 +1003,12 @@
 
     // Quem decide entre a tela da família e a folha da fonte é abrirFonte. Sem ele, a folha.
     // Uma fonte fora da lista (a Busca Nacional, que responde por tribunal) só tem a tela da família.
-    function tocar(estado, pessoa, chave, origem, { achado, foco, voltar } = {}) {
+    function tocar(estado, pessoa, chave, origem, { achado, foco, voltar, naFonte } = {}) {
       const fonte = fonteDe(pessoa, chave);
       if (!fonte && !abrirFonte) return;
       const lembrar = { rolagem: gaveta.el.querySelector(".corpo")?.scrollTop || 0, foco: foco || (origem ? `.rpFonte[data-fonte="${CSS.escape(chave)}"]` : null) };
       voltar ||= () => estado.lugar.mostrar(estado, pessoa.chave, lembrar);
-      const info = { id: estado.id, pessoa: pessoa.chave, fonte: chave, unicaPessoa: estado.dados.pessoas.length === 1, voltar,
+      const info = { naFonte, id: estado.id, pessoa: pessoa.chave, fonte: chave, unicaPessoa: estado.dados.pessoas.length === 1, voltar,
         pj: !!pessoa.pj, pessoaId: temFicha(pessoa) ? pessoa.pessoa_id : undefined, casoId: estado.casoId, fichaNaGaveta: fichaDe(estado, pessoa),
         folha: fonte ? (outro = voltar) => folha(estado, fonte, pessoa, outro, achado) : null };
       if (abrirFonte) abrirFonte(info);

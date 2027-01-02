@@ -425,7 +425,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   }
 
   function consultarPessoa({ pessoaId, casoId, familia, fonte, fontes, uf, municipio, titulo, rotulos, resultado, nova, motivo, motivoCaso,
-    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome, precoSugerido, campos, creditoCompleto = false, fichaNaGaveta, semMarcar, assunto, atalhos, lerEstado }) {
+    listaFontes, origem, voltar, confirmarSugestao, completar, desmarcadas, simbolo, documento, nome, precoSugerido, campos, creditoCompleto = false, fichaNaGaveta, semMarcar, assunto, atalhos, lerEstado, naFonte }) {
     if (listaFontes) {
       return gaveta.abrir({ titulo, selo: "lista", etapa: 0, corpo: listaFontes, origem });
     }
@@ -437,7 +437,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       const def = familias[grupo];
       return verResultado({
         pessoaId, casoId, fichaNaGaveta, url, voltar, familia: grupo, fixa: true, simbolo: def?.simbolo || "doc", fonte: chave || undefined,
-        titulo: def?.titulo || titulo || "Resultado da Consulta", nacional: chave === nacional,
+        titulo: def?.titulo || titulo || "Resultado da Consulta", nacional: chave === nacional, naFonte,
       });
     }
     return escolher({
