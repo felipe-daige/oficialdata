@@ -105,7 +105,8 @@ for (const [width, height] of larguras([[1440, 900], [390, 844], [320, 700]])) f
                 cobrancas.push(pedido.postDataJSON());
                 return route.fulfill({ json: { ok: true, processo_id: 88 } });
             }
-            return route.fulfill({ json: pathname.startsWith(base + "/catalogo/") ? [] : {} });
+            return route.fulfill({ json: pathname.startsWith(base + "/catalogo/")
+                ? [{ chave: "busca_processual_nacional", nome: "Busca Nacional", estado: "disponivel", valor: 3, preco_label: "R$ 3,00" }] : {} });
         });
         await page.goto(`http://localhost${base}#perfil/${p.id}`);
         await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
@@ -124,6 +125,8 @@ for (const [width, height] of larguras([[1440, 900], [390, 844], [320, 700]])) f
         assert.match(await linhas.first().innerText(), /^Procedimento Comum Cível/, `${onde}: sem maiúsculas do tribunal`);
         await cabe("lista");
         await foto("lista");
+        const falta = g.locator("[data-fq-falta]");
+        assert.equal(await falta.count(), 0, `${onde}: Falta Consultar só no fim da lista`);
         const alturas = await linhas.evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().height)));
         assert.deepEqual([...new Set(alturas)], [84], `${onde}: linhas iguais`);
 
@@ -158,6 +161,18 @@ for (const [width, height] of larguras([[1440, 900], [390, 844], [320, 700]])) f
         await g.locator('[data-a="back"]').click();
         await linhas.first().waitFor();
         assert.equal(await linhas.count(), 20);
+
+        // No fim da lista inteira, o que falta consultar. O toque abre a escolha, sem cobrar, e a volta traz a lista.
+        await falta.scrollIntoViewIfNeeded();
+        assert.match(await falta.innerText(), /Falta Consultar 1[\s\S]*Busca Nacional/);
+        await cabe("falta consultar");
+        await foto("falta");
+        await falta.click();
+        await linhas.first().waitFor({ state: "detached" });
+        await foto("falta-escolha");
+        await g.getByRole("button", { name: "Voltar" }).click();
+        await linhas.first().waitFor();
+        assert.deepEqual([await linhas.count(), cobrancas], [20, []]);
 
         // Só o segundo toque contrata, com o preço que o servidor mostrou.
         await linhas.nth(2).click();

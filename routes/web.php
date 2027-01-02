@@ -1000,6 +1000,7 @@ Route::middleware([
         Route::get('/{id}/visualizar', [$ctrl, 'visualizar'])->whereNumber('id')->name('visualizar');
         Route::get('/{id}/matricula', [$ctrl, 'matricula'])->whereNumber('id')->name('matricula');
         Route::get('/{id}/resultado', [$ctrl, 'resultado'])->whereNumber('id')->name('resultado');
+        Route::get('/{id}/gaveta-processo', [$ctrl, 'gavetaProcesso'])->whereNumber('id')->name('gaveta-processo');
         Route::get('/{id}/comprovante/{fonte}', [$ctrl, 'comprovante'])->whereNumber('id')->where('fonte', '[a-z0-9_]+')->name('comprovante');
         $socios = \App\Http\Controllers\Dashboard\RelatorioSociosController::class;
         Route::get('/{id}/socios', [$socios, 'index'])->whereNumber('id')->name('socios.index');

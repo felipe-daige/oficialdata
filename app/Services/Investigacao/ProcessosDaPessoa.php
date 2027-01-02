@@ -49,7 +49,9 @@ final class ProcessosDaPessoa
             if ($respondeu) {
                 $recurso = preg_match('/segundo_grau|_g2$|^(stj|tst|tse|stf)$|_(stj|tst|tse|stf)$/', $chave) === 1;
                 foreach ($registros as $i => $r) {
-                    $item = $this->item($r, $nome, $recurso, $chave, $i, $nomeTribunal, $linha['detalhes_url'] ?? null);
+                    $papel = LaudoPessoa::papel($r, $nome, $recurso)
+                        ?? LaudoPessoa::papel(['classe' => $r['classe'] ?? '', 'parte_consultada' => ResultadoFonte::papel($r).':'], $nome, $recurso);
+                    $item = $this->item($r, $nome, $this->lado($papel), $chave, "{$chave}:{$i}", $nomeTribunal, $linha['detalhes_url'] ?? null);
                     $id = $item['id'];
                     $ids[$id] = true;
                     if ($item['ativo']) {
@@ -100,6 +102,17 @@ final class ProcessosDaPessoa
         }
 
         return compact('itens', 'tribunais', 'falhas', 'valores');
+    }
+
+    public function doRelatorio(array $processo, string $nome, string $tribunal, int $conta): array
+    {
+        $item = $this->item($processo['r'], $nome, $this->lado($processo['lado']), $processo['fonte'], $processo['chave'], $tribunal, null);
+        $item['valor'] = $item['valor'] ?: null;
+        $itens = [$item['id'] => $item];
+        $valores = [];
+        $this->completarPelaCarteira($itens, $valores, $conta);
+
+        return $itens[$item['id']];
     }
 
     private function completarPelaCarteira(array &$itens, array &$valores, int $conta): void
@@ -204,14 +217,11 @@ final class ProcessosDaPessoa
         };
     }
 
-    private function item(array $r, string $nome, bool $recurso, string $fonte, int $indice, string $tribunal, ?string $url): array
+    private function item(array $r, string $nome, string $lado, string $fonte, string $chave, string $tribunal, ?string $url): array
     {
         $numero = AchadosConhecer::texto($r['processo'] ?? $r['numero'] ?? $r['numero_processo'] ?? $r['numero_cnj'] ?? $r['cnj'] ?? null);
         $digitos = Processo::normalizarNumero($numero);
         $cnj = strlen($digitos) === 20 ? $digitos : null;
-        $papel = LaudoPessoa::papel($r, $nome, $recurso)
-            ?? LaudoPessoa::papel(['classe' => $r['classe'] ?? '', 'parte_consultada' => ResultadoFonte::papel($r).':'], $nome, $recurso);
-        $lado = $this->lado($papel);
         $valor = Dinheiro::lerReais($r['normalizado_valor_acao'] ?? $r['normalizado_valor_causa']
             ?? $r['valor_acao'] ?? $r['valor_causa'] ?? $r['valor'] ?? $r['valor_da_causa'] ?? null);
         $classe = AchadosConhecer::texto($r['classe'] ?? $r['classe_judicial'] ?? null);
@@ -225,7 +235,7 @@ final class ProcessosDaPessoa
         [$contra, $contrapartes] = $this->contraparte($partes, $lado, $nome, $r['parte_consultada'] ?? null, $outroPolo);
 
         return [
-            'id' => $cnj ?? "{$fonte}:{$indice}", 'numero' => Processo::formatarNumero($cnj) ?? $numero, 'cnj' => $cnj,
+            'id' => $cnj ?? $chave, 'numero' => Processo::formatarNumero($cnj) ?? $numero, 'cnj' => $cnj,
             'fonte' => $fonte, 'tribunal' => $tribunal, 'lado' => $lado,
             'detalhado' => $classe !== null || $valor || $atoEm || $ato || $situacao !== null,
             'classe' => $classe, 'assunto' => AchadosConhecer::texto($r['assunto'] ?? $r['assunto_principal'] ?? $r['assuntos'] ?? null),

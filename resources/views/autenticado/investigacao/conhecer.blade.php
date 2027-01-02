@@ -4,6 +4,11 @@
 @push('painel-head')
     <link rel="stylesheet" href="/css/estudio-conhecer.css?v={{ filemtime(public_path('css/estudio-conhecer.css')) }}">
     <script type="module" src="/js/estudio-conhecer-resultado.js?v={{ filemtime(public_path('js/estudio-conhecer-resultado.js')) }}"></script>
+    @isset($dados['gaveta_processo'])
+        <link rel="stylesheet" href="/css/estudio-ficha-partes.css?v={{ filemtime(public_path('css/estudio-ficha-partes.css')) }}">
+        <link rel="stylesheet" href="/css/estudio-processo-gaveta.css?v={{ filemtime(public_path('css/estudio-processo-gaveta.css')) }}">
+        <script defer src="/js/estudio-processo-gaveta.js?v={{ filemtime(public_path('js/estudio-processo-gaveta.js')) }}"></script>
+    @endisset
 @endpush
 @section('painel')
     {{-- Quem chega pelo e-mail vê a forma da tela antes do script. As medidas são as de `resultadoConhecer`, em

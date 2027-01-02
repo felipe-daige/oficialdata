@@ -448,32 +448,31 @@ async function testar(width, tema, familia, variante) {
             assert.deepEqual(await peca.locator(".creditoOrigem b").allInnerTexts(), ["Protestos em Cartório", "Dívida Ativa de SP"]);
             assert.match(await resultado.locator(".semResultados").innerText(), /Dívida Ativa da União[\s\S]*Nada em Aberto/);
             assert.match(await g.locator(".pe").innerText(), /Nova Consulta\s+Abrir na Ficha/);
-            const primeiro = cartorios.locator(".creditoAbrirCredor").first();
-            const registros = cartorios.locator(".creditoRegistros:visible");
-            await primeiro.click();
+            // O nome da fonte é maior que o das linhas dela.
+            const letra = alvo => alvo.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+            assert.ok(await letra(peca.locator(".creditoOrigem b").first()) > await letra(peca.locator(".creditoNomeCredor b").first()));
             if (noveDividas) {
-                assert.equal(await registros.locator("dl").count(), 2);
-                assert.match(await primeiro.innerText(), /2 Registros, até 08\/2025[\s\S]*30,03/);
-                assert.equal(await peca.locator(".creditoAbrirCredor:visible").count(), 4);
+                const primeiro = cartorios.locator(".creditoAbrirCredor").first();
+                await primeiro.click();
+                assert.equal(await cartorios.locator(".creditoItens:visible li").count(), 2);
+                assert.match(await primeiro.innerText(), /2 Protestos, até 08\/2025[\s\S]*30,03/);
                 assert.match(await peca.locator(".creditoTotal strong").innerText(), /R\$\s*470,11/);
-                await peca.getByRole("button", { name: "Ver os 10 Credores e Cartórios" }).click();
-                assert.equal(await credores.locator(".creditoAbrirCredor:visible").count(), 9);
-                const ultimo = credores.locator(".creditoAbrirCredor").last();
-                assert.match(await ultimo.innerText(), /Desde 03\/2021[\s\S]*Não Informado/);
-                await ultimo.click();
-                assert.equal(await credores.locator(".creditoRegistros:visible dt").getByText("Valor", { exact: true }).count(), 0);
+                assert.equal(await credores.locator(".creditoCredor:visible").count(), 4);
+                await peca.getByRole("button", { name: "Ver Mais 5" }).click();
+                assert.equal(await credores.locator(".creditoCredor:visible").count(), 9);
+                assert.match(await credores.locator(".creditoCredor").last().innerText(), /Desde 03\/03\/2021[\s\S]*Sem Valor/);
+                await primeiro.click();
             } else {
                 assert.equal(await peca.locator(".creditoCredor").count(), 3);
-                assert.match(await registros.innerText(), /20\/08\/2025[\s\S]*Campinas|Campinas[\s\S]*20\/08\/2025/);
+                if (!variante) assert.match(await cartorios.innerText(), /Protesto de 20\/08\/2025[\s\S]*Campinas/);
                 if (variante) {
-                    assert.equal(await peca.locator(".creditoRegistros dl").count(), 15);
+                    await cartorios.locator(".creditoAbrirCredor").first().click();
+                    assert.match(await cartorios.locator(".creditoItens:visible").innerText(), /20\/08\/2025[\s\S]*Campinas/);
+                    assert.equal(await peca.locator(".creditoItens li, .creditoLinha").count(), 15);
                 } else {
                     assert.match(await peca.locator(".creditoTotal strong").innerText(), /R\$\s*2\.492,86/);
-                    const fracao = await primeiro.locator(".creditoBarra i").evaluate(barra => parseFloat(barra.style.width) / 100);
-                    assert.ok(Math.abs(fracao - 1234.56 / 2492.86) < 0.002);
                 }
             }
-            await primeiro.click();
             if (variante) assert.match(await peca.innerText(), /A soma considera apenas os valores informados\./);
         } else if (familia === "certidoes") {
             const muitas = variante === "Muitos";

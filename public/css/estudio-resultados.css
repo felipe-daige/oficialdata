@@ -997,11 +997,32 @@ body.dark .creditoPeca { --ambar: #f5b04e; }
 :is(#pfV4, .gaveta, .rpPagina) .creditoNumero small:is([data-faixa="baixo"], [data-faixa="ruim"]) { color: var(--perigo); }
 :is(#pfV4, .gaveta, .rpPagina) .creditoNumero small:is([data-faixa="bom"], [data-faixa="muito bom"], [data-faixa="alto"], [data-faixa="ótimo"], [data-faixa="excelente"]) { color: var(--ok); }
 [data-credito-passo]:not(:empty) { margin-bottom: 12px; }
-.creditoOrigem {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
-  padding-block: 10px; border-top: 1px solid var(--edge); overflow-wrap: anywhere;
+/* Cada fonte de dívida é um bloco: o cabeçalho manda, e as linhas dele são menores. */
+.creditoBloco { border: 1px solid var(--edge); border-radius: 14px; overflow: hidden; }
+.creditoBloco + .creditoBloco { margin-top: 16px; }
+.creditoOrigem { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px; background: var(--icone-fundo); overflow-wrap: anywhere; }
+.creditoOrigem b, .creditoOrigem strong { display: block; font-size: 18px; line-height: 1.2; }
+.creditoOrigem small { margin-top: 4px; }
+.creditoOrigemTotal { text-align: right; font-variant-numeric: tabular-nums; }
+.creditoOrigemTotal strong { white-space: nowrap; }
+:is(#pfV4, .gaveta, .rpPagina) .creditoPeca .creditoBloco .creditoAbrirCredor { min-height: 60px; padding: 12px 14px; }
+.creditoBloco .creditoLinha { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; min-height: 60px; padding: 12px 14px; border-top: 1px solid var(--edge); }
+.creditoBloco .creditoNomeCredor b { font-size: 16px; font-weight: 500; line-height: 1.25; -webkit-line-clamp: 3; }
+.creditoBloco .creditoNomeCredor small { -webkit-line-clamp: 2; }
+.creditoBloco .creditoValorCredor b { font-size: 16px; font-weight: 600; white-space: nowrap; }
+.creditoRegularizar { grid-column: 1 / -1; color: var(--sub); overflow-wrap: anywhere; }
+:is(#pfV4, .gaveta, .rpPagina) .creditoRegularizar a { display: inline; min-height: 0; padding: 0; color: var(--blue); font-size: inherit; text-decoration: underline; }
+.creditoRegularizar b { color: var(--ink); font-weight: 600; }
+:is(#pfV4, .gaveta, .rpPagina) .creditoBloco .creditoItens { margin: 0; padding: 0 14px 12px 28px; list-style: none; }
+.creditoItens li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 8px; }
+.creditoItens li + li { border-top: 1px solid var(--edge); }
+.creditoItens b { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.creditoPeca .creditoBloco > .creditoNota { margin: 0; padding: 0 14px 12px; }
+:is(#pfV4, .gaveta, .rpPagina) .creditoPeca .creditoBloco > .creditoVer { width: 100%; margin: 0; border: 0; border-radius: 0; border-top: 1px solid var(--edge); }
+@media (max-width: 480px) {
+  .creditoBloco .creditoOrigem { grid-template-columns: auto minmax(0, 1fr); }
+  .creditoBloco .creditoOrigemTotal { grid-column: 2; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; text-align: left; }
 }
-.creditoOrigem strong { margin-inline-start: auto; }
 [data-leitura-perfil] > .creditoMedia + .creditoMedia { margin-top: 16px; }
 .creditoCredores { padding: 0; list-style: none; }
 .creditoPeca [hidden] { display: none; }

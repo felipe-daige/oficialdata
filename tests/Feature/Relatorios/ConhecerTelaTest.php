@@ -336,3 +336,42 @@ it('a espera lê os lotes uma vez e o cache dura mais que o intervalo da tela', 
     $ver();
     expect($leituras)->toBe(3);
 });
+
+it('abre na gaveta o mesmo processo do relatório, com o mesmo lado e sem CPF de terceiro', function () {
+    $pedido = crePedido('PJ', ['tjsp_esaj_primeiro_grau' => ['status' => 'Positiva', 'nada_consta' => false, 'registros' => [[
+        'processo' => '0000001-11.2026.8.26.0100', 'classe' => 'Execução de Título Extrajudicial', 'valor' => 'R$ 1.500,00',
+        'assunto' => 'Cheque de 529.982.247-25', 'partes' => 'Exequente: EMPRESA IMAGINARIA; Executado: ALFA COMERCIO LTDA',
+    ]]], 'tcu_cnp' => ['status' => 'Positiva', 'nada_consta' => false, 'registros' => [['processo' => '001.002/2026-0']]]]);
+    $carteira = App\Models\Processo::create(['user_id' => $pedido->user_id, 'numero_cnj' => '00000011120268260100', 'monitorado' => true]);
+    $dados = ctlDados($pedido);
+    $achados = collect($dados['resultado']['achados']);
+    $achado = $achados->firstWhere('processo', true);
+
+    expect($achados->where('processo', true))->toHaveCount(1)->and($achado['lado'])->toBe('cobrada');
+    $resposta = $this->getJson($dados['gaveta_processo'].'?chave='.urlencode($achado['chave']))->assertOk()
+        ->assertJsonPath('item.lado', 're')->assertJsonPath('item.cnj', '00000011120268260100')
+        ->assertJsonPath('item.valor', 1500)->assertJsonPath('item.contrapartes', ['EMPRESA IMAGINARIA'])
+        ->assertJsonPath('item.carteira.id', $carteira->id)->assertJsonPath('item.url', null)
+        ->assertJsonPath('acompanhamento', null)->assertDontSee('529.982.247-25');
+    expect($resposta->headers->get('Cache-Control'))->toContain('no-store')->toContain('private');
+    foreach (['tcu_cnp', 'nada', ''] as $chave) {
+        $this->getJson($dados['gaveta_processo'].'?chave='.$chave)->assertNotFound();
+    }
+    // O PDF lê o motor direto: o campo da tela não chega a ele.
+    expect(json_encode(app(ResultadoConhecer::class)->montar($pedido)['achados']))->not->toContain('"processo":true');
+
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->getJson($dados['gaveta_processo'].'?chave='.urlencode($achado['chave']))->assertNotFound();
+});
+
+it('sem acesso a Processos o relatório continua com a gaveta antiga', function () {
+    $pedido = crePedido('PJ', ['tjsp_esaj_primeiro_grau' => ['status' => 'Positiva', 'nada_consta' => false,
+        'registros' => [['processo' => '0000001-11.2026.8.26.0100', 'classe' => 'Monitória']]]]);
+    $pedido->user->update(['is_admin' => false]);
+    $pedido = $pedido->fresh();
+    $dados = ctlDados($pedido);
+
+    expect($dados)->not->toHaveKey('gaveta_processo')
+        ->and(array_filter(array_column($dados['resultado']['achados'], 'processo')))->toBe([]);
+    $this->getJson("/app/relatorios/{$pedido->id}/gaveta-processo?chave=x")->assertForbidden();
+});

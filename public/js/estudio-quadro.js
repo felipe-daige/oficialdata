@@ -1253,7 +1253,8 @@ export function createBoard({
                 e.confianca_rotulo || (e.hipotese && "Indício"), e.explicacao]
                 .filter(Boolean).map(text => `<small>${esc(clean(text))}</small>`).join("")).join("")}
             ${isPerson(n) && !active.solta ? `<button class="link" data-person="${esc(n.id)}">Ver no Quadro ${icon("arrow")}</button>` : ""}
-            ${process ? `<a class="link" href="/app/processos/studio#trilha/${n.id.split("_")[1]}">Abrir Processo ${icon("arrow")}</a>` : ""}
+            ${process ? `<a class="link" href="/app/processos/studio#trilha/${n.id.split("_")[1]}" ${window.processoGaveta?.daCarteira
+                ? `data-processo="${n.id.split("_")[1]}" aria-haspopup="dialog">Ver` : ">Abrir"} Processo ${icon("arrow")}</a>` : ""}
             ${n.previa?.token && !active.solta ? `<button class="link" data-photo="${esc(n.id)}">Ver Fachada</button>` : ""}
             ${!isPerson(n) && links.length ? `<details class="qData"><summary>Ligações (${links.length})</summary>${links.map(e => {
                 const target = other(e, n.id);
@@ -1273,6 +1274,17 @@ export function createBoard({
             glyph: group.glyph, card: topicId(group.category), footer, back,
             body: `<div class="qRecordHead"><strong>Do Novo ao Antigo</strong>${pid ? '<button class="link" data-sources>Ver Fontes</button>' : ""}</div>
             ${group.items.map((item, i) => record(group, item, i)).join("")}`,
+        });
+        sheet.addEventListener("click", e => {
+            const link = e.target.closest("[data-processo]");
+            if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            const { processo } = link.dataset;
+            window.processoGaveta.daCarteira({
+                ids: [...sheet.querySelectorAll("[data-processo]")].map(a => a.dataset.processo), id: processo,
+                caso: active.id ? { id: active.id, nome: active.nome } : undefined,
+                voltar: () => topicPanel(key, "processo_" + processo, back),
+            });
         });
         if (target) {
             const entry = sheet.querySelector(`[data-item="${CSS.escape(target)}"]`);
