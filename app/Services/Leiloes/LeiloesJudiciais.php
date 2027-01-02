@@ -117,6 +117,11 @@ class LeiloesJudiciais implements FonteLeiloes
         if (TextoLeilao::tipo($tipo) === 'outro') {
             $tipo = '';
         }
+        if (preg_match('/^vagas?\b/iu', $tipo.(string) ($lote['nm_subcategoria'] ?? ''))) {
+            // "Vaga nº 33 Ed. Casa de Inglaterra" é vaga: o nome do prédio não diz o que está à venda.
+            $tipo = 'Vaga';
+            $titulo = preg_replace('/\s*-?\s*\b(?:ed(?:if)?\.|edif[íi]cio|cond(?:\.|om[íi]nio)).*$/iu', '', $titulo);
+        }
         $fatos = TextoLeilao::fatos(trim($tipo.' '.$titulo), $texto, $endereco['bairro']);
 
         // A descrição mistura área útil, comum e garagem. A do título é a que o site confere, e vem antes do terreno.
