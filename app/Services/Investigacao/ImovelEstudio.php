@@ -16,6 +16,7 @@ use App\Support\AccountContext;
 use App\Support\Bem;
 use App\Support\Consultas\CidadesImovel;
 use App\Support\Documento;
+use App\Support\MunicipiosIbge;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -447,8 +448,10 @@ final class ImovelEstudio
         $detalhes = $bem->detalhes ?? [];
         $registro = $bem->registro() ?? [];
         $i = (array) ($detalhes[self::LEITURA] ?? []);
-        $municipio = $bem->municipio ?? $i['municipio'] ?? null;
-        $uf = $bem->uf ?? $i['uf'] ?? null;
+        $doRip = $bem->tipo === Bem::TIPO_IMOVEL_UNIAO && blank($bem->municipio)
+            ? MunicipiosIbge::doRip($detalhes['numero_rip'] ?? $detalhes['rip'] ?? $bem->identificador) : null;
+        $municipio = $bem->municipio ?? $i['municipio'] ?? $doRip[0] ?? null;
+        $uf = $bem->uf ?? $i['uf'] ?? $doRip[1] ?? null;
         $i += [
             'tipo' => $bem->classificacao()['zona'] === 'rural' || $bem->tipo === Bem::TIPO_IMOVEL_RURAL ? 'rural' : self::tipo($detalhes['tipo_imovel'] ?? null),
             'matricula' => $registro['matricula'] ?? data_get($detalhes, 'numero_matricula'), 'cartorio' => $registro['cartorio'] ?? null, 'cns' => $registro['cns'] ?? null,

@@ -22,6 +22,9 @@ final class MunicipiosIbge
     /** @var array<string, list<string>>|null */
     private static ?array $porUf = null;
 
+    /** @var array<string, array{0: string, 1: string}>|null código TOM → cidade e UF */
+    private static ?array $porTom = null;
+
     /** @var array<string, array<string, string>> chave normalizada → grafia do IBGE, por UF */
     private static array $indice = [];
 
@@ -49,6 +52,24 @@ final class MunicipiosIbge
         }
 
         return self::$indice[$uf][$chave] ?? null;
+    }
+
+    /**
+     * O município do RIP (registro de imóvel da União): os quatro primeiros dígitos são o código TOM da Receita.
+     * Tabela oficial de gov.br/receitafederal/dados/municipios.csv, baixada em 2027-01-02.
+     *
+     * @return array{0: string, 1: string}|null cidade e UF
+     */
+    public static function doRip(?string $rip): ?array
+    {
+        $digitos = (string) preg_replace('/\D/', '', (string) $rip);
+        // RIP tem 13 dígitos. Com outro tamanho, o começo não é o município.
+        if (strlen($digitos) !== 13) {
+            return null;
+        }
+        self::$porTom ??= (array) json_decode((string) file_get_contents(resource_path('data/municipios-tom.json')), true);
+
+        return self::$porTom[substr($digitos, 0, 4)] ?? null;
     }
 
     /** Dois nomes são o mesmo município (a Receita grava "SAO PAULO", o IBGE "São Paulo")? */
