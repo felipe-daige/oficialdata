@@ -226,6 +226,7 @@ final class AcervoInvestigativo
         foreach ($documentos as $id => $doc) {
             $pessoas[$id] = $ids[$doc];
         }
+        $pessoas += $this->donosDosContatos($conta, $rede, $nos);
 
         // O documento pode estar em vários casos com finalidades diferentes. Resolva o par
         // no servidor, inclusive quando a ficha veio de uma pessoa ligada ao quadro.
@@ -242,6 +243,37 @@ final class AcervoInvestigativo
         $caso = $casos->first(['id', 'finalidade_lgpd']);
 
         return compact('rede', 'pessoas') + ['caso' => $caso?->id, 'finalidade_lgpd' => $caso?->finalidade_lgpd];
+    }
+
+    /**
+     * Quem usa o mesmo telefone, e-mail ou endereço e já tem ficha na conta. Serve só de atalho:
+     * contato igual não prova vínculo, então nada é registrado nem criado aqui.
+     *
+     * @return array<string, int> nó da rede => ficha
+     */
+    private function donosDosContatos(int $conta, array $rede, \Illuminate\Support\Collection $nos): array
+    {
+        $vizinhos = [];
+        foreach ($rede['arestas'] as $a) {
+            $vizinhos[$a['de']][] = $a['para'];
+            $vizinhos[$a['para']][] = $a['de'];
+        }
+        $documentos = [];
+        foreach ($vizinhos[$rede['raiz']] ?? [] as $contato) {
+            if (! in_array($nos->get($contato)['tipo_informacao'] ?? '', ['telefone', 'email', 'localizacao'], true)) {
+                continue;
+            }
+            foreach ($vizinhos[$contato] as $id) {
+                $no = $nos->get($id);
+                if ($id !== $rede['raiz'] && in_array($no['tipo_pessoa'] ?? '', ['PF', 'PJ'], true) && Documento::valido($no['documento'] ?? '')) {
+                    $documentos[$id] = Documento::normalizar($no['documento']);
+                }
+            }
+        }
+        $fichas = $documentos === [] ? collect() : DB::table('pessoas')->where('user_id', $conta)
+            ->whereIn('documento', array_values(array_unique($documentos)))->pluck('id', 'documento');
+
+        return array_filter(array_map(fn ($doc) => $fichas->get($doc), $documentos));
     }
 
     /**

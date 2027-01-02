@@ -55,7 +55,10 @@ function contatosDaFicha(ctx) {
             for (const outro of n ? ctx.compartilhados?.(n) ?? [] : []) {
                 const perfil = Number(ctx.perfis?.[outro.id]) || null;
                 const mesma = (perfil && perfil === Number(eu.id)) || (outro.documento && digitos(outro.documento) === digitos(eu.documento));
-                if (outro.rotulo && !mesma) item.comuns.set(outro.id ?? outro.rotulo, { nome: texto(outro.rotulo), perfil });
+                if (outro.rotulo && !mesma) {
+                    const documento = outro.documento || String(outro.id ?? "").match(/^p[fj]_(\w+)$/)?.[1] || "";
+                    item.comuns.set(outro.id ?? outro.rotulo, { nome: texto(outro.rotulo), perfil, documento, pj: outro.tipo_pessoa === "PJ" });
+                }
             }
             const data = contato.data ?? e?.visto_em ?? "";
             for (const fonte of contato.fontes ?? [e?.fonte, ...(e?.fontes ?? [])]) {
@@ -66,7 +69,8 @@ function contatosDaFicha(ctx) {
                 // A data é da fonte que trouxe o contato, não das que só o repetem.
                 const sua = fonte?.data ?? (original === e?.fonte ? data : "");
                 item.fontes.set(chaveFonte, { nome: fonte?.nome ?? anterior?.nome,
-                    data: ordenavel(sua) > ordenavel(anterior?.data) ? sua : anterior?.data ?? "" });
+                    data: ordenavel(sua) > ordenavel(anterior?.data) ? sua : anterior?.data ?? "",
+                    base: (original === e?.fonte && e?.base_em) || anterior?.base, consultado: (original === e?.fonte && e?.consultado_em) || anterior?.consultado });
             }
             if (ordenavel(data) > item.ordemData) Object.assign(item, { data, ordemData: ordenavel(data) });
             unicos.set(id, item);
@@ -130,27 +134,49 @@ const BUSCAS = { investigativa_cpf: "Contatos e Parentes", titular_telefone: "Ti
 const nomeDaFonte = (ctx, chave, f) => [f?.nome, BUSCAS[chave], ctx.marcas?.[chave]?.nome, ctx.nomeFonte?.(chave)].find(nome => nome && nome !== chave && !/^[a-z0-9]+(_[a-z0-9]+)+$/.test(nome)) || "Outra Fonte";
 const tentativasDe = (ctx, c) => (ctx.tentativas ?? ctx.estado?.tentativas ?? []).filter(t => String(t.contato) === String(c.chave) && Object.hasOwn(MARCAS, t.estado));
 function quando(c) {
-    if (c.comuns.length) return "Também de " + c.comuns[0].nome + (c.comuns.length > 1 ? " e mais " + (c.comuns.length - 1) : "");
     return decorrido(c) && "Visto " + decorrido(c);
 }
+// A data da base ou da consulta diz até quando o cadastro valia. Não diz que alguém viu o contato naquele dia.
+const dataDaFonte = f => f.data ? "Visto em " + dataCurta(f.data) : f.base ? "Base de " + f.base.split("-").reverse().join("/") : f.consultado ? "Consultado em " + dataCurta(f.consultado) : "";
 function origem(ctx, c) {
-    const [primeira] = c.fontes, fontes = c.fontes.size > 1 ? "em " + c.fontes.size + " fontes" : primeira ? "Fonte: " + nomeDaFonte(ctx, ...primeira) : "";
-    return maiuscula([quando(c), fontes].filter(Boolean).join(c.fontes.size > 1 ? ", " : ". "));
+    const [primeira] = c.fontes;
+    if (c.fontes.size > 1) return maiuscula([quando(c), "em " + c.fontes.size + " fontes"].filter(Boolean).join(", "));
+    return [quando(c), primeira && nomeDaFonte(ctx, ...primeira), primeira && !primeira[1].data && dataDaFonte(primeira[1])].filter(Boolean).join(". ");
 }
 
-// Por que vale tentar: só o que as fontes disseram.
+// Contato de mais alguém: o aviso diz quem é e leva à outra ficha.
+const MESMO = { telefone: "Mesmo Telefone", email: "Mesmo E-mail", home: "Mesmo Endereço" };
+const CUIDADO = { telefone: "Confirme com quem fala ao ligar.", email: "Confirme quem lê antes de escrever.", home: "Pode ser sede, sala ou contador em comum." };
+function avisoDono(ctx, c) {
+    const pjs = c.comuns.filter(o => o.pj).length, n = c.comuns.length, tipo = MESMO[c.tipo];
+    if (n > 1) return tipo + " de " + n + (pjs === n ? " Empresas" : pjs ? " Cadastros" : " Pessoas");
+    return tipo + (pjs ? (ctx.pj ? " de Outra Empresa" : " da Empresa") : ctx.pj ? " da Pessoa" : " de Outra Pessoa");
+}
+function caminhoDono(ctx, c, o) {
+    if (o.perfil && ctx.abrirPerfil) return { rotulo: "Abrir Ficha", icone: "arrow", ir: () => { globalThis.EstudioGaveta.fechar(); ctx.abrirPerfil(o.perfil); } };
+    if (globalThis.EstudioAlvos?.botaoAchado(o.documento, o.nome, ctx.nome)) return { rotulo: "Adicionar Como Alvo", icone: "plus",
+        ir: foco => globalThis.EstudioAlvos.abrir({ valor: o.documento, nome: o.nome, achado: MESMO[c.tipo] + " de " + ctx.nome, foco }) };
+}
+// Um só dono com ficha abre a ficha. Os outros casos abrem os detalhes, que listam todos.
+const donoDireto = (ctx, c) => c.comuns.length === 1 && c.comuns[0].perfil && ctx.abrirPerfil ? c.comuns[0] : null;
+function faixaDono(ctx, c) {
+    if (!c.comuns.length) return "";
+    const { esc } = ctx.pecas, [o] = c.comuns, direto = donoDireto(ctx, c), aviso = avisoDono(ctx, c), nomes = o.nome + (c.comuns.length > 1 ? " e mais " + (c.comuns.length - 1) : "");
+    return `<button type="button" class="ctDono" data-ct-dono="${c.indice}"${direto ? "" : ' aria-haspopup="dialog"'} aria-label="${atributo(esc, `${aviso}, ${nomes}. ${direto ? "Abrir Ficha" : "Ver Detalhes"}`)}">
+        ${figura(o.pj ? "empresa" : "pessoa")}<span><small>${aviso}</small><b>${esc(nomes)}</b></span>${figura("arrow")}</button>`;
+}
+
+// Por que vale tentar: só o que as fontes disseram. O que elas não disseram não vira aviso.
 function veredito(ctx, c) {
     const marca = marcaDe(ctx, c), sim = [], nao = [], n = meses(c), usavel = linksDoContato(c).length > 0;
     if (!usavel) nao.push(c.tipo === "telefone" ? "O número está incompleto" : "O e-mail está incompleto");
-    (n != null && n < 12 ? sim : nao).push(n == null ? "A fonte não informou a data" : `Visto ${decorrido(c)}, em ${dataCurta(c.data)}`);
+    if (n != null) (n < 12 ? sim : nao).push(`Visto ${decorrido(c)}, em ${dataCurta(c.data)}`);
     if (c.fontes.size > 1) sim.push(`Aparece em ${c.fontes.size} fontes`);
-    else if (c.fontes.size) nao.push("Aparece só em uma fonte");
-    if (c.tipo === "telefone" && usavel) (eCelular(c) ? sim : nao).push(eCelular(c) ? "É celular, pode ter WhatsApp" : "É telefone fixo");
-    for (const outro of c.comuns.slice(0, 2)) nao.push("Também usado por " + outro.nome);
-    const bom = usavel && n != null && n < 12 && c.fontes.size > 1 && !c.comuns.length, ruim = !usavel || c.comuns.length > 0;
+    if (eCelular(c)) sim.push("É celular, pode ter WhatsApp");
+    const bom = usavel && n != null && n < 12 && c.fontes.size > 1 && !c.comuns.length, ruim = !usavel;
     return {
         titulo: marca ? { confirmado: "Confirmado por Você", sem_resposta: "Já Tentado, Sem Resposta", descartado: "Descartado por Você" }[marca]
-            : bom ? "Vale Tentar Primeiro" : ruim ? "Deixe por Último" : "Vale Tentar",
+            : bom ? "Vale Tentar Primeiro" : ruim ? "Deixe por Último" : "",
         tom: marca === "confirmado" || (!marca && bom) ? "ok" : marca === "sem_resposta" || (!marca && ruim) ? "at" : "",
         motivos: [...sim.map(t => ["ok", t]), ...nao.map(t => ["at", t])],
     };
@@ -248,7 +274,7 @@ function linha(ctx, c, i, comSinal) {
     const apoio = [c.lugar?.bairro || (!c.lugar?.cidade && c.lugar?.resto), quando(c)].filter(Boolean).join(". ");
     return `<li class="ctLinha" data-ct-tipo="${c.tipo}" data-ct-marca="${marca ?? ""}" style="--i:${Math.min(i, 8)}">${comSinal ? `<span class="ctSinal" aria-hidden="true">${figura(SINAL[c.tipo])}</span>` : ""}
         <button type="button" class="ctAbre" data-ct-abre="${c.indice}" aria-haspopup="dialog"><b>${esc(nomeDoContato(c))}</b>${apoio ? `<small>${esc(apoio)}</small>` : ""}
-        ${marca ? ctx.pecas.selo(...MARCAS[marca]) : ""}</button>${acao ? acaoHtml(ctx, c, acao, "ctRedondo", false) : ""}</li>`;
+        ${marca ? ctx.pecas.selo(...MARCAS[marca]) : ""}</button>${acao ? acaoHtml(ctx, c, acao, "ctRedondo", false) : ""}${faixaDono(ctx, c)}</li>`;
 }
 
 function grupo(ctx, { titulo, chave, itens, limite, todos }) {
@@ -291,7 +317,8 @@ function objetivo(ctx, nome, itens, poucos) {
     if (ok && itens.length > 1) recolhe(nome, mostra ? "Recolher Outros" : (itens.length > 2 ? "Ver Outros " : "Ver Outro ") + (itens.length - 1));
     if (mostra && descartados.length) recolhe("fora:" + nome, (abertos.has("fora:" + nome) ? "Recolher" : "Ver") + " Descartados " + descartados.length);
     const quandoConfirmou = ok && tentativasDe(ctx, c).find(t => t.estado === "confirmado");
-    const apoio = ok ? (quandoConfirmou ? "Confirmado " + diaDa(quandoConfirmou.em) : "Confirmado por Você") : poucos ? "" : origem(ctx, c);
+    const apoio = ok ? (quandoConfirmou ? "Confirmado " + diaDa(quandoConfirmou.em) : "Confirmado por Você") : poucos && c.ordemData ? "" : origem(ctx, c);
+    const motivos = poucos && !ok ? veredito(ctx, c).motivos : [];
     const mudou = visto[nome] !== undefined && visto[nome] !== c.chave + "|" + estado;
     visto[nome] = c.chave + "|" + estado;
     const acoes = acoesDoContato(c).filter(a => !(casa && !a.url)).slice(0, 2);
@@ -299,12 +326,12 @@ function objetivo(ctx, nome, itens, poucos) {
     const cartao = `<section class="ctCartao" data-ct-objetivo="${casa ? "encontrar" : "falar"}"${ok ? " data-ct-ok" : ""}${mudou ? " data-ct-mudou" : ""}>
         <div class="ctTopo">${ok ? `<span class="ctFeito" aria-hidden="true">${figura("check")}</span>` : ""}
             <div class="ctQuem"><h3>${titulo}</h3><strong>${esc(nomeDoContato(c))}</strong>${c.lugar?.inteiro ? `<small>${esc(c.lugar.inteiro)}</small>` : ""}${apoio ? `<small>${esc(apoio)}</small>` : ""}</div>${imagem}</div>
-        ${poucos && !ok ? listaMotivos(ctx, veredito(ctx, c).motivos) : ""}
+        ${faixaDono(ctx, c)}${motivos.length ? listaMotivos(ctx, motivos) : ""}
         <div class="ctAcoes">${acoes.map((a, i) => acaoHtml(ctx, c, a, "ctBotao" + (i ? "" : " ctAzul"))).join("")}
             <button type="button" class="ctBotao" data-ct-abre="${c.indice}" aria-haspopup="dialog">${figura("olho")}<span>Detalhes</span></button></div>
         ${feitos && itens.length > 1 && !ok ? `<div class="ctProgresso"><small>${feitos} de ${itens.length} ${(casa ? "visitado" : "tentado") + (feitos > 1 ? "s" : "")}</small>
             <div aria-hidden="true">${[...itens].sort((a, b) => (PESO[marca(a)] ?? 9) - (PESO[marca(b)] ?? 9)).map(x => `<i data-ct-marca="${marca(x) ?? ""}"></i>`).join("")}</div></div>` : ""}</section>`;
-    return { cartao, grupos, fim, semData: mostra && resto.some(x => !x.ordemData) };
+    return { cartao, grupos, fim };
 }
 
 function lados(ctx) {
@@ -334,8 +361,7 @@ const localizar = {
         const objetivos = [falar.length && objetivo(ctx, "Para Falar", falar, poucos), achar.length && objetivo(ctx, "Para Encontrar", achar, poucos)].filter(Boolean);
         const fim = objetivos.flatMap(o => o.fim);
         return `<div class="ctTela"><div class="ctPar"${objetivos.length < 2 ? " data-ct-so" : ""}>${objetivos.map(o => o.cartao).join("")}</div>
-            ${objetivos.flatMap(o => o.grupos).map(g => grupo(ctx, g)).join("")}${fim.length ? `<div class="ctFins">${fim.join("")}</div>` : ""}
-            ${objetivos.some(o => o.semData) ? "<small>Onde não há data, a fonte não informou.</small>" : ""}</div>`;
+            ${objetivos.flatMap(o => o.grupos).map(g => grupo(ctx, g)).join("")}${fim.length ? `<div class="ctFins">${fim.join("")}</div>` : ""}</div>`;
     },
     ligar(el, ctx) {
         const { itens } = lados(ctx), de = i => itens.find(c => c.indice === Number(i)), { abertos } = memoria(ctx);
@@ -361,7 +387,11 @@ const localizar = {
                 [...document.querySelectorAll(".ctTela [data-ct-alterna]")].find(x => x.dataset.ctAlterna === d.ctAlterna)?.focus({ preventScroll: true });
             } else if ("ctTodos" in d) abrirTodos(ctx, b);
             else if ("ctAbre" in d || "ctMapa" in d) abrirContato(ctx, de(d.ctAbre ?? d.ctMapa), b);
-            else if ("ctCopiar" in d) copiar(ctx, de(d.ctCopiar), TENTATIVA[de(d.ctCopiar).tipo]);
+            else if ("ctDono" in d) {
+                const c = de(d.ctDono), o = donoDireto(ctx, c);
+                if (o) ctx.abrirPerfil(o.perfil);
+                else abrirContato(ctx, c, b);
+            } else if ("ctCopiar" in d) copiar(ctx, de(d.ctCopiar), TENTATIVA[de(d.ctCopiar).tipo]);
             else if ("fpFalar" in d) perguntar(ctx, de(d.fpFalar), d.fpTipo);
         };
         el.addEventListener("click", clicar);
@@ -396,16 +426,26 @@ function abrirContato(ctx, c, origemFoco, { volta, passo = 0 } = {}) {
     const perto = casa ? lista.filter(x => x !== lista[posicao] && busca(x.lugar.cidade) === busca(c.lugar.cidade)).slice(0, 3) : [];
     const secao = (titulo, linhas) => linhas.length ? `<section><h3>${esc(titulo)}</h3><ul class="ctCaixa">${linhas.join("")}</ul></section>` : "";
     const fato = (titulo, apoio) => `<li class="ctFato"><b>${esc(titulo)}</b><small>${esc(apoio)}</small></li>`;
-    const abre = (titulo, apoio, atributo) => `<li><button type="button" class="ctItem" ${atributo}><span><b>${esc(titulo)}</b><small>${esc(apoio)}</small></span>${figura("arrow")}</button></li>`;
-    const comum = { telefone: "O mesmo telefone está nas duas fichas", email: "O mesmo e-mail está nas duas fichas", home: "O mesmo endereço está nas duas fichas" }[c.tipo];
+    const abre = (titulo, apoio, atributo) => `<li><button type="button" class="ctItem" ${atributo}><span><b>${esc(titulo)}</b>${apoio ? `<small>${esc(apoio)}</small>` : ""}</span>${figura("arrow")}</button></li>`;
+    const dono = (o, i) => {
+        const caminho = caminhoDono(ctx, c, o);
+        return `<li><span class="ctSinal" aria-hidden="true">${figura(o.pj ? "empresa" : "pessoa")}</span><b>${esc(o.nome)}</b>${caminho ? `<button type="button" class="ctBotao" data-ct-dono="${i}" aria-label="${atributo(esc, caminho.rotulo + ", " + o.nome)}"><span>${caminho.rotulo}</span>${figura(caminho.icone)}</button>` : ""}</li>`;
+    };
+    const donos = c.comuns.map(dono), escondidos = donos.length > 4 ? donos.splice(3) : [];
+    const avisos = donos.length ? `<section class="ctDonos"><h3>${avisoDono(ctx, c)}</h3><p>${CUIDADO[c.tipo]}</p><ul>${donos.join("")}</ul>${escondidos.length ? `<details><summary>Ver Mais ${escondidos.length}</summary><ul>${escondidos.join("")}</ul></details>` : ""}</section>` : "";
+    const fonte = ([chave, f]) => {
+        const nome = nomeDaFonte(ctx, chave, f), data = dataDaFonte(f), marcaFonte = ctx.marcas?.[chave];
+        return `<li class="ctFonte">${marcaFonte?.logo && ctx.pecas.marca ? ctx.pecas.marca(marcaFonte) : `<span class="ctSinal" aria-hidden="true">${figura("doc")}</span>`}<span><b>${esc(nome)}</b>${data ? `<small>${esc(data)}</small>` : ""}</span></li>`;
+    };
+    const tipo = c.tipo === "telefone" && linksDoContato(c).length ? (eCelular(c) ? "Celular" : "Telefone Fixo") : TIPOS[c.tipo][0];
     const comImagem = casa && c.previa?.token && ctx.previaLocal;
     const corpo = bloco(`${c.lugar?.inteiro ? `<p>${esc(c.lugar.inteiro)}</p>` : ""}
         ${comImagem ? `<div class="ctLugar"><figure aria-live="polite"><p>Buscando a Imagem</p></figure><div class="ctFiltros" role="group" aria-label="Vista"><button type="button" data-ct-vista="alto" aria-pressed="true">Do Alto</button><button type="button" data-ct-vista="rua" aria-pressed="false">Da Rua</button></div></div>` : ""}
-        <div class="ctVeredito" data-tom="${v.tom}"><b>${v.titulo}</b>${listaMotivos(ctx, v.motivos)}</div>
+        ${avisos}
+        ${v.titulo || v.motivos.length ? `<div class="ctVeredito" data-tom="${v.tom}">${v.titulo ? `<b>${v.titulo}</b>` : ""}${v.motivos.length ? listaMotivos(ctx, v.motivos) : ""}</div>` : ""}
         ${secao("Tentativas", tentativas.map(t => fato(MARCAS[t.estado][1], maiuscula(diaDa(t.em, true)))))}
-        ${secao("Quem Informou", [...c.fontes].map(([chave, f]) => fato(nomeDaFonte(ctx, chave, f), f.data ? "Visto em " + dataCurta(f.data) : "Não informa a data")))}
-        ${secao("Também Usado por", c.comuns.map((o, i) => o.perfil && ctx.abrirPerfil ? abre(o.nome, comum, `data-ct-perfil="${i}"`) : fato(o.nome, comum)))}
-        ${secao("Outros em " + (c.lugar?.cidade || "Endereços"), perto.map((x, i) => abre(nomeDoContato(x), quando(x) || "Sem data", `data-ct-perto="${i}"`)))}
+        ${secao("De Onde Veio", [...c.fontes].map(fonte))}
+        ${secao("Outros em " + (c.lugar?.cidade || "Endereços"), perto.map((x, i) => abre(nomeDoContato(x), [x.lugar?.bairro, quando(x)].filter(Boolean).join(". "), `data-ct-perto="${i}"`)))}
         <ul class="ctCaixa">${outras.map(a => `<li>${acaoHtml(ctx, c, a, "ctItem")}</li>`).join("")}${extras.map(([rotulo, icone], i) =>
             `<li><button type="button" class="ctItem" data-ct-extra="${i}">${figura(icone)}<span>${rotulo}</span></button></li>`).join("")}</ul>`);
     if (passo) corpo.style.setProperty("--dx", passo * 40 + "px"), corpo.toggleAttribute("data-ct-passo", true);
@@ -428,14 +468,14 @@ function abrirContato(ctx, c, origemFoco, { volta, passo = 0 } = {}) {
         const d = b.dataset;
         if ("ctVista" in d) ver(d.ctVista);
         else if ("ctPerto" in d) ir(perto[d.ctPerto]);
-        else if ("ctPerfil" in d) { fechar(); ctx.abrirPerfil(c.comuns[d.ctPerfil].perfil); }
+        else if ("ctDono" in d) caminhoDono(ctx, c, c.comuns[d.ctDono])?.ir(b);
         else if ("ctExtra" in d) extras[d.ctExtra][2](b);
         else if ("ctCopiar" in d) { if (c.tipo === "telefone") fechar(); copiar(ctx, c, TENTATIVA[c.tipo], volta); }
         else if ("fpFalar" in d) { fechar(); perguntar(ctx, c, d.fpTipo, { depois: volta }); }
     };
     corpo.onclick = clicar;
     if (pe) pe.onclick = clicar;
-    gaveta.abrir({ tamanho: "menor", selo: "localizar", titulo: nomeDoContato(c), apoio: TIPOS[c.tipo][0] + (lista.length > 1 ? ` ${posicao + 1} de ${lista.length}` : ""), corpo, pe, origem: origemFoco, voltar: volta });
+    gaveta.abrir({ tamanho: "menor", selo: "localizar", titulo: nomeDoContato(c), apoio: tipo + (lista.length > 1 ? ` ${posicao + 1} de ${lista.length}` : ""), corpo, pe, origem: origemFoco, voltar: volta });
     if (lista.length > 1) {
         const setas = document.createElement("div");
         setas.className = "fqSetas ctSetas";
@@ -482,13 +522,14 @@ function abrirTodos(ctx, origemFoco, { rolagem = 0, manter = false } = {}) {
     corpo.onclick = e => {
         const b = e.target.closest("button, a"), d = b?.dataset;
         if (!d) return;
-        const c = fones.find(x => x.indice === Number(d.ctAbre ?? d.ctCopiar ?? d.fpFalar));
+        const c = fones.find(x => x.indice === Number(d.ctAbre ?? d.ctDono ?? d.ctCopiar ?? d.fpFalar));
         if ("ctFiltro" in d) {
             m.filtro = d.ctFiltro;
             listar();
             filtros.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
         } else if (!c) return;
-        else if ("ctAbre" in d) abrirContato(ctx, c, origemFoco, { volta: volta() });
+        else if ("ctDono" in d && donoDireto(ctx, c)) { gaveta.fechar(); ctx.abrirPerfil(donoDireto(ctx, c).perfil); }
+        else if ("ctAbre" in d || "ctDono" in d) abrirContato(ctx, c, origemFoco, { volta: volta() });
         else {
             const depois = volta();
             gaveta.fechar();

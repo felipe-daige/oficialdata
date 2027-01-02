@@ -2469,6 +2469,7 @@ class GrafoService
                 'vinculo' => $local ? 'telefone_informado' : 'contato_telefonico',
                 'relacao' => $local ? 'Telefone informado' : 'Contato telefônico',
                 'local' => $local,
+                'campo' => $telefone['campo'],
             ];
         }
 
@@ -2481,6 +2482,7 @@ class GrafoService
                 'vinculo' => $local ? 'email_informado' : 'email_cadastral',
                 'relacao' => $local ? 'E-mail informado' : 'E-mail cadastral',
                 'local' => $local,
+                'campo' => 'email',
             ];
         }
 
@@ -2493,6 +2495,7 @@ class GrafoService
                 'vinculo' => $local ? 'endereco_informado' : 'endereco_cadastral',
                 'relacao' => $local ? 'Endereço informado' : 'Endereço cadastral',
                 'local' => $local,
+                'campo' => 'endereco',
                 // Satélite do lote + fachada. `preparar()` NÃO vai à rede: devolve a prévia
                 // pronta quando já está em cache e, quando não está, só o token que a tela troca
                 // pela imagem ao abrir o nó. Geocodificar as vinte empresas de uma rede antes do
@@ -2546,6 +2549,13 @@ class GrafoService
                     'rotulo_extra' => $item['relacao'],
                 ],
             );
+            // Só diz de quando é o cadastro. Não vira `visto_em`, que faria o contato parecer recente.
+            if (! $item['local']) {
+                $aresta += array_filter([
+                    'base_em' => $ficha['_bases'][$item['campo']] ?? null,
+                    'consultado_em' => $this->data($ficha['_consultas'][$item['campo']] ?? null),
+                ]);
+            }
             $arestas[$aresta['id']] ??= $aresta;
         }
     }
@@ -4846,6 +4856,8 @@ class GrafoService
         return $mapa;
     }
 
+    private const CAMPOS_CONTATO = ['telefone_1', 'telefone_2', 'email', 'endereco'];
+
     private function cadastrosPorDocumento(int $userId, array $docs): array
     {
         if ($docs === []) {
@@ -4916,6 +4928,7 @@ class GrafoService
                     }
                 }
 
+                $fichaCadastro['_consultas'] = array_fill_keys(self::CAMPOS_CONTATO, $linha->consultado_em);
                 $mapa[$doc]['ficha'] = $fichaCadastro;
                 $mapa[$doc]['qsa'] = array_key_exists('qsa', $dados)
                     ? array_values(array_filter(
@@ -4978,7 +4991,11 @@ class GrafoService
         // aqui quantas fichas faltam no cache custava um `Cache::has` por CNPJ — no cache
         // `database`, uma linha lida por empresa a cada nível da caminhada, para chegar ao mesmo
         // número que a leitura em bloco já descobre de graça.
-        foreach ($this->fichasPublicas->consultarMuitas($pendentes, $chamadasPublicasRestantes) as $cnpj => $dados) {
+        foreach ($this->fichasPublicas->respostasDeMuitas($pendentes, $chamadasPublicasRestantes) as $cnpj => $resposta) {
+            $dados = $resposta['dados'] ?? null;
+            if (($resposta['status'] ?? null) !== 'sucesso' || ! is_array($dados)) {
+                continue;
+            }
             $existente = (array) ($cadastros[$cnpj]['ficha'] ?? []);
             $publica = $this->fichasPublicas->paraGrafo($dados);
 
@@ -4987,6 +5004,9 @@ class GrafoService
             foreach ($publica as $campo => $valor) {
                 if (($existente[$campo] ?? null) === null || ($existente[$campo] ?? null) === '') {
                     $existente[$campo] = $valor;
+                    if (in_array($campo, self::CAMPOS_CONTATO, true)) {
+                        $existente['_consultas'][$campo] = $resposta['consultado_em'] ?? null;
+                    }
                 }
             }
 
@@ -5008,13 +5028,22 @@ class GrafoService
         // O dump oficial é o último fallback: snapshots já persistidos e a API mais recente
         // vencem; a projeção mensal de Estabelecimentos preenche apenas contatos ainda vazios.
         // Uma consulta em lote por nível evita transformar o grafo em N+1 contra o banco `rfb`.
-        foreach ($this->contatosRfb->buscarMuitos($documentos) as $cnpj => $contatos) {
+        $contatosDaBase = $this->contatosRfb->buscarMuitos($documentos);
+        $competencia = $contatosDaBase !== [] ? $this->contatosRfb->competencia() : null;
+        foreach ($contatosDaBase as $cnpj => $contatos) {
             $existente = (array) ($cadastros[$cnpj]['ficha'] ?? []);
+            $naBase = array_filter([TelefoneBr::canonico((string) ($contatos['telefone_1'] ?? '')),
+                TelefoneBr::canonico((string) ($contatos['telefone_2'] ?? '')), mb_strtolower(trim((string) ($contatos['email'] ?? '')))]);
 
             foreach (['telefone_1', 'telefone_2', 'email'] as $campo) {
                 if ((($existente[$campo] ?? null) === null || ($existente[$campo] ?? null) === '')
                     && filled($contatos[$campo] ?? null)) {
                     $existente[$campo] = $contatos[$campo];
+                }
+                // O contato que outra consulta trouxe também ganha o mês da base, desde que conste nela.
+                $valor = (string) ($existente[$campo] ?? '');
+                if (in_array($campo === 'email' ? mb_strtolower(trim($valor)) : TelefoneBr::canonico($valor), $naBase, true)) {
+                    $existente['_bases'][$campo] = $competencia;
                 }
             }
 
