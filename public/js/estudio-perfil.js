@@ -1591,6 +1591,7 @@ export function createProfile({
             // As tentativas guardadas, da mais nova para a mais antiga.
             get tentativas() { return log; },
             sinal: passo.signal,
+            nomeFonte: chave => src(chave),
             redesenharContatos: () => desenharContatos(),
             imovel: (id, dados) => api("/imovel/" + id, dados, dados ? "PATCH" : undefined),
             previaLocal: (token, fachada) => api(`${path}/localizacao/${token}${fachada ? "?fachada=1" : ""}`),

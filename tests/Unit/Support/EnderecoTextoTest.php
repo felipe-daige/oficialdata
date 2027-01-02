@@ -91,3 +91,23 @@ it('exige município quando não há CEP para estreitar', function () {
 
     expect(EnderecoTexto::canonico($sp))->not->toBe(EnderecoTexto::canonico($rj));
 });
+
+it('separa para leitura o endereço com traços e CEP por extenso', function (string $linha, array $esperado) {
+    $partes = EnderecoTexto::partesDeLeitura($linha);
+
+    expect(array_values($partes))->toBe($esperado)
+        // A identidade do endereço não muda, então a marcação já feita continua nele.
+        ->and(EnderecoTexto::partes($linha))->toBeNull()
+        ->and(EnderecoTexto::canonico($linha))->toBeNull();
+})->with([
+    'sem número' => ['RUA DAS ACACIAS, S/N - VILA NOVA - DOURADOS/MS - CEP 79800-045', ['Rua das Acacias', 'S/N', '', 'Vila Nova', 'Dourados', 'MS', '79800045']],
+    'só a rua' => ['RUA DO CERRADO - JD MODELO - DOURADOS/MS - CEP 79800-050', ['Rua do Cerrado', '', '', 'Jardim Modelo', 'Dourados', 'MS', '79800050']],
+    'com complemento' => ['AV DO IPE, 1180 - 2 ANDAR - CENTRO - DOURADOS/MS - CEP 79800045', ['Avenida do Ipe', '1180', '2 ANDAR', 'Centro', 'Dourados', 'MS', '79800045']],
+]);
+
+it('na leitura, o que já era separado continua igual e a linha estranha segue como texto', function () {
+    $linha = 'R HAYEL BON FAKER, 2277 -  - JD S PEDRO, DOURADOS-MS 79810050';
+
+    expect(EnderecoTexto::partesDeLeitura($linha))->toBe(EnderecoTexto::partes($linha))
+        ->and(EnderecoTexto::partesDeLeitura('PERTO DA PRACA'))->toBeNull();
+});
