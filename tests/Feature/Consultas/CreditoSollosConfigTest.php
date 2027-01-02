@@ -70,7 +70,7 @@ test('finalidade declarada, sem gate de liberação por conta', function () {
     foreach (CRED_SOLLOS_CHAVES as $chave) {
         expect(config("advocacia.fontes_sensiveis.{$chave}"))->toBeTrue()
             ->and(config('advocacia.fontes_liberacao_por_conta'))->not->toContain($chave)
-            ->and(config("advocacia.esferas.{$chave}"))->toBe('privada')
+            ->and(config("advocacia.esferas.{$chave}"))->toBe('bureau')
             ->and(config("consultas.fonte_nome.{$chave}"))->not->toBeEmpty()
             ->and(config("advocacia.catalogo_fontes.{$chave}.descricao"))->toContain('não substitui a consulta formal');
     }

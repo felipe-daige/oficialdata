@@ -125,15 +125,17 @@ const maiuscula = s => s.charAt(0).toUpperCase() + s.slice(1);
 // O que a tela diz de cada contato
 
 const nomeDoContato = c => c.lugar?.rua || c.valor;
-const nomeDaFonte = (ctx, chave, f) => f?.nome || ctx.marcas?.[chave]?.nome || chave;
+// Nestas buscas não há órgão para nomear. O nome é o mesmo do resto da ficha. A chave técnica nunca aparece na tela.
+const BUSCAS = { investigativa_cpf: "Contatos e Parentes", titular_telefone: "Titular do Telefone", titular_email: "Titular do E-mail", enderecos: "Busca de Endereços" };
+const nomeDaFonte = (ctx, chave, f) => [f?.nome, BUSCAS[chave], ctx.marcas?.[chave]?.nome, ctx.nomeFonte?.(chave)].find(nome => nome && nome !== chave && !/^[a-z0-9]+(_[a-z0-9]+)+$/.test(nome)) || "Outra Fonte";
 const tentativasDe = (ctx, c) => (ctx.tentativas ?? ctx.estado?.tentativas ?? []).filter(t => String(t.contato) === String(c.chave) && Object.hasOwn(MARCAS, t.estado));
 function quando(c) {
     if (c.comuns.length) return "Também de " + c.comuns[0].nome + (c.comuns.length > 1 ? " e mais " + (c.comuns.length - 1) : "");
     return decorrido(c) && "Visto " + decorrido(c);
 }
 function origem(ctx, c) {
-    const [primeira] = c.fontes, fontes = c.fontes.size > 1 ? "em " + c.fontes.size + " fontes" : primeira ? "por " + nomeDaFonte(ctx, ...primeira) : "";
-    return maiuscula([quando(c), fontes].filter(Boolean).join(", "));
+    const [primeira] = c.fontes, fontes = c.fontes.size > 1 ? "em " + c.fontes.size + " fontes" : primeira ? "Fonte: " + nomeDaFonte(ctx, ...primeira) : "";
+    return maiuscula([quando(c), fontes].filter(Boolean).join(c.fontes.size > 1 ? ", " : ". "));
 }
 
 // Por que vale tentar: só o que as fontes disseram.
@@ -240,10 +242,11 @@ const memoria = ctx => {
     return memorias.get(ctx);
 };
 
-function linha(ctx, c, i) {
+const SINAL = { telefone: "telefone", email: "email", home: "pin" };
+function linha(ctx, c, i, comSinal) {
     const { esc } = ctx.pecas, marca = marcaDe(ctx, c), [acao] = acoesDoContato(c);
     const apoio = [c.lugar?.bairro || (!c.lugar?.cidade && c.lugar?.resto), quando(c)].filter(Boolean).join(". ");
-    return `<li class="ctLinha" data-ct-tipo="${c.tipo}" data-ct-marca="${marca ?? ""}" style="--i:${Math.min(i, 8)}">
+    return `<li class="ctLinha" data-ct-tipo="${c.tipo}" data-ct-marca="${marca ?? ""}" style="--i:${Math.min(i, 8)}">${comSinal ? `<span class="ctSinal" aria-hidden="true">${figura(SINAL[c.tipo])}</span>` : ""}
         <button type="button" class="ctAbre" data-ct-abre="${c.indice}" aria-haspopup="dialog"><b>${esc(nomeDoContato(c))}</b>${apoio ? `<small>${esc(apoio)}</small>` : ""}
         ${marca ? ctx.pecas.selo(...MARCAS[marca]) : ""}</button>${acao ? acaoHtml(ctx, c, acao, "ctRedondo", false) : ""}</li>`;
 }
@@ -254,8 +257,10 @@ function grupo(ctx, { titulo, chave, itens, limite, todos }) {
     const corta = itens.length > limite + 1, vistos = corta && !aberto ? itens.slice(0, limite) : itens;
     const mais = !corta ? "" : todos ? `<button type="button" class="ctMais" data-ct-todos aria-haspopup="dialog">Ver Todos os ${todos}</button>`
         : `<button type="button" class="ctMais" data-ct-alterna="${atributo(esc, chave)}" aria-expanded="${aberto}">${aberto ? "Mostrar Menos" : "Ver Mais " + (itens.length - limite)}</button>`;
-    return `<section class="ctGrupo"><header><h3>${esc(titulo)} <span>${itens.length}</span></h3>${mais}</header>
-        <ul class="ctLista">${vistos.map((c, i) => linha(ctx, c, i)).join("")}</ul></section>`;
+    // Grupo de um tipo só leva o ícone no título. No misto, cada linha diz o que é.
+    const misto = itens.some(c => c.tipo !== itens[0].tipo);
+    return `<section class="ctGrupo"><header>${misto ? "" : `<span class="ctSinal" aria-hidden="true">${figura(SINAL[itens[0].tipo])}</span>`}<h3>${esc(titulo)} <span>${itens.length}</span></h3>${mais}</header>
+        <ul class="ctLista">${vistos.map((c, i) => linha(ctx, c, i, misto)).join("")}</ul></section>`;
 }
 
 function objetivo(ctx, nome, itens, poucos) {

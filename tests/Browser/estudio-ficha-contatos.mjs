@@ -7,7 +7,7 @@ import { componentes } from "./estudio-componentes.mjs";
 const base = "/app/investigacao/estudio";
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8")).replace(/{{.*?}}/g, "test");
 const marca = nome => ({ nome });
-const marcas = { cadastro_quod: marca("Quod"), investigativa_cpf: marca("Busca de Localização"), cadastro: marca("Receita Federal") };
+const marcas = { cadastro_quod: marca("Quod"), investigativa_cpf: marca(null), cadastro: marca("Receita Federal") };
 const Q = "cadastro_quod", L = "investigativa_cpf";
 const fone = (id, rotulo, fontes, em) => ({ id, rotulo, tipo_informacao: "telefone", fontes, em });
 const mail = (id, rotulo, fontes = [L]) => ({ id, rotulo, tipo_informacao: "email", fontes });
@@ -129,6 +129,7 @@ try {
             assert.equal(await falar.count(), 0, onde);
             assert.match(await tela.innerText(), /A fonte não informou a data/, onde);
         }
+        if (cena === "empresa") assert.equal(await tela.locator(".ctLinha > .ctSinal").count(), 2, `${onde}: no grupo misto o ícone fica na linha`);
         if (cena === "empresa") assert.equal(await valor(), "(67) 99555-0181", `${onde}: celular antes do fixo`);
         if (cena === "muitos") {
             // O melhor é o usado só por esta pessoa. Número mascarado e compartilhado não passam na frente.
@@ -137,6 +138,8 @@ try {
             assert.equal(await page.evaluate(() => window.furo), undefined, onde);
             assert.equal(await falar.locator(".ctAzul").innerText(), celular ? "Ligar" : "WhatsApp", onde);
             assert.equal(await falar.locator('[data-fp-tipo="WhatsApp"]').getAttribute("href"), "https://wa.me/5567995550142", onde);
+            assert.ok(!/[a-z]_[a-z]/.test(await tela.innerText()), `${onde}: a chave da fonte não aparece`);
+            assert.equal(await tela.locator(".ctGrupo > header > .ctSinal").count(), 4, `${onde}: cada grupo tem o próprio ícone`);
             assert.ok(await tela.getByRole("heading", { name: "Campo Grande/MS 5" }).isVisible(), `${onde}: junta a cidade escrita de dois jeitos`);
             const responder = async resposta => {
                 await falar.locator(".ctAzul").evaluate(a => { a.addEventListener("click", e => e.preventDefault(), { once: true }); a.click(); });
@@ -179,7 +182,7 @@ try {
             await foto("gaveta-todos");
             await painel.locator(".ctAbre", { hasText: "(11) 98555-0163" }).click();
             await painel.getByText("Deixe por Último").waitFor();
-            assert.match(await painel.innerText(), /Também usado por Caio Prado[\s\S]*Quod\s+Visto em 20\/12\/2026\s+Busca de Localização\s+Não informa a data/, onde);
+            assert.match(await painel.innerText(), /Também usado por Caio Prado[\s\S]*Quod\s+Visto em 20\/12\/2026\s+Contatos e Parentes\s+Não informa a data/, onde);
             assert.ok(await painel.locator("h2").evaluate(h => h.getBoundingClientRect().height < 40), `${onde}: o número fica em uma linha`);
             await foto("gaveta-telefone");
             await painel.getByRole("button", { name: "Voltar" }).click();

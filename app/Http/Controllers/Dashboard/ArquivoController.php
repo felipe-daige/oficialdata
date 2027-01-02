@@ -160,8 +160,8 @@ class ArquivoController extends Controller
                     $fonte = $item['fonte'] ?? null;
                     if ($fonte && $item['origem'] === 'comprovante' && ! isset($marcas[$fonte])) {
                         $marca = $painel->marcaFonte($catalogo, $fonte);
-                        if (! $marca['nome'] && config("advocacia.esferas.$fonte") === 'privada') {
-                            $marca['nome'] = 'Fonte privada';
+                        if (! $marca['nome'] && in_array(config("advocacia.esferas.$fonte"), ['privada', 'bureau'], true)) {
+                            $marca['nome'] = config("advocacia.esferas.$fonte") === 'bureau' ? 'Bureau de Crédito' : 'Fonte privada';
                         }
                         $marca['sigla'] = config("orgaos.siglas.$fonte");
                         $marcas[$fonte] = $marca;

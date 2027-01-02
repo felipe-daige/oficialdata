@@ -2680,12 +2680,12 @@ return [
         'pgfn_devedores' => 'federal',
         'protestos' => 'cartorio',
         'cadin_nacional' => 'federal',
-        'credito_score_pf' => 'privada',
-        'credito_score_pj' => 'privada',
-        'serasa' => 'privada',
-        'cadastro_quod' => 'privada',
-        'quod_restritivo_acoes' => 'privada',
-        'renda_presumida' => 'privada',
+        'credito_score_pf' => 'bureau',
+        'credito_score_pj' => 'bureau',
+        'serasa' => 'bureau',
+        'cadastro_quod' => 'bureau',
+        'quod_restritivo_acoes' => 'bureau',
+        'renda_presumida' => 'bureau',
         // Marcada "Base Federal" no catálogo Direct Data. Não é o RENAVAM ao vivo (é base
         // revendida), mas o ALCANCE declarado é nacional — e é o alcance que a esfera diz.
         'historico_veicular' => 'federal',
@@ -3736,7 +3736,7 @@ return [
         ],
         'garantia_safra' => [
             'tipos_pessoa' => ['PF'],
-            'descricao' => 'Pagamentos do Garantia-Safra por CPF ou NIS, com mês de referência, município, UF e valor.',
+            'descricao' => 'Mostra se a pessoa recebeu o benefício de agricultor familiar, em qual município, quando e quanto.',
         ],
         'ceaf' => [
             'tipos_pessoa' => ['PF'],

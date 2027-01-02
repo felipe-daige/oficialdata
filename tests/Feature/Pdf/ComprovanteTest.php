@@ -326,7 +326,7 @@ it('imprime a leitura reunida do comprovante e informa a base que falta', functi
         ->and($pdf->paginas(7, 'credito_score_pj', $dados)[0]['creditoReunido'])->toBeNull();
     $html = view('pdf.ficha._dividas', ['creditoReunido' => $folha['creditoReunido'], 'f' => ['dividas' => []]])->render();
     expect(str_replace("\u{A0}", ' ', $html))->toContain('R$ 100,25', 'R$ 800,00', 'BANCO MODELO S.A.', 'Boa Vista, Serasa',
-        'Score 138', 'Score 2', 'Quod', 'Não Consultada', 'Base privada de crédito, não é certidão.')
+        'Score 138', 'Score 2', 'Quod', 'Não Consultada', 'Informação de bureau de crédito, não é certidão.')
         ->not->toContain('images/orgaos/')
         ->and($pdf->paginas(7, 'quod_restritivo_acoes', ['documento' => '11222333000181', 'bloco' => ['status' => 'Negativa']])[0]['titulo'])->not->toBe('Crédito Completo');
 });
