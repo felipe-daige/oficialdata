@@ -310,6 +310,17 @@ it('mostra a situação irregular do CPF e da empresa', function () {
         ->and($leitura['menu']['vinculos']['texto'])->toBe('1 Sócio')->and($leitura['vinculos']['sem_documento'])->toBe(1);
 });
 
+it('mostra a sede da empresa com uma linha para cada parte do endereço', function () {
+    $empresa = pessoaParaLeitura($this->titular, '19131243000197', 'Atlas Ltda');
+    guardarParaLeitura($this->titular, 'cadastro', ['razao_social' => 'Atlas Ltda', 'endereco' => ['tipo_logradouro' => 'Rua',
+        'logradouro' => 'das Palmeiras', 'numero' => '55', 'complemento' => 'Sala 2', 'bairro' => 'Centro', 'municipio' => 'Sorocaba',
+        'uf' => 'SP', 'cep' => '18010000']], '19131243000197');
+    $sede = collect(leituraDaPessoa($empresa)['identidade']['grupos'])->firstWhere('titulo', 'Sede');
+    expect(array_column($sede['campos'], 'valor', 'rotulo'))->toBe(['Endereço' => 'Rua das Palmeiras, 55', 'Complemento' => 'Sala 2',
+        'Bairro' => 'Centro', 'Cidade' => 'Sorocaba/SP', 'CEP' => '18010-000'])
+        ->and(array_unique(array_column($sede['campos'], 'diverge')))->toBe([false]);
+});
+
 it('guarda a escolha de um campo que diverge só entre os valores das fontes', function () {
     $id = pessoaParaLeitura($this->titular);
     guardarParaLeitura($this->titular, 'cadastro_pf', ['cadastro_pf' => ['nome' => 'Marina Prado', 'nome_mae' => 'Lúcia Prado', 'situacao_cadastral' => 'REGULAR']]);

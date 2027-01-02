@@ -141,7 +141,7 @@ dataset('fontes_novas', [
         // A linha inteira, com o rótulo acentuado: a chave da API é `exercicio`, a tela diz "Exercício".
     ], 'Exercício: 2026 · Tributo: 406 - IPTU · Total: R$ 13.627,38'],
     'Imóveis no IPTU de São Luís' => ['imoveis_iptu', ['imoveis' => [['inscricao' => '00000000000000001', 'endereco' => 'RUA UM 10 CENTRO - 65010000']]],
-        'Inscrição: 00000000000000001 · Endereço: RUA UM 10 CENTRO, CEP 65010-000'],
+        'Inscrição: 00000000000000001 · Endereço: Rua Um, 10 · Bairro: Centro · CEP: 65010-000'],
     // São Paulo sem login (08/12/2026): há débito, a prefeitura não diz quanto.
     'Situação fiscal do imóvel em SP, sem valores' => ['situacao_fiscal_imovel', [
         'municipio' => 'São Paulo', 'uf' => 'SP', 'inscricao' => '001.071.0393-1', 'tem_debito' => true,

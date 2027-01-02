@@ -629,11 +629,13 @@ async function conferirAssunto(page, sim, cotacoes, width, capturar) {
     await abrir("bens");
     assert.deepEqual(await linhas(), [imoveis, "sigef_parcelas", "spu_dados_imoveis"].sort());
     assert.equal(await op(imoveis).getAttribute("aria-pressed"), "false");
+    assert.equal(await g.locator("#options .op[data-fonte]").first().getAttribute("data-fonte"), imoveis);
+    assert.deepEqual(await g.locator("#options .op:has(.recomenda)").evaluateAll(els => els.map(el => el.dataset.fonte)), [imoveis]);
     await capturar("09-bens");
     await fechar();
     for (const chave of ["avcb_imovel", "cetesb_areas_contaminadas"])
       assert.equal(await page.locator(`.pfOffers [data-consultar="${chave}"]`).count(), 0, chave);
-    assert.deepEqual(await page.evaluate(() => ["PF", "PJ"].map(t => window.fontesDoAssunto.daPessoa({ chave: "cetesb_areas_contaminadas" }, t))), [false, true]);
+    assert.deepEqual(await page.evaluate(() => window.fontesDoAssunto.daPessoa({ chave: "cetesb_areas_contaminadas" })), false);
 
     await abrir("localizar");
     assert.equal(await op("titular_telefone").count(), 0);

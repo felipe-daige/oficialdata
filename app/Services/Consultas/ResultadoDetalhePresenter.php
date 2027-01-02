@@ -7571,7 +7571,7 @@ class ResultadoDetalhePresenter
             }
 
             $linhas = array_values(array_filter(array_map(
-                fn ($item) => $this->textoRegistro($item),
+                fn ($item) => $this->textoRegistro($campo === 'imoveis' && is_array($item) ? $this->comEnderecoSeparado($item) : $item),
                 (array) (in_array($campo, ['empresas', 'autorizacoes', 'imoveis'], true)
                     ? ($d[$campo] ?? [])
                     : ($dados[$campo] ?? [])),
@@ -8570,7 +8570,27 @@ class ResultadoDetalhePresenter
      * Chave de registro sem acento (é o contrato da API) com o rótulo que a tela escreve. Situação
      * fiscal do imóvel: `exercicio` saía "Exercicio" no card (08/12/2026).
      */
-    private const ROTULOS_REGISTRO = ['exercicio' => 'Exercício', 'inscricao_imobiliaria' => 'Inscrição', 'endereco' => 'Endereço', 'municipio' => 'Município', 'uf' => 'UF'];
+    private const ROTULOS_REGISTRO = ['exercicio' => 'Exercício', 'inscricao_imobiliaria' => 'Inscrição', 'endereco' => 'Endereço', 'municipio' => 'Município', 'uf' => 'UF', 'cep' => 'CEP'];
+
+    /** Troca o endereço corrido do imóvel (IPTU ou União, "RUA,NÚMERO,BAIRRO") pelas partes, no mesmo lugar da linha. */
+    private function comEnderecoSeparado(array $imovel): array
+    {
+        $endereco = is_string($imovel['endereco'] ?? null) ? $imovel['endereco'] : '';
+        $uniao = array_map('trim', explode(',', $endereco));
+        $partes = \App\Services\Consultas\Fontes\Advocacia\ImoveisIptuFonte::partes($endereco)
+            ?: (count($uniao) === 3 && $uniao[0] !== '' ? ['logradouro' => implode(', ', array_filter([$uniao[0], $uniao[1]])), 'bairro' => $uniao[2]] : []);
+        if ($partes === []) {
+            return $imovel;
+        }
+        $linha = [];
+        foreach ($imovel as $chave => $valor) {
+            $linha += $chave === 'endereco'
+                ? ['endereco' => $partes['logradouro'], 'complemento' => $partes['complemento'] ?? null, 'bairro' => $partes['bairro'] ?? null, 'cep' => $partes['cep'] ?? null]
+                : [$chave => $valor];
+        }
+
+        return array_map(fn ($v) => is_string($v) ? TextoOficial::nomeProprio($v) : $v, $linha);
+    }
 
     private function textoRegistro(mixed $valor, int $nivel = 0): ?string
     {

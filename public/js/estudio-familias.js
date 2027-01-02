@@ -12,9 +12,9 @@ window.fontesDoAssunto = (() => {
   const fora = new Set(["credito_completo"]);
   // Só o que se responde pelo documento da ficha. A que exige placa, telefone, e-mail, nome, CIB, CAR, inscrição
   // ou endereço do imóvel pesquisa outra coisa, não esta pessoa.
-  // A CETESB só pesquisa pelo nome: em pessoa física traria homônimo.
-  const daPessoa = (f, tipo) => (f.requisitos || []).every(campo => ["uf", "municipio"].includes(campo))
-    && !(tipo === "PF" && f.chave === "cetesb_areas_contaminadas");
+  // Área contaminada é risco de um endereço, não bem da pessoa: fica só no Catálogo.
+  const daPessoa = f => f.chave !== "cetesb_areas_contaminadas"
+    && (f.requisitos || []).every(campo => ["uf", "municipio"].includes(campo));
   const fechada = f => fontePausada(f.estado);
   // Sem `ufs` no catálogo, a chave diz o estado: certidao_tjsp, certidao_mpsp. O TRF6 só atende Minas. Nacional devolve null.
   function estados({ chave, ufs }) {
@@ -27,7 +27,7 @@ window.fontesDoAssunto = (() => {
   // Os atalhos da ficha primeiro, depois as outras, e por último as que não dá para pedir agora.
   function todas(catalogo, assunto, atalhos = [], tipo) {
     const peso = f => (fechada(f) || f.estado === "restrita" ? 1000 : 0) + (atalhos.includes(f.chave) ? atalhos.indexOf(f.chave) : 500);
-    return catalogo.filter(f => !fora.has(f.chave) && daPessoa(f, tipo) && (atalhos.includes(f.chave) || window.categoriasEstudio.daFonte(f.chave) === assunto))
+    return catalogo.filter(f => !fora.has(f.chave) && daPessoa(f) && (atalhos.includes(f.chave) || window.categoriasEstudio.daFonte(f.chave) === assunto))
       .sort((a, b) => peso(a) - peso(b));
   }
   const doEstado = uf => f => !estados(f) || (!!uf && estados(f).includes(uf));
@@ -40,9 +40,9 @@ window.fontesDoAssunto = (() => {
       localizar: [["cadastro_quod", "Endereços e Telefones", "Quod"], ...privada],
       vinculos: [["participacao_societaria", "Participação em Empresas", "Receita Federal"], ...privada],
       bens: [
+        ["pesquisa_previa_bens", "Imóveis por Estado", "Registro de Imóveis"],
         ["sigef_parcelas", "Parcelas Rurais", "INCRA"],
         ["inpi_marcas_titular", "Marcas Registradas", "INPI"],
-        ["pesquisa_previa_bens", "Imóveis por Estado", "Registro de Imóveis"],
       ],
       dividas: [
         ["pgfn_devedores", "Devedores da União", "PGFN"],
@@ -714,7 +714,9 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       itens.push({
         ...f, chave, nome: texto(titulo || f?.nome || "Fonte indisponível"), descricao: texto(subtitulo || f?.esfera),
         requisitos: [...requisitos], pendente, disponivel: !!disponivel && !pendente && !["manutencao", "indisponivel", "restrita"].includes(f.estado),
-        recomendada: chave === def.recomendada,
+        recomendada: info.assunto === "bens"
+          ? chave === imoveis && !historico?.some(h => h.chave === imoveis && h.estado === "Consultado")
+          : chave === def.recomendada,
         marca: chave === privada ? null : f?.marca,
         icone: chave === imoveis ? "home" : chave === privada ? "users" : def.simbolo,
       });
