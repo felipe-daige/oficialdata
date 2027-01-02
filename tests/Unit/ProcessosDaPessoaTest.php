@@ -31,11 +31,28 @@ it('une o CNJ, prefere a consulta detalhada e conserva o conflito mesmo com uma 
     expect(array_values($leitura['itens']))->toHaveCount(1)
         ->and(array_values($leitura['itens'])[0])->toMatchArray([
             'id' => '50000000020258130001', 'numero' => $numero, 'fonte' => 'tjmg_eproc_primeiro_grau',
-            'lado' => 'sem_lado', 'contra' => null, 'valor' => 44000.0, 'ativo' => true,
+            'lado' => 'sem_lado', 'contra' => null, 'contrapartes' => [], 'valor' => 44000.0, 'ativo' => true,
             'distribuido_em' => '2025-04-16', 'ato_em' => '2026-10-10', 'ato' => 'Decorrido prazo',
             'detalhado' => true, 'url' => '/consulta/tjmg_eproc_primeiro_grau',
         ]);
 });
+
+it('só entrega nomes de contraparte quando a origem permite distingui-los', function (array $campos, array $nomes) {
+    $leitor = new ProcessosDaPessoa(new LeitorResultados);
+    $leitura = $leitor->ler([respostaJudicialFicticia('tjmg_processos', [$campos + [
+        'processo' => 'A1', 'parte_consultada' => 'Ré: Cliente de Teste',
+    ]])], 'Cliente de Teste');
+
+    expect($leitor->pagina($leitura, [])['itens'][0]['contrapartes'])->toBe($nomes);
+})->with([
+    'uma parte' => [['partes' => 'Autor: Empresa Imaginária; Ré: Cliente de Teste'], ['Empresa Imaginária']],
+    'rótulos repetidos' => [['partes' => 'Autor: Empresa Imaginária; Autor: Companhia Fictícia; Ré: Cliente de Teste'], ['Empresa Imaginária', 'Companhia Fictícia']],
+    'separador inequívoco' => [['partes' => 'Autor: Empresa Imaginária | Companhia Fictícia; Ré: Cliente de Teste'], ['Empresa Imaginária', 'Companhia Fictícia']],
+    'polos estruturados' => [['polo_ativo' => [['nome' => 'Empresa, Comércio e Indústria'], ['nome' => 'Companhia Fictícia']]], ['Empresa, Comércio e Indústria', 'Companhia Fictícia']],
+    'vírgula ambígua' => [['partes' => 'Autor: Empresa Imaginária, Companhia Fictícia; Ré: Cliente de Teste'], []],
+    'ponto e vírgula sem rótulo' => [['partes' => 'Autor: Empresa Imaginária; Companhia Fictícia; Ré: Cliente de Teste'], []],
+    'grupo sem nomes' => [['partes' => 'Autor: Empresa Imaginária e Outros; Ré: Cliente de Teste'], []],
+]);
 
 it('distingue a listagem dos detalhes e nunca sugere a pessoa consultada como contraparte', function () {
     $leitor = new ProcessosDaPessoa(new LeitorResultados);

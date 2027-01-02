@@ -62,6 +62,11 @@ it('avisa parte e direitos pelo título e não usa a área de uma unidade em lot
         ->and($ler('Conjuntos 31 a 36 - São Paulo/SP'))->toMatchArray(['area_privativa' => null, 'area_total' => null, 'contribuinte' => null, 'complemento' => null]);
 });
 
+it('não toma o nome do prédio pelo tipo da vaga', function () {
+    $vaga = ['nm_subcategoria' => 'Vagas de garagem', 'nm_titulo_lote' => 'Vaga de garagem nº 33 Ed. Casa Azul - SP'];
+    expect((new LeiloesJudiciais)->ler(fichaJudiciais($vaga), URL_JUDICIAIS))->toMatchArray(['tipo' => 'vaga', 'complemento' => null]);
+});
+
 it('deixa fora da Leilões Judiciais o que não é imóvel da capital em leilão', function (array $lote, array $leilao) {
     expect((new LeiloesJudiciais)->ler(fichaJudiciais($lote, $leilao), URL_JUDICIAIS))->toBeNull();
 })->with([[['nm_cidade' => 'Osasco'], []], [['nm_categoria' => 'Veículos'], []], [[], ['nm_statusleilao' => 'Venda Direta']], [['nm_statuslote' => 'Arrematado'], []]]);

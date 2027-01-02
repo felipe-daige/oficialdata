@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Models\Processo;
 use App\Models\ProcessoPasta;
+use App\Services\Investigacao\ProcessosDaPessoa;
 use App\Services\Monitoramento\Estudio\AgendaEstudio;
 use App\Services\Monitoramento\Estudio\AtosEstudio;
 use App\Services\Monitoramento\Estudio\CalculosEstudio;
@@ -165,6 +166,30 @@ class EstudioProcessosController
     public function compromisso(int $processo, string $id, AgendaEstudio $agenda)
     {
         return $this->resposta($agenda->obter($this->processo($processo), $processo, $id));
+    }
+
+    public function gaveta(int $processo, ProcessosDaPessoa $processos, AgendaEstudio $agenda)
+    {
+        $ctx = $this->contexto();
+        $conta = $ctx->owner()->id;
+        $item = $processos->daCarteira($conta, $processo, $this->carteira);
+        $proximo = $agenda->proximoDoProcesso($conta, $processo);
+        $designado = DB::table('processo_estudio_marcas')->where('processo_id', $processo)
+            ->where('alvo', 'processo')->value('responsavel_id');
+        $responsavel = null;
+        if ($idResponsavel = $proximo['owner'] ?? $designado) {
+            $equipe = $this->carteira->equipe($ctx);
+            $responsavel = $equipe->get($idResponsavel) ?? ($designado ? $equipe->get($designado) : null);
+        }
+        $anotacao = DB::table('processo_estudio_anotacoes')->where('processo_id', $processo)
+            ->orderByDesc('fixada')->orderByRaw('updated_at desc nulls last')->orderByDesc('id')->value('texto');
+
+        return $this->resposta(['item' => $item, 'acompanhamento' => [
+            'prazo' => $proximo ? ['titulo' => $proximo['title'], 'data' => $proximo['date'], 'hora' => $proximo['time'] ?: null] : null,
+            'responsavel' => $responsavel,
+            'anotacao' => $anotacao,
+            'novidades' => (int) ($this->atos->pendentes($conta, [$processo])[$processo] ?? 0),
+        ]]);
     }
 
     public function detalhes(Request $request, int $processo, AgendaEstudio $agenda, ListasEstudio $listas, CalculosEstudio $calculos)

@@ -29,10 +29,7 @@ class AtosEstudio
             ->joinSub($processos, 'processos', 'processos.id', 'processo_movimentacoes.processo_id')
             // Mesma trava de LinhaDoTempoProcesso::travadas. A leitura de carona
             // não torna o teor acessível, nem por URL direta nem via busca.
-            ->where(fn ($q) => $q->where('processos.monitorado', true)
-                ->orWhere('tier', ProcessoMovimentacao::TIER_RUIDO)
-                ->orWhereNull('detectada_em')->orWhereNull('primeira_vez_em')
-                ->orWhereNot(fn ($q) => $q->foraDaCobertura()))
+            ->visiveisNoEstudio()
             ->selectRaw("processo_id, 'm:' || processo_movimentacoes.id AS ref, processo_movimentacoes.id as ordem, data, tribunal AS fonte,
                 NULL::text AS titulo, NOT historica AND tier IS DISTINCT FROM 'RUIDO' AS caixa,
                 (historica OR (visto_em IS NOT NULL AND detectada_em <= visto_em)) IS TRUE AS visto")

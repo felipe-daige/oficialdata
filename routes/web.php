@@ -784,6 +784,7 @@ Route::middleware([
             Route::get('atos', 'atos')->name('atos');
             Route::post('atos', 'atos')->name('atos.filtrar');
             Route::get('{processo}/detalhes', 'detalhes')->whereNumber('processo')->name('detalhes');
+            Route::get('{processo}/gaveta', 'gaveta')->whereNumber('processo')->name('gaveta');
             Route::get('{processo}/compromissos/{id}', 'compromisso')
                 ->whereNumber('processo')->where('id', '[0-9]+|prazo-[0-9]+|audiencia-[0-9]+-[0-9]+')->name('compromisso');
             Route::post('busca', 'busca')->name('busca');

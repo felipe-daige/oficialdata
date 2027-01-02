@@ -124,6 +124,15 @@ class AgendaEstudio
             'taskTotal' => $lista->total(), 'openTotal' => (int) ($lista->first()->abertos ?? 0), 'taskPages' => $lista->lastPage()];
     }
 
+    public function proximoDoProcesso(int $conta, int $processo): ?array
+    {
+        $proximo = $this->base($conta, $processo)
+            ->where('concluido', false)->where('data', '>=', today(CarteiraEstudio::FUSO)->toDateString())
+            ->orderBy('data')->orderByRaw('hora nulls first, chave')->first();
+
+        return $proximo ? $this->item($proximo) : null;
+    }
+
     /** Semana da Visão geral, calendário, semana completa e lista mensal. */
     public function pagina(int $conta, array $dados = []): array
     {
