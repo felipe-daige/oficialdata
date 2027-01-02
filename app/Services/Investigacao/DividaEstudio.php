@@ -4,6 +4,7 @@ namespace App\Services\Investigacao;
 
 use App\Support\DataBr;
 use App\Support\Dinheiro;
+use App\Support\MunicipiosIbge;
 use App\Support\Pdf\TextoComprovante;
 
 final class DividaEstudio
@@ -82,7 +83,7 @@ final class DividaEstudio
                     'valor' => Dinheiro::lerReais($r['valor_protestado'] ?? $r['valor_divida'] ?? $r['normalizado_valor_atualizado']
                         ?? $r['normalizad_valor_atualizado'] ?? $r['valor_atualizado'] ?? $r['valor'] ?? $r['total'] ?? null),
                     'desde' => DataBr::formatar($r['data_protesto'] ?? $r['data_inscricao'] ?? $r['desde'] ?? ($legado ? null : ($r['inscrita_em'] ?? null))),
-                    'cidade' => $r['cidade'] ?? $r['municipio'] ?? null, 'uf' => $r['uf'] ?? null,
+                    'cidade' => self::cidade($r), 'uf' => $r['uf'] ?? null,
                 ] + self::pendencias($r);
             }
         }
@@ -90,7 +91,7 @@ final class DividaEstudio
         return $linhas;
     }
 
-    /** O CADIN paulistano repete o nome quando o órgão não tem departamento: "CET - CET". */
+    /** O CADIN paulistano repete o órgão no departamento: "CET - CET", "Procuradoria - Fiscal da Procuradoria". */
     public static function orgao(array $registro): ?string
     {
         $nome = $registro['orgao_responsavel'] ?? null;
@@ -99,7 +100,15 @@ final class DividaEstudio
         }
         $partes = array_map('trim', explode(' - ', $nome, 2));
 
-        return count($partes) === 2 && mb_strtolower($partes[0]) === mb_strtolower($partes[1]) ? $partes[0] : trim($nome);
+        return count($partes) === 2 && mb_stripos($partes[1], $partes[0]) !== false ? $partes[1] : trim($nome);
+    }
+
+    private static function cidade(array $registro): ?string
+    {
+        $cidade = $registro['cidade'] ?? $registro['municipio'] ?? null;
+
+        return is_string($cidade) && is_string($registro['uf'] ?? null)
+            ? MunicipiosIbge::canonico($registro['uf'], $cidade) ?? $cidade : $cidade;
     }
 
     /** O que o CADIN paulistano publica no lugar do valor e da data, que ele não informa. */
