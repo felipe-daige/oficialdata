@@ -22,6 +22,7 @@ use App\Services\Rfb\ParticipacaoSocietaria;
 use App\Support\Bem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
@@ -111,6 +112,11 @@ function fakeContatoRfb(array $contatosPorCnpj): void
         public function disponivel(): bool
         {
             return true;
+        }
+
+        public function competencia(): ?string
+        {
+            return '2026-12';
         }
 
         public function buscarMuitos(array $cnpjs): array
@@ -477,7 +483,34 @@ it('completa pelo dump oficial o email que a minhareceita omitiu', function () {
 
     expect($email['sub'])->toBe('naoresponder@mercadolivre.com')
         ->and($aresta['confianca'])->toBe(Bem::CONFIANCA_REGISTRO_OFICIAL)
-        ->and($aresta['rotulo'])->toBe('E-mail cadastral');
+        ->and($aresta['rotulo'])->toBe('E-mail cadastral')
+        // O mês da base diz de quando é o cadastro. Não vira `visto_em`, que faria o contato parecer recente.
+        ->and($aresta['base_em'])->toBe('2026-12')
+        ->and($aresta)->not->toHaveKey('visto_em')
+        // O telefone veio da consulta e também consta na base.
+        ->and(collect($grafo['arestas'])->firstWhere('vinculo', 'contato_telefonico'))->toHaveKeys(['base_em', 'consultado_em']);
+});
+
+it('manda o atalho da outra ficha da conta que usa o mesmo telefone, sem criar vínculo nem ficha', function () {
+    $user = usuarioInvestigacao();
+    foreach (['03361252000134' => 'LOJA UM LTDA', '19131243000197' => 'LOJA DOIS LTDA', '27865757000102' => 'LOJA TRES LTDA'] as $doc => $nome) {
+        $empresa = Cliente::create(['user_id' => $user->id, 'tipo_pessoa' => 'PJ', 'documento' => $doc, 'razao_social' => $nome]);
+        resultadoDeConsultaNoCanvas($user, null, $empresa, ['razao_social' => $nome, 'telefone_1' => '1136178400', 'qsa' => []]);
+    }
+    // O cadastro de cliente já cria a ficha. A terceira loja só tem ficha em outra conta.
+    $fichas = DB::table('pessoas')->where('user_id', $user->id);
+    (clone $fichas)->where('documento', '27865757000102')->delete();
+    DB::table('pessoas')->insert(['user_id' => usuarioInvestigacao()->id, 'documento' => '27865757000102']);
+    $primeira = (clone $fichas)->where('documento', '03361252000134')->value('id');
+    $segunda = (clone $fichas)->where('documento', '19131243000197')->value('id');
+    $this->actingAs($user);
+    $this->mock(App\Support\AccountContext::class)->shouldReceive('permits')->andReturnFalse();
+    $antes = [DB::table('pessoas')->count(), DB::table('pessoa_origens')->count()];
+
+    $perfil = app(App\Services\Investigacao\AcervoInvestigativo::class)->perfil($user->id, DB::table('pessoas')->find($primeira));
+
+    expect($perfil['pessoas'])->toBe(['pj_03361252000134' => $primeira, 'pj_19131243000197' => $segunda])
+        ->and([DB::table('pessoas')->count(), DB::table('pessoa_origens')->count()])->toBe($antes);
 });
 
 it('usa email local como fallback declarado sem vende-lo como registro oficial', function () {

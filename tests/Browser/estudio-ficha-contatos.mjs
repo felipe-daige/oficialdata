@@ -35,6 +35,10 @@ const cenas = {
     nada: [{ id: 37, nome: "Gilda Moura", documento: "86288366757", tipo_pessoa: "PF" }, [], "Contatos Não Consultados"],
 };
 const outra = { id: 32, rotulo: "Caio Prado" };
+// Na empresa, o telefone fixo, o e-mail e o endereço também são de outras: uma com ficha, outra só com o CNPJ.
+const velocidade = { id: "pj_19131243000197", ficha: 41, rotulo: "VELOCIDADE - A LOJA DA OBRA LTDA", tipo_pessoa: "PJ", documento: "19131243000197" };
+const semFicha = { id: "pj_27865757000102", rotulo: "Horizonte Materiais", tipo_pessoa: "PJ", documento: "27865757000102" };
+const receita = { t1: { base_em: "2026-12", consultado_em: "01/01/2027" }, t2: { base_em: "2026-12" }, m1: { base_em: "2026-12" }, e1: { consultado_em: "01/01/2027" } };
 const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320"><rect width="640" height="320" fill="#9db98a"/><path d="M0 200h640M420 0v320" stroke="#8b939c" stroke-width="40"/></svg>';
 const catalogo = [[L, "Localização"], [Q, "Quod"]].map(([chave, nome]) => ({ chave, nome, grupo: "localizar", estado: "disponivel", valor: 3, preco_label: "R$ 3,00" }));
 const pasta = process.env.FOTOS;
@@ -92,10 +96,11 @@ try {
                     else if (d.tentativa) tentativas = [{ contato: d.tentativa, antes: null, estado: d.marcas[d.tentativa], em: "2027-01-02T15:00:00Z" }, ...tentativas];
                     return json({ revisao: ++revisao, tentativas });
                 }
-                return json({ caso: null, estado: {}, revisao, pessoas: { alvo: p.id, caio: outra.id }, marcas,
-                    rede: { raiz: "alvo", nos: [{ ...p, id: "alvo", rotulo: p.nome, estado: "raiz" }, ...nos, ...(cena === "muitos" ? [{ id: "caio", rotulo: outra.rotulo, tipo_pessoa: "PF" }] : [])],
-                        arestas: [...nos.map(n => ({ de: "alvo", para: n.id, vinculo: "contato", fonte: n.fontes[0], fontes: n.fontes, visto_em: n.em })),
-                            ...(cena === "muitos" ? [{ de: "caio", para: "t5", vinculo: "contato", fonte: L }] : [])] } });
+                return json({ caso: null, estado: {}, revisao, pessoas: { alvo: p.id, caio: outra.id, ...(cena === "empresa" && { [velocidade.id]: velocidade.ficha }) }, marcas,
+                    rede: { raiz: "alvo", nos: [{ ...p, id: "alvo", rotulo: p.nome, estado: "raiz" }, ...nos, ...(cena === "muitos" ? [{ id: "caio", rotulo: outra.rotulo, tipo_pessoa: "PF" }] : []), ...(cena === "empresa" ? [velocidade, semFicha] : [])],
+                        arestas: [...nos.map(n => ({ de: "alvo", para: n.id, vinculo: "contato", fonte: n.fontes[0], fontes: n.fontes, visto_em: n.em, ...(cena === "empresa" && receita[n.id]) })),
+                            ...(cena === "muitos" ? [{ de: "caio", para: "t5", vinculo: "contato", fonte: L }] : []),
+                            ...(cena === "empresa" ? [["t1", velocidade], ["m1", velocidade], ["m1", semFicha], ["e1", semFicha]].map(([para, de]) => ({ de: de.id, para, vinculo: "contato", fonte: "cadastro" })) : [])] } });
             }
             if (pathname.startsWith(base + "/catalogo/")) return json(catalogo);
             return json({});
@@ -127,7 +132,7 @@ try {
         if (cena === "poucos") assert.match(await falar.innerText(), /Visto há 1 mês, em 12\/11\/2026\s+Aparece em 2 fontes\s+É celular, pode ter WhatsApp/, onde);
         if (cena === "um") {
             assert.equal(await falar.count(), 0, onde);
-            assert.match(await tela.innerText(), /A fonte não informou a data/, onde);
+            assert.match(await tela.innerText(), /Contatos e Parentes/, `${onde}: sem data, fica só a fonte`);
         }
         if (cena === "empresa") assert.equal(await tela.locator(".ctLinha > .ctSinal").count(), 2, `${onde}: no grupo misto o ícone fica na linha`);
         if (cena === "empresa") assert.equal(await valor(), "(67) 99555-0181", `${onde}: celular antes do fixo`);
@@ -181,8 +186,9 @@ try {
             assert.ok(await painel.locator('[data-ct-filtro="novo"]').evaluate(contraste) >= 4.5, `${onde}: filtro ativo legível`);
             await foto("gaveta-todos");
             await painel.locator(".ctAbre", { hasText: "(11) 98555-0163" }).click();
-            await painel.getByText("Deixe por Último").waitFor();
-            assert.match(await painel.innerText(), /Também usado por Caio Prado[\s\S]*Quod\s+Visto em 20\/12\/2026\s+Contatos e Parentes\s+Não informa a data/, onde);
+            await painel.getByRole("heading", { name: "Mesmo Telefone de Outra Pessoa" }).waitFor();
+            assert.match(await painel.innerText(), /Confirme com quem fala ao ligar\.\s+Caio Prado\s+Abrir Ficha[\s\S]*Quod\s+Visto em 20\/12\/2026\s+Contatos e Parentes\s/, onde);
+            assert.doesNotMatch(await painel.innerText(), /não inform|só em uma fonte|Vale Tentar/i, `${onde}: o que falta não vira aviso`);
             assert.ok(await painel.locator("h2").evaluate(h => h.getBoundingClientRect().height < 40), `${onde}: o número fica em uma linha`);
             await foto("gaveta-telefone");
             await painel.getByRole("button", { name: "Voltar" }).click();
@@ -207,6 +213,31 @@ try {
             // Sair da ficha leva a pergunta junto.
             await page.evaluate(() => { location.hash = "#perfil/32"; });
             await barra.waitFor({ state: "detached" });
+        }
+        if (cena === "empresa") {
+            assert.match(await falar.innerText(), /Receita Federal\. Base de 12\/2026/, onde);
+            assert.match(await tela.locator('[data-ct-objetivo="encontrar"]').innerText(), /Consultado em 01\/01\/2027\s+Mesmo Endereço de Outra Empresa\s+Horizonte Materiais/, onde);
+            assert.doesNotMatch(await tela.innerText(), /não inform|só em uma fonte/i, onde);
+            assert.ok(await tela.locator(".ctDono").evaluateAll(els => Math.max(...els.map(el => el.getBoundingClientRect().height))) < 100, `${onde}: o nome da outra empresa cabe no aviso`);
+            // Sem ficha na conta: os detalhes oferecem adicionar.
+            await tela.locator('[data-ct-objetivo="encontrar"] .ctDono').click();
+            await painel.getByText("Pode ser sede, sala ou contador em comum.").waitFor();
+            await painel.getByRole("button", { name: "Adicionar Como Alvo, Horizonte Materiais" }).waitFor();
+            await foto("gaveta-endereco");
+            await fechar();
+            // Duas empresas no mesmo e-mail: a linha avisa quantas e a gaveta lista as duas.
+            await tela.getByRole("button", { name: /^Mesmo E-mail de 2 Empresas/ }).click();
+            assert.equal(await painel.locator(".ctDonos li").count(), 2, onde);
+            assert.ok(await painel.evaluate(el => el.scrollWidth <= el.clientWidth), onde);
+            await foto("gaveta-email");
+            await fechar();
+            await tela.locator(".ctAbre", { hasText: "(67) 3555-0170" }).click();
+            assert.match(await painel.innerText(), /Telefone Fixo[\s\S]*Mesmo Telefone de Outra Empresa[\s\S]*VELOCIDADE - A LOJA DA OBRA LTDA\s+Abrir Ficha[\s\S]*De Onde Veio\s+Receita Federal\s+Base de 12\/2026/, onde);
+            await foto("gaveta-telefone");
+            await fechar();
+            // Na tela, um toque leva à outra ficha.
+            await tela.getByRole("button", { name: /^Mesmo Telefone de Outra Empresa, VELOCIDADE.*Abrir Ficha$/ }).click();
+            await page.waitForFunction(() => location.hash.startsWith("#perfil/41"));
         }
         assert.deepEqual(erros, [], onde);
         await page.close();
