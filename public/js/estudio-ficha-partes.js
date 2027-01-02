@@ -243,6 +243,7 @@ function abrirGrupo(ctx, grupo, origem, { massa, categoria = grupo.categoria || 
             if (escolhidos.has(item)) movimentoEstudio.voar(b, confirmar);
             return atualizar();
         }
+        if (item.fazer) return item.fazer(b, retorno(b));
         abrirItem(ctx, item, b, retorno(b), categoria);
     };
     mostrar();
