@@ -93,6 +93,8 @@ async function cenario(width, tema) {
     if (path.startsWith(base + "/consultas/lote/")) return json(lote.resultado);
     // O básico da ficha tem teste próprio: estudio-ficha-identidade.mjs.
     if (/\/alvos\/\d+\/identidade$/.test(path)) return json({ falta: [] });
+    // O Próximo Passo aparece antes do preço e pode ser visto durante o roteiro.
+    if (path === "/app/eventos-uso") return route.fulfill({ status: 204 });
     erros.push(req.method() + " inesperado " + path);
     await route.abort();
   });
