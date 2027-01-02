@@ -16,7 +16,11 @@ class ReferenciaLeilao
     public function calcular(array $imovel): ?array
     {
         $area = (float) ($imovel['area_total'] ?? 0);
-        $privativa = $area > 0 ? 0.0 : (float) ($imovel['area_privativa'] ?? 0);
+        $privativa = (float) ($imovel['area_privativa'] ?? 0);
+        // Muito anúncio repete a privativa como "área total". A construída do IPTU soma áreas comuns e é sempre maior.
+        if ($area > $privativa * 1.05) {
+            $privativa = 0.0;
+        }
         if ($imovel['tipo'] !== 'apartamento' || ($area <= 0 && $privativa <= 0)
             || array_intersect($imovel['alertas'], ['parte_ideal', 'nua_propriedade', 'usufruto', 'direitos'])) {
             return null;
@@ -48,8 +52,11 @@ class ReferenciaLeilao
                 return [
                     'nivel' => 'predio', 'valor_m2' => $predio['valor_m2'], 'valor' => $predio['valor'],
                     'minimo' => $predio['minimo'], 'maximo' => $predio['maximo'],
-                    'vendas' => count($predio['vendas']), 'dados_ate' => $predio['dados_ate'],
+                    'vendas' => count($predio['vendas']), 'meses' => (int) config('vendas_itbi.meses'), 'dados_ate' => $predio['dados_ate'],
                 ];
+            }
+            if ($predio = $this->predioEmMaisTempo($db, $cep, $numero, $area)) {
+                return $predio;
             }
         }
 
@@ -73,7 +80,28 @@ class ReferenciaLeilao
         return [
             'nivel' => 'rua', 'valor_m2' => round($m2, 2), 'valor' => round($valor, -3),
             'minimo' => round($valor * $inferior, -3), 'maximo' => round($valor * $superior, -3),
-            'vendas' => $precos->count(), 'dados_ate' => $ate,
+            'vendas' => $precos->count(), 'meses' => 12, 'dados_ate' => $ate,
+        ];
+    }
+
+    private function predioEmMaisTempo(Connection $db, string $cep, string $numero, float $area): ?array
+    {
+        $regra = config('leiloes.predio');
+        $hoje = CarbonImmutable::now('America/Sao_Paulo');
+        $precos = $db->table(self::VIEW)->where('cep', $cep)->where('numero', $numero)
+            ->whereBetween('area', [$area * (1 - $regra['tolerancia']), $area / (1 - $regra['tolerancia'])])
+            ->whereBetween('data', [$hoje->subMonthsNoOverflow($regra['meses'])->toDateString(), $hoje->toDateString()])
+            ->selectRaw('valor / area as m2')->pluck('m2');
+        $ate = $this->dadosAte($db);
+        if ($precos->count() < $regra['minimo'] || ! $ate) {
+            return null;
+        }
+        $valor = (float) $precos->median() * $area;
+
+        return [
+            'nivel' => 'predio', 'valor_m2' => round((float) $precos->median(), 2), 'valor' => round($valor, -3),
+            'minimo' => round($valor * $regra['faixa'][0], -3), 'maximo' => round($valor * $regra['faixa'][1], -3),
+            'vendas' => $precos->count(), 'meses' => $regra['meses'], 'dados_ate' => $ate,
         ];
     }
 
@@ -105,7 +133,7 @@ class ReferenciaLeilao
         return [
             'nivel' => 'predio_area_estimada', 'valor_m2' => round((float) $iguais->map(fn ($venda) => $venda->valor / $venda->area)->median(), 2),
             'valor' => round($valor, -3), 'minimo' => round($valor * $regra['faixa'][0], -3), 'maximo' => round($valor * $regra['faixa'][1], -3),
-            'vendas' => $iguais->count(), 'dados_ate' => $ate,
+            'vendas' => $iguais->count(), 'meses' => $regra['meses'], 'dados_ate' => $ate,
         ];
     }
 
