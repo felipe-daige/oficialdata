@@ -659,7 +659,7 @@ const ACOES = {
 
 document.addEventListener("click", ({ target }) => {
   const alvo = seletor => target.closest(seletor);
-  const dentro = alvo("#crTela, .crGaveta, .crPe");
+  const dentro = alvo("#crTela, .crGaveta, .crPe, .pgAcoes");
   if (!dentro || (dados.estado !== "pronto" && !naPrevia)) return;
   const abre = alvo("[data-abrir]"), parte = alvo(".crQuadro [data-parte]"), acao = alvo("[data-act]"), aba = alvo("[data-aba]");
   const tipo = alvo("[data-filtro]"), situacao = alvo("[data-situacao]");
