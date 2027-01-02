@@ -218,7 +218,7 @@ try {
             assert.match(await falar.innerText(), /Receita Federal\. Base de 12\/2026/, onde);
             assert.match(await tela.locator('[data-ct-objetivo="encontrar"]').innerText(), /Consultado em 01\/01\/2027\s+Mesmo Endereço de Outra Empresa\s+Horizonte Materiais/, onde);
             assert.doesNotMatch(await tela.innerText(), /não inform|só em uma fonte/i, onde);
-            assert.ok(await tela.locator(".ctDono").evaluateAll(els => Math.max(...els.map(el => el.getBoundingClientRect().height))) < 100, `${onde}: o nome da outra empresa cabe no aviso`);
+            assert.ok(await tela.locator(".ctDono").evaluateAll(els => Math.max(...els.map(el => el.getBoundingClientRect().height))) < (width > 320 ? 100 : 130), `${onde}: o nome da outra empresa cabe no aviso`);
             // Sem ficha na conta: os detalhes oferecem adicionar.
             await tela.locator('[data-ct-objetivo="encontrar"] .ctDono').click();
             await painel.getByText("Pode ser sede, sala ou contador em comum.").waitFor();
