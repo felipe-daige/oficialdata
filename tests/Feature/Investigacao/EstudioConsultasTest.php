@@ -228,7 +228,7 @@ it('resultado sem cliente, participante nem pessoa entra na ficha pelo documento
     expect(array_column($lista[0]['historico'], 'chave'))->toBe(['protestos']);
 });
 
-it('oferece as quatro bases de Crédito Completo só no Estúdio administrativo', function () {
+it('oferece as quatro bases de Crédito Completo a todos os clientes no Estúdio', function () {
     config([
         'consultas.sollos_ativo' => true,
         'consultas.providers.sollos.token' => 'teste-sintetico',
@@ -250,7 +250,7 @@ it('oferece as quatro bases de Crédito Completo só no Estúdio administrativo'
 
     $pessoa = User::factory()->create(['is_admin' => false]);
     $this->actingAs($pessoa)->getJson(VITRINE_ESTUDIO.'?modo=familias&tipo_pessoa=PJ')->assertForbidden();
-    expect($catalogo->quodAvulsaEstudio($pessoa->id))->toMatchArray(['estado' => 'restrita', 'selecionavel' => false])
+    expect($catalogo->quodAvulsaEstudio($pessoa->id))->toMatchArray(['estado' => 'disponivel'])
         ->and(\App\Support\FonteSensivel::liberada('quod_restritivo_acoes'))->toBeTrue()
         ->and(\App\Support\Kyc\ComposicaoKycEmpresa::fontes(['cobrancas']))->toContain('quod_restritivo_acoes');
 

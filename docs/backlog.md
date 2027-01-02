@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 02/01/2027 | [Serasa, Quod de dívidas e Crédito Completo abertos aos clientes](produtos/investigacao/README.md#log-de-progresso).
 - [x] 02/01/2027 | [Ficha sem o bloco repetido Todas as Consultas](produtos/investigacao/README.md#minha-conta), e Situação do CPF e Óbito dentro da gaveta de Identidade.
 - [x] 02/01/2027 | [Gaveta única para cada fonte de dívida da ficha](produtos/investigacao/README.md#log-de-progresso), com total, período e cada registro em uma linha.
 - [x] 02/01/2027 | [Gaveta do score por base, Bureau de Crédito e Garantia-Safra em Bens](produtos/investigacao/README.md#log-de-progresso).

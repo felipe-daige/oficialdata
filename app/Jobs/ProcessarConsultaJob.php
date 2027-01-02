@@ -870,12 +870,11 @@ class ProcessarConsultaJob implements ShouldQueue
             // INDISPONIVEL com o MOTIVO (não é falha estornável).
             $pausado = PausaProvedor::ativa($fonte->provider());
             $serasaBloqueada = $fonte->chave() === 'serasa' && ! $this->serasaDoPedido
-                && ! \App\Support\FonteSensivel::liberadaPara(
-                    $this->atorSerasaId !== null ? \App\Models\User::find($this->atorSerasaId) : null, 'serasa',
-                );
+                && (($ator = $this->atorSerasaId !== null ? \App\Models\User::find($this->atorSerasaId) : null) === null
+                    || ! \App\Support\FonteSensivel::liberadaPara($ator, 'serasa'));
             if ($serasaBloqueada || $pausado || ! $fonte->aplicavelPara($alvo)) {
                 $motivo = match (true) {
-                    $serasaBloqueada => 'Consulta disponível apenas para administradores.',
+                    $serasaBloqueada => 'Consulta não liberada para esta conta.',
                     $pausado => PausaProvedor::MOTIVO,
                     default => $fonte->motivoIndisponivel($alvo),
                 };

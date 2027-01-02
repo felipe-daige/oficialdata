@@ -1631,7 +1631,9 @@ return [
     // junto a exigência de finalidade dela, que é controle de LGPD e não tem relação com origem.
     //
     // Entrar aqui é decisão de produto. Fonte de agregador sem contrato nasce nesta lista.
-    'fontes_somente_admin' => ['serasa'],
+    'fontes_somente_admin' => [],
+    // Vendidas só no pedido avulso de quem está logado: fora das páginas públicas, dos kits e do monitoramento.
+    'fontes_so_avulsas' => ['serasa'],
     'fontes_credito_estudio' => ['serasa', 'quod_restritivo_acoes'],
 
     'fontes_liberacao_por_conta' => array_values(array_filter(array_map(
@@ -5116,13 +5118,13 @@ return [
         // Bureau de crédito pela Sollos (2026-10-07). O aviso de base privada vai no card e no comprovante.
         'credito_score_pf' => [
             'descricao' => 'Score de crédito do CPF (estimativa da origem) e as negativações em bureau: credor, '
-                .'data, valor e base. Informação de bureau de crédito (base privada). Não é certidão e não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
+                .'data, valor e base. Informação de bureau de crédito. Não é certidão e não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
             'tipos_pessoa' => ['PF'],
             'requer_autenticacao' => false,
         ],
         'credito_score_pj' => [
             'descricao' => 'Score de crédito do CNPJ (estimativa da origem) e as negativações em bureau: credor, '
-                .'data, valor e base. Não informa protestos, para isso, use Protestos Nacionais. Informação de bureau de crédito (base privada). Não é certidão e não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
+                .'data, valor e base. Não informa protestos, para isso, use Protestos Nacionais. Informação de bureau de crédito. Não é certidão e não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
             'tipos_pessoa' => ['PJ'],
             'requer_autenticacao' => false,
         ],
@@ -5133,14 +5135,14 @@ return [
         ],
         'cadastro_quod' => [
             'descricao' => 'Cadastro do CPF ou CNPJ no bureau Quod: nome, nascimento ou abertura, situação do '
-                .'documento, endereços e telefones, com a data em que a base viu cada um. Informação de bureau de crédito (base privada). Não é certidão e não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
+                .'documento, endereços e telefones, com a data em que a base viu cada um. Informação de bureau de crédito. Não é certidão e não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'requer_autenticacao' => false,
         ],
         'renda_presumida' => [
             'descricao' => 'Renda presumida, renda familiar, classe econômica, fonte de renda e profissão do CPF '
                 .'(estimativa da origem, não comprova renda). Nem todo CPF tem renda na base: quando não tem, '
-                .'a consulta volta sem informação e é cobrada. Informação de bureau de crédito (base privada). Não é certidão e não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
+                .'a consulta volta sem informação e é cobrada. Informação de bureau de crédito. Não é certidão e não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
             'tipos_pessoa' => ['PF'],
             'requer_autenticacao' => false,
         ],
@@ -7533,7 +7535,7 @@ return [
         'credito_score_pf' => 9.90,
         'credito_score_pj' => 9.90,
         'quod_restritivo_acoes' => 2.99, // venda avulsa no Estúdio
-        'serasa' => 9.90, // provisório, preço em aberto
+        'serasa' => 9.90, // preço de venda aos clientes, Felipe 02/01/2027 (custo até 5,49)
         'cadastro_quod' => 9.90,
         'renda_presumida' => 2.99,
 

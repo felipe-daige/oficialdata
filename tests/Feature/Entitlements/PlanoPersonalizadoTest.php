@@ -105,8 +105,8 @@ test('todas as fontes de tabela ficam gratuitas, na tela e na API, sem tocar no 
         array_keys((array) config('advocacia.catalogo_fontes')),
         // Fora: repasse de cartório e fonte com custo de terceiro em parte das UFs (CND estadual e
         // o apelido administrativo dela), que a cortesia também não zera.
-        // Também fora: fonte só de admin, que nenhum acordo alcança.
-        fn (string $chave) => ! \App\Support\FonteSensivel::somenteAdmin($chave)
+        // Também fora: fonte de venda só avulsa, que nenhum acordo alcança.
+        fn (string $chave) => ! \App\Support\FonteSensivel::soAvulsa($chave)
             && ! \App\Support\Consultas\AcordoComercial::ehRepasse($chave)
             && ! \App\Support\Consultas\AcordoComercial::ehCustoParcialPorUf(
                 $chave === \App\Support\Consultas\CndEstadualAdministrativa::CHAVE ? 'cnd_estadual' : $chave),
