@@ -89,7 +89,8 @@ it('só chama de encerrado o processo que a origem deu como encerrado', function
         ->ler([respostaJudicialFicticia('tjmg_processos', [['processo' => 'A1', 'situacao' => $situacao]])], 'Nome Inventado');
 
     expect(array_values($leitura['itens'])[0]['ativo'])->toBe($ativo);
-})->with([['Ativo', true], ['Baixado', false], ['Arquivado definitivamente', false], ['Suspenso', null], [null, null]]);
+})->with([['Ativo', true], ['Baixado', false], ['Arquivado definitivamente', false], ['Suspenso', null], [null, null],
+    ['MOVIMENTO', true], ['MOVIMENTO-AGUARDA DESPACHO', true], ['Tramitação prioritária', true], ['Julgado', null]]);
 
 it('recorta a contraparte antes das contagens e deixa fora o total publicado sem nomes', function () {
     $leitor = new ProcessosDaPessoa(new LeitorResultados);

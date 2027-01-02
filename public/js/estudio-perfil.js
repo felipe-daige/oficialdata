@@ -1779,9 +1779,7 @@ export function createProfile({
         const passosDoAssunto = new Map(), soltar = new Map();
         function montarTela(chave, corpo) {
             const proximo = corpo.querySelector("[data-proximo-bens]");
-            const faltamCredito = chave === "credito" && corpo.querySelector('[data-pf-grupo="credito-falta"]')?.parentElement;
-            const resto = [...corpo.children].slice(1).filter(filho => filho !== proximo && filho !== faltamCredito);
-            if (faltamCredito) faltamCredito.hidden = true;
+            const resto = [...corpo.children].slice(1).filter(filho => filho !== proximo);
             const total = corpo.querySelectorAll(".pfLinha").length;
             const seguinte = ordem[ordem.indexOf(chave) + 1];
             corpo.insertAdjacentHTML("beforeend", '<div class="pfTela"></div><div class="pfDepois"></div>');
