@@ -181,6 +181,8 @@ export async function escaparGaveta(page, origem) {
 // Com leitura, a lista de assuntos é a entrada. No celular ela e o assunto são telas separadas,
 // e no computador o "resumo" é a própria lista, sempre à vista.
 export async function irParaFicha(page, chave) {
+    // O menu lateral aberto pelo ponteiro cobre a lista de categorias.
+    if (page.viewportSize().width > 860) await page.mouse.move(page.viewportSize().width - 8, 8);
     const ficha = page.locator("#pfV4:not(.es-ficha)");
     await ficha.waitFor();
     if (await ficha.getAttribute("data-leitura") === null) return page.locator(`#pfMenu [data-pf-ir="${chave}"]`).click();
