@@ -509,15 +509,13 @@ async function cenario(width) {
     assert.equal(await page.locator(".pil").count(), 0);
     await abrirCategoriaFicha(page, "localizar");
     await page.locator(`.pfSection[data-categoria="localizar"] [data-fq-abre="r:${quod}"]`).click();
-    // A linha abre o painel curto da fonte. O resultado inteiro fica em Ver Consulta Completa.
-    await g.getByRole("button", { name: /^Ver Consulta Completa/ }).click();
-    await g.locator(".rpPessoa").waitFor();
-    await sugestaoSP.waitFor();
+    // A linha abre o resultado da própria fonte, não o resumo da consulta inteira.
+    await g.getByText("4 Endereços e 4 Telefones").first().waitFor();
     assert.deepEqual(detalhes, [dividas.final.consulta_lote_id, idQuod, idQuod, idQuod]);
     assert.equal(pedidos.length, 1);
     assert.equal(cotacoes.length, cotadas + 1);
     // O resultado salvo ganha o endereço da fonte; fechar devolve a ficha, que relê o histórico.
-    assert.equal(page.url(), "http://localhost" + base + "#consulta/" + idQuod);
+    assert.equal(page.url(), "http://localhost" + base + "#consulta/" + idQuod + "/" + quod);
     const atual = await page.locator("#pfV4").elementHandle();
     await fechar();
     await page.waitForFunction(el => !el.isConnected, atual);
