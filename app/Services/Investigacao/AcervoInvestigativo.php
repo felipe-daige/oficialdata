@@ -175,7 +175,7 @@ final class AcervoInvestigativo
         $rede = $this->redeLocal($conta, $pessoa->documento);
         foreach ($rede['nos'] as &$no) {
             if (($no['tipo_informacao'] ?? '') === 'localizacao') {
-                $partes = \App\Support\Mapas\EnderecoTexto::partes((string) ($no['sub'] ?? ''));
+                $partes = \App\Support\Mapas\EnderecoTexto::partesDeLeitura((string) ($no['sub'] ?? ''));
                 foreach (['logradouro', 'numero', 'complemento', 'bairro', 'cep'] as $campo) {
                     $no[$campo] = $partes[$campo] ?? null;
                 }

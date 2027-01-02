@@ -76,6 +76,9 @@ Desenho clicável: https://claude.ai/artifact/LXAChf6T7F8nuCWdHP4zm1
 - Reusar `EstudioGaveta`, `partes`, `tarefaEstudio`, `categoriasEstudio`, `seloResultado` e a prévia do lugar. Nenhum componente novo de venda.
 - Nada consulta nem cobra ao abrir. A vista do alto carrega só nos endereços à vista; a da rua, só na gaveta.
 - Aparecer na fonte não prova titularidade nem residência. A tela diz `visto em`, nunca `mora em`, salvo marcação do usuário.
+- Fonte sem órgão aparece pelo nome da consulta, como **Contatos e Parentes**. A chave técnica nunca aparece.
+- Endereço com traços e `CEP` por extenso é separado só na leitura (`EnderecoTexto::partesDeLeitura`), sem mudar a identidade dele nem soltar marcações.
+- Cada grupo leva o ícone do tipo no título. No grupo misto, o ícone fica na linha.
 - Número inválido ou mascarado aparece sem botão de ligar e nunca é o melhor contato. WhatsApp só em celular.
 - As tentativas guardam situação e data, não o meio. A gaveta mostra Confirmado, Sem Resposta ou Descartado e a data, e não deduz se foi ligação ou WhatsApp.
 - Valores da fonte entram como texto, nunca como HTML.
@@ -96,4 +99,5 @@ Mapa com todos os endereços, juntar grafias diferentes do mesmo endereço além
 
 - [x] 02/01/2027 | Especificação.
 - [x] 02/01/2027 | Desenho aprovado e [plano](contatos-ficha-plano.md).
-- [x] 02/01/2027 | Tela, gavetas, barra Como Foi? e teste. Falta a revisão de Felipe e a publicação.
+- [x] 02/01/2027 | Tela, gavetas, barra Como Foi? e teste. No ar pelo PR 1047.
+- [x] 02/01/2027 | Endereço com traços separado, ícones nos grupos e nome das fontes.

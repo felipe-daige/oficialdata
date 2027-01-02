@@ -133,6 +133,49 @@ class EnderecoTexto
     }
 
     /**
+     * As partes só para mostrar na tela. Entende também `RUA X, S/N - BAIRRO - CIDADE/UF - CEP 00000-000`.
+     *
+     * Fica fora de `partes()` de propósito: `canonico()` usa aquela leitura na identidade do endereço, e
+     * mudar a identidade soltaria as marcações já feitas na ficha. Aqui o "S/N" também é preservado.
+     *
+     * @return array{logradouro:string, numero:string, complemento:string, bairro:string, municipio:string, uf:string, cep:string}|null
+     */
+    public static function partesDeLeitura(string $linha): ?array
+    {
+        if ($partes = self::partes($linha)) {
+            return $partes;
+        }
+
+        $texto = trim((string) preg_replace('/\s+/u', ' ', $linha));
+        if (preg_match('#^(?<resto>.+) - (?<municipio>[^/]+?)/(?<uf>[A-Za-z]{2}) - CEP:? ?(?<cep>\d{5}-?\d{3})$#iu', $texto, $m) !== 1) {
+            return null;
+        }
+
+        // O hífen com espaços separa as partes: a primeira é a rua, a última é o bairro e o meio é o complemento.
+        $blocos = array_values(array_filter(array_map('trim', explode(' - ', $m['resto'])), fn ($b) => $b !== ''));
+        $rua = array_shift($blocos) ?? '';
+        $bairro = $blocos !== [] ? (string) array_pop($blocos) : '';
+        $numero = '';
+        if (preg_match('#^(?<rua>.+?),\s*(?<numero>\d[^,]*|S/?N)(?:,\s*(?<resto>.+))?$#iu', $rua, $p) === 1) {
+            $rua = $p['rua'];
+            $numero = preg_match('/^\d/', $p['numero']) === 1 ? trim($p['numero']) : 'S/N';
+            if (($p['resto'] ?? '') !== '') {
+                array_unshift($blocos, $p['resto']);
+            }
+        }
+
+        return $rua === '' ? null : [
+            'logradouro' => self::expandir($rua),
+            'numero' => $numero,
+            'complemento' => implode(', ', $blocos),
+            'bairro' => self::expandir($bairro),
+            'municipio' => self::titulo($m['municipio']),
+            'uf' => mb_strtoupper($m['uf']),
+            'cep' => (string) preg_replace('/\D/', '', $m['cep']),
+        ];
+    }
+
+    /**
      * A volta de `formatar()`: `Logradouro, nº, compl, bairro — Município/UF — CEP`.
      *
      * É o formato que a RFB já escreve nos cards, e ele precisa ser lido de volta por UM motivo:
