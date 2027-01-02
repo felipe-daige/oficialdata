@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Leiloes\BiasiLeiloes;
 use App\Services\Leiloes\MegaLeiloes;
 use App\Services\Leiloes\ZukLeiloes;
 
@@ -22,6 +23,14 @@ return [
             'minimo' => 20,
             // Com 1 s a Zuk respondeu 429 em 01/01/2027.
             'pausa' => 6,
+        ],
+        'biasi' => [
+            'classe' => BiasiLeiloes::class,
+            'hosts' => ['www.biasileiloes.com.br'],
+            'proibidos' => [],
+            'queries_proibidas' => [],
+            'minimo' => 8,
+            'pausa' => 1,
         ],
     ],
     'queda_maxima' => 0.5,
