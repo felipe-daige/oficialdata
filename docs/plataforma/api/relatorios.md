@@ -32,7 +32,7 @@ HTTP 200 com `header.billable=false`, `header.price=0` e `data_count` igual ao n
 {"cidade":"São Paulo","uf":"SP","atualizado_em":null,"fontes":[],"leiloes":[]}
 ```
 
-- `atualizado_em` é a publicação mais recente em UTC. Cada item de `fontes` traz `chave` (`mega`, `zuk`, `biasi` ou `frazao`), `nome`, `total` ainda aberto e `atualizado_em` da própria fonte.
+- `atualizado_em` é a publicação mais recente em UTC. Cada item de `fontes` traz `chave` (`mega`, `zuk`, `biasi`, `frazao`, `globo` ou `dlance`), `nome`, `total` ainda aberto e `atualizado_em` da própria fonte.
 - Cada item de `leiloes` traz `id` (fonte e código separados por hífen), `fonte`, `leiloeiro`, `url`, `titulo`, `tipo`, `modalidade`, `endereco`, `logradouro`, `numero`, `complemento`, `bairro`, `cep`, `lat`, `lon`, `posicao` (`lote` ou `quadra`), `area` em m², `area_tipo` (`privativa`, `total` ou `terreno`), `datas`, `avaliacao`, `ocupacao`, `alertas`, `fotos` e `referencia`. Campos indisponíveis vêm como `null`. `fotos` é uma lista de até 10 endereços no servidor do leiloeiro, vazia sem foto e ausente em carga anterior a 02/01/2027.
 - `datas` mantém apenas praças vigentes ou futuras, com `ordem`, `data` ISO 8601 com fuso e `valor` em reais. Um anúncio sai da lista ao vencer a última praça.
 - `alertas` admite `parte_ideal`, `nua_propriedade`, `usufruto`, `direitos`, `so_condominos` e `limite_renda`. A [referência pelo ITBI](../../produtos/leiloes.md) é nula ou contém `nivel` (`predio` ou `rua`), `valor_m2`, `valor`, `minimo`, `maximo` em reais, `vendas` (quantidade) e `dados_ate` (AAAA-MM-DD).

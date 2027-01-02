@@ -1,7 +1,9 @@
 <?php
 
 use App\Services\Leiloes\BiasiLeiloes;
+use App\Services\Leiloes\D1Lance;
 use App\Services\Leiloes\FrazaoLeiloes;
+use App\Services\Leiloes\GloboLeiloes;
 use App\Services\Leiloes\MegaLeiloes;
 use App\Services\Leiloes\ZukLeiloes;
 
@@ -40,6 +42,23 @@ return [
             'queries_proibidas' => [],
             'minimo' => 4,
             'pausa' => 1,
+        ],
+        'globo' => [
+            'classe' => GloboLeiloes::class,
+            'hosts' => ['globoleiloes.com.br'],
+            'proibidos' => [],
+            'queries_proibidas' => [],
+            'minimo' => 5,
+            'pausa' => 1,
+        ],
+        // O robots da D1 pede 20 segundos entre páginas: a leitura leva cerca de 25 minutos.
+        'dlance' => [
+            'classe' => D1Lance::class,
+            'hosts' => ['d1lance.com.br'],
+            'proibidos' => [],
+            'queries_proibidas' => [],
+            'minimo' => 5,
+            'pausa' => 20,
         ],
     ],
     'queda_maxima' => 0.5,
