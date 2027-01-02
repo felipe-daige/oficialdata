@@ -32,15 +32,19 @@ Contagens lidas em 02/01/2027, sem abrir dados de ninguém.
 
 ## Tela
 
-Dois objetivos lado a lado, um embaixo do outro no celular. Só aparece o lado que tem contato.
+Dois objetivos lado a lado, com a mesma altura, um embaixo do outro no celular. Só aparece o lado que tem contato, e sozinho ele ocupa a largura toda, com a vista do alto grande.
+
+**Sem pedaço vazio:** abaixo dos dois cartões, cada grupo ocupa a largura toda e as linhas esticam até fechar a fileira: três por fileira, duas ao meio, uma inteira. Nunca duas listas de alturas diferentes lado a lado. O teste mede os vãos em 1440, 1024, 768, 390 e 320 px, com muitos, poucos, um só e empresa.
+
+Com até 4 contatos, os motivos da gaveta já aparecem no cartão.
 
 1. **Título:** `10 Telefones, 8 Endereços, 3 E-mails`. Sem nada, `Contatos Não Consultados`; fonte vazia, `Nenhum Contato Encontrado`; falha, `Contatos Sem Resposta`.
 2. **Para Falar:** o melhor telefone ou e-mail, com `Visto há 1 mês, em 2 fontes`. **Para Encontrar:** o melhor endereço, com a vista do alto em miniatura.
 3. **Progresso:** aparece depois da primeira tentativa, por objetivo: `1 de 13 tentados`, `1 de 8 visitados`.
 4. **Desfecho:** ao confirmar, o cartão fica verde, vira **Contato Confirmado** ou **Endereço Confirmado** e os outros recolhem em **Ver Outros**.
-5. **Outros:** o melhor não se repete. Telefones e e-mails em até 3 linhas; endereços por cidade, com o mais recente à frente e **Mais 3 em Campo Grande**. Uma ação discreta por linha. Azul cheio só nos dois cartões do topo e no pé da gaveta.
+5. **Outros:** o melhor não se repete. Telefones e e-mails em até 3 linhas; endereços por cidade, com o mais recente à frente, e **Ver Mais** no título do grupo. Até 3 telefones e e-mails restantes viram um grupo só, **Outros Contatos**. Uma ação discreta por linha. Azul cheio só nos dois cartões do topo e no pé da gaveta.
 6. **Descartados:** saem da lista e ficam em **Ver Descartados**.
-7. **Data:** tempo decorrido na tela, data exata na gaveta. A falta de data é dita uma vez por objetivo.
+7. **Data:** tempo decorrido na tela, data exata na gaveta. A falta de data é dita uma vez, no fim.
 8. **Falta Consultar:** a barra que já existe é a única oferta no fim da tela.
 
 ### Ordem
