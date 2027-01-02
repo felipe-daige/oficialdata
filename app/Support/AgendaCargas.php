@@ -50,6 +50,8 @@ final class AgendaCargas
         'lista_leiloes_biasi' => '5 9 * * *',
         'lista_leiloes_frazao' => '15 9 * * *',
         'lista_leiloes_globo' => '25 9 * * *',
+        'lista_leiloes_grupolance' => '30 9 * * *',
+        'lista_leiloes_web' => '33 9 * * *',
         'lista_leiloes_dlance' => '35 9 * * *',
     ];
 

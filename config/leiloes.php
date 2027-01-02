@@ -4,7 +4,9 @@ use App\Services\Leiloes\BiasiLeiloes;
 use App\Services\Leiloes\D1Lance;
 use App\Services\Leiloes\FrazaoLeiloes;
 use App\Services\Leiloes\GloboLeiloes;
+use App\Services\Leiloes\GrupoLance;
 use App\Services\Leiloes\MegaLeiloes;
+use App\Services\Leiloes\WebLeiloes;
 use App\Services\Leiloes\ZukLeiloes;
 
 return [
@@ -51,13 +53,29 @@ return [
             'minimo' => 5,
             'pausa' => 1,
         ],
+        'grupolance' => [
+            'classe' => GrupoLance::class,
+            'hosts' => ['www.grupolance.com.br'],
+            'proibidos' => ['/entrar', '/temp', '/search', '/ajax', '/auditorio'],
+            'queries_proibidas' => [],
+            'minimo' => 4,
+            'pausa' => 1,
+        ],
+        'web' => [
+            'classe' => WebLeiloes::class,
+            'hosts' => ['www.webleiloes.com.br'],
+            'proibidos' => [],
+            'queries_proibidas' => [],
+            'minimo' => 6,
+            'pausa' => 1,
+        ],
         // O robots da D1 pede 20 segundos entre páginas: a leitura leva cerca de 25 minutos.
         'dlance' => [
             'classe' => D1Lance::class,
             'hosts' => ['d1lance.com.br'],
             'proibidos' => [],
             'queries_proibidas' => [],
-            'minimo' => 5,
+            'minimo' => 2,
             'pausa' => 20,
         ],
     ],
