@@ -60,7 +60,23 @@ const reunido = {
 };
 const raiz = { id: "alvo", rotulo: pessoa.nome, documento: pessoa.documento, tipo_pessoa: "PJ", estado: "raiz" };
 const perfil = { rede: { raiz: "alvo", nos: [raiz], arestas: [] }, pessoas: { alvo: pessoa.id }, estado: {}, revisao: 0 };
-const fichaCompleta = { ...ficha, origens: [], casos: [], dados: { ...ficha.dados, credito_reunido: { ...reunido, anos: [
+const leituraCredito = {
+    score: 138, maximo: 1000, faixa: "Baixo", atencao: true, biro: "Boa Vista", negativacoes: 4, negativado: 63031.94, zona: "baixo",
+    scores: [
+        { base: "boavista", nome: "Boa Vista", fonte: boaVista, valor: 138, minimo: 0, maximo: 1000,
+            faixa: "Baixo", motivo: null, zona: "baixo", data: "17/12/2026", url: detalhes(boaVista) },
+        { base: "serasa", nome: "Serasa", fonte: serasa, valor: 2, minimo: null, maximo: null,
+            faixa: null, motivo: "Dívida com banco há mais de 90 dias", zona: null, data: "29/12/2026", url: detalhes(serasa) },
+    ],
+    bases: [
+        { base: "boavista", nome: "Boa Vista", fonte: boaVista, estado: "respondeu", url: detalhes(boaVista) },
+        { base: "serasa", nome: "Serasa", fonte: serasa, estado: "respondeu", url: detalhes(serasa) },
+        { base: "quod", nome: "Quod", fonte: quod, estado: "falta", url: null },
+    ],
+    itens: reunido.dividas.map((item, i) => ({ ...item, id: "neg-" + i, sai_em: item.data.replace(/2024$/, "2029"), processos: 0 })),
+    protestos: "respondeu",
+};
+const fichaCompleta = { ...ficha, origens: [], casos: [], dados: { ...ficha.dados, leitura: { credito: leituraCredito }, credito_reunido: { ...reunido, anos: [
     { ano: 2024, dividas: { quantidade: 2, valor: 11940.08 } },
     { ano: 2025, dividas: { quantidade: 2, valor: 51091.86 }, protestos: { quantidade: 2, valor: 5187.15 } },
     { ano: 2026, protestos: { quantidade: 2, valor: 26731 } },
@@ -324,23 +340,32 @@ async function testar(width, tema) {
         await p.goto("http://localhost" + base + "?ficha=1#perfil/501");
         if (tema === "escuro" && !await p.locator("body.dark").count()) await p.click("#theme");
         const categoria = await abrirCategoriaFicha(p, "credito");
-        const leitura = categoria.locator(".creditoMedia.creditoReunida");
-        await leitura.waitFor().catch(async erro => {
+        const telaCredito = categoria.locator(".fcTela");
+        await telaCredito.waitFor().catch(async erro => {
             throw new Error([erro.message, ...erros, await p.locator("#workspace").innerText()].join("\n"));
         });
-        await leitura.getByText("Quando Aconteceu").waitFor();
-        assert.deepEqual(await leitura.locator(".creditoScore .creditoNumero").allTextContents(), ["138", "2"]);
-        assert.ok(await leitura.locator(".creditoScore .creditoNumero").evaluateAll(els => els.every(el => el.offsetHeight < 38)),
+        const score = telaCredito.getByRole("button", { name: /Score 138/ });
+        const credor = telaCredito.getByRole("button", { name: /BANCO EXEMPLO/ }).first();
+        assert.ok(await score.evaluate(el => el.getBoundingClientRect().height >= 44));
+        assert.ok(await credor.evaluate(el => el.getBoundingClientRect().height >= 44));
+        await score.click();
+        await g.getByRole("heading", { name: "Score por Base" }).waitFor();
+        const numeros = g.locator(".fcPino b, .fcNumero");
+        assert.deepEqual(await numeros.allTextContents(), ["138", "2"]);
+        assert.ok(await numeros.evaluateAll(els => els.every(el => el.offsetHeight < 38)),
             "O score deve caber em uma linha");
-        const qu = leitura.getByRole("button", { name: /Consultar a Quod.*2,99/ });
-        await qu.waitFor();
-        for (const botao of [qu, leitura.getByRole("button", { name: /BANCO EXEMPLO/ }), categoria.getByRole("link", { name: "Comprovante" })])
-            assert.ok(await botao.evaluate(el => el.getBoundingClientRect().height >= 44));
-        await conferir(leitura, "Ficha da Pessoa");
-        await leitura.scrollIntoViewIfNeeded();
+        await g.getByRole("button", { name: "Fechar Painel" }).click();
+        await g.waitFor({ state: "hidden" });
+        await credor.click();
+        await g.getByRole("button", { name: /Quod Consultar/ }).waitFor();
+        await g.getByRole("button", { name: /Ver Consulta Completa/ }).waitFor();
+        await g.getByRole("button", { name: "Fechar Painel" }).click();
+        await g.waitFor({ state: "hidden" });
+        await conferir(telaCredito, "Ficha da Pessoa");
+        await telaCredito.scrollIntoViewIfNeeded();
         await foto("ficha");
-        assert.match(await categoria.locator(".creditoMedia").first().innerText(), /63.031,94/);
-        await categoria.locator("[data-completar=credito]").click();
+        assert.match(await telaCredito.innerText(), /63.031,94/);
+        await categoria.locator(".fqFalta").click();
         const faltar = g.locator(".escolhaCreditoCompleto");
         await faltar.waitFor();
         assert.deepEqual(await faltar.locator("[data-fonte][aria-pressed='true']").evaluateAll(els => els.map(el => el.dataset.fonte)), [quod]);

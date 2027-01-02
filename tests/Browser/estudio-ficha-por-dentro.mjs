@@ -32,7 +32,11 @@ menu: { resumo: { texto: "R$ 18.940,12" }, identidade: { texto: "1 Dado Diverge"
         obra: { percentual: 10, situacao: "Baixada", motivo: "Sócia, pelo quadro da Receita" }, socio: { motivo: "Sócio na mesma empresa" } },
         ligados: [{ de: "socio", para: "loja", motivo: "Os dois são sócios da mesma empresa" }] },
     bens: { 71: { etapa: "dona", valor: 512000, ano: 2019, penhora: false, onus: [], lida_em: "02/12/2026" }, 72: { etapa: "achado", onus: [] } },
-    credito: { score: 412, maximo: 1000, faixa: "Regular", atencao: true, biro: "Boa Vista", renda: 8200, renda_origem: "Renda Presumida", negativacoes: 2, negativado: 3180.5, desde: "08/2025", divida_uniao: 18940.12 },
+    credito: { score: 412, maximo: 1000, faixa: "Regular", atencao: true, biro: "Boa Vista", renda: 8200, renda_origem: "Renda Presumida", negativacoes: 2, negativado: 3180.5, desde: "08/2025", divida_uniao: 18940.12,
+        zona: "medio", scores: [{ base: "boavista", nome: "Boa Vista", fonte: "credito_score_pf", valor: 412, minimo: 0, maximo: 1000,
+            faixa: "Regular", motivo: null, zona: "medio", data: "30/12/2026", url: "/app/consulta/lote/3?fonte=credito_score_pf" }],
+        bases: [{ base: "boavista", nome: "Boa Vista", fonte: "credito_score_pf", estado: "respondeu", url: "/app/consulta/lote/3?fonte=credito_score_pf" }],
+        itens: [{ id: "neg-0", credor: "Banco Modelo", valor: 1840.2, data: "12/08/2025", sai_em: "12/08/2030", bases: ["boavista"], processos: 0 }], protestos: "respondeu" },
     dividas: { total: 18940.12, uniao: 18940.12, efeitos: [{ bom: false, texto: "A CND Federal pode sair positiva enquanto a dívida estiver aberta.", categoria: "certidoes" }],
         itens: [12400, 6540.12].map((valor, i) => ({ id: "d" + i, titulo: "Imposto de Renda", origem: "Dívida Ativa",
         valor, data: `202${i + 2}-03`, situacao: "Ativa", soma: true, fora: null, url: "/app/consulta/lote/2?fonte=pgfn_devedores" }))
@@ -105,7 +109,8 @@ const cheia = { ...leitura, obito: { estado: "ok", rotulo: "Sem Óbito Registrad
         valores: [{ valor, fontes: [fonte("cadastro_pf", "RFB", "Receita Federal", 1)] }, ...(outro ? [{ valor: outro, fontes: [fonte("investigativa_cpf", "CPF", "Consulta CPF", 6)] }] : [])] })) }] },
     outros_bens: [{ tipo: "marca", total: 20, rotulo: "20 Marcas", itens: seq(20, i => ({ id: "marca" + i, titulo: "Marca Modelo " + (i + 1), apoio: "Registro em Vigor", em: "12/2026", url: null })) }],
     bens: Object.fromEntries(seq(18, i => [200 + i, i % 3 ? { etapa: "achado", onus: [] } : { etapa: "dona", valor: 200000 + i * 1000, ano: 2010, penhora: i % 2 === 0, onus: i ? [] : ["Penhora", "Alienação fiduciária"], divida: i ? null : "R$ 90.000,00", lida_em: i ? new Date().toLocaleDateString("pt-BR") : "15/09/2026" }])),
-    credito: { ...leitura.credito, score: 187, faixa: "Baixo", renda: 31400, negativacoes: 9 },
+    credito: { ...leitura.credito, score: 187, faixa: "Baixo", zona: "baixo", renda: 31400, negativacoes: 9,
+        scores: [{ ...leitura.credito.scores[0], valor: 187, faixa: "Baixo", zona: "baixo" }] },
     dividas: { ...leitura.dividas, total: 2138917.85, uniao: 2138917.85, itens: [...seq(23, i => ({ id: "u" + i, titulo: "Imposto de Renda", fonte: "pgfn_devedores", origem: "Dívida Ativa", valor: 92996.43, data: `20${10 + i % 14}-03`, situacao: "Ativa", soma: true, fora: null, url: "/app/consulta/lote/2?fonte=pgfn_devedores" })), ...seq(11, i => ({ id: "p" + i, titulo: `Protesto ${i + 1}`, fonte: "protestos", origem: "1º Tabelionato", valor: 1320, data: "2024-06", situacao: null, soma: false, fora: null, url: null }))] },
     processos: { ...ladoCheio, valor_re_ativos: 312000, sem_uf: [], ufs: { MS: { estado: "tem", consultado_em: "30/12/2026", ...ladoCheio, tribunais: [{ chave: "tjms", nome: "TJMS", url: "/app/consulta/lote/3?fonte=tjms", ...ladoCheio }] }, MT: { estado: "tem", consultado_em: "30/12/2026", total: 113956, re: 0, autora: 0, ativos: 0, tribunais: [{ chave: "tjmt", nome: "TJMT", url: null, total: 113956, re: 0, autora: 0, ativos: 0 }] }, SP: { estado: "nada", consultado_em: "30/12/2026", total: 0, re: 0, autora: 0, ativos: 0, tribunais: [{ chave: "trf3", nome: "TRF3", total: 0, re: 0, autora: 0, ativos: 0 }] } } },
     certidoes: [{ ...leitura.certidoes[0], situacao: "positiva" }, { chave: "certidao_tjba_falencia", titulo: "Certidão de Recuperação Judicial, Falência e Concordata (TJBA)", orgao: "TJBA", estado: "at", situacao: "positiva", rotulo: "Positiva", emitida_em: "30/12/2026" },
@@ -309,12 +314,12 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 return d.lastIndexOf(true) === d.filter(Boolean).length - 1;
             })), `${onde}: divergência primeiro`);
             // O score aparece uma vez, com a faixa. O que falta vem depois do resultado, em toda categoria.
-            assert.equal(await secao("credito").locator(".frScore").count(), 1, onde);
-            assert.equal(await secao("credito").locator(".fqLinha", { hasText: /^Score/ }).count(), 0, onde);
+            assert.equal(await secao("credito").locator(".fcScore").count(), 1, onde);
+            assert.equal(await secao("credito").locator(".fqLinha:not(.fcScore)", { hasText: /^Score/ }).count(), 0, onde);
             assert.equal(await page.locator(".pfTela .fqFalta").count(), 0, `${onde}: Falta Consultar antes do resultado`);
             assert.ok(await page.locator(".pfDepois > .fqFalta").count(), onde);
             // Toda linha de resultado da ficha tem a logo do órgão ou o ícone da categoria.
-            assert.equal(await page.locator(".fqQuadro .fqLinha").evaluateAll(l => l.filter(e => !e.querySelector(".odLogo, .odCategoria")).length), 0, `${onde}: linha sem figura`);
+            assert.equal(await page.locator(".fqQuadro:not(.fcTela) .fqLinha").evaluateAll(l => l.filter(e => !e.querySelector(".odLogo, .odCategoria")).length), 0, `${onde}: linha sem figura`);
             for (const [chave, marca] of [["credito", "boavista"], ["integridade", "govbr"], ["integridade", "tcu"]])
                 assert.ok(await secao(chave).locator(`.fqQuadro .odLogo img[src*="${marca}"]`).count(), `${onde}: falta a logo ${marca}`);
             assert.ok(await page.locator('#pfTempo .odLogo img[src*="pgfn"]').count(), `${onde}: histórico com a logo do órgão`);

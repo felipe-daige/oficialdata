@@ -74,3 +74,5 @@ Os campos atuais continuam. Entram:
 ## Log de Progresso
 
 - [ ] 02/01/2027 | Especificação e plano.
+- [x] 02/01/2027 | Tela, gavetas e atalhos da Trilha B implementados. A seleção do fiador lê a ficha existente antes de mostrar o crédito.
+- [ ] 02/01/2027 | Conferir as duas trilhas juntas e executar o teste de navegador nos dois temas e nas quatro larguras.
