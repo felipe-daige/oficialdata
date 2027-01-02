@@ -335,8 +335,16 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 assert.equal(await secao("bens").locator(".fqPassos").count(), 0, onde);
                 await secao("bens").locator(".fqGrupo .fqLinha").first().click();
                 await painel.locator(".fqPassos").waitFor();
+                assert.ok(await painel.locator(".fpMaquete svg").isVisible(), `${onde}: o desenho do imóvel`);
+                assert.equal(await painel.getByText("Com Penhora", { exact: true }).count(), 1, onde);
                 assert.match(await painel.innerText(), /Abrir Imóvel/, onde);
+                assert.ok(await painel.locator(".fpBem").evaluate(el => [...el.querySelectorAll("*")]
+                    .every(f => f.getBoundingClientRect().right <= el.getBoundingClientRect().right)), `${onde}: o cartão do imóvel não vaza`);
                 await foto("bem");
+                await fechar();
+                await secao("bens").locator(".fqGrupo .fqLinha").nth(1).click();
+                await painel.locator(".fpMaquete svg").waitFor();
+                await foto("bem-falta");
                 await fechar();
                 await secao("bens").getByRole("button", { name: "Ver Todos os 18" }).click();
                 await painel.locator(".fqLinha").first().waitFor();

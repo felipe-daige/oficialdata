@@ -235,7 +235,7 @@
 }
 .fqPassos .fqIcone svg { width: 16px; height: 16px; stroke-width: 3; }
 .fqPassos li[data-fq-feita] > i { background: var(--ok); color: var(--paper); }
-.fqPassos [aria-current] { color: var(--blue); font-weight: 600; }
+.fqPassos.fqPassos [aria-current] { color: var(--blue); font-weight: 600; }
 .fqPassos [aria-current] > i { background: var(--paper); color: inherit; box-shadow: inset 0 0 0 2px; }
 .fqPassos li + li::before {
     content: "";

@@ -631,14 +631,20 @@ function itensBens(ctx) {
         const estado = !imovel ? undefined : nivel === 3 ? ["in", vendeu] : penhora ? ["at", "Com Penhora"] : onus.length ? ["at", "Com Ônus"]
             : nivel < 1 ? ["falta", "Ler Matrícula"] : penhora === false ? ["ok", "Sem Penhora"] : nivel === 2 ? ["ok", titularidade] : ["in", "Matrícula Lida"];
         // O endereço já está no topo da gaveta.
-        const dados = [["Detalhe", bem.endereco && bem.apoio], ["Valor", leitura?.valor != null && ctx.pecas.dinheiro(leitura.valor)], ["Ano", leitura?.ano],
-            ["Penhora", penhora === true ? "Com Penhora" : penhora === false && "Sem Penhora"], ["Ônus", onus.join(", ")],
+        const dados = [["Detalhe", !imovel && bem.endereco && bem.apoio],
             ...(bem.linhas ?? []).map(f => [f.rotulo, f.valor])].filter(([, v]) => v != null && v !== false && v !== "");
+        const valor = [leitura?.valor != null && ctx.pecas.dinheiro(leitura.valor), leitura?.ano].filter(Boolean).join(", ");
+        const marcas = [...onus.map(t => ["at", t]), ...(penhora == null ? [] : [penhora ? ["at", "Com Penhora"] : ["ok", "Sem Penhora"]])];
+        // O cartão do imóvel, com o desenho, mora na gaveta. O nome e o endereço já estão no título dela.
+        const fatos = [bem.endereco && bem.apoio, valor].filter(Boolean).map(v => `<small>${ctx.pecas.esc(texto(v))}</small>`).join("")
+            + (marcas.length ? `<div class="fpMarcas">${marcas.map(([tom, t]) => selo(ctx, tom, t)).join("")}</div>` : "");
+        const cartao = () => `<article class="fpBem">${globalThis.maqueteEstudio ? `<div class="fpMaquete">${globalThis.maqueteEstudio(bem.desenho || "pista")}</div>` : ""}
+            ${fatos && `<div class="fpFatosBem">${fatos}</div>`}${partes.passos(passos, Math.min(3, nivel + 1))}</article>`;
         const preco = imoveis.includes(bem) && bem.atalho?.chave && precoAtalho(ctx, bem.atalho.chave);
         return {
             id: "bem-" + posicao, titulo: texto(bem.titulo), apoio: texto(bem.endereco || bem.apoio), selo: estado, dados,
             ...(!imovel && { categoria: /veiculo|placa/.test(bem.tipo) ? "carro" : "bens" }),
-            topo: imovel ? partes.passos(passos, Math.min(3, nivel + 1))
+            topo: imovel ? cartao()
                 + (leitura?.lida_em ? '<p class="fpAvisoBem">A matrícula mostra a situação na data da leitura. Leia de novo antes de fechar negócio.</p>' : "") : "",
             acoes: [
                 preco && ctx.consultar && { titulo: bem.atalho.titulo, icone: "busca", preco, fazer: b => ctx.consultar({ fontes: [bem.atalho.chave], campos: bem.atalho.campos }, b) },

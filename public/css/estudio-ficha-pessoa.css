@@ -54,6 +54,14 @@
 .fpAcoes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .fpQuem { display: none; }
 .fpAcoes :is(.odCampo, .odBotao) { min-width: 44px; padding-inline: 8px; }
+.fpBem { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 14px; padding: 12px; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); }
+.fpBem > .fpMaquete { width: clamp(96px, 36cqw, 170px); }
+.fpBem > .fpMaquete:not(:has(+ .fpFatosBem)) { grid-column: 1 / -1; justify-self: center; width: 200px; }
+.fpMaquete svg { display: block; width: 100%; height: auto; }
+.fpFatosBem { display: grid; justify-items: start; gap: 6px; min-width: 0; }
+.fpFatosBem small { font: var(--od-dado); overflow-wrap: anywhere; }
+.fpMarcas { display: flex; flex-wrap: wrap; gap: 6px; }
+.fqPainel:has(> .fpBem) { container-type: inline-size; }
 .fqPainel .fpAvisoBem { margin: 0; }
 .fpAvisoBem { display: flex; gap: 8px; align-items: center; background: var(--atencao-fundo); padding: 10px; border-radius: 8px; font-size: 14px; }
 .fpAvisoBem svg { flex-shrink: 0; }

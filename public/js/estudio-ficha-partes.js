@@ -91,7 +91,7 @@ function abrirItem(ctx, item, origem, voltar) {
             icone(a.icone, icon) + texto(esc, a.titulo, a.apoio) + preco(ctx, a.preco) + (destaque ? "" : icone("arrow", icon)));
     }
     const outras = acoes.filter(a => a !== principal);
-    const corpo = bloco((item.topo ?? "") + (item.selo && !campos.some(([, valor]) => valor === item.selo[1]) ? selo(...item.selo) : "") + dados
+    const corpo = bloco((item.topo ?? "") + (!item.topo && item.selo && !campos.some(([, valor]) => valor === item.selo[1]) ? selo(...item.selo) : "") + dados
         + (outras.length ? `<div class="fqCaixa">${outras.map(acao).join("")}</div>` : ""));
     const pe = principal && bloco(acao(principal), "fqPe");
     function executar(e) {
