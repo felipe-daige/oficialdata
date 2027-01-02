@@ -77,17 +77,39 @@ final class DividaEstudio
                     continue;
                 }
                 $linhas[] = [
-                    'credor' => $r['cartorio'] ?? $r['credor'] ?? $r['orgao_responsavel'] ?? $orgao ?? (in_array($chave, self::CADIN, true) ? ($r['origem'] ?? null) : null),
+                    'credor' => $r['cartorio'] ?? $r['credor'] ?? self::orgao($r) ?? $orgao ?? (in_array($chave, self::CADIN, true) ? ($r['origem'] ?? null) : null),
                     'origem' => $r['origem'] ?? $r['receita'] ?? $grupo['descricao'] ?? null,
                     'valor' => Dinheiro::lerReais($r['valor_protestado'] ?? $r['valor_divida'] ?? $r['normalizado_valor_atualizado']
                         ?? $r['normalizad_valor_atualizado'] ?? $r['valor_atualizado'] ?? $r['valor'] ?? $r['total'] ?? null),
                     'desde' => DataBr::formatar($r['data_protesto'] ?? $r['data_inscricao'] ?? $r['desde'] ?? ($legado ? null : ($r['inscrita_em'] ?? null))),
                     'cidade' => $r['cidade'] ?? $r['municipio'] ?? null, 'uf' => $r['uf'] ?? null,
-                ];
+                ] + self::pendencias($r);
             }
         }
 
         return $linhas;
+    }
+
+    /** O CADIN paulistano repete o nome quando o órgão não tem departamento: "CET - CET". */
+    public static function orgao(array $registro): ?string
+    {
+        $nome = $registro['orgao_responsavel'] ?? null;
+        if (! is_string($nome) || blank($nome)) {
+            return null;
+        }
+        $partes = array_map('trim', explode(' - ', $nome, 2));
+
+        return count($partes) === 2 && mb_strtolower($partes[0]) === mb_strtolower($partes[1]) ? $partes[0] : trim($nome);
+    }
+
+    /** O que o CADIN paulistano publica no lugar do valor e da data, que ele não informa. */
+    public static function pendencias(array $registro): array
+    {
+        $quantas = $registro['pendencias'] ?? null;
+        $onde = $registro['local_para_regularizacao'] ?? null;
+
+        return (is_numeric($quantas) && $quantas > 0 ? ['pendencias' => (int) $quantas] : [])
+            + (is_string($onde) && filled($onde) ? ['regularizar' => trim($onde)] : []);
     }
 
     private static function lista(string $chave, array $bloco, bool $legado = false): array

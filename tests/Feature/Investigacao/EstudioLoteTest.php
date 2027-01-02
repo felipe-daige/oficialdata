@@ -1296,8 +1296,9 @@ it('mostra o CADIN nas dívidas, limpo ou com registro, sem somar de novo a dív
         ->assertJsonPath('dividas.0.credor', 'Dívida ativa da União (PGFN)')->assertJsonPath('resumo.total_aberto', 500);
     $ler(['pgfn_devedores' => $pgfnConsta, 'cadin_nacional' => $consta])
         ->assertJsonPath('resumo.dividas', 2)->assertJsonPath('resumo.total_aberto', 500);
-    $ler(['pref_sp_cadin' => ['status' => 'Positiva', 'registros' => [['orgao_responsavel' => 'Secretaria da Fazenda', 'pendencias' => 2]]]])
-        ->assertJsonPath('dividas.0.credor', 'Secretaria da Fazenda')->assertJsonPath('resumo.total_aberto', null);
+    $ler(['pref_sp_cadin' => ['status' => 'Positiva', 'registros' => [['orgao_responsavel' => 'Secretaria da Fazenda', 'pendencias' => 2, 'local_para_regularizacao' => 'Rua Exemplo, 1']]]])
+        ->assertJsonPath('dividas.0.credor', 'Secretaria da Fazenda')
+        ->assertJsonPath('dividas.0.pendencias', 2)->assertJsonPath('dividas.0.regularizar', 'Rua Exemplo, 1')->assertJsonPath('resumo.total_aberto', null);
     $ler(['sefaz_mg_cadin' => ['status' => 'Positiva', 'consta_pendencia' => true, 'registros' => []]])
         ->assertJsonPath('resumo.dividas', 1)->assertJsonPath('dividas.0.credor', null);
 });

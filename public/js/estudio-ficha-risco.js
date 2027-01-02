@@ -138,13 +138,17 @@ const dividas = assunto("dividas", (ctx, { grupo }) => {
     for (const x of dados.itens) {
         const chave = x.fonte || x.origem || "origem-ausente";
         if (!origens.has(chave)) origens.set(chave, []);
-        const situacao = x.situacao || (x.fora === "pago" ? "Pago" : "Não Informada");
-        const valor = valorDe(ctx, x.valor);
+        // O CADIN da Prefeitura de São Paulo publica quantas pendências há e onde regularizar, sem valor nem data.
+        const contadas = x.valor == null && x.pendencias;
+        const situacao = x.situacao || (x.fora === "pago" ? "Pago" : contadas ? "Consta" : "Não Informada");
+        const valor = contadas ? plural(x.pendencias, "Pendência", "Pendências") : valorDe(ctx, x.valor);
+        const data = x.data || !contadas ? mesAno(x.data) : "";
         origens.get(chave).push({
-            id: x.id, titulo: x.titulo, apoio: juntar([x.origem, mesAno(x.data)]), valor,
+            id: x.id, titulo: x.titulo, apoio: juntar([x.origem, data]), valor, pendencias: contadas || 0,
             selo: x.fora === "repetido" ? ["in", "Pode Ser Repetido"] : [x.fora ? "in" : "at", situacao],
-            dados: [["Origem", x.origem], ["Data", mesAno(x.data)], ["Situação", situacao], ["Valor", valor]],
-            acoes: [consulta(ctx, x.url), tarefa(ctx, "Conferir " + x.titulo, juntar([x.origem, mesAno(x.data), valor]))].filter(Boolean),
+            dados: [["Origem", x.origem], data && ["Data", data], ["Situação", situacao], [contadas ? "Pendências" : "Valor", contadas ? numero(contadas) : valor],
+                x.regularizar && ["Onde Regularizar", x.regularizar]].filter(Boolean),
+            acoes: [consulta(ctx, x.url), tarefa(ctx, "Conferir " + x.titulo, juntar([x.origem, data, valor]))].filter(Boolean),
         });
     }
     const titulos = { pgfn_devedores: "Dívida com a União", pge_sp_divida_ativa: "Dívida com o Estado de SP", protestos: "Protestos" };
@@ -153,7 +157,8 @@ const dividas = assunto("dividas", (ctx, { grupo }) => {
         const titulo = titulos[id] || linhasDe(ctx, "dividas").find(x => fonteDe(x) === id)?.titulo
             || itens[0].dados[0][1] || "Origem Não Informada";
         const tom = itens.some(x => x.selo[0] === "at") ? "at" : "in";
-        linhas.push({ id, fonte: id, titulo, tom, rotulo: itens.length === 1 && itens[0].valor !== "Não Informado" ? itens[0].valor : registros(itens.length),
+        linhas.push({ id, fonte: id, titulo, tom, rotulo: itens.every(x => x.pendencias) ? plural(itens.reduce((n, x) => n + x.pendencias, 0), "Pendência", "Pendências")
+            : itens.length === 1 && itens[0].valor !== "Não Informado" ? itens[0].valor : registros(itens.length),
             abre: grupo({ id, titulo, tom, itens }) });
     }
     const efeitos = (dados.efeitos || []).map(x => `<li${x.bom ? ' class="bom"' : ""}>${icon(x.bom ? "check" : "atencao")}<span>${esc(x.texto)}</span>${

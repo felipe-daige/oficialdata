@@ -399,6 +399,28 @@ it('não diz nada consta quando parte das fontes de dívida falhou', function ()
     expect(leituraDaPessoa($id)['menu']['dividas']['texto'])->toBe('1 Fonte sem Resposta');
 });
 
+it('mostra as pendências do CADIN paulistano e onde regularizar', function () {
+    $id = pessoaParaLeitura($this->titular);
+    guardarParaLeitura($this->titular, 'pref_sp_cadin', ['pref_sp_cadin' => ['status' => 'Positiva', 'nada_consta' => false, 'registros' => [
+        ['orgao_responsavel' => 'Órgão Modelo - Órgão Modelo', 'pendencias' => 20, 'local_para_regularizacao' => 'Rua Exemplo, 1'],
+        ['orgao_responsavel' => 'Procuradoria - Departamento Fiscal', 'pendencias' => 6]]]]);
+
+    $itens = leituraDaPessoa($id)['dividas']['itens'];
+    expect($itens[0])->toMatchArray(['titulo' => 'Órgão Modelo', 'pendencias' => 20, 'regularizar' => 'Rua Exemplo, 1', 'valor' => null, 'soma' => false])
+        ->and($itens[1])->toMatchArray(['titulo' => 'Procuradoria - Departamento Fiscal', 'pendencias' => 6])->not->toHaveKey('regularizar');
+});
+
+it('esconde a falha da fonte fora de venda e conserva a resposta guardada', function () {
+    $id = pessoaParaLeitura($this->titular);
+    guardarParaLeitura($this->titular, 'pgfn_devedores', ['pgfn_devedores' => ['status' => 'Negativa', 'nada_consta' => true]]);
+    guardarParaLeitura($this->titular, 'sefaz_sp_cadin', ['_fontes_meta' => ['sefaz_sp_cadin' => ['status' => 'FATAL']]]);
+    expect(leituraDaPessoa($id)['menu']['dividas']['texto'])->toBe('Nada Consta');
+
+    guardarParaLeitura($this->titular, 'sefaz_sp_cadin', ['sefaz_sp_cadin' => ['status' => 'Positiva', 'nada_consta' => false,
+        'registros' => [['origem' => 'Fazenda Estadual', 'valor' => 'R$ 100,00']]]]);
+    expect(leituraDaPessoa($id)['dividas']['itens'][0])->toMatchArray(['fonte' => 'sefaz_sp_cadin', 'valor' => 100.0]);
+});
+
 it('só afirma a falta de óbito depois de consulta de óbito', function () {
     $id = pessoaParaLeitura($this->titular);
     guardarParaLeitura($this->titular, 'cadastro_pf', ['cadastro_pf' => ['nome' => 'Marina Prado', 'situacao_cadastral' => 'REGULAR', 'falecido' => false]]);

@@ -91,5 +91,11 @@ return [
     ],
     'queda_maxima' => 0.5,
     'rua' => ['minimo' => 5, 'faixa' => [0.75, 1.33]],
+    // Anúncio que só traz a área privativa: compara com apartamentos do prédio em que a área construída do IPTU é
+    // compatível. Fora destes tamanhos o erro cresce. Medição de 02/01/2027 em docs/produtos/leiloes.md
+    'area_estimada' => [
+        'privativa' => [30, 120], 'proporcao' => 1.6, 'limites' => [1.25, 2.1], 'tolerancia' => 0.08,
+        'meses' => 24, 'minimo' => 3, 'faixa' => [0.75, 1.33],
+    ],
     'geosampa' => ['url' => 'https://wfs.geosampa.prefeitura.sp.gov.br/geoserver/ows', 'timeout' => 20],
 ];

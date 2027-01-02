@@ -1552,7 +1552,7 @@
   };
   const dividaCredor = {
     singular: "Credor", plural: "Credores", data: "desde", desde: "Desde", omitirVazios: true,
-    campos: [["desde", "Desde"], ["origem", "Origem"], ["cidade", "Cidade"], ["uf", "Estado"]],
+    campos: [["pendencias", "Pendências"], ["regularizar", "Onde Regularizar"], ["desde", "Desde"], ["origem", "Origem"], ["cidade", "Cidade"], ["uf", "Estado"]],
   };
   const dividaCartorio = { ...dividaCredor, singular: "Cartório", plural: "Cartórios" };
 
@@ -1563,6 +1563,7 @@
       if (!grupos.has(nome)) grupos.set(nome, { nome, centavos: null, ultima: "", registros: [] });
       const grupo = grupos.get(nome), centavos = centavosCredito(registro.valor);
       if (centavos !== null) grupo.centavos = (grupo.centavos ?? 0) + centavos;
+      if (registro.pendencias) grupo.pendencias = (grupo.pendencias || 0) + registro.pendencias;
       const data = dataCredito(registro[campoData]);
       const ordem = data.split("/").reverse().join("");
       if (ordem > grupo.ultima) grupo.ultima = ordem;
@@ -1572,7 +1573,7 @@
   }
 
   function linhaCredor(grupo, total, formato, oculto) {
-    const { nome, centavos, ultima, registros, bases } = grupo;
+    const { nome, centavos, ultima, registros, bases, pendencias } = grupo;
     const mes = ultima ? ultima.slice(4, 6) + "/" + ultima.slice(0, 4) : "";
     const apoio = bases ? (grupo.quantidade > 1 ? porExtenso(grupo.quantidade, "Registro") : mes) : registros.length > 1 ? porExtenso(registros.length, "Registro") + (mes ? ", até " + mes : "")
       : mes ? formato.desde + " " + mes : formato.omitirVazios ? "" : "Data do Débito não Informada";
@@ -1587,7 +1588,7 @@
       <button type="button" class="creditoAbrirCredor" aria-expanded="false">
         <span class="creditoNomeCredor"><b title="${escCredito(nome)}">${escCredito(nome || formato.singular + " não Informado")}</b>
           ${bases ? `<span class="creditoEtiquetas">${marcasCredito(bases)}${apoio ? `<small>${apoio}</small>` : ""}</span>` : apoio ? `<small>${apoio}</small>` : ""}</span>
-        <span class="creditoValorCredor"><b>${reaisCredito(centavos)}</b>${centavos != null && total > 0 ? `<span class="creditoBarra" aria-hidden="true"><i style="width:${parte}%"></i></span>` : ""}</span>
+        <span class="creditoValorCredor"><b>${centavos == null && pendencias ? porExtenso(pendencias, "Pendência") : reaisCredito(centavos)}</b>${centavos != null && total > 0 ? `<span class="creditoBarra" aria-hidden="true"><i style="width:${parte}%"></i></span>` : ""}</span>
         ${icon("arrow")}
       </button>
       <div class="creditoRegistros" hidden>${registros.map(campos).filter(Boolean).map(html => `<dl>${html}</dl>`).join("")}</div>

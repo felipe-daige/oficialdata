@@ -25,6 +25,9 @@ use Illuminate\Support\Str;
 /** Ficha de PF a partir do acervo da conta. Não consulta provedores nem altera snapshots. */
 class FichaPessoa
 {
+    /** Fontes fora de venda. A falha antiga não aparece, porque não há como tentar de novo. A resposta guardada continua. */
+    private const RETIRADAS = ['sefaz_sp_cadin'];
+
     private const ORIGENS = [
         'cadastro_pf' => 'Receita Federal',
         'investigativa_cpf' => 'Fonte privada',
@@ -336,6 +339,9 @@ class FichaPessoa
             $fonteCredito = CreditoEstudio::ehFonte($chave);
             $estado = $this->estado($resultado, $bloco, $meta, $fonteCredito);
             $consultado = $estado === 'Consultado';
+            if (! $consultado && in_array($chave, self::RETIRADAS, true)) {
+                continue;
+            }
             $credito = $consultado && $fonteCredito ? CreditoEstudio::ler($bloco) : null;
             $fonteDivida = DividaEstudio::ehFonte($chave);
             $divida = $consultado && $fonteDivida && ! in_array(mb_strtoupper((string) ($meta['status'] ?? '')), ['INDETERMINADO', 'INDETERMINADA'], true)

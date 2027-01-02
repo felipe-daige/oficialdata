@@ -754,13 +754,8 @@ $fontesPublicasValidadas = [
     // ⚠️ O corpo das duas é idêntico, então só o cabeçalho distingue — conferir pelo veredito
     // não serve (foi assim que o TJMG entregou cível por criminal).
     'certidao_mpsp_criminal',
-    // CADIN ESTADUAL de SP — liberada em 2026-09-08 pelo mesmo critério das duas acima: smoke `612`
-    // (`33000167000101`, R$ 0,20, "NÃO FORAM ENCONTRADAS PENDÊNCIAS", comprovante HTML entregue).
-    // O `200` com pendência real segue sem medição — `chavesLista()` espelha a irmã de Minas e é
-    // hipótese até um alvo apontado aparecer. É o mesmo risco aceito em `pref_sp_cadin`, e ele é
-    // pequeno: o ramo não medido é o de quem ESTÁ sujo, e ali o pior caso é INDETERMINADO, nunca
-    // um nada-consta falso.
-    'sefaz_sp_cadin',
+    // CADIN ESTADUAL de SP (`sefaz_sp_cadin`): fora de venda desde 02/01/2027, por decisão do Felipe.
+    // Só existe pela InfoSimples, que está sem saldo (603). Ver `FichaPessoa::RETIRADAS`.
     // GOV.BR — liberadas em 2026-07-28 após o Felipe autorizar manualmente a credencial de sistema
     // nos portais de origem (o 620 anterior era consentimento pendente, não credencial errada).
     // Ambas fecharam com smoke `200` REAL (R$ 0,28 cada) e ambas expuseram erro de veredito na
