@@ -6,7 +6,6 @@ use App\Models\Cliente;
 use App\Models\ConsultaLote;
 use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
-use App\Services\Advocacia\CatalogoPerguntas;
 use App\Services\Api\CatalogoApisProprias;
 use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
 use App\Services\Consultas\Fontes\Credito\SerasaFonte;
