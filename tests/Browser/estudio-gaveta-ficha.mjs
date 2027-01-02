@@ -588,7 +588,8 @@ async function cenario(width) {
     assert.equal(ponte.at(-1).pessoas[0].id, pj.id);
     assert.equal(ponte.filter(r => !r.previa).length, 1);
     await fechar();
-    assert.equal(previas.length, 4);
+    // Aberto direto na fonte, o resultado pede a prévia da sugestão no resumo e de novo no detalhe.
+    assert.equal(previas.length, 5);
     for (const previa of previas) {
         assert.deepEqual(previa.fontes.toSorted(), tjsp);
         assert.equal(previa.dados_pf[0].documento, pf.documento);
@@ -654,9 +655,8 @@ async function cenario(width) {
         await fechar();
         // A segunda categoria da mesma pessoa abre sem ler de novo a ficha, o catálogo ou o cadastro.
         const lidas = chegadas.length;
-        await abrirCategoriaFicha(page, "processos");
-        await page.click('[data-judicial="0"]');
-        await conferir(pf, tjsp, "Processos");
+        await consultarNaCategoria(page, "processos", tjsp);
+        await conferir(pf, tjsp, "Completar Processos");
         assert.deepEqual(chegadas.slice(lidas), []);
         await fechar();
         // Nova Consulta espera na mesma largura e com o mesmo cabeçalho em que chega.
