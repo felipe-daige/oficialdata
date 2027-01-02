@@ -116,6 +116,15 @@ class ProcessoMovimentacao extends Model
         );
     }
 
+    /** A consulta de atos precisa ter a linha de processos no escopo. */
+    public function scopeVisiveisNoEstudio($query)
+    {
+        return $query->where(fn ($q) => $q->where('processos.monitorado', true)
+            ->orWhere('tier', self::TIER_RUIDO)
+            ->orWhereNull('detectada_em')->orWhereNull('processos.primeira_vez_em')
+            ->orWhereNot(fn ($q) => $q->foraDaCobertura()));
+    }
+
     /** Atos surgidos após a linha de base; leitura e notificação são critérios separados. */
     public function scopeNovas($query)
     {

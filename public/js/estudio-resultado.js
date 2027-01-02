@@ -863,7 +863,9 @@
         ? `.odCat[data-categoria="processos"] .rpItem[data-indice="${origem.dataset.indice}"]` : '[data-lista="processos"]' };
       window.processoGaveta.abrirLista({
         titulo: "Processos", tipo: pessoa.pj ? "PJ" : "PF", nomes: { re: rotulos.cobrada, autora: rotulos.autora },
-        origem, inicial, pessoa: pessoa.nome, voltar: () => estado.lugar.mostrar(estado, pessoa.chave, lembrar),
+        origem, inicial, pessoa: { id: pessoa.pessoa_id, nome: pessoa.nome, documento: pessoa.documento,
+          resultadoId: pessoa.assuntos.find(a => a.chave === "processos")?.fontes.find(f => f.resultado_id)?.resultado_id },
+        caso: estado.casoId ? { id: estado.casoId } : undefined, voltar: () => estado.lugar.mostrar(estado, pessoa.chave, lembrar),
         buscar: (pedido, sinal) => api(caminho, pedido, "POST", sinal),
         logo(item) {
           const marca = elemento("span", "odLogo");

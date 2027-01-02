@@ -32,7 +32,8 @@
     const precoConsulta = valor => valor === 0 ? "Grátis" : reais(valor);
     const urlProcesso = id => "/app/processos/studio#trilha/" + Number(id);
     const cotar = (numero, signal) => requisitar("verificar-cobertura", { numero }, signal);
-    async function requisitar(acao, dados, signal) {
+    const requisitar = (acao, dados, signal) => pedir("/app/processos/" + acao, dados, signal);
+    async function pedir(caminho, dados, signal) {
         const headers = { Accept: "application/json" };
         const opcoes = { signal, cache: "no-store", headers };
         if (dados) {
@@ -41,7 +42,7 @@
             opcoes.method = "POST";
             opcoes.body = JSON.stringify(dados);
         }
-        const resposta = await fetch("/app/processos/" + acao, opcoes);
+        const resposta = await fetch(caminho, opcoes);
         const json = await resposta.json().catch(() => null);
         if (!resposta.ok || resposta.redirected || !json || json.ok === false)
             throw Object.assign(Error(json?.erro || Object.values(json?.errors || {}).flat()[0] || json?.message || "Não foi possível concluir. Tente de novo."), { status: resposta.status });
@@ -58,14 +59,13 @@
         });
     }
 
-    function abrirLista({ titulo = "Processos", recorte = {}, buscar, logo, verConsulta, tarefa, pessoa, nomes, tipo, origem, voltar, inicial }) {
-        nomes ||= tipo === "PJ" ? { re: "Ré", autora: "Autora" } : { re: "Parte Ré", autora: "Parte Autora" };
-        const lados = { ...nomes, sem_lado: "Lado Não Informado" };
+    function abrirLista({ titulo = "Processos", recorte = {}, buscar, logo, verConsulta, tarefa, pessoa, nomes, tipo, origem, voltar, inicial, caso }) {
+        const lados = nomesDosLados(nomes, tipo);
         const opcoes = { titulo, selo: "processos", tamanho: "medio", origem, voltar };
-        const cotacoes = new Map(), pendentes = new Map();
+        const cotacoes = new Map();
         const escolhidos = new Set(), elegibilidade = new Map();
         const pedido = { ...recorte, ordem: "valor", busca: "" };
-        let dados, itens, timer, leitura, detalhe, conferencia, posicao, rolagem = 0, selecionado, ocupado = false, varios = false;
+        let dados, itens, timer, leitura, conferencia, posicao, rolagem = 0, selecionado, ocupado = false, varios = false;
         const corpo = bloco("pgLista fqPainel", `
             <div class="pgFiltros">
                 <input type="search" class="fqFiltro" maxlength="80" aria-label="Buscar Processo" placeholder="Nome, número ou assunto">
@@ -90,6 +90,9 @@
             if (!marcas.has(item.fonte)) marcas.set(item.fonte, logo?.(item) || categoriasEstudio.icone("processos"));
             return marcas.get(item.fonte);
         }
+
+        const detalhe = criarDetalhe({ opcoes, lados, marca, tarefa, verConsulta, cotacoes, pessoa, tipo, caso, atualizarDepoisDaConsulta });
+        const { confirmar, valores, proximoPasso } = detalhe;
 
         function filtros() {
             const { total, contagens: c, resumo: r, publicado } = dados;
@@ -212,7 +215,7 @@
         function cancelar() {
             clearTimeout(timer);
             leitura?.abort();
-            detalhe?.abort();
+            detalhe.cancelar();
             conferencia?.abort();
         }
         function mostrarLista() {
@@ -222,11 +225,6 @@
             foco(corpo.querySelector(`[data-pg-item="${selecionado}"]`));
             atualizarEscolha();
             conferirListados();
-        }
-        function formatarItem(item) {
-            // Há tribunal que escreve tudo em maiúsculas.
-            for (const campo of ["classe", "assunto", "vara", "juiz", "contra", "partes"]) item[campo] &&= tituloEstudio(item[campo]);
-            return item;
         }
         async function pagina(inicio, sinal, ate) {
             const resposta = await buscar({ ...pedido, inicio, ...(ate && { ate }) }, sinal);
@@ -399,18 +397,231 @@
         function processo(i, passo, aviso = "", p = itens[i]) {
             cancelar();
             posicao = i;
+            detalhe.processo(p, { i, total: dados.achados, andar, passo }, () => {
+                listar();
+                mostrarLista();
+            }, aviso);
+        }
+
+        async function atualizarDepoisDaConsulta(p, signal, espera) {
+            await atualizarLista(signal, p.cnj);
+            const i = itens.findIndex(item => item.cnj === p.cnj);
+            let item = itens[i];
+            if (!item) {
+                // A leitura pode tirar o item do filtro atual. Abra-o preservando a lista filtrada.
+                const r = await buscar({ ...recorte, ordem: pedido.ordem, inicio: 0, ate: p.cnj }, signal);
+                item = r.itens.find(item => item.cnj === p.cnj);
+                if (!item) throw Error("Processo não encontrado na lista.");
+                formatarItem(item);
+            }
+            if (!gaveta.vigente(espera) || signal.aborted) return;
+            if (i >= 0) selecionado = i;
+            processo(i, 0, "", item);
+        }
+
+        async function conferirLote(texto, aviso = "") {
+            cancelar();
+            const { signal } = conferencia = new AbortController();
+            const espera = gaveta.esperar({ ...opcoes, titulo: "Conferir Acompanhamento", nome: "Preços", pe: null, voltar: mostrarLista });
+            try {
+                const q = await requisitar("lote-cnj/conferir", { texto }, signal);
+                if (signal.aborted || !gaveta.vigente(espera)) return;
+                const fora = q.itens.filter(p => !["buscar", "religar", "monitorado"].includes(p.grupo));
+                const entram = q.itens.length - fora.length;
+                const insuficiente = !q.saldo_suficiente;
+                const numeros = texto.split("\n");
+                confirmar({
+                    titulo: "Acompanhar Processos", numeros, voltar: mostrarLista, aviso,
+                    rotulo: entram && !insuficiente ? "Confirmar Acompanhamento" : "",
+                    recarga: insuficiente && q.saldo_motivo === "saldo",
+                    conteudo: `<b>${quantidade(entram, "processo entra", "processos entram")}${fora.length ? ", " + quantidade(fora.length, "fica fora", "ficam fora") : ""}</b>`
+                        + (fora.length ? `<ul>${fora.map(p => `<li>${esc(p.numero_formatado)}. ${esc(p.motivo)}</li>`).join("")}</ul>` : "")
+                        + valores([["Agora", reais(q.custo_agora)], ["Por Mês (Estimado)", reais(q.custo_mensal_estimado)]])
+                        + (insuficiente ? `<p role="status">${esc(q.saldo_mensagem || "Saldo insuficiente.")}</p>` : ""),
+                    revisar: mensagem => conferirLote(texto, mensagem),
+                    async enviar(tela) {
+                        const nome = String(pessoa?.nome ?? "").trim();
+                        const pasta = nome ? "Processos de " + nome : "Processos";
+                        const r = await requisitar("lote-cnj", {
+                            texto, pasta_nome: Array.from(pasta).slice(0, 120).join("").trim(), preco_confirmado: q.custo_agora,
+                        });
+                        for (const cnj of numeros) {
+                            cotacoes.delete(cnj);
+                            elegibilidade.delete(cnj);
+                        }
+                        window.consumoEstudio?.recarregar();
+                        if (gaveta.vigente(tela)) concluirLote(r, q.itens, numeros);
+                    },
+                });
+            } catch (erro) {
+                if (!signal.aborted) gaveta.falhar(espera, erro.message, () => conferirLote(texto, aviso));
+            }
+        }
+        function concluirLote(r, conferidos, numeros) {
+            limparEscolha();
+            const falhas = r.falhas || [];
+            const entraram = (r.processo_ids?.length || 0) + conferidos.filter(p => p.grupo === "monitorado").length;
+            const url = r.acompanhamento_url || r.pasta_url;
+            const tela = bloco("fqPainel pgConfirmar", `<b>${quantidade(entraram, "processo entrou", "processos entraram")}${falhas.length ? ", " + quantidade(falhas.length, "falhou", "falharam") : ""}</b>`
+                + (r.pausados_saldo ? `<p>${quantidade(r.pausados_saldo, "pausado por falta de saldo", "pausados por falta de saldo")}.</p>` : "")
+                + (falhas.length ? `<ul>${falhas.map(f => `<li>${esc(f.numero)}. ${esc(f.erro)}</li>`).join("")}</ul>` : ""));
+            const pe = bloco("fqPe pgPe");
+            if (url && new URL(url, location.origin).origin === location.origin)
+                pe.innerHTML = `<a class="fqPrincipal" href="${esc(url)}">${r.acompanhamento_url ? "Ver Acompanhamento" : "Abrir Pasta"}</a>`;
+            let atualizada = false;
+            async function atualizar(voltar) {
+                conferencia?.abort();
+                const { signal } = conferencia = new AbortController();
+                tela.querySelector(".pgErro")?.remove();
+                try {
+                    await atualizarLista(signal);
+                    atualizada = true;
+                    if (voltar && gaveta.vigente(tela)) mostrarLista();
+                } catch (erro) {
+                    if (signal.aborted || !gaveta.vigente(tela)) return;
+                    const mensagem = bloco("pgErro", `<p role="alert">${esc(erro.message)}</p>
+                        <button type="button" class="odBotao">Atualizar Lista</button>`);
+                    tela.append(mensagem);
+                    mensagem.querySelector("button").onclick = () => atualizar(voltar);
+                }
+            }
+            function mostrarRetorno() {
+                gaveta.abrir({ ...opcoes, titulo: "Resultado do Acompanhamento", corpo: tela,
+                    pe: pe.childElementCount ? pe : null, voltar: () => atualizada ? mostrarLista() : atualizar(true) });
+            }
+            mostrarRetorno();
+            if ((r.processo_ids?.length || 0) > (r.pausados_saldo || 0)) {
+                const falharam = new Set(falhas.map(f => String(f.numero ?? "").replace(/\D/g, "")));
+                const incluidos = new Set(conferidos.filter(p => ["buscar", "religar"].includes(p.grupo)).map(p => p.numero));
+                proximoPasso(tela, numeros.filter(cnj => incluidos.has(cnj) && !falharam.has(cnj)).map(cnj => itens.find(p => p.cnj === cnj)).filter(Boolean), mostrarRetorno);
+            }
+            atualizar(false);
+        }
+        acompanharLista.onclick = () => {
+            if (!escolhidos.size || !gaveta.vigente(corpo)) return;
+            rolagem = corpo.parentElement.scrollTop;
+            selecionado = undefined;
+            conferirLote([...escolhidos].join("\n"));
+        };
+        gaveta.el.addEventListener("gaveta:fechada", cancelar, { once: true });
+        abrir();
+    }
+
+    const pendentes = new Map();
+    const posicaoDe = (i, total) => i >= 0 && total > 1 ? `Processo ${numero(i + 1)} de ${numero(total)}` : "";
+    const dataBr = data => data?.slice(0, 10).split("-").reverse().join("/");
+    function nomesDosLados(nomes, tipo) {
+        return { ...(nomes || (tipo === "PJ" ? { re: "Ré", autora: "Autora" } : { re: "Parte Ré", autora: "Parte Autora" })),
+            sem_lado: "Lado Não Informado" };
+    }
+    function formatarItem(item) {
+        // Há tribunal que escreve tudo em maiúsculas.
+        for (const campo of ["classe", "assunto", "vara", "juiz", "contra", "partes"]) item[campo] &&= tituloEstudio(item[campo]);
+        item.contrapartes &&= item.contrapartes.map(nome => tituloEstudio(nome));
+        return item;
+    }
+
+    function navegacao(tela, { i, total, andar, passo }, signal) {
+        if (i < 0 || total < 2) return;
+        tela.classList.add("pgNavegavel");
+        const setas = bloco("fqSetas pgSetas", [[-1, "Anterior"], [1, "Próximo"]].map(([dir, nome]) =>
+            `<button type="button" class="fqIr" aria-label="${nome}" title="${nome}" data-pg-ir="${dir}"
+                ${i + dir < 0 || i + dir >= total ? "disabled" : ""}>${icone("arrow")}</button>`).join(""));
+        const estreita = matchMedia("(max-width: 600px)");
+        function posicionar() {
+            const faixa = tela.querySelector(".pgFaixa");
+            if (estreita.matches && faixa) faixa.append(setas);
+            else gaveta.el.querySelector('[data-a="close"]').before(setas);
+        }
+        posicionar();
+        estreita.addEventListener("change", posicionar, { signal });
+        if (passo) foco(setas.querySelector(`[data-pg-ir="${passo}"]:enabled`) || setas.querySelector(":enabled"));
+        setas.onclick = e => {
+            const b = e.target.closest("[data-pg-ir]:enabled");
+            if (b) andar(Number(b.dataset.pgIr));
+        };
+        signal.addEventListener("abort", () => setas.remove(), { once: true });
+        gaveta.el.addEventListener("keydown", e => {
+            if (!gaveta.vigente(tela) || e.altKey || e.metaKey || e.ctrlKey) return;
+            if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                e.preventDefault();
+                andar(e.key === "ArrowRight" ? 1 : -1);
+            }
+        }, { signal });
+        gesto(tela, andar);
+    }
+
+    function gesto(tela, andar) {
+        let inicio, ignorar = false;
+        tela.onpointerdown = e => {
+            ignorar = false;
+            inicio = e.isPrimary && e.pointerType === "touch" && e.clientX >= 24 && innerWidth - e.clientX >= 24
+                && !e.target.closest("button,a") ? e : null;
+        };
+        tela.onpointercancel = () => { inicio = null; };
+        tela.onpointerup = e => {
+            if (!inicio || inicio.pointerId !== e.pointerId) return;
+            const dx = e.clientX - inicio.clientX, dy = e.clientY - inicio.clientY;
+            inicio = null;
+            if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+                ignorar = true;
+                andar(dx < 0 ? 1 : -1);
+            }
+        };
+        tela.addEventListener("click", e => {
+            if (ignorar && e.detail) { e.preventDefault(); e.stopPropagation(); }
+        }, true);
+    }
+
+
+    function contraQuem(p) {
+        const contrapartes = p.contrapartes?.filter(Boolean) || [];
+        if (!p.contra && !contrapartes.length) return p.partes ? `<div><dt>Partes</dt><dd>${esc(p.partes)}</dd></div>` : "";
+        const nomes = contrapartes.length ? contrapartes : [p.contra];
+        return `<div><dt>Contra Quem</dt><dd>${nomes.map((nome, i) => window.EstudioAlvos && contrapartes.length
+            ? `<button type="button" class="odLink pgContra" data-pg-contra="${i}">${esc(nome)}${icone("arrow")}</button>`
+            : `<span class="pgContraTexto">${esc(nome)}</span>`).join("")}</dd></div>`;
+    }
+
+    function mostrarAcompanhamento(a) {
+        if (!a || ![a.prazo, a.responsavel, a.anotacao].some(Boolean)) return "";
+        const hoje = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
+        const p = a.prazo;
+        const dias = p ? Math.round((Date.parse(p.data.slice(0, 10)) - Date.parse(hoje)) / 86400000) : 0;
+        const quando = [dataBr(p?.data), p?.hora?.slice(0, 5), dias > 0 ? "em " + quantidade(dias, "dia", "dias") : dias === 0 ? "hoje" : ""].filter(Boolean).join(", ");
+        return `<section class="pgAcompanhamento"><h3>Seu Acompanhamento</h3><dl class="fqCaixa">
+            ${p ? `<div><dt>Próximo Prazo</dt><dd>${esc(p.titulo)} <small>${esc(quando)}</small></dd></div>` : ""}
+            ${a.responsavel ? `<div><dt>Responsável</dt><dd>${esc(a.responsavel)}</dd></div>` : ""}
+            ${a.anotacao ? `<div><dt>Anotação</dt><dd class="pgAnotacao">${esc(a.anotacao)}</dd></div>` : ""}</dl></section>`;
+    }
+
+    function criarDetalhe({ opcoes, lados, marca, tarefa, verConsulta, cotacoes, pessoa, tipo, caso, atualizarDepoisDaConsulta, aoMudar }) {
+        let detalhe;
+        const cancelar = () => detalhe?.abort();
+        function mudou(id) {
+            try { Promise.resolve(aoMudar?.(id)).catch(() => {}); } catch { /* A leitura pode ser refeita pela tela de origem. */ }
+        }
+        const proximoPasso = (tela, itens, voltar) => sugerirVigilancia({ tela, itens, pessoa, tipo, opcoes, voltar, cancelar });
+        function retornoAcompanhamento(p, reabrir) {
+            const tela = bloco("fqPainel pgConfirmar", "<p>O acompanhamento foi ativado.</p>");
+            const pe = bloco("fqPe pgPe", `<a class="fqPrincipal" href="${urlProcesso(p.carteira.id)}">Abrir Processo</a>`);
+            const mostrar = () => gaveta.abrir({ ...opcoes, titulo: "Processo Acompanhado", apoio: p.numero, corpo: tela, pe, voltar: () => reabrir() });
+            if (proximoPasso(tela, [p], mostrar)) mostrar();
+            else reabrir();
+        }
+
+        function processo(p, { i, total, andar, passo }, voltar, aviso = "", acompanhamento) {
+            cancelar();
             detalhe = new AbortController();
             const { signal } = detalhe;
             const titulo = p.classe || p.tribunal || "Processo";
-            const setas = bloco("fqSetas pgSetas", [[-1, "Anterior"], [1, "Próximo"]].map(([dir, nome]) =>
-                `<button type="button" class="fqIr" aria-label="${nome}" title="${nome}" data-pg-ir="${dir}"
-                    ${i < 0 || i + dir < 0 || i + dir >= dados.achados ? "disabled" : ""}>${icone("arrow")}</button>`).join(""));
             const selos = (lados[p.lado] ? selo(p.lado === "re" ? "at" : p.lado === "autora" ? "achou" : "nao", lados[p.lado]) : "")
                 + (p.ativo == null ? "" : selo(p.ativo ? "achou" : "nao", p.ativo ? "Em Andamento" : "Encerrado"))
-                + (p.carteira?.monitorado ? selo("ok", "Acompanhando") : "");
+                + (p.carteira?.monitorado ? selo("ok", "Acompanhando") : "")
+                + (acompanhamento?.novidades > 0 ? window.seloResultado({ estado: "achou", numero: numero(acompanhamento.novidades), texto: acompanhamento.novidades === 1 ? "Novo" : "Novos", icone: "mais" }) : "");
             const frase = [p.distribuido_em && (p.ativo ? "Corre " : "Começou ") + tempo(p.distribuido_em),
-                p.ato_em && "último ato " + tempo(p.ato_em)].filter(Boolean).join(", ");
-            const campos = [[p.contra ? "Contra Quem" : "Partes", p.contra || p.partes], ["Assunto", p.assunto],
+                p.ato_em && !p.ato && "último ato " + tempo(p.ato_em)].filter(Boolean).join(", ");
+            const campos = [["Assunto", p.assunto],
                 ["Vara", p.vara], ["Juiz", p.juiz], ["Tribunal", p.classe && p.tribunal],
                 ["Distribuição", p.distribuido_em?.split("-").reverse().join("/")]];
             const tela = bloco("pgDetalhe fqPainel", `
@@ -419,11 +630,12 @@
                 ${frase ? `<p>${esc(frase[0].toUpperCase() + frase.slice(1))}.</p>` : ""}
                 ${p.ato ? `<div class="pgAto"><small>Último Andamento${p.ato_em ? ", " + esc(p.ato_em.split("-").reverse().join("/")) : ""}</small>
                     <b class="${p.valor ? "" : "pgDestaque"}">${esc(p.ato)}</b></div>` : ""}
+                ${mostrarAcompanhamento(acompanhamento)}
                 ${!p.detalhado ? '<b class="pgFalta">Detalhes Não Consultados</b>' : ""}
                 <div class="fqCaixa">
                     ${p.numero ? `<div class="pgNumero"><span class="fqTexto"><small>Número</small><b>${esc(p.numero)}</b></span>
                         <button type="button" class="odLink" aria-label="Copiar Número" data-pg-copiar>Copiar</button><span class="fqLeitor" role="status"></span></div>` : ""}
-                    <dl>${campos.filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+                    <dl>${contraQuem(p)}${campos.filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
                 </div>
                 <div class="fqCaixa pgAcoes">
                     ${tarefa ? `<button type="button" class="fqLinha" data-pg-tarefa>${icone("tarefa")}Criar Tarefa</button>` : ""}
@@ -432,35 +644,10 @@
             const acoes = tela.querySelector(".pgAcoes");
             const pe = bloco("fqPe pgPe");
             pe.setAttribute("role", "status");
-            function voltarLista() {
-                listar();
-                mostrarLista();
-            }
-            gaveta.abrir({ ...opcoes, titulo, apoio: i < 0 ? "" : `Processo ${numero(i + 1)} de ${numero(dados.achados)}`,
-                corpo: tela, selo: bloco("pgMarca", marca(p)).firstElementChild, pe, voltar: voltarLista });
-            const estreita = matchMedia("(max-width: 600px)");
-            function posicionar() {
-                if (estreita.matches) tela.querySelector(".pgFaixa").append(setas);
-                else gaveta.el.querySelector('[data-a="close"]').before(setas);
-            }
-            if (i >= 0) {
-                posicionar();
-                estreita.addEventListener("change", posicionar, { signal });
-            }
-            if (passo) foco(setas.querySelector(`[data-pg-ir="${passo}"]:enabled`) || setas.querySelector(":enabled"));
-            setas.onclick = e => {
-                const b = e.target.closest("[data-pg-ir]");
-                if (b) andar(Number(b.dataset.pgIr));
-            };
-            gaveta.el.addEventListener("keydown", e => {
-                if (i < 0 || !gaveta.vigente(tela) || e.altKey || e.metaKey || e.ctrlKey) return;
-                if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-                    e.preventDefault();
-                    andar(e.key === "ArrowRight" ? 1 : -1);
-                }
-            }, { signal });
-            if (i >= 0) gesto(tela);
-            const reabrir = mensagem => processo(i, 0, mensagem, p);
+            gaveta.abrir({ ...opcoes, titulo, apoio: posicaoDe(i, total),
+                corpo: tela, selo: bloco("pgMarca", marca(p)).firstElementChild, pe, voltar });
+            navegacao(tela, { i, total, andar, passo }, signal);
+            const reabrir = mensagem => processo(p, { i, total, andar }, voltar, mensagem, acompanhamento);
             tela.onclick = async e => {
                 const b = e.target.closest("button");
                 if (!b) return;
@@ -470,38 +657,22 @@
                         b.textContent = "Copiado";
                     } catch { b.textContent = "Falha ao Copiar"; }
                     b.nextElementSibling.textContent = b.textContent;
+                } else if ("pgContra" in b.dataset) {
+                    cancelar();
+                    window.EstudioAlvos.abrir({ valor: p.contrapartes[Number(b.dataset.pgContra)], origem: b, voltar: () => {
+                        reabrir();
+                        foco(gaveta.el.querySelector(`[data-pg-contra="${b.dataset.pgContra}"]`));
+                    }, caso });
                 } else if ("pgTarefa" in b.dataset) {
                     cancelar();
                     tarefa({ titulo: "Conferir " + (p.numero || titulo), descricao: [p.classe, p.tribunal, p.contra || p.partes].filter(Boolean).join(", "),
-                        origem: b, voltar: () => reabrir() });
+                        origem: b, voltar: () => reabrir() }, p);
                 } else if ("pgConsulta" in b.dataset) {
                     cancelar();
                     verConsulta(p.url, b, () => reabrir(), p);
                 }
             };
             cobertura(p, acoes, pe, signal, reabrir, aviso);
-        }
-
-        function gesto(tela) {
-            let inicio, ignorar = false;
-            tela.onpointerdown = e => {
-                ignorar = false;
-                inicio = e.isPrimary && e.pointerType === "touch" && e.clientX >= 24 && innerWidth - e.clientX >= 24
-                    && !e.target.closest("button,a") ? e : null;
-            };
-            tela.onpointercancel = () => { inicio = null; };
-            tela.onpointerup = e => {
-                if (!inicio || inicio.pointerId !== e.pointerId) return;
-                const dx = e.clientX - inicio.clientX, dy = e.clientY - inicio.clientY;
-                inicio = null;
-                if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
-                    ignorar = true;
-                    andar(dx < 0 ? 1 : -1);
-                }
-            };
-            tela.addEventListener("click", e => {
-                if (ignorar && e.detail) { e.preventDefault(); e.stopPropagation(); }
-            }, true);
         }
 
         async function cobertura(p, acoes, pe, signal, reabrir, aviso = "") {
@@ -513,8 +684,9 @@
                     pe.innerHTML = `<a class="fqPrincipal" href="${url}">Abrir Processo</a>`;
                     return true;
                 }
-                if (!acoes.querySelector("a"))
+                if (!acoes.querySelector("a")) {
                     acoes.insertAdjacentHTML("beforeend", `<a class="fqLinha" href="${url}">${icone("arrow")}Abrir Processo</a>`);
+                }
                 return false;
             };
             if (mostrarCarteira()) return;
@@ -626,9 +798,10 @@
                     cotacoes.delete(cnj);
                     window.consumoEstudio?.recarregar();
                     if (consultar) pendentes.set(cnj, r);
+                    mudou(r.processo_id);
                     if (!gaveta.vigente(tela)) return;
                     if (consultar) esperarConsulta(p, r, reabrir);
-                    else reabrir();
+                    else retornoAcompanhamento(p, reabrir);
                 },
             });
         }
@@ -653,6 +826,7 @@
                     if (progresso?.concluido) {
                         terminou = true;
                         pendentes.delete(p.cnj);
+                        mudou(r.processo_id);
                         window.consumoEstudio?.recarregar();
                         if (progresso.estado === "concluido") {
                             await atualizarDepoisDaConsulta(p, signal, espera);
@@ -663,7 +837,8 @@
                             nao_localizado: "O tribunal não localizou este processo.",
                             indisponivel: "O tribunal está indisponível.",
                         }[progresso.estado] || "A consulta ao tribunal foi interrompida.";
-                        gaveta.falhar(espera, texto, () => repetirConsulta(p, reabrir));
+                        gaveta.falhar(espera, progresso.estornado && !/saldo|estorn/i.test(texto)
+                            ? texto + " O valor voltou ao saldo." : texto, () => repetirConsulta(p, reabrir));
                         return;
                     }
                     const etapa = progresso?.etapa;
@@ -680,7 +855,7 @@
                 }
             } catch (erro) {
                 if (signal.aborted || !gaveta.vigente(espera)) return;
-                gaveta.falhar(espera, terminou ? "A consulta terminou. Não foi possível atualizar a lista." : erro.message,
+                gaveta.falhar(espera, terminou ? "A consulta terminou. Não foi possível atualizar o processo." : erro.message,
                     terminou ? () => recarregarConsultado(p, reabrir) : () => esperarConsulta(p, r, reabrir));
             }
         }
@@ -700,22 +875,6 @@
             }
         }
 
-        async function atualizarDepoisDaConsulta(p, signal, espera) {
-            await atualizarLista(signal, p.cnj);
-            const i = itens.findIndex(item => item.cnj === p.cnj);
-            let item = itens[i];
-            if (!item) {
-                // A leitura pode tirar o item do filtro atual. Abra-o preservando a lista filtrada.
-                const r = await buscar({ ...recorte, ordem: pedido.ordem, inicio: 0, ate: p.cnj }, signal);
-                item = r.itens.find(item => item.cnj === p.cnj);
-                if (!item) throw Error("Processo não encontrado na lista.");
-                formatarItem(item);
-            }
-            if (!gaveta.vigente(espera) || signal.aborted) return;
-            if (i >= 0) selecionado = i;
-            processo(i, 0, "", item);
-        }
-
         async function recarregarConsultado(p, reabrir) {
             cancelar();
             const { signal } = detalhe = new AbortController();
@@ -727,85 +886,288 @@
             }
         }
 
-        async function conferirLote(texto, aviso = "") {
+        return { processo, cancelar, confirmar, valores, proximoPasso };
+    }
+
+    const sugestaoVigilancia = "processos:avisar_processo_novo";
+    const dispensasVigilancia = new Set();
+    function sugestoesDispensadas() {
+        try { return JSON.parse(document.body.dataset.sugestoesDispensadas || "[]"); }
+        catch { return []; }
+    }
+
+    function sugerirVigilancia({ tela, itens, pessoa, tipo, opcoes, voltar, cancelar }) {
+        const documento = pessoa?.documento?.replace(/[.\/\s-]/g, "").toUpperCase();
+        if (!/^(?:\d{11}|[A-Z0-9]{12}\d{2})$/.test(documento || "")) return false;
+        const alvo = pessoa.id ? "p:" + pessoa.id : pessoa.resultadoId ? "r:" + pessoa.resultadoId : null;
+        const marca = sugestaoVigilancia + "|" + (alvo || documento);
+        if (dispensasVigilancia.has(marca) || sugestoesDispensadas().includes(marca) || tela.querySelector(".proximoPasso")) return false;
+        const pf = tipo ? tipo === "PF" : documento.length === 11;
+        const card = bloco("proximoPasso proximoLinha pgProximo", `
+            <span class="iconeProximo" aria-hidden="true">${categoriasEstudio.icone("processos")}</span>
+            <div><span class="rotuloProximo">Próximo Passo</span><b>Avisar de Processo Novo</b>
+                <span class="apoio">Vigia o ${pf ? "CPF" : "CNPJ"}</span></div>
+            <button type="button" aria-label="Avisar de Processo Novo">Configurar</button>
+            <div class="linksProximo"><button type="button" class="odLink naoProximo">Agora Não</button></div>
+            <p role="alert" hidden></p>`);
+        const abrir = card.querySelector(":scope > button"), nao = card.querySelector(".naoProximo");
+        abrir.onclick = () => {
             cancelar();
-            const { signal } = conferencia = new AbortController();
-            const espera = gaveta.esperar({ ...opcoes, titulo: "Conferir Acompanhamento", nome: "Preços", pe: null, voltar: mostrarLista });
+            configurarVigilancia({ pessoa, documento, pf, itens, opcoes, voltar });
+        };
+        nao.onclick = async () => {
+            const aviso = card.querySelector('[role="alert"]');
+            nao.disabled = true;
+            aviso.hidden = true;
             try {
-                const q = await requisitar("lote-cnj/conferir", { texto }, signal);
-                if (signal.aborted || !gaveta.vigente(espera)) return;
-                const fora = q.itens.filter(p => !["buscar", "religar", "monitorado"].includes(p.grupo));
-                const entram = q.itens.length - fora.length;
-                const insuficiente = !q.saldo_suficiente;
-                const numeros = texto.split("\n");
-                confirmar({
-                    titulo: "Acompanhar Processos", numeros, voltar: mostrarLista, aviso,
-                    rotulo: entram && !insuficiente ? "Confirmar Acompanhamento" : "",
-                    recarga: insuficiente && q.saldo_motivo === "saldo",
-                    conteudo: `<b>${quantidade(entram, "processo entra", "processos entram")}${fora.length ? ", " + quantidade(fora.length, "fica fora", "ficam fora") : ""}</b>`
-                        + (fora.length ? `<ul>${fora.map(p => `<li>${esc(p.numero_formatado)}. ${esc(p.motivo)}</li>`).join("")}</ul>` : "")
-                        + valores([["Agora", reais(q.custo_agora)], ["Por Mês (Estimado)", reais(q.custo_mensal_estimado)]])
-                        + (insuficiente ? `<p role="status">${esc(q.saldo_mensagem || "Saldo insuficiente.")}</p>` : ""),
-                    revisar: mensagem => conferirLote(texto, mensagem),
-                    async enviar(tela) {
-                        const nome = String(pessoa ?? "").trim();
-                        const pasta = nome ? "Processos de " + nome : "Processos";
-                        const r = await requisitar("lote-cnj", {
-                            texto, pasta_nome: Array.from(pasta).slice(0, 120).join("").trim(), preco_confirmado: q.custo_agora,
-                        });
-                        for (const cnj of numeros) {
-                            cotacoes.delete(cnj);
-                            elegibilidade.delete(cnj);
-                        }
-                        window.consumoEstudio?.recarregar();
-                        if (gaveta.vigente(tela)) concluirLote(r, q.itens);
-                    },
-                });
+                if (alvo) {
+                    const headers = { "Content-Type": "application/json",
+                        "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').content };
+                    const resposta = await fetch("/app/eventos-uso", { method: "POST", headers, keepalive: true,
+                        body: JSON.stringify({ eventos: [{ tela: location.pathname, tipo: "sugestao_dispensada", sugestao: sugestaoVigilancia, alvo }] }) });
+                    if (!resposta.ok) throw Error("Não foi possível guardar. Tente de novo.");
+                }
+                dispensasVigilancia.add(marca);
+                if (gaveta.vigente(card)) {
+                    card.remove();
+                    foco(gaveta.el.querySelector("h2"));
+                }
             } catch (erro) {
-                if (!signal.aborted) gaveta.falhar(espera, erro.message, () => conferirLote(texto, aviso));
+                aviso.textContent = erro.message;
+                aviso.hidden = false;
+                nao.disabled = false;
+            }
+        };
+        tela.append(card);
+        return true;
+    }
+
+    const mensal = (valor, estimado) => valor > 0 ? reais(valor) + " por mês" + (estimado ? ", estimado" : "") : "Sem custo";
+    const maiusculaInicial = texto => texto?.replace(/^./, letra => letra.toUpperCase()) || "";
+    function configurarVigilancia({ pessoa, documento, pf, itens, opcoes, voltar }) {
+        const titulo = "Avisar de Processo Novo";
+        const casca = { ...opcoes, titulo, voltar };
+        const escolhas = new Set();
+        const minimo = Number(document.body.dataset.minimo || document.querySelector('meta[name="finalidade-min"]')?.content) || 10;
+        let opcoesAcervo, dias, finalidade = "", alvo;
+        const paraProcesso = new Set(itens.filter(p => /^\d{20}$/.test(p.cnj)).map(p => {
+            const seg = p.cnj[13] + "." + p.cnj.slice(14, 16);
+            const grau = /segundo[_-]grau|_g2$/.test(p.fonte || "") || p.cnj.endsWith("0000") ? 2 : 1;
+            return seg + "|" + grau;
+        }));
+
+        function mostrar(titulo, conteudo, voltar, rotulo, acao) {
+            const corpo = bloco("fqPainel pgConfirmar pgVig", conteudo + '<p role="alert"></p>');
+            const pe = bloco("fqPe pgPe", rotulo ? `<button type="button" class="fqPrincipal">${rotulo}</button>` : "");
+            gaveta.abrir({ ...casca, titulo, corpo, pe: rotulo ? pe : null, voltar });
+            const botao = pe.firstElementChild;
+            if (botao && acao) botao.onclick = () => acao(corpo, botao);
+            return { corpo, botao };
+        }
+
+        // As cotações pertencem à tela que as pediu. A ativação confirmada pode terminar com a gaveta fechada.
+        async function enquantoAberta(tela, acao) {
+            const controller = new AbortController();
+            const cancelar = () => controller.abort();
+            const observar = new MutationObserver(() => { if (!gaveta.vigente(tela)) cancelar(); });
+            observar.observe(gaveta.el, { childList: true, subtree: true, attributes: true, attributeFilter: ["open", "class"] });
+            try {
+                const resposta = await acao(controller.signal);
+                if (gaveta.vigente(tela)) return resposta;
+            } catch (erro) {
+                if (!controller.signal.aborted && gaveta.vigente(tela)) throw erro;
+            } finally { observar.disconnect(); }
+        }
+
+        async function abrir() {
+            const espera = gaveta.esperar({ ...casca, nome: "Tribunais e Frequências" });
+            try {
+                const o = await enquantoAberta(espera, sinal => pedir("/app/vigilancia/opcoes-acervo", null, sinal));
+                if (!o) return;
+                if (!o.habilitada || !o.destinos.length) {
+                    gaveta.falhar(espera, "A vigilância de partes não está disponível no momento. Tente novamente mais tarde.");
+                    return;
+                }
+                opcoesAcervo = o;
+                dias = o.padrao;
+                for (const d of o.destinos) if (paraProcesso.has(d.chave)) escolhas.add(d.chave);
+                escolher();
+            } catch (erro) { gaveta.falhar(espera, erro.message, abrir); }
+        }
+
+        function escolher(mensagem = "") {
+            const { destinos, cadencias } = opcoesAcervo;
+            const tribunais = new Map();
+            for (const d of destinos) {
+                const [sigla, grau] = d.rotulo.split(" · ");
+                if (!tribunais.has(sigla)) tribunais.set(sigla, []);
+                tribunais.get(sigla).push({ ...d, grau });
+            }
+            const { corpo, botao } = mostrar(titulo, `
+                <fieldset><legend>Onde Buscar</legend><div class="pgVigTribunais">${[...tribunais].map(([sigla, graus]) =>
+                    `<div><b>${esc(sigla)}</b><div class="odPilulas">${graus.map(d => `<button type="button" class="odPilula" data-pg-destino="${esc(d.chave)}"
+                        aria-pressed="${escolhas.has(d.chave)}" aria-label="${esc(d.rotulo)}">${esc(d.grau?.split(" ")[0] || d.rotulo)}</button>`).join("")}</div></div>`).join("")}</div>
+                    <small>1º e 2º são os graus. Processo fora dos tribunais marcados não é detectado.</small></fieldset>
+                <fieldset><legend>Frequência da Busca</legend><div class="odPilulas">${cadencias.map(c => `
+                    <button type="button" class="odPilula" data-pg-dias="${esc(c.dias)}" aria-pressed="${Number(c.dias) === Number(dias)}">${esc(maiusculaInicial(c.rotulo))}</button>`).join("")}</div></fieldset>`,
+                voltar, "Conferir Valores", (tela, b) => pf && !alvo && finalidade.length < minimo ? justificar() : cotarVigilancia(tela, b));
+            corpo.querySelector('[role="alert"]').textContent = mensagem;
+            botao.disabled = !escolhas.size;
+            corpo.onclick = ({ target }) => {
+                const b = target.closest("button");
+                if (b?.dataset.pgDestino) {
+                    const chave = b.dataset.pgDestino;
+                    if (!escolhas.delete(chave)) escolhas.add(chave);
+                    b.setAttribute("aria-pressed", escolhas.has(chave));
+                    botao.disabled = !escolhas.size;
+                }
+                if (b?.dataset.pgDias) {
+                    dias = Number(b.dataset.pgDias);
+                    for (const opcao of b.parentElement.children) opcao.setAttribute("aria-pressed", opcao === b);
+                }
+            };
+        }
+
+        async function justificar() {
+            const espera = gaveta.esperar({ ...casca, titulo: "Justificar", nome: "Motivo", voltar: escolher });
+            try {
+                const { escolherMotivo } = await import("./estudio-alvo-ui.js");
+                if (!gaveta.vigente(espera)) return;
+                const { corpo, botao } = mostrar("Justificar", '<div class="alvoUnica"></div>', escolher, "Continuar", cotarVigilancia);
+                gaveta.etapasDe(["Escolher", "Justificar", "Conferir"], 1);
+                const mudar = texto => { finalidade = texto.trim(); botao.disabled = finalidade.length < minimo; };
+                escolherMotivo(corpo.firstElementChild, { motivo: finalidade, minimo, pergunta: "Para que é este acompanhamento?", aoMudar: mudar });
+                mudar(finalidade);
+            } catch (erro) { gaveta.falhar(espera, erro.message, justificar); }
+        }
+
+        async function cotarVigilancia(tela, botao) {
+            const campos = [...tela.querySelectorAll("button:enabled, textarea:enabled")];
+            campos.forEach(campo => { campo.disabled = true; });
+            botao.disabled = true;
+            const alerta = tela.querySelector('[role="alert"]');
+            alerta.textContent = "";
+            try {
+                const cotacao = await enquantoAberta(tela, async sinal => {
+                    if (!alvo) {
+                        const r = await pedir("/app/investigacao/estudio/consultas/alvos", {
+                            previa: false, pessoas: [{ id: pessoa.id || null, documento }], finalidade,
+                        }, sinal);
+                        const encontrado = r.encontrados?.[0];
+                        if (!encontrado) throw Error("Não foi possível encontrar a parte.");
+                        alvo = encontrado.tipo + ":" + encontrado.id;
+                    }
+                    const entrada = { alvos: [alvo], destinos: [...escolhas], frequencia_dias: dias };
+                    const previa = await pedir("/app/vigilancia/previa", entrada, sinal);
+                    return { entrada, previa };
+                });
+                if (cotacao) conferir(cotacao.entrada, cotacao.previa);
+            } catch (erro) {
+                alerta.textContent = erro.message;
+                campos.forEach(campo => { campo.disabled = false; });
+                botao.disabled = false;
             }
         }
-        function concluirLote(r, conferidos) {
-            limparEscolha();
-            const falhas = r.falhas || [];
-            const entraram = (r.processo_ids?.length || 0) + conferidos.filter(p => p.grupo === "monitorado").length;
-            const url = r.acompanhamento_url || r.pasta_url;
-            const tela = bloco("fqPainel pgConfirmar", `<b>${quantidade(entraram, "processo entrou", "processos entraram")}${falhas.length ? ", " + quantidade(falhas.length, "falhou", "falharam") : ""}</b>`
-                + (r.pausados_saldo ? `<p>${quantidade(r.pausados_saldo, "pausado por falta de saldo", "pausados por falta de saldo")}.</p>` : "")
-                + (falhas.length ? `<ul>${falhas.map(f => `<li>${esc(f.numero)}. ${esc(f.erro)}</li>`).join("")}</ul>` : ""));
-            const pe = bloco("fqPe pgPe");
-            if (url && new URL(url, location.origin).origin === location.origin)
-                pe.innerHTML = `<a class="fqPrincipal" href="${esc(url)}">${r.acompanhamento_url ? "Ver Acompanhamento" : "Abrir Pasta"}</a>`;
-            let atualizada = false;
-            async function atualizar(voltar) {
-                conferencia?.abort();
-                const { signal } = conferencia = new AbortController();
-                tela.querySelector(".pgErro")?.remove();
+
+        function conferir(entrada, p) {
+            const ativavel = p.novas > 0 && !!p.token;
+            const rotulos = new Map(p.linhas.map(l => [l.destino, l.rotulo.replace(" · ", ", ")]));
+            const estado = l => l.estado === "existente" ? "Já vigiada" : l.estado === "recusada" ? l.motivo
+                : l.inclusa ? "Incluída no plano" : mensal(l.mensal, l.por_verificacao);
+            const { corpo, botao } = mostrar("Conferir Vigilância", `
+                ${pessoa.nome ? `<b>${esc(pessoa.nome)}</b>` : ""}
+                <dl class="fqCaixa"><div><dt>Frequência</dt><dd>${esc(maiusculaInicial(p.cadencia))}</dd></div>
+                    <div><dt>Primeira Busca</dt><dd>${reais(p.primeiro_ciclo)}</dd></div>
+                    <div><dt>Total</dt><dd>${mensal(p.mensal_novo, p.por_verificacao)}</dd></div>
+                    <div><dt>Seu Saldo</dt><dd>${reais(p.saldo)}</dd></div></dl>
+                <dl class="fqCaixa">${p.linhas.map(l => `<div><dt>${esc(rotulos.get(l.destino))}</dt><dd>${esc(estado(l))}</dd></div>`).join("")}</dl>
+                <p>${p.por_verificacao ? "O valor é cobrado do saldo a cada verificação." : "A mensalidade sai do saldo enquanto a vigilância estiver ativa."}
+                    Você pode parar quando quiser. A busca é por amostragem, e a falta de aviso não prova que não existe ação.</p>
+                ${ativavel ? '<label class="pgAceite"><input type="checkbox" class="odMarca" name="aceite">Conferi as partes, os tribunais e os valores e autorizo esta cobrança recorrente</label>'
+                    : "<p>Nenhuma combinação nova para ativar.</p>"}`, escolher, ativavel ? "Ativar Vigilância" : "", ativar);
+            if (!botao) return;
+            const aceite = corpo.querySelector("[name=aceite]");
+            botao.disabled = true;
+            aceite.onchange = () => { botao.disabled = !aceite.checked; };
+
+            async function ativar(tela, b) {
+                if (b.disabled || !aceite.checked) return;
+                const alerta = tela.querySelector('[role="alert"]');
+                alerta.textContent = "";
+                b.disabled = aceite.disabled = true;
+                gaveta.voltarPara(null);
                 try {
-                    await atualizarLista(signal);
-                    atualizada = true;
-                    if (voltar && gaveta.vigente(tela)) mostrarLista();
+                    const r = await pedir("/app/vigilancia/lote", { ...entrada, previa_token: p.token, aceite: true });
+                    window.consumoEstudio?.recarregar();
+                    if (!gaveta.vigente(tela)) return;
+                    mostrar("Resultado da Vigilância", (r.criadas ? "<p>Vigilância ativada. A primeira busca já começou.</p>" : "")
+                        + (r.ja_ativas ? "<p>Parte já vigiada em destinos selecionados.</p>" : "")
+                        + (r.falhas?.length ? `<ul>${r.falhas.map(f => `<li>${esc(rotulos.get(f.tribunal + "|" + f.grau))}. ${esc(f.motivo)}</li>`).join("")}</ul>` : ""),
+                        voltar);
                 } catch (erro) {
-                    if (signal.aborted || !gaveta.vigente(tela)) return;
-                    const mensagem = bloco("pgErro", `<p role="alert">${esc(erro.message)}</p>
-                        <button type="button" class="odBotao">Atualizar Lista</button>`);
-                    tela.append(mensagem);
-                    mensagem.querySelector("button").onclick = () => atualizar(voltar);
+                    if (!gaveta.vigente(tela)) return;
+                    if (erro.status === 409) return escolher(erro.message);
+                    alerta.textContent = erro.message;
+                    aceite.disabled = false;
+                    aceite.checked = false;
+                    gaveta.voltarPara(escolher);
                 }
             }
-            gaveta.abrir({ ...opcoes, titulo: "Resultado do Acompanhamento", corpo: tela,
-                pe: pe.childElementCount ? pe : null, voltar: () => atualizada ? mostrarLista() : atualizar(true) });
-            atualizar(false);
         }
-        acompanharLista.onclick = () => {
-            if (!escolhidos.size || !gaveta.vigente(corpo)) return;
-            rolagem = corpo.parentElement.scrollTop;
-            selecionado = undefined;
-            conferirLote([...escolhidos].join("\n"));
-        };
-        gaveta.el.addEventListener("gaveta:fechada", cancelar, { once: true });
         abrir();
     }
 
-    window.processoGaveta = { abrirLista };
+    function abrirProcesso({ ids = [], id, ler, logo, tarefa, tipo, origem, voltar, aoMudar, caso }) {
+        const ordem = [...new Map((ids.length ? ids : [id]).map(chave => [String(chave), chave])).values()];
+        const inicial = ordem.findIndex(chave => String(chave) === String(id));
+        if (inicial < 0) return;
+        const opcoes = { selo: "processos", tamanho: "medio", origem, voltar };
+        const cache = new Map();
+        let leitura, posicao = inicial;
+        const detalhe = criarDetalhe({ opcoes, lados: nomesDosLados(null, tipo), tarefa, caso, cotacoes: new Map(), aoMudar,
+            marca: item => logo?.(item) || categoriasEstudio.icone("processos"),
+            async atualizarDepoisDaConsulta(p, signal, espera) {
+                const i = posicao;
+                cache.delete(ordem[i]);
+                const dado = await ler(ordem[i], signal);
+                signal.throwIfAborted();
+                if (!dado?.item) throw Error("Processo não encontrado.");
+                if (gaveta.vigente(espera)) mostrar(i, dado);
+            },
+        });
+        const cancelar = () => { leitura?.abort(); detalhe.cancelar(); };
+
+        function navegacaoDe(i, passo) {
+            return { i, total: ordem.length, passo, andar: dir => abrir(i + dir, dir) };
+        }
+        function mostrar(i, dado, passo) {
+            const { item, acompanhamento } = dado;
+            cache.set(ordem[i], dado);
+            detalhe.processo(formatarItem(item), navegacaoDe(i, passo), voltar, "", acompanhamento);
+        }
+        async function abrir(i, passo) {
+            if (i < 0 || i >= ordem.length) return;
+            cancelar();
+            posicao = i;
+            const id = ordem[i];
+            if (cache.has(id)) return mostrar(i, cache.get(id), passo);
+            const { signal } = leitura = new AbortController();
+            const espera = gaveta.esperar({ ...opcoes, apoio: posicaoDe(i, ordem.length), nome: "Processo" });
+            navegacao(espera, navegacaoDe(i, passo), signal);
+            try {
+                const dado = await ler(id, signal);
+                signal.throwIfAborted();
+                if (!gaveta.vigente(espera)) return;
+                if (!dado?.item) throw Error("Processo não encontrado.");
+                leitura.abort();
+                mostrar(i, dado, passo);
+            } catch (erro) {
+                if (!signal.aborted) gaveta.falhar(espera, erro.message, () => abrir(i, passo));
+            }
+        }
+        gaveta.el.addEventListener("gaveta:fechada", cancelar, { once: true });
+        abrir(inicial);
+    }
+
+    window.processoGaveta = { abrirLista, abrirProcesso };
 })();

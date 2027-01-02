@@ -132,6 +132,11 @@ it('liga trilha, resultado, ficha e saldo somente a destinos próprios do Estúd
     $alheio = ConsultaLote::create(['user_id' => $vizinho->id, 'status' => 'concluido', 'total_participantes' => 1, 'fontes_selecionadas' => ['certidao_stj']]);
     $ficha = DB::table('pessoas')->insertGetId(['user_id' => $this->admin->id, 'documento' => '52998224725', 'nome' => 'Ana Ribeiro']);
     $trilha = alertaDoEstudio($this->admin, 'oab_intimacao', ['detalhes' => ['processo_id' => $processo->id], 'descricao' => 'OAB 12345/SP']);
+    $processoAlheio = Processo::create(['user_id' => $vizinho->id, 'numero_cnj' => '22345678920268260001']);
+    $processoExcluido = Processo::create(['user_id' => $this->admin->id, 'numero_cnj' => '32345678920268260001', 'excluido_em' => now()]);
+    $semProcesso = alertaDoEstudio($this->admin, 'processo_movimentado');
+    $foraDaConta = alertaDoEstudio($this->admin, 'processo_movimentado', ['detalhes' => ['processo_id' => $processoAlheio->id]]);
+    $excluido = alertaDoEstudio($this->admin, 'processo_movimentado', ['detalhes' => ['processo_id' => $processoExcluido->id]]);
     $resultado = alertaDoEstudio($this->admin, 'certidao_renovada', ['detalhes' => ['consulta_lote_id' => $lote->id]]);
     $invalido = alertaDoEstudio($this->admin, 'certidao_renovada', ['detalhes' => ['consulta_lote_id' => $alheio->id, 'documento' => '52998224725']]);
     $pessoa = alertaDoEstudio($this->admin, 'cruzamento_cadastro', ['detalhes' => ['documento_citado' => '52998224725']]);
@@ -139,12 +144,17 @@ it('liga trilha, resultado, ficha e saldo somente a destinos próprios do Estúd
 
     $rows = collect($this->getJson(ESTUDIO_ALERTAS)->assertOk()->json('rows'))->keyBy('id');
     expect($rows[$trilha->id]['acao']['href'])->toBe('/app/processos/studio#trilha/'.$processo->id)
+        ->and($rows[$trilha->id]['acao']['processo'])->toBe($processo->id)
+        ->and($rows[$semProcesso->id]['acao'])->toBeNull()
+        ->and($rows[$foraDaConta->id]['acao'])->toBeNull()
+        ->and($rows[$excluido->id]['acao'])->toBeNull()
         ->and($rows[$trilha->id]['apoio'])->toContain('Ana Ribeiro', 'Empresa Aurora', 'TJSP', 'OAB 12345/SP')
         ->and($rows[$resultado->id]['acao']['href'])->toBe(AlertasEstudio::BASE.'#resultado/'.$lote->id)
         ->and($rows[$invalido->id]['acao'])->toBeNull()
         ->and($rows[$pessoa->id]['acao']['href'])->toBe(AlertasEstudio::BASE.'#perfil/'.$ficha)
         ->and($rows[$saldo->id]['acao']['href'])->toBe(AlertasEstudio::BASE.'#conta/saldo');
     $this->getJson(ESTUDIO_ALERTAS.'?q=Empresa%20Aurora')->assertOk()->assertJsonPath('rows.0.id', $trilha->id);
+    expect($trilha->fresh()->status)->toBe('ativo');
 });
 
 it('leva a renovação da certidão para a gaveta de consulta com a fonte e a pessoa', function () {
