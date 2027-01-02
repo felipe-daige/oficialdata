@@ -324,20 +324,23 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     if (item.vinculo || item.positiva || item.protesto) return { acao: "Abrir" };
     if (item.titular && !item.titular.pessoa_id) return { acao: "Escolher Pessoa" };
     if (item.pedidos) {
-      const valor = await cotarMatriculas(item.pedidos).catch(() => null);
-      return { acao: valor == null ? "Conferir Cartório" : "Pedir", total: valor, pessoaId: ficha.p.id, fichaNaGaveta: ficha.p.fichaNaGaveta };
+      const base = { acao: "Pedir", pessoaId: ficha.p.id, fichaNaGaveta: ficha.p.fichaNaGaveta };
+      return { ...base, cotando: cotarMatriculas(item.pedidos).catch(() => null)
+        .then(total => total == null ? { ...base, acao: "Conferir Cartório" } : { ...base, total }) };
     }
     const previa = await familias.prepararSugestao(ficha, { ...item, motivo }).catch(erro => {
       if (!item.fonte) throw erro;
     });
-    if (item.base && (!previa || previa.total == null && !previa.cota)) return;
+    // A base de crédito só tem o preço no botão. Sem um dado para cotar, ela não é oferecida.
+    if (item.base && !previa?.cotando) return;
     if (!previa) {
       if (item.origem === "credito" && item.fonte === "protestos") return { acao: "Consultar", selecionar: {
         pessoaId: ficha.p.id, casoId: ficha.p.casoId, fichaNaGaveta: ficha.p.fichaNaGaveta, familia: item.familia, fontes: [item.fonte], titulo: "Protestos", motivo,
       } };
       return;
     }
-    return { acao: previa.total == null && !item.fonte && !item.acao ? "Conferir Dados" : "Consultar", ...previa };
+    const comAcao = p => ({ acao: p.total == null && !p.cotando && (item.base || !item.fonte && !item.acao) ? "Conferir Dados" : "Consultar", ...p });
+    return { ...comAcao(previa), cotando: previa.cotando?.then(comAcao) };
   }
 
   // O botão diz o que faz e quanto custa. Dentro da cota, o selo com o contador vem acima dele e basta.
@@ -348,13 +351,26 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     const { total, cota, orcamento } = previa;
     // A mesma regra do rodapé do pedido: é a cotação que diz se a cota foi usada.
     const pelaCota = total === 0 && (orcamento?.franquia_por_eixo?.[cota?.eixo] ?? orcamento?.franquia_unidades) > 0;
+    botao.parentNode.querySelector(".cotaProximo")?.remove();
     botao.textContent = acao + (total > 0 ? ", " + formatarReais(total) : pelaCota ? cota ? "" : " pela Cota" : total === 0 ? " Grátis" : "");
     if (previa.acao === "Consultar") botao.prepend(icone("consultar"));
-    if (!pelaCota || !cota) return;
+    // Até a cotação responder, só o valor espera. Com cota livre, o lugar do selo já fica guardado.
+    if (previa.cotando && !cota) botao.append(" ", valorEmEspera());
+    if (!(pelaCota || previa.cotando) || !cota) return;
     const selo = document.createElement("span");
     selo.className = "cotaProximo";
+    selo.toggleAttribute("data-conferindo", !!previa.cotando);
+    if (previa.cotando) selo.setAttribute("aria-hidden", "true");
     selo.innerHTML = window.seloFonteEstudio?.({ cota }, { coberta: true }) || "";
     botao.before(selo);
+  }
+
+  function valorEmEspera() {
+    const valor = document.createElement("span");
+    valor.dataset.conferindo = "";
+    valor.setAttribute("aria-hidden", "true");
+    valor.textContent = "R$ 00,00";
+    return valor;
   }
 
   function cartao(item, previa, voltar, sair, aviso, pessoa) {
@@ -401,10 +417,24 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       botao.onclick = () => { location.href = item.href; };
       return card;
     }
-    if (item.base) {
-      botao.textContent = previa.cota?.rotulo || moedaEstudio.formatarCentavos(Math.round(previa.total * 100));
-      botao.setAttribute("aria-label", item.titulo + ", " + botao.textContent);
-    } else if (!linha) rotularBotao(botao, item, previa);
+    function rotular() {
+      if (item.base) {
+        botao.textContent = previa.cotando ? "" : previa.total == null ? previa.acao
+          : previa.cota?.rotulo || moedaEstudio.formatarCentavos(Math.round(previa.total * 100));
+        botao.setAttribute("aria-label", item.titulo + (previa.cotando ? "" : ", " + botao.textContent));
+        if (previa.cotando) botao.append(valorEmEspera());
+      } else if (!linha) rotularBotao(botao, item, previa);
+      // A linha de Protestos não mostra preço, então não espera por ele.
+      const espera = !!previa.cotando && (!linha || !!item.base);
+      botao.disabled = espera;
+      if (espera) botao.setAttribute("aria-busy", "true");
+      else botao.removeAttribute("aria-busy");
+    }
+    rotular();
+    previa.cotando?.then(final => {
+      previa = final;
+      rotular();
+    });
     // Outro titular tem a ficha dele: a lista do que falta é só da pessoa do resultado.
     if (voltar && !linha && !item.titular && (previa.selecionar || item.pedidos)) {
       const tudo = document.createElement("button");
@@ -436,8 +466,11 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     return card;
   }
 
+  // Passado esse tempo, a pessoa já está lendo: o cartão não pode empurrar o que está na tela.
+  const ATRASO = 500;
   // Um passo só por resultado. `colocar` põe o cartão no lugar dele, depois do que foi consultado.
   async function sugerir({ resultados, ficha, motivo, atual, colocar, voltar, sair, aviso }) {
+    const inicio = performance.now();
     const candidatas = propostas(resultados);
     const completa = resultados.length > 0 && resultados.every(respondeu);
     if (!candidatas.length && !completa) return;
@@ -470,8 +503,9 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
       const sugestao = item.cobranca ? { ...item, titulo: bensDe(pessoa) } : item;
       const card = cartao(sugestao, previa, voltar, sair, aviso, pessoa?.p);
       const credito = "creditoPassoCard" in card.dataset && gaveta.el.querySelector(".resultadoCredito [data-credito-passo]");
-      if (credito) credito.replaceChildren(card);
-      else colocar(card);
+      const tarde = performance.now() - inicio > ATRASO;
+      if (credito && !(tarde && credito.checkVisibility())) credito.replaceChildren(card);
+      else colocar(card, tarde);
       return;
     }
   }

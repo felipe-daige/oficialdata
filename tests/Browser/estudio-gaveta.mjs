@@ -127,6 +127,8 @@ try {
         if (porLote && [46, 47, 48, 49, 54].includes(Number(porLote[1]))) return json({}, 404);
         // O próximo passo da tela por pessoa fica fora deste roteiro.
         if (/^\/app\/investigacao\/estudio\/consultas\/lote\/\d+\/pessoa\//.test(pathname)) return json({}, 404);
+        // A ficha sai junto com o detalhe, para a sugestão. Sem o detalhe, ela não é usada.
+        if (pathname === base + "/ficha/" + pessoa.id) return json({}, 404);
         erros.push(pathname + searchParams);
         return route.abort();
     });

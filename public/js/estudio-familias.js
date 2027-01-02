@@ -547,13 +547,14 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
   }
 
   // A prévia só lê a ficha. O Escolher resolve de novo a oferta e o alvo antes de enviar.
+  // Devolve a oferta assim que ela é confirmada. Com todos os dados, `cotando` traz o preço depois.
   async function prepararSugestao({ p, dados }, { familia, fonte, uf, tribunais, motivo }) {
     const tipo = p.documento.length === 11 ? "PF" : "PJ";
     let def = familias[familia];
     const [catalogo, perfil, resolucao] = await Promise.all([
-      api("/catalogo/" + p.id + "?familias=1"),
-      !uf && ["bens", "dividas"].includes(familia) && api("/perfil/" + p.id, { somente_locais: true }),
-      resolverPessoas([p], { casoId: p.casoId }),
+      daPessoa(p.id, "catalogo", () => api("/catalogo/" + p.id + "?familias=1")),
+      !uf && ["bens", "dividas"].includes(familia) && daPessoa(p.id, "locais", () => api("/perfil/" + p.id, { somente_locais: true })),
+      daPessoa(p.id, "alvo " + (p.casoId || ""), () => resolverPessoas([p], { casoId: p.casoId })),
     ]);
     const alvo = resolucao.encontrados.find(a => a.documento === p.documento) || { documento: p.documento, tipo_pessoa: tipo };
     const ufs = estados(perfil?.rede);
@@ -578,7 +579,7 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       complemento[campo] = valor;
     }
     const pedido = contexto.pedido(contexto.itens, motivo, [complemento]);
-    try {
+    async function cotar() {
       const orcamento = await request("/app/consulta/nova/fontes/calcular-custo", pedido);
       const total = Number(orcamento.custo_total_reais);
       if (orcamento.custo_total_reais == null || !Number.isFinite(total) || total < 0 || orcamento.preco_estimado ||
@@ -592,7 +593,8 @@ window.estudioFamilias = function ({ api, request, resolverPessoas, contextoPedi
       const eixo = Object.keys(orcamento.franquia_por_eixo || {}).find(k => orcamento.franquia_por_eixo[k] > 0);
       const cota = orcamento.cota || itens.find(f => f.cota && (!eixo || f.cota.eixo === eixo))?.cota;
       return { selecionar, total, cota, orcamento };
-    } catch { return { selecionar }; }
+    }
+    return { selecionar, cota: itens.find(f => f.cota && !f.cota.cheia)?.cota, cotando: cotar().catch(() => ({ selecionar })) };
   }
 
   async function escolher(entrada) {

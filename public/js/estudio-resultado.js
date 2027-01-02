@@ -771,6 +771,10 @@
     async function detalhar(estado, pessoa) {
       const pedido = {};
       estado.detalhes.set(pessoa.chave, pedido);
+      // A sugestão vai precisar da ficha. A leitura sai agora e fica guardada para ela. Consulta em
+      // andamento ou toda fora do ar não tem sugestão.
+      if (proximoPasso && familias && temFicha(pessoa) &&
+          resultadosDe(pessoa, {}, familias).some(({ dados }) => dados.final && !dados.erro)) api("/ficha/" + pessoa.pessoa_id).catch(() => {});
       const d = await api("/consultas/lote/" + estado.id + "/pessoa/" + pessoa.chave).catch(() => null);
       if (estado.detalhes.get(pessoa.chave) !== pedido) return;
       pedido.dados = d && typeof d === "object" ? d : null;
@@ -1111,10 +1115,21 @@
       const secao = estado.vista.querySelector(`.odCat[data-categoria="${categoria}"]`);
       const dentro = caixa.querySelector("[data-credito-passo-card]") && secao?.querySelector("[data-credito-passo]");
       // O aviso fala da pessoa, não de uma categoria. Ele fica depois de todas.
-      const geral = familia === "avisar" && estado.vista.querySelector(".rpProximo[data-geral]");
+      const geral = (familia === "avisar" || "noFim" in caixa.dataset) && estado.vista.querySelector(".rpProximo[data-geral]");
       const lugar = geral || dentro || secao?.querySelector(".rpProximo") || estado.vista.querySelector(".rpProximo");
       if (lugar && caixa.parentNode !== lugar) lugar.append(caixa);
       return caixa;
+    }
+
+    // Uma categoria aberta acima de outras: o cartão dentro dela desceria o que está na tela.
+    function empurraLeitura(estado, card) {
+      const familia = card.dataset.origem;
+      const categoria = ["matricula", "rural"].includes(familia) ? "bens" : familia;
+      const secao = estado.vista?.querySelector(`.odCat[data-aberta][data-categoria="${categoria}"]`);
+      if (!secao) return false;
+      const dentro = "creditoPassoCard" in card.dataset && secao.querySelector("[data-credito-passo]");
+      if (dentro) return dentro.getBoundingClientRect().top < innerHeight;
+      return !aoLado(estado) && !!secao.nextElementSibling && secao.getBoundingClientRect().bottom < innerHeight;
     }
 
     async function sugerir(estado, pessoa, detalhe) {
@@ -1125,7 +1140,11 @@
       caixa.dataset.pedida = "";
       try {
         await proximoPasso({
-          resultados: resultadosDe(pessoa, detalhe, familias), motivo: detalhe.motivo, atual: vivo, colocar: card => caixa.append(card),
+          resultados: resultadosDe(pessoa, detalhe, familias), motivo: detalhe.motivo, atual: vivo,
+          colocar(card, tarde) {
+            if (tarde && estado.chave === pessoa.chave && empurraLeitura(estado, card)) caixa.dataset.noFim = "";
+            caixa.append(card);
+          },
           async ficha(id = pessoa.pessoa_id) {
             if (id !== pessoa.pessoa_id) return;
             const ficha = await api("/ficha/" + id);

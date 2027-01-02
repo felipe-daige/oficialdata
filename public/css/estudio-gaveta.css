@@ -816,15 +816,17 @@ dialog.gaveta[open][data-troca]:not(.sai), dialog.gaveta[open][data-troca]:not(.
   .gaveta .esqueletoGaveta .esOpcao { min-height: 68px; padding-inline: 14px; }
 }
 /* O preço chega por último. Até a cotação responder, o valor estimado fica sob o brilho. */
-.gaveta [data-conferindo] {
+:is(.gaveta, .pfProximo, .rpPagina) [data-conferindo] {
   width: fit-content;
   max-width: 100%;
   border-radius: 4px;
   background-color: color-mix(in srgb, var(--edge) 85%, var(--icone));
 }
-.gaveta [data-conferindo], .gaveta [data-conferindo] * { color: transparent !important; }
+/* O selo é uma pílula de 32 px. O brilho segue a mesma curva, também com dois selos empilhados. */
+:is(.gaveta, .pfProximo, .rpPagina) [data-conferindo]:has(.seloConsumo) { border-radius: 16px; }
+:is(.gaveta, .pfProximo, .rpPagina) [data-conferindo], :is(.gaveta, .pfProximo, .rpPagina) [data-conferindo] * { color: transparent !important; }
 @media (prefers-reduced-motion: no-preference) {
-  .gaveta [data-conferindo] { animation: es-pulsar 1.5s ease-in-out infinite; }
+  :is(.gaveta, .pfProximo, .rpPagina) [data-conferindo] { animation: es-pulsar 1.5s ease-in-out infinite; }
 }
 
 /* A confirmação de Relatórios também usa o preço do Estúdio na entrada ?estudio=1. */
