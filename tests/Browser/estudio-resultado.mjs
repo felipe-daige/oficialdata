@@ -554,8 +554,8 @@ async function testar(width, tema) {
         const pecaDividas = categoria("dividas").locator(".creditoCompleta");
         assert.match(await pecaDividas.locator(".creditoTotal").innerText(), /Total em Aberto[\s\S]*4\.320,00[\s\S]*1 Registro em 1 Cartório/);
         assert.equal(await pecaDividas.locator(".creditoScore").count(), 0);
-        await pecaDividas.getByRole("button", { name: /1º Tabelionato de Campinas/ }).click();
-        assert.deepEqual(await pecaDividas.locator(".creditoRegistros:visible dt").allInnerTexts(), ["Valor"]);
+        assert.match(await pecaDividas.locator(".creditoCredor").innerText(), /^1º Tabelionato de Campinas\s+R\$\s*4\.320,00$/);
+        assert.equal(await pecaDividas.locator(".creditoAbrirCredor").count(), 0);
         await abrir("processos");
         await abrir("certidoes");
         assert.equal(await g.locator(".odCat[data-aberta]").count(), 4);

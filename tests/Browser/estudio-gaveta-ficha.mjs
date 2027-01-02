@@ -424,12 +424,10 @@ async function cenario(width) {
     await conferirDividas(dividas);
     assert.deepEqual(detalhes, [dividas.final.consulta_lote_id]);
     assert.match(await resultado.locator(".creditoTotal strong").innerText(), /R\$\s*2\.492,86/);
-    const registros = resultado.locator(".creditoAbrirCredor");
+    const registros = resultado.locator(".creditoCredor");
     assert.equal(await registros.count(), dividas.resultado.resumo.credores);
-    const primeiroCartorio = resultado.getByRole("button", { name: /2º Tabelionato de Protesto/ });
-    assert.match(await primeiroCartorio.innerText(), /1\.234,56/);
-    await primeiroCartorio.click();
-    assert.match(await resultado.locator(".creditoRegistros:visible").innerText(), /20\/08\/2025[\s\S]*Campinas/);
+    // Um registro só: data, cidade e valor já estão na linha, sem abrir.
+    assert.match(await registros.filter({ hasText: "2º Tabelionato de Protesto" }).innerText(), /Protesto de 20\/08\/2025[\s\S]*Campinas[\s\S]*1\.234,56/);
     await g.getByRole("button", { name: "Voltar", exact: true }).click();
     assert.equal(await historico.getAttribute("aria-pressed"), "true");
     assert.ok(await fonteSalva.isVisible());
