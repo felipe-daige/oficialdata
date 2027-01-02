@@ -84,7 +84,7 @@ final class LeituraDaFicha
         $outros_bens = $this->outrosBens($conta, $documento);
         $dividas = $this->dividas($recentes, $donas);
         $credito = $this->credito($ficha, $respondidas, $dividas['uniao'] ?? null);
-        [$processos, $falhasProcessos] = $this->processos($porCategoria['processos'] ?? [], $ficha['resumo']['nome'] ?? $pessoa->nome ?? '');
+        [$processos, $falhasProcessos] = $this->processos($porCategoria['processos'] ?? [], $ficha['resumo']['nome'] ?? $pessoa->nome ?? '', $conta);
         $certidoes = $this->certidoes($conta, $documento, $porCategoria['certidoes'] ?? [], $ficha['historico']);
         $integridade = $this->integridade($recentes, $empresas);
         foreach ($certidoes ?? [] as $certidao) {
@@ -765,9 +765,9 @@ final class LeituraDaFicha
             'desde' => $desde, 'divida_uniao' => $uniao];
     }
 
-    private function processos(array $historico, string $nome): array
+    private function processos(array $historico, string $nome, int $contaId): array
     {
-        ['itens' => $todos, 'tribunais' => $tribunais, 'falhas' => $falhas, 'valores' => $ativos] = $this->processos->ler($historico, $nome);
+        ['itens' => $todos, 'tribunais' => $tribunais, 'falhas' => $falhas, 'valores' => $ativos] = $this->processos->ler($historico, $nome, $contaId);
         if ($tribunais === []) {
             return [null, 0];
         }

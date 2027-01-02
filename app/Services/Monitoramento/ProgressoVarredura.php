@@ -63,10 +63,10 @@ class ProgressoVarredura
     private const TTL = 1800;
 
     /** Etapa 1: a contratação passou e o job que cobra o ciclo está na fila. */
-    public function fila(Collection|array $processos): void
+    public function fila(Collection|array $processos, bool $consultaUnica = false): void
     {
         // A frase não repete o título ("Assinatura confirmada"), que a tela põe logo acima.
-        $this->emitir($processos, self::ETAPA_FILA, self::ETAPAS[0], 10,
+        $this->emitir($processos, self::ETAPA_FILA, $consultaUnica ? 'Consulta confirmada' : self::ETAPAS[0], 10,
             'Preparando a primeira consulta ao tribunal, costuma levar alguns segundos.');
     }
 
@@ -102,12 +102,12 @@ class ProgressoVarredura
      * Origem fora do ar: terminal para a ESPERA, não para a assinatura — o monitoramento segue
      * ativo e tenta de novo sozinho. Nada foi cobrado por esta tentativa.
      */
-    public function indisponivel(Collection|array $processos, string $motivo): void
+    public function indisponivel(Collection|array $processos, string $motivo, ?bool $estornado = null): void
     {
         // Barra fica onde a varredura PAROU (45%), não em 100%: barra cheia num desfecho sem
         // resposta leria como trabalho concluído.
         $this->emitir($processos, self::ETAPA_CONSULTA, 'Tribunal indisponível', 45, $motivo,
-            estado: 'indisponivel');
+            estado: 'indisponivel', estornado: $estornado);
     }
 
     /**
@@ -115,13 +115,12 @@ class ProgressoVarredura
      * que o tribunal calou mandava o cliente esperar por algo que o número, do jeito que foi
      * digitado, não vai trazer (TJRJ/TJMT, conta u583, 19/10/2026). Terminal para a espera.
      */
-    public function naoLocalizado(Collection|array $processos): void
+    public function naoLocalizado(Collection|array $processos, ?bool $estornado = null): void
     {
         $this->emitir($processos, self::ETAPA_CONSULTA, 'Processo não localizado', 45,
-            'O tribunal respondeu, mas não localizou este processo no sistema consultado. Confira o '
-                .'número, o monitoramento segue ativo e tentamos de novo automaticamente. Nada foi '
-                .'cobrado por esta tentativa.',
-            estado: 'nao_localizado',
+            'O tribunal respondeu, mas não localizou este processo no sistema consultado. Confira o número.'
+                .($estornado === null ? ' O monitoramento segue ativo e tentamos de novo automaticamente. Nada foi cobrado por esta tentativa.' : ''),
+            estado: 'nao_localizado', estornado: $estornado,
         );
     }
 
@@ -131,13 +130,12 @@ class ProgressoVarredura
      * (20–23/10/2026): o processo estava em outro sistema e o eproc devolvia `retry` ao número.
      * Terminal para a espera; a assinatura continua.
      */
-    public function semLeitura(Collection|array $processos): void
+    public function semLeitura(Collection|array $processos, ?bool $estornado = null): void
     {
         $this->emitir($processos, self::ETAPA_CONSULTA, 'Processo não aberto', 45,
-            'O tribunal respondeu, mas não abriu este processo no sistema consultado. Ele pode '
-                .'tramitar em outro sistema do tribunal. O monitoramento segue ativo e tentamos de novo '
-                .'automaticamente, nada foi cobrado por esta tentativa.',
-            estado: 'sem_leitura',
+            'O tribunal respondeu, mas não abriu este processo no sistema consultado. Ele pode tramitar em outro sistema do tribunal.'
+                .($estornado === null ? ' O monitoramento segue ativo e tentamos de novo automaticamente, nada foi cobrado por esta tentativa.' : ''),
+            estado: 'sem_leitura', estornado: $estornado,
         );
     }
 
@@ -145,12 +143,12 @@ class ProgressoVarredura
      * A origem não respondeu (erro, timeout, resposta inutilizável) ou o job caiu. Terminal para a
      * espera; a assinatura continua e a varredura volta no próximo ciclo.
      */
-    public function falhar(Collection|array $processos, ?string $motivo = null): void
+    public function falhar(Collection|array $processos, ?string $motivo = null, ?bool $estornado = null): void
     {
         $this->emitir($processos, self::ETAPA_CONSULTA, 'Consulta interrompida', 45,
             $motivo ?? 'O tribunal não respondeu a esta consulta. Tentamos de novo '
                 .'automaticamente, nada foi cobrado por esta tentativa.',
-            estado: 'erro',
+            estado: 'erro', estornado: $estornado,
         );
     }
 
@@ -214,15 +212,17 @@ class ProgressoVarredura
         int $pct,
         string $mensagem,
         string $estado = 'andamento',
+        ?bool $estornado = null,
     ): void {
         foreach ($processos as $processo) {
             Cache::put(self::chave((int) $processo->user_id, (int) $processo->id), [
                 'etapa' => $etapa,
                 'total_etapas' => self::TOTAL_ETAPAS,
                 'etapa_label' => $label,
-                'mensagem' => $mensagem,
+                'mensagem' => $mensagem.($estornado ? ' O valor voltou ao saldo.' : ''),
                 'pct' => $pct,
                 'estado' => $estado,
+                'estornado' => $estornado,
                 // Campo que o frontend usa para PARAR — sem ele a tela voltaria a deduzir o fim
                 // da contagem de movimentações, que é justamente o que deixava o spinner girando.
                 'concluido' => $estado !== 'andamento',
