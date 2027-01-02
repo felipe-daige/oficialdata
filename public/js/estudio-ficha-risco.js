@@ -273,7 +273,7 @@ function telaProcessos(ctx) {
         <ul class="frLegenda"><li data-estado="tem">Tem Processo</li><li data-estado="nada">Nada Consta</li><li data-estado="sem">Sem Resposta</li><li data-estado="nao">Não Consultado${faltam ? ", " + plural(faltam, "Estado", "Estados") : ""}</li></ul></div>`;
 }
 
-const processos = assunto("processos", (ctx, { abre }) => {
+const processos = assunto("processos", (ctx, { abre, grupo }) => {
     const p = ctx.leitura?.processos;
     if (!p) return {};
     const nomes = palavrasLado(ctx), justicas = new Map();
@@ -291,6 +291,7 @@ const processos = assunto("processos", (ctx, { abre }) => {
         const id = "justica-" + linhas.length;
         const total = tribunais.reduce((n, t) => n + (t.total ?? 0), 0);
         const fontes = linhasDe(ctx, "processos").filter(x => tribunais.some(t => t.chave === fonteDe(x)));
+        const consultas = ctx.abrirFonte ? linhasDe(ctx, "processos").filter(x => x.abre && justica({ chave: fonteDe(x), nome: x.orgao }) === titulo) : [];
         const sem = tribunais.some(t => t.estado === "sem") || fontes.some(x => x.tom === "nao");
         const achou = tribunais.some(t => t.estado === "tem");
         const limpo = tribunais.every(t => t.estado === "nada" || fontes.some(x => fonteDe(x) === t.chave && x.tom === "ok"));
@@ -299,6 +300,10 @@ const processos = assunto("processos", (ctx, { abre }) => {
         const rotulo = re ? `${nomes.re} em ${numero(re)}` : total ? (total > 9999 ? numero(total) : plural(total, "Processo", "Processos")) : achou ? "Total Não Informado"
             : sem ? "Sem Resposta" : limpo ? "Sem Processos" : "Não Informado";
         if (total) abre[id] = origem => abrirProcessos(ctx, titulo, { fontes: tribunais.map(t => t.chave) }, origem);
+        // Sem processo, a linha mostra cada consulta feita, por tribunal e grau.
+        else if (consultas.length > 1) grupo({ id, titulo, itens: consultas.map(x => ({ ...x, apoio: x.orgao, selo: [x.tom, x.rotulo],
+            fazer: (origem, voltar) => ctx.abrirFonte(x.id, origem, voltar, "processos") })) });
+        else if (consultas.length) abre[id] = origem => ctx.abrirFonte(consultas[0].id, origem, null, "processos");
         else if (tribunais.length === 1 && tribunais[0].url && ctx.abrirResultado) abre[id] = origem => ctx.abrirResultado?.(tribunais[0].url, origem);
         linhas.push({ id, titulo, tom, rotulo, abre: abre[id] && id, ...(re && { sub: numero(total) + " no Total" }),
             ...(LOGO_JUSTICA[titulo] ? { logo: "/images/orgaos/" + LOGO_JUSTICA[titulo] } : tribunais.length === 1 && { fonte: tribunais[0].chave, url: tribunais[0].url }) });
