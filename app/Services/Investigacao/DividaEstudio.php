@@ -111,6 +111,11 @@ final class DividaEstudio
             ? MunicipiosIbge::canonico($registro['uf'], $cidade) ?? $cidade : $cidade;
     }
 
+    public static function lugar(array $registro): ?string
+    {
+        return implode(', ', array_filter([self::cidade($registro), $registro['uf'] ?? null], fn ($v) => is_string($v) && filled($v))) ?: null;
+    }
+
     /** O que o CADIN paulistano publica no lugar do valor e da data, que ele não informa. */
     public static function pendencias(array $registro): array
     {

@@ -187,3 +187,15 @@ a.frTribunal:hover { background: var(--icone-fundo); }
 }
 /* Com a logo, a lista longa de campos de uma fonte fica em duas linhas. */
 .frFalta:not(.frCabeca) small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+/* Gaveta de uma fonte de dívida: o total manda, e cada registro cabe em uma linha. */
+.frDivida { display: grid; gap: 14px; }
+.frTotal { display: grid; gap: 2px; padding-inline: 6px; }
+.frTotal strong { font: var(--od-numero); color: var(--ink); }
+.frTotal span { font-size: 16px; color: var(--ink); }
+.frTotal small, .frDebito small { font-size: 14px; color: var(--sub); }
+.frDebito { cursor: default; }
+.frDebito .fqTexto { gap: 2px; overflow-wrap: anywhere; }
+.frDebito .odSelo { justify-self: start; margin-top: 4px; }
+.frNota { display: flex; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--icone-fundo); color: var(--ink); font-size: 16px; line-height: 1.4; }
+.frNota svg { flex: none; width: 20px; height: 20px; margin-top: 1px; fill: none; stroke: currentColor; stroke-width: 2; }

@@ -40,7 +40,11 @@ menu: { resumo: { texto: "R$ 18.940,12" }, identidade: { texto: "1 Dado Diverge"
     dividas: { total: 18940.12, uniao: 18940.12, efeitos: [{ bom: false, texto: "A CND Federal pode sair positiva enquanto a dívida estiver aberta.", categoria: "certidoes" }],
         itens: [12400, 6540.12].map((valor, i) => ({ id: "d" + i, titulo: "Imposto de Renda", origem: "Dívida Ativa",
         valor, data: `202${i + 2}-03`, situacao: "Ativa", soma: true, fora: null, url: "/app/consulta/lote/2?fonte=pgfn_devedores" }))
-            .concat({ id: "d9", titulo: "Protesto da Fazenda Nacional", origem: "1º Tabelionato", valor: 1320, data: "2024-06", situacao: null, soma: false, fora: "repetido", url: null }) },
+            .concat({ id: "d9", titulo: "Protesto da Fazenda Nacional", origem: "1º Tabelionato", valor: 1320, data: "2024-06", situacao: null, soma: false, fora: "repetido", url: null })
+            .concat([["12/06/2026", "2026-06"], ["10/03/2026", "2026-03"], ["11/12/2025", "2025-12"]].map(([dia, data], i) => ({ id: "p" + i, titulo: "Protestos Nacionais, com a data de cada protesto",
+                sem_nome: true, fonte: "protestos", origem: "Protestos Nacionais", valor: 870, dia, data, lugar: "Campinas, SP", situacao: null, soma: false, fora: null, consultado_em: "30/12/2026", url: "/app/consulta/lote/2?fonte=protestos" })),
+                [793.18, 210].map((valor, i) => ({ id: "c" + i, titulo: "Dívida ativa da União (PGFN)", sem_nome: false, fonte: "cadin_nacional", origem: "CADIN Nacional",
+                valor, dia: `0${i + 1}/04/2026`, data: "2026-04", lugar: null, situacao: null, soma: false, fora: null, consultado_em: "30/12/2026", url: "/app/consulta/lote/2?fonte=cadin_nacional" }))) },
     processos: { ...processo, valor_re_ativos: null, sem_uf: [], ufs: { SP: { estado: "tem", consultado_em: "30/12/2026", ...processo,
         tribunais: [{ nome: "TJSP", url: "/app/consulta/lote/3?fonte=tjsp_primeiro_grau", ...processo }] },
         MG: { estado: "nada", consultado_em: "30/12/2026", total: 0, re: 0, autora: 0, ativos: 0, tribunais: [] },
@@ -320,6 +324,25 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
             assert.ok(await falta.evaluate(el => !el.closest("details") && el.getBoundingClientRect().bottom < innerHeight), `${onde}: à vista sem rolar`);
             assert.equal(await secao("dividas").locator("[data-fq-marca]").count(), 0, onde);
             assert.ok(await secao("dividas").locator('.fqQuadro .odLogo img[src*="pgfn"]').count(), `${onde}: a logo oficial na linha`);
+            if (cena === "pessoa") {
+                // Cada fonte abre o total, os registros em uma linha e o que fazer, sem repetir o nome da fonte.
+                const quadro = secao("dividas").locator(".fqQuadro");
+                await quadro.getByRole("button", { name: /Protestos em Cartório[^]*2\.610,00/ }).click();
+                const aberto = painel.filter({ hasText: "Protestos em Cartório" });
+                await aberto.getByText("3 Protestos, de 12/2025 a 06/2026").waitFor();
+                await aberto.getByText("Todos de R$ 870,00. Podem ser parcelas da mesma dívida.").waitFor();
+                assert.match(await aberto.locator(".frDebito").first().innerText(), /^Protesto de 12\/06\/2026\s+Campinas, SP\s+R\$\s*870,00$/, onde);
+                assert.doesNotMatch(await aberto.innerText(), /Não Informada|com a data de cada protesto/, onde);
+                await foto("divida-protestos");
+                await fechar();
+                await quadro.getByRole("button", { name: /Pendências Federais[^]*1\.003,18/ }).click();
+                const cadin = painel.filter({ hasText: "Pendências Federais" });
+                assert.match(await cadin.locator(".frDebito").last().innerText(), /^Pendência de 01\/04\/2026\s+Dívida ativa da União \(PGFN\)\s+R\$\s*793,18$/, onde);
+                await cadin.getByText("Esta fonte não diz qual é o tributo.").waitFor();
+                await cadin.getByRole("button", { name: /Consultar Dívida com a União/ }).waitFor();
+                await foto("divida-cadin");
+                await fechar();
+            }
             // O dado que diverge aparece uma vez só, no próprio campo, e vem primeiro no grupo.
             assert.equal(await secao("identidade").locator(".fqLinha", { hasText: "Diverge" }).count(), 0, onde);
             if (["cheia", "pessoa"].includes(cena)) assert.ok(await secao("identidade").locator("[data-fp-campo] .odSelo", { hasText: "Diverge" }).count(), onde);

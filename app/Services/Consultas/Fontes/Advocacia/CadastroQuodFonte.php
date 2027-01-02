@@ -65,7 +65,7 @@ class CadastroQuodFonte extends FonteSollosBase implements FonteSemComprovanteDa
 
     protected function origemBase(): string
     {
-        return 'Informação de bureau de crédito (base privada, Quod). Não é certidão e não substitui a '
+        return 'Informação de bureau de crédito (Quod). Não é certidão e não substitui a '
             .'consulta formal ao SPC/Serasa/Boa Vista.';
     }
 

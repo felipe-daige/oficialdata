@@ -125,15 +125,74 @@ function scoreVisual(ctx, score) {
     return topo + grafico(segmentos, segmentos[zonas.indexOf(zona)], valor, `Score ${valor}, ${zona.nome} na escala de 0 a 1.000`, esc);
 }
 
-function abrirScores(ctx, listaScore, origem) {
-    const { esc } = ctx.pecas, { abre, linha } = acoesDaFicha(ctx);
-    const conteudo = listaScore.map(score => {
-        const url = resultado(score.url);
-        return `<section class="fqCaixa"><div class="fcScore fcScoreGaveta">${scoreVisual(ctx, score)}</div>
-            ${linha(url ? "Ver Consulta" : "Consulta", score.data || "Data Não Informada",
-                url && (b => ctx.abrirResultado(url, b, () => abrirScores(ctx, listaScore, origem))))}</section>`;
-    }).join("");
-    abrirGaveta(ctx, { titulo: "Score por Base", conteudo, abre, origem });
+// O que a faixa quer dizer na prática. Só vale na escala de 0 a 1.000.
+const leituras = {
+    baixo: ["at", "Risco Alto de Atraso", "Para alugar ou vender a prazo, peça garantia ou fiador."],
+    medio: ["at", "Risco Médio de Atraso", "Confira as negativações e a renda antes de fechar."],
+    bom: ["ok", "Risco Baixo de Atraso", "O histórico nesta base favorece a aprovação."],
+};
+
+function conclusaoDoScore(ctx, score, negativadas) {
+    const { esc } = ctx.pecas, leitura = leituras[score.zona];
+    if (!leitura) {
+        return `<section class="fcConclusao" data-tom="nao"><b>${esc(score.faixa ? "Faixa " + score.faixa : "Faixa Não Informada")}</b>
+            <p>${esc(score.motivo || "A base devolveu o número sem dizer se é bom ou ruim.")}</p></section>`;
+    }
+    const [tom, titulo, texto] = leitura, proxima = zonas[zonas.findIndex(z => z.id === score.zona) + 1];
+    const ressalva = tom === "ok" && negativadas > 0;
+    return `<section class="fcConclusao" data-tom="${ressalva ? "at" : tom}"><b>${esc(titulo)}</b>
+        <p>${esc(ressalva ? "O score é bom, mas há negativação nesta base. Confira antes de fechar." : texto)}</p>
+        ${proxima ? `<p>${esc(`Faltam ${plural(proxima.inicio - score.valor, "ponto", "pontos")} para a faixa ${proxima.faixa}.`)}</p>` : ""}
+        ${score.motivo ? `<p>${esc("Motivo informado: " + score.motivo)}</p>` : ""}</section>`;
+}
+
+// A gaveta explica uma base por vez. As outras ficam na comparação, e o clique troca de base.
+function abrirScore(ctx, dados, score, origem, voltar) {
+    const { c, listaScore, fiadores } = dados, { esc, icon, dinheiro } = ctx.pecas, { abre, linha } = acoesDaFicha(ctx);
+    const reabrir = () => abrirScore(ctx, dados, score, origem, voltar);
+    const base = (c.bases ?? []).find(b => b.base === score.base);
+    const nome = score.nome || "Base Não Informada";
+    const achadas = (c.itens ?? []).map((item, i) => ({ item, i })).filter(({ item }) => item.bases?.includes(score.base));
+    const quantas = Math.max(achadas.length, base?.quantidade ?? 0);
+    const comValor = achadas.filter(({ item }) => item.valor != null);
+    const total = comValor.length && comValor.length === quantas ? comValor.reduce((n, { item }) => n + item.valor, 0) : null;
+    const renderizar = lista => lista.map(({ item, i }) => linha(item.credor || "Credor Não Informado", tempoDesde(item.data),
+        b => abrirNegativacao(ctx, c, i, b, reabrir), { valor: valorDe(ctx, item.valor) })).join("");
+    const restantes = achadas.slice(3), ocultas = quantas - achadas.length;
+    const negativacoes = base?.estado !== "respondeu" ? "" : lista(`${negacoes(quantas)} na ${nome}`, total != null && dinheiro(total),
+        quantas ? renderizar(achadas.slice(0, 3))
+            + (restantes.length ? `<details class="fcMais"><summary class="fqLink">Ver Mais ${restantes.length}<span class="fqIcone" aria-hidden="true">${icon("arrow")}</span></summary>${renderizar(restantes)}</details>` : "")
+            + (ocultas > 0 ? linha(plural(ocultas, "Registro sem Detalhes", "Registros sem Detalhes")) : "")
+            : linha("Nenhuma Dívida Informada", "Esta base respondeu e não trouxe negativação."), esc);
+
+    const comparacao = (c.bases ?? []).filter(b => b.base !== score.base && b.base !== "protestos").map(b => {
+        const marca = marcaBase(ctx, b), outro = listaScore.find(s => s.base === b.base);
+        const n = b.estado === "respondeu" ? Math.max(b.quantidade ?? 0, (c.itens ?? []).filter(item => item.bases?.includes(b.base)).length) : null;
+        if (b.estado === "falta") {
+            return b.fonte ? linha("Consultar a " + b.nome, "Pode ter dívida que não aparece aqui",
+                o => ctx.consultar({ familia: "credito", fonte: b.fonte, voltar: reabrir }, o), { marca }) : "";
+        }
+        const apoio = n == null ? "Sem Resposta" : negacoes(n);
+        return outro ? linha(b.nome, apoio, () => abrirScore(ctx, dados, outro, origem, voltar), { marca, valor: "Score " + inteiro.format(outro.valor) })
+            : linha(b.nome, apoio, null, { marca });
+    }).join("") + (c.protestos === "falta" ? linha("Consultar Protestos", "Dívidas levadas a cartório",
+        o => ctx.consultar({ familia: "dividas", fonte: "protestos", voltar: reabrir }, o), { categoria: "dividas" }) : "");
+
+    const url = resultado(score.url);
+    const acoes = (score.zona && score.zona !== "bom" && fiadores.length ? linha("Achar um Fiador", plural(fiadores.length, "pessoa ligada", "pessoas ligadas"),
+        b => abrirFiadores(ctx, fiadores, b, { voltar: reabrir }), { categoria: "vinculos" }) : "")
+        + (url ? linha("Ver Consulta Completa", [nome, score.data].filter(Boolean).join(", "),
+            b => ctx.abrirResultado(url, b, reabrir), { categoria: "certidoes" }) : "");
+    const conteudo = conclusaoDoScore(ctx, score, quantas)
+        + `<section class="fqCaixa"><div class="fcScore fcScoreGaveta">${scoreVisual(ctx, score)}</div></section>`
+        + negativacoes + lista("Outras Bases", "", comparacao, esc) + lista("Próximos Passos", "", acoes, esc);
+    const testar = !ctx.pj && Number.isFinite(c.renda) && c.renda > 0;
+    abrirGaveta(ctx, { titulo: "Score " + inteiro.format(score.valor), apoio: [nome, score.data && "Consultado em " + score.data].filter(Boolean).join(", "),
+        conteudo, abre, origem, voltar,
+        principal: testar ? { titulo: "Testar Aluguel ou Parcela", fazer: () => {
+            window.EstudioGaveta.fechar();
+            requestAnimationFrame(() => document.getElementById("fcParcela")?.focus());
+        } } : null });
 }
 
 function prazoNoCadastro(ctx, item) {
@@ -437,7 +496,7 @@ const credito = {
         const c = ctx.leitura?.credito ?? {};
         const dados = informacoesDaFicha(ctx, c);
         const acoes = acoesDaFicha(ctx), { abre } = acoes, { esc, icon } = ctx.pecas;
-        const { score, listaScore, fiadores, bens } = dados;
+        const { score, fiadores, bens } = dados;
         const anterior = memoria.get(ctx);
         memoria.set(ctx, { dados, abre, parcela: anterior?.parcela ?? "" });
         const passos = atalhos(ctx, c, fiadores, bens, acoes);
@@ -448,9 +507,9 @@ const credito = {
         if (!consultado(c)) {
             return `<div class="fqQuadro fcTela">${semResposta || '<div data-credito-passo></div>'}${renda}${passos}</div>`;
         }
-        abre.score = b => abrirScores(ctx, listaScore, b);
+        abre.score = b => abrirScore(ctx, dados, score, b);
         const rotuloScore = score && ["Score " + inteiro.format(score.valor), score.nome,
-            nomeZona(score.zona), score.faixa && "Faixa " + score.faixa, "Ver Score por Base"].filter(Boolean).join(", ");
+            nomeZona(score.zona), score.faixa && "Faixa " + score.faixa, "Entender Este Score"].filter(Boolean).join(", ");
         const quadroScore = score ? `<button type="button" class="fqLinha fqCaixa fcScore" data-fq-abre="score" aria-haspopup="dialog"
             aria-label="${esc(rotuloScore)}">${scoreVisual(ctx, score)}
             <span class="fqIcone" aria-hidden="true">${icon("arrow")}</span></button>` : "";

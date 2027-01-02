@@ -707,8 +707,10 @@ final class LeituraDaFicha
                     $uniaoAberta = $uniaoAberta || $aberta;
                     $daUniao[] = $valor;
                 }
-                $itens[] = ['id' => $chave.'-'.$linha['resultado_id'].'-'.$i,
-                    'titulo' => $credor ?? $r['receita'] ?? $r['descricao'] ?? DividaEstudio::orgao($r) ?? $r['origem'] ?? $linha['titulo'],
+                $nome = $r['cartorio'] ?? $credor ?? $r['receita'] ?? $r['descricao'] ?? DividaEstudio::orgao($r) ?? $r['origem'] ?? null;
+                $itens[] = ['id' => $chave.'-'.$linha['resultado_id'].'-'.$i, 'titulo' => $nome ?? $linha['titulo'],
+                    // Sem nome próprio, a tela identifica o registro pela data, e não pelo nome da fonte.
+                    'sem_nome' => $nome === null, 'dia' => $data, 'lugar' => DividaEstudio::lugar($r), 'consultado_em' => TextoComprovante::data($linha['consultado_em'] ?? null),
                     'fonte' => $chave, 'origem' => $linha['origem'], 'valor' => $valor,
                     'data' => $data === null ? null : substr($data, 6).'-'.substr($data, 3, 2), 'situacao' => $situacao,
                     'soma' => $soma, 'fora' => $pago ? 'pago' : ($repetido ? 'repetido' : null), 'url' => $linha['detalhes_url']] + DividaEstudio::pendencias($r);
@@ -777,7 +779,7 @@ final class LeituraDaFicha
                 continue;
             }
             $estado = $dados['consultada'] ? ($dados['respondeu'] ? 'respondeu' : 'falha') : 'falta';
-            $bases[] = compact('base', 'nome', 'fonte', 'estado') + ['url' => $recentes[$fonte]['detalhes_url'] ?? null];
+            $bases[] = compact('base', 'nome', 'fonte', 'estado') + ['quantidade' => $dados['quantidade'], 'url' => $recentes[$fonte]['detalhes_url'] ?? null];
             if ($dados['score'] === null) {
                 continue;
             }

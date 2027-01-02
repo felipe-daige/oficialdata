@@ -349,9 +349,10 @@ async function testar(width, tema) {
         assert.ok(await score.evaluate(el => el.getBoundingClientRect().height >= 44));
         assert.ok(await credor.evaluate(el => el.getBoundingClientRect().height >= 44));
         await score.click();
-        await g.getByRole("heading", { name: "Score por Base" }).waitFor();
+        await g.getByRole("heading", { name: "Score 138" }).waitFor();
         const numeros = g.locator(".fcPino b, .fcNumero");
-        assert.deepEqual(await numeros.allTextContents(), ["138", "2"]);
+        assert.deepEqual(await numeros.allTextContents(), ["138"]);
+        await g.getByRole("button", { name: /Serasa[\s\S]*Score 2/ }).waitFor();
         assert.ok(await numeros.evaluateAll(els => els.every(el => el.offsetHeight < 38)),
             "O score deve caber em uma linha");
         await g.getByRole("button", { name: "Fechar Painel" }).click();

@@ -231,7 +231,7 @@ it('remete à parte de dívidas e imprime uma linha por credor ou cartório', fu
         ->toMatch('/Protestos 3 Protestos Consta Pág\. 2/u')
         ->toMatch('/Dívidas .*?Consta Pág\. 2/u')
         ->and(implode(' ', array_slice($paginas, 1)))->toContain(
-            'Score 138, Baixo', 'Estimativa do bureau', 'Base privada de crédito, não é certidão.',
+            'Score 138, Baixo', 'Estimativa do bureau', 'Informação de bureau de crédito, não é certidão.',
             '2 Registros em 1 Credor', 'CREDOR MODELO LTDA 2 02/03/2025 R$ 300,30', 'Consulta em 22/12/2026',
             '3 Registros em 1 Cartório', 'Cartório Exemplo', 'Valor Não Informado', 'Dívida Ativa', 'PGE-SP',
         );
@@ -341,7 +341,7 @@ it('reúne o crédito mais recente por base da ficha e mantém o acervo separado
     [$f] = app(Ficha::class)->montar($conta->id, $pessoa, [], ['credito_reunido' => $r]);
     $html = view('pdf.ficha._dividas', compact('f'))->render();
     expect(str_replace("\u{A0}", ' ', $html))->toContain('R$ 100,25', 'R$ 800,00', 'BANCO MODELO S.A.', 'Boa Vista, Serasa',
-        'Score 138', 'Score 2', 'Quod', 'Sem Resposta sobre Negativações', 'Base privada de crédito, não é certidão.');
+        'Score 138', 'Score 2', 'Quod', 'Sem Resposta sobre Negativações', 'Informação de bureau de crédito, não é certidão.');
 
     $this->app->forgetInstance(\App\Support\AccountContext::class);
     $this->actingAs($outraConta);
