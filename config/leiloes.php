@@ -5,6 +5,7 @@ use App\Services\Leiloes\D1Lance;
 use App\Services\Leiloes\FrazaoLeiloes;
 use App\Services\Leiloes\GloboLeiloes;
 use App\Services\Leiloes\GrupoLance;
+use App\Services\Leiloes\LeiloesJudiciais;
 use App\Services\Leiloes\MegaLeiloes;
 use App\Services\Leiloes\WebLeiloes;
 use App\Services\Leiloes\ZukLeiloes;
@@ -67,6 +68,15 @@ return [
             'proibidos' => [],
             'queries_proibidas' => [],
             'minimo' => 6,
+            'pausa' => 1,
+        ],
+        // A página seguinte das listas ("?pagina=") é fechada pelo robots e não é pedida.
+        'judiciais' => [
+            'classe' => LeiloesJudiciais::class,
+            'hosts' => ['www.leiloesjudiciais.com.br'],
+            'proibidos' => ['/busca'],
+            'queries_proibidas' => ['amp', 's', 'search', 'replytocom', 'pagina'],
+            'minimo' => 20,
             'pausa' => 1,
         ],
         // O robots da D1 pede 20 segundos entre páginas: a leitura leva cerca de 25 minutos.
