@@ -213,7 +213,12 @@ it('acha o cartório pelo código e libera a matrícula, e não oferece matrícu
 });
 
 it('o imóvel do IPTU leva a achar a matrícula e já traz a inscrição para a certidão', function () {
+    $fonte = Mockery::mock(Fonte::class);
+    $fonte->shouldReceive('pronta')->andReturn(true);
+    $fonte->shouldReceive('foraDeCobertura')->andReturn(null);
     $catalogo = $this->partialMock(CatalogoFontesAvulsas::class);
+    $catalogo->shouldReceive('fonteDe')->andReturn($fonte);
+    $catalogo->shouldReceive('aceitaTipo')->andReturn(true);
     $catalogo->shouldReceive('gruposPorChave')->andReturnUsing(fn ($conta, $chaves) => [['fontes' => array_map(
         fn ($chave) => ['chave' => $chave, 'selecionavel' => true, 'preco' => 0.5], $chaves)]]);
     $bem = BemEncontrado::create(['user_id' => $this->admin->id, 'alvo_tipo' => 'participante', 'alvo_documento' => '52998224725',
