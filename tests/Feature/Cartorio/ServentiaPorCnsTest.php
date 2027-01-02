@@ -45,6 +45,14 @@ it('com dois cartórios na cidade, só o número escrito no nome fecha; sem ele,
     expect(app(ServentiaPorCns::class)->resolver('111111')['cartorio'])->toBe(2);
 });
 
+it('dois números diferentes no nome não fecham o cartório: errar aqui compra a matrícula errada', function () {
+    serventiaCatalogo('MS', 'Dourados', 1);
+    serventiaCatalogo('MS', 'Dourados', 2);
+    cnjServentiaFake('164368', '1º serviço notarial e de registro de imóveis da 2ª circunscrição', 'Dourados', 'MS');
+    expect(app(ServentiaPorCns::class)->resolver('164368')['cartorio'])->toBeNull()
+        ->and(ServentiaPorCns::ordinalDoNome('DOURADOS - REGISTRO DE IMÓVEIS DA 2° CIRCUNSCRIÇÃO'))->toBe(2);
+});
+
 it('com dois cartórios na cidade e nenhum número no nome, vai a cidade sem número', function () {
     serventiaCatalogo('MS', 'Dourados', 1);
     serventiaCatalogo('MS', 'Dourados', 2);

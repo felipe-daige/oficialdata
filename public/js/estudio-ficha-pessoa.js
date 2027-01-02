@@ -616,8 +616,9 @@ function precoAtalho(ctx, chave) {
 const IMOVEIS_A_VISTA = 6;
 
 // A frase que abre a gaveta: de quem é e se há algum problema. Só afirma o que a matrícula disse.
-function conclusaoDoBem(ctx, etapa, { penhora, onus = [] } = {}) {
+function conclusaoDoBem(ctx, etapa, { penhora, onus = [] } = {}, uniao = false) {
     const dele = ctx.pj ? "da empresa" : ctx.feminino === true ? "dela" : ctx.feminino === false ? "dele" : "desta pessoa";
+    if (uniao) return ["in", `Imóvel da União, em uso no nome ${ctx.pj ? "da empresa" : dele}.`];
     if (etapa === "vendeu") return ["in", `Já foi ${dele}. Não é mais.`];
     if (etapa === "lida") return ["in", `A matrícula foi lida e não confirma que é ${dele}.`];
     if (etapa !== "dona") return ["in", `Pode ser ${dele}. A matrícula confirma.`];
@@ -635,6 +636,55 @@ function avisoDaLeitura(data) {
     return `<p class="fpAvisoBem">Matrícula de ${tempo} atrás. Consulte de novo antes de fechar negócio.</p>`;
 }
 
+// As consultas que servem a este imóvel, com preço. O servidor diz quais já foram feitas e o dado que falta.
+const CONSULTAS_A_VISTA = 4;
+async function consultasDoBem(ctx, bem, el, gaveta) {
+    const { esc, icon, iconeCategoria } = ctx.pecas, { principal } = gaveta;
+    const { barra, caixa, repetir } = esqueletoEstudio;
+    const titulo = "<h3>Consultas deste Imóvel</h3>";
+    const aguarda = principal?.hasAttribute("disabled");
+    el.innerHTML = titulo + `<div class="fqCaixa" aria-hidden="true">${repetir(3, () => `<div class="fqLinha">${caixa(38, 38, 12)}<span class="fqTexto"><b>${barra(140)}</b><small>${barra(170)}</small></span>${barra(56)}</div>`)}</div>`;
+    const lidos = ctx.imoveisLidos ??= new Map();
+    let dados;
+    try {
+        if (!lidos.has(bem.bem_id)) lidos.set(bem.bem_id, ctx.imovel(bem.bem_id));
+        dados = await lidos.get(bem.bem_id);
+    } catch {
+        lidos.delete(bem.bem_id);
+        if (!gaveta.vigente()) return;
+        el.innerHTML = titulo + '<p class="fpMotivo">As consultas não carregaram. Abra o imóvel para tentar de novo.</p>';
+        return;
+    }
+    if (!gaveta.vigente()) return;
+    const consultas = (dados.consultas ?? []).filter(c => ["consultar", "falta"].includes(c.estado) && c.fontes?.length);
+    const pedir = (c, origem) => c.falta && imovelEstudio.editavel(c.falta.campo)
+        ? imovelEstudio.informar({ consulta: c, titulo: texto(bem.titulo), origem, gravar: valor => ctx.imovel(bem.bem_id, valor),
+            pronto(novo) { lidos.set(bem.bem_id, Promise.resolve(novo)); gaveta.reabrir(); } })
+        : ctx.consultar({ fontes: c.fontes, campos: c.campos }, origem);
+    const matricula = consultas.find(c => c.chave === "matricula");
+    if (aguarda) {
+        principal.disabled = !matricula;
+        if (matricula) {
+            if (matricula.estado === "consultar") principal.insertAdjacentHTML("beforeend", partes.preco(ctx, matricula.selo));
+            principal.onclick = e => { e.stopPropagation(); pedir(matricula, principal); };
+        }
+    }
+    // Ler a matrícula já é o botão azul, menos no imóvel que já foi lido.
+    const outras = consultas.filter(c => c !== matricula || !(aguarda || bem.atalho))
+        .map(c => c === matricula ? { ...c, titulo: "Ler Matrícula de Novo", apoio: "Dono e Ônus Atualizados" } : c)
+        .sort((a, b) => !!a.falta - !!b.falta);
+    const aviso = aguarda && !matricula ? "A consulta da matrícula está indisponível agora."
+        : aguarda && matricula.falta ? `Para ler a matrícula, informe: ${matricula.falta.rotulo}.` : "";
+    const vistas = outras.slice(0, CONSULTAS_A_VISTA);
+    el.innerHTML = (aviso ? `<p class="fpMotivo">${esc(aviso)}</p>` : "") + (outras.length ? titulo + `<div class="fqCaixa">${vistas.map((c, i) =>
+        `<button type="button" class="fqLinha" data-fp-consulta="${i}" aria-haspopup="dialog">${iconeCategoria(c.icone)}<span class="fqTexto"><b>${esc(c.titulo)}</b><small>${esc(c.falta ? "Informar " + c.falta.rotulo : c.apoio)}</small></span>
+            ${c.falta ? "" : partes.preco(ctx, c.selo)}<span class="fqIcone" aria-hidden="true">${icon("arrow")}</span></button>`).join("")}</div>` : "");
+    el.onclick = e => {
+        const b = e.target.closest("[data-fp-consulta]");
+        if (b) { e.stopPropagation(); pedir(vistas[b.dataset.fpConsulta], b); }
+    };
+}
+
 // Cada bem é uma linha com um selo. As etapas, o valor e as ações ficam na gaveta.
 function itensBens(ctx) {
     const leituras = ctx.leitura?.bens ?? {}, imoveis = ctx.imoveis ?? [];
@@ -648,7 +698,7 @@ function itensBens(ctx) {
         const passos = ["Achado", leitura?.lida_em ? "Lida em " + leitura.lida_em : nivel > 0 ? "Matrícula Lida" : "Ler Matrícula",
             nivel === 3 ? vendeu : nivel === 2 ? (titularidade === "Titular" ? "Titularidade Confirmada" : titularidade) : "Confirmar Titularidade"];
         const onus = leitura?.onus ?? [], penhora = leitura?.penhora;
-        const estado = !imovel ? undefined : nivel === 3 ? ["in", vendeu] : penhora ? ["at", "Com Penhora"] : onus.length ? ["at", "Com Ônus"]
+        const estado = !imovel ? undefined : bem.uniao ? ["in", "Da União"] : nivel === 3 ? ["in", vendeu] : penhora ? ["at", "Com Penhora"] : onus.length ? ["at", "Com Ônus"]
             : nivel < 1 ? ["falta", "Ler Matrícula"] : penhora === false ? ["ok", "Sem Penhora"] : nivel === 2 ? ["ok", titularidade] : ["in", "Matrícula Lida"];
         const linhasDoBem = (bem.linhas ?? []).map(f => [f.rotulo, f.valor]);
         const dados = [["Endereço", imovel && !linhasDoBem.some(([, v]) => v === bem.endereco) && bem.endereco], ["Detalhe", !imovel && bem.endereco && bem.apoio],
@@ -657,21 +707,24 @@ function itensBens(ctx) {
         // Cada ônus aparece uma vez, a penhora primeiro. Sem ônus, a ausência de penhora também informa.
         const nomesOnus = [...new Set([...(penhora ? ["Penhora"] : []), ...onus.map(t => tituloEstudio(t))])];
         const marcas = nomesOnus.length ? nomesOnus.map(t => ["at", t]) : penhora === false ? [["ok", "Sem Penhora"]] : [];
-        const [tomFrase, frase] = imovel ? conclusaoDoBem(ctx, etapas[nivel], leitura) : [];
+        const [tomFrase, frase] = imovel ? conclusaoDoBem(ctx, etapas[nivel], leitura, bem.uniao) : [];
         // O cartão do imóvel, com o desenho, mora na gaveta.
         const fatos = [bem.endereco && bem.apoio, valor].filter(Boolean).map(v => `<small>${ctx.pecas.esc(texto(v))}</small>`).join("")
             + (marcas.length ? `<div class="fpMarcas">${marcas.map(([tom, t]) => selo(ctx, tom, t)).join("")}</div>` : "");
         const cartao = () => `<p class="fpConclusao" data-tom="${tomFrase}">${ctx.pecas.esc(frase)}</p><article class="fpBem">${globalThis.maqueteEstudio ? `<div class="fpMaquete">${globalThis.maqueteEstudio(bem.desenho || "pista")}</div>` : ""}
-            ${fatos && `<div class="fpFatosBem">${fatos}</div>`}${partes.passos(passos, Math.min(3, nivel + 1))}</article>`;
+            ${fatos && `<div class="fpFatosBem">${fatos}</div>`}${bem.uniao ? "" : partes.passos(passos, Math.min(3, nivel + 1))}</article>`;
         const preco = imoveis.includes(bem) && bem.atalho?.chave && precoAtalho(ctx, bem.atalho.chave);
         return {
             id: "bem-" + posicao, titulo: texto(bem.titulo), apoio: texto(bem.endereco || bem.apoio), selo: estado, dados,
             ...(!imovel && { categoria: /veiculo|placa/.test(bem.tipo) ? "carro" : "bens" }),
             topo: imovel ? cartao()
-                + avisoDaLeitura(leitura?.lida_em) + (!bem.atalho && bem.motivo ? `<p class="fpMotivo">${ctx.pecas.esc(bem.motivo)}</p>` : "") : "",
+                + avisoDaLeitura(leitura?.lida_em) : "",
+            ...(imovel && idPositivo(bem.bem_id) && ctx.imovel && ctx.consultar && { extra: (el, gaveta) => consultasDoBem(ctx, bem, el, gaveta) }),
             ...(imovel && { lista: () => itensBens(ctx).filter(x => x.lista) }),
             acoes: [
                 preco && ctx.consultar && { titulo: "Ler Matrícula", icone: "busca", preco, fazer: b => ctx.consultar({ fontes: [bem.atalho.chave], campos: bem.atalho.campos }, b) },
+                !preco && imoveis.includes(bem) && nivel < 1 && !bem.uniao && ctx.imovel && ctx.consultar && idPositivo(bem.bem_id)
+                    && { titulo: "Ler Matrícula", icone: "busca", espera: true, fazer() {} },
                 imovel && idPositivo(bem.bem_id) && { titulo: "Abrir Imóvel", icone: "casa", fazer() {
                     globalThis.EstudioGaveta.fechar();
                     location.hash = "#imovel/" + bem.bem_id;

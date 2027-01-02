@@ -6,8 +6,12 @@ const coluna = html => `<span class="fqSelo">${html}</span>`;
 const icone = (nome, icon = window.iconeEstudio) => nome ? `<span class="fqIcone" aria-hidden="true">${icon(nome)}</span>` : "";
 const botao = (classe, atributos, html) => `<button type="button" class="${classe}" ${atributos}>${html}</button>`;
 const texto = (esc, titulo, apoio) => `<span class="fqTexto"><b>${esc(informado(titulo))}</b>${apoio ? `<small>${esc(apoio)}</small>` : ""}</span>`;
-const preco = (ctx, valor) => valor == null || valor === "" ? "" :
-    `<span class="fqPreco">${ctx.pecas.esc(typeof valor === "number" ? ctx.pecas.dinheiro(valor) : valor)}</span>`;
+// Na gaveta o preço fica em uma linha só: "Desde" no lugar de "A Partir de", que não cabe no botão do celular.
+function preco(ctx, valor) {
+    if (valor == null || valor === "") return "";
+    const texto = String(typeof valor === "number" ? ctx.pecas.dinheiro(valor) : valor).replace(/^A Partir de /i, "Desde ");
+    return `<span class="fqPreco">${ctx.pecas.esc(texto)}</span>`;
+}
 const atributo = (esc, valor) => esc(String(valor)).replace(/"/g, "&quot;");
 
 // Toda linha tem figura: a logo oficial do órgão ou, sem ela, o ícone da categoria.
@@ -87,16 +91,19 @@ function abrirItem(ctx, item, origem, voltar) {
         `<div><dt>${esc(nome)}</dt><dd>${item.selo?.[1] === valor ? selo(...item.selo) : esc(informado(valor))}</dd></div>`).join("")}</dl>` : "";
     function acao(a) {
         const destaque = a === principal;
-        return botao(destaque ? "fqPrincipal" : "fqLinha", `data-fq-acao="${acoes.indexOf(a)}"`,
+        return botao(destaque ? "fqPrincipal" : "fqLinha", `data-fq-acao="${acoes.indexOf(a)}"${a.espera ? " disabled" : ""}`,
             icone(a.icone, icon) + texto(esc, a.titulo, a.apoio) + preco(ctx, a.preco) + (destaque ? "" : icone("arrow", icon)));
     }
     const outras = acoes.filter(a => a !== principal);
-    const corpo = bloco((item.topo ?? "") + (!item.topo && item.selo && !campos.some(([, valor]) => valor === item.selo[1]) ? selo(...item.selo) : "") + dados
+    const corpo = bloco((item.topo ?? "") + (!item.topo && item.selo && !campos.some(([, valor]) => valor === item.selo[1]) ? selo(...item.selo) : "")
+        // O que só o servidor sabe entra aqui depois, antes dos dados.
+        + (item.extra ? '<div class="fqExtra"></div>' : "") + dados
         + (outras.length ? `<div class="fqCaixa">${outras.map(acao).join("")}</div>` : ""));
     // Item de uma lista: Anterior e Próximo trocam o conteúdo sem fechar a gaveta.
     const lista = item.lista?.() ?? [], posicao = lista.findIndex(x => x.id === item.id), varios = lista.length > 1 && posicao >= 0;
     const ir = (passo, rotulo) => `<button type="button" class="fqIr" data-fq-ir="${passo}" aria-label="${rotulo}"${lista[posicao + passo] ? "" : " disabled"}>${icone("arrow", icon)}</button>`;
-    const pe = (principal || varios) && bloco((varios ? ir(-1, "Imóvel Anterior") : "") + (principal ? acao(principal) : "") + (varios ? ir(1, "Próximo Imóvel") : ""), varios ? "fqPe fqPeLista" : "fqPe");
+    const setas = varios && bloco(ir(-1, "Imóvel Anterior") + ir(1, "Próximo Imóvel"), "fqSetas");
+    const pe = principal && bloco(acao(principal), "fqPe");
     function executar(e) {
         const passo = Number(e.target.closest("[data-fq-ir]")?.dataset.fqIr);
         if (passo) {
@@ -109,7 +116,13 @@ function abrirItem(ctx, item, origem, voltar) {
     }
     corpo.onclick = executar;
     if (pe) pe.onclick = executar;
+    if (setas) setas.onclick = executar;
+    const extra = corpo.querySelector(".fqExtra");
     window.EstudioGaveta.abrir({ tamanho: "menor", titulo: informado(item.titulo), apoio: varios ? `Imóvel ${posicao + 1} de ${lista.length}` : item.apoio, corpo, pe, origem, voltar });
+    // As setas ficam no topo, ao lado de fechar: o botão de baixo usa a largura toda e o preço cabe em uma linha.
+    if (setas) window.EstudioGaveta.el.querySelector('[data-a="close"]').before(setas);
+    if (extra) item.extra(extra, { principal: pe?.querySelector(".fqPrincipal"), vigente: () => window.EstudioGaveta.vigente(corpo),
+        reabrir: () => abrirItem(ctx, item, origem, voltar) });
 }
 
 const normalizar = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -304,4 +317,4 @@ function ligar(el, ctx, mapa = {}) {
     return () => el.removeEventListener("click", clicar);
 }
 
-export const partes = { quadro, falta, secoes, grupos, abrirGrupo, abrirItem, sugestao, comoFoi, passos, ligar };
+export const partes = { quadro, falta, secoes, grupos, abrirGrupo, abrirItem, sugestao, comoFoi, passos, preco, ligar };
