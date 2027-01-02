@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dashboard;
 use App\Models\AccountMember;
 use App\Models\ConsultaLote;
 use App\Models\Investigacao;
+use App\Models\Pessoa;
 use App\Models\RelatorioPedido;
 use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
@@ -28,6 +29,7 @@ use App\Services\Investigacao\LigadosDaPessoa;
 use App\Services\Investigacao\ListaCasosEstudio;
 use App\Services\Investigacao\LoteEstudio;
 use App\Services\Investigacao\PontePessoaEstudio;
+use App\Services\Investigacao\ProcessosDaPessoa;
 use App\Services\Investigacao\ResolverAlvoPorSemente;
 use App\Services\Investigacao\ResultadoPorPessoa;
 use App\Services\Investigacao\SincronizarAcervo;
@@ -1543,6 +1545,42 @@ class EstudioController
         $linhas = $pessoas->agrupar($lote)[$chave] ?? abort(404);
 
         return response()->json($leitura->ler($lote, $linhas))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function processosPerfil(int $id, Request $request, FichaPessoa $fichas, ProcessosDaPessoa $processos)
+    {
+        $conta = $this->conta();
+        $pessoa = DB::table('pessoas')->where(['user_id' => $conta, 'id' => $id])->firstOrFail(['nome', 'documento']);
+        $pedido = $this->pedidoProcessos($request);
+        $ficha = $fichas->paraDocumento($conta, $pessoa->documento, comIndicadores: true, comBlocos: true);
+        $leitura = $processos->ler($ficha['historico'], $ficha['resumo']['nome'] ?? $pessoa->nome ?? '');
+
+        return response()->json($processos->pagina($leitura, $pedido, $conta))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function processosLote(int $id, string $chave, Request $request, ResultadoPorPessoa $pessoas, ProcessosDaPessoa $processos)
+    {
+        $conta = $this->conta();
+        $lote = ConsultaLote::where('user_id', $conta)->findOrFail($id);
+        $linhas = $pessoas->agrupar($lote)[$chave] ?? abort(404);
+        $pedido = $this->pedidoProcessos($request);
+        $cadastro = str_starts_with($chave, 'p:') ? Pessoa::where('user_id', $conta)->find(substr($chave, 2)) : null;
+        $dados = $pessoas->respostasDaPessoa($lote, $chave, $linhas, $cadastro);
+        $leitura = $processos->ler($dados['respostas'], $dados['nome'] ?? '');
+
+        return response()->json($processos->pagina($leitura, $pedido, $conta))->header('Cache-Control', 'private, no-store');
+    }
+
+    private function pedidoProcessos(Request $request): array
+    {
+        $lado = 'nullable|string|in:re,autora,sem_lado';
+
+        return $request->validate([
+            'lado' => $lado, 'fontes' => 'array|list', 'fontes.*' => 'required|string',
+            'busca' => 'nullable|string|max:80', 'filtro' => 'nullable|string|in:ativos,recentes,parados,mesmo_nome',
+            'tribunal' => 'nullable|string', 'filtro_lado' => $lado, 'ordem' => 'in:valor,ato,novo', 'inicio' => 'integer|min:0',
+            'ate' => 'nullable|string|max:120',
+        ]);
     }
 
     public function vinculo(Request $request, AcervoInvestigativo $acervo, int $id)

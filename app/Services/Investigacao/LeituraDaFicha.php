@@ -8,7 +8,6 @@ use App\Services\Arquivos\ArquivoUsuarioService;
 use App\Services\Cartorio\LeituraMatricula;
 use App\Services\Investigacao\Cruzamento\ExtratorAtomos;
 use App\Services\Investigacao\Cruzamento\Normalizador;
-use App\Services\Relatorios\Conhecer\ComposicaoConhecer;
 use App\Services\Relatorios\LeitorResultados;
 use App\Support\Bem;
 use App\Support\CertidaoBadge;
@@ -21,9 +20,7 @@ use App\Support\Mapas\EnderecoTexto;
 use App\Support\Monitoramento\TribunalCnj;
 use App\Support\NomeFonte;
 use App\Support\Parentesco;
-use App\Support\Pdf\ResultadoFonte;
 use App\Support\Pdf\TextoComprovante;
-use App\Support\Reports\LaudoPessoa;
 use App\Support\Uf;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Arr;
@@ -31,7 +28,7 @@ use Illuminate\Support\Str;
 
 final class LeituraDaFicha
 {
-    public function __construct(private LeitorResultados $leitor, private ArquivoUsuarioService $arquivos) {}
+    public function __construct(private LeitorResultados $leitor, private ArquivoUsuarioService $arquivos, private ProcessosDaPessoa $processos) {}
 
     /**
      * @param  array<string, string>  $escolhas  O valor que a conta escolheu em cada campo que diverge.
@@ -51,7 +48,7 @@ final class LeituraDaFicha
             $recentes[$chave] ??= $linha;
             $categoria = FamiliaEstudio::categoria($chave);
             $porCategoria[$categoria][$chave] ??= $linha;
-            if ($this->respondeu($linha)) {
+            if (self::respondeu($linha)) {
                 $respondidas[$chave] ??= $linha;
             }
 
@@ -63,7 +60,7 @@ final class LeituraDaFicha
             $sigla = config("orgaos.siglas.{$chave}") ?: $nome;
             $fonte = ['chave' => $chave, 'sigla' => $sigla, 'nome' => $nome, 'data' => $data, 'autor' => null, 'url' => $url, 'pdf' => $pdf];
             $fontes[$categoria][$chave] ??= $fonte;
-            if ($this->respondeu($linha)) {
+            if (self::respondeu($linha)) {
                 $metadados[$chave] ??= Arr::only($fonte, ['chave', 'nome', 'data', 'url']);
             }
             $historico[] = ['tipo' => 'consulta', 'icone' => 'doc', 'titulo' => $linha['titulo'],
@@ -293,7 +290,7 @@ final class LeituraDaFicha
                 'fontes' => $fontes ? array_map('array_values', $fontes) : null];
     }
 
-    private function respondeu(array $linha): bool
+    public static function respondeu(array $linha): bool
     {
         return ($linha['estado'] === 'Consultado' || $linha['chave'] === 'cadastro' && ! empty($linha['bloco']['razao_social']))
             && ($linha['indicador']['estado'] ?? null) !== 'atencao'
@@ -305,7 +302,7 @@ final class LeituraDaFicha
     /** Os valores entre os quais a conta pode escolher, por campo da identidade. */
     public function valoresDaIdentidade(array $ficha, array $informados = []): array
     {
-        $cadastro = collect($ficha['historico'])->first(fn ($l) => $l['chave'] === 'cadastro' && $this->respondeu($l))['bloco'] ?? [];
+        $cadastro = collect($ficha['historico'])->first(fn ($l) => $l['chave'] === 'cadastro' && self::respondeu($l))['bloco'] ?? [];
         $grupos = $this->identidade($ficha, $cadastro, [])['grupos'] ?? [];
         $valores = [];
         foreach (array_merge(...array_column($grupos, 'campos')) as $campo) {
@@ -645,7 +642,7 @@ final class LeituraDaFicha
         $cadin = DividaEstudio::CADIN;
         foreach (['pgfn_devedores', 'protestos', 'pge_sp_divida_ativa', ...$cadin] as $chave) {
             $linha = $recentes[$chave] ?? null;
-            if ($linha === null || ! $this->respondeu($linha)) {
+            if ($linha === null || ! self::respondeu($linha)) {
                 continue;
             }
             $divida = $linha['divida'] ?? null;
@@ -768,72 +765,23 @@ final class LeituraDaFicha
             'desde' => $desde, 'divida_uniao' => $uniao];
     }
 
-    private function processos(array $fontes, string $nome): array
+    private function processos(array $historico, string $nome): array
     {
-        if ($fontes === []) {
+        ['itens' => $todos, 'tribunais' => $tribunais, 'falhas' => $falhas, 'valores' => $ativos] = $this->processos->ler($historico, $nome);
+        if ($tribunais === []) {
             return [null, 0];
         }
 
         $zero = ['total' => 0, 're' => 0, 'autora' => 0, 'ativos' => 0];
         $ufs = array_fill_keys(Uf::TODAS, ['estado' => 'nao', 'consultado_em' => null] + $zero + ['tribunais' => []]);
-        $todos = $tribunais = $sem_uf = [];
-        $falhas = 0;
-        foreach ($fontes as $chave => $linha) {
-            $sigla = ComposicaoConhecer::tribunal($chave);
-            $nomeTribunal = $sigla ? strtoupper($sigla) : $linha['origem'];
-            $uf = $this->ufDoTribunal($sigla);
-            $dados = [$chave => $linha['bloco']];
-            $registros = array_values(array_filter($this->leitor->registros($dados, $chave), 'is_array'));
-            $publicado = $linha['bloco']['total_registros'] ?? $linha['bloco']['total_processos'] ?? null;
-            $total = max(count($registros), is_numeric($publicado) ? (int) $publicado : 0);
-            $situacao = $this->leitor->situacao($dados, $chave);
-            $respondeu = $this->respondeu($linha) && ($total > 0 || $situacao === LeitorResultados::NEGATIVA
-                || is_numeric($publicado) && (int) $publicado === 0
-                || is_array($linha['bloco']['processos'] ?? $linha['bloco']['registros'] ?? $linha['bloco']['resultados'] ?? null));
-            $falhas += (int) ! $respondeu;
-            $ids = [];
-            if ($respondeu) {
-                foreach ($registros as $i => $r) {
-                    $numero = preg_replace('/\D/', '', (string) ($r['processo'] ?? $r['numero'] ?? $r['numero_processo'] ?? $r['numero_cnj'] ?? $r['cnj'] ?? ''));
-                    $id = strlen($numero) === 20 ? $numero : "{$chave}:{$i}";
-                    $recurso = preg_match('/segundo_grau|_g2$|^(stj|tst|tse|stf)$|_(stj|tst|tse|stf)$/', $chave) === 1;
-                    $papel = LaudoPessoa::papel($r, $nome, $recurso)
-                        ?? LaudoPessoa::papel(['classe' => $r['classe'] ?? '', 'parte_consultada' => ResultadoFonte::papel($r).':'], $nome, $recurso);
-                    $ativo = ResultadoFonte::ativo($r);
-                    $ids[$id] = true;
-                    $todos[$id] ??= ['papeis' => [], 'ativo' => false, 'valor' => null];
-                    if ($papel !== null) {
-                        $todos[$id]['papeis'][$papel] = true;
-                    }
-                    if ($ativo) {
-                        $todos[$id]['ativo'] = true;
-                        $todos[$id]['valor'] ??= Dinheiro::lerReais($r['normalizado_valor_acao'] ?? $r['normalizado_valor_causa']
-                            ?? $r['valor_acao'] ?? $r['valor_causa'] ?? $r['valor'] ?? null);
-                    }
-                }
-            }
-            $grupo = $sigla ?? $chave;
-            $tribunais[$grupo] ??= ['uf' => $uf, 'nome' => $nomeTribunal, 'chave' => $chave, 'url' => $linha['detalhes_url'],
-                'em' => TextoComprovante::data($linha['consultado_em']), 'falhou' => false, 'ids' => [], 'total_fonte' => 0,
-                'positivo' => false];
-            $t = &$tribunais[$grupo];
-            $t['falhou'] = $t['falhou'] || ! $respondeu;
-            $t['ids'] += $ids;
-            if ($respondeu) {
-                $t['total_fonte'] = max($t['total_fonte'], $total);
-                $t['positivo'] = $t['positivo'] || $situacao === LeitorResultados::POSITIVA;
-            }
-            unset($t);
-        }
-
+        $sem_uf = [];
         $contagem = function (array $ids) use ($todos, $zero) {
             $conta = $zero;
             foreach ($ids as $id => $presente) {
                 $p = $todos[$id];
-                $papel = count($p['papeis']) === 1 ? array_key_first($p['papeis']) : null;
                 $conta['total']++;
-                $conta['re'] += (int) ($papel === 'cobrada');
-                $conta['autora'] += (int) ($papel === 'autora');
+                $conta['re'] += (int) ($p['lado'] === 're');
+                $conta['autora'] += (int) ($p['lado'] === 'autora');
                 $conta['ativos'] += (int) $p['ativo'];
             }
 
@@ -842,8 +790,9 @@ final class LeituraDaFicha
         $porUf = [];
         $semNumero = 0;
         foreach ($tribunais as $t) {
+            $t['uf'] = $this->ufDoTribunal($t['sigla']);
             $conta = $contagem($t['ids']);
-            $extra = max(0, $t['total_fonte'] - $conta['total']);
+            $extra = $t['extra'];
             $conta['total'] += $extra;
             $semNumero += $extra;
             $item = Arr::only($t, ['nome', 'chave', 'url']) + $conta;
@@ -872,7 +821,7 @@ final class LeituraDaFicha
         }
         $conta = $contagem(array_fill_keys(array_keys($todos), true));
         $conta['total'] += $semNumero;
-        $valores = array_column(array_filter($todos, fn ($p) => $p['ativo'] && $p['papeis'] === ['cobrada' => true]), 'valor');
+        $valores = array_filter($ativos, fn ($id) => $todos[$id]['lado'] === 're', ARRAY_FILTER_USE_KEY);
 
         return [$conta + ['sem_lado' => $conta['total'] - $conta['re'] - $conta['autora'],
             'valor_re_ativos' => $valores !== [] && ! in_array(null, $valores, true) ? round(array_sum($valores), 2) : null, 'ufs' => $ufs, 'sem_uf' => $sem_uf], $falhas];
@@ -928,7 +877,7 @@ final class LeituraDaFicha
                 || ($l['bloco']['status_consulta'] ?? null) === 'EM_EMISSAO';
             $estado = $l['estado'] === 'Consulta em andamento' || $emissao ? 'vai' : 'nao';
             $rotulo = $estado === 'vai' ? 'Em Emissão' : 'Sem Resposta';
-            if ($this->respondeu($l) && ($l['resultado_rotulo'] ?? null)) {
+            if (self::respondeu($l) && ($l['resultado_rotulo'] ?? null)) {
                 $rotulo = $l['resultado_rotulo'];
                 $estado = ($l['indicador']['estado'] ?? null) === 'irregular' ? 'at' : $this->estadoCertidao($rotulo);
             }
@@ -963,7 +912,7 @@ final class LeituraDaFicha
             }
             $municipio = $chave === 'cnd_municipal' ? ($l['bloco']['municipio'] ?? null) : null;
             $lugar = ($municipio ? Str::title(mb_strtolower($municipio)).'/' : '').strtoupper($uf);
-            $emitida = $this->respondeu($l) && filled($l['bloco']['status'] ?? null);
+            $emitida = self::respondeu($l) && filled($l['bloco']['status'] ?? null);
             // A resposta mais recente vale. A tentativa que falhou só aparece quando não há nenhuma.
             if (isset($lugares[$chave][$lugar]) && ($lugares[$chave][$lugar]['emitida'] || ! $emitida)) {
                 continue;
@@ -1018,7 +967,7 @@ final class LeituraDaFicha
             if ($chave === 'pep_cgu' || ! SancaoEstudio::ehFonte($chave)) {
                 continue;
             }
-            $respondeu = $this->respondeu($l);
+            $respondeu = self::respondeu($l);
             $situacao = $this->leitor->situacao([$chave => $l['bloco']], $chave);
             $sancao = $l['sancao'] ?? null;
             $negativa = $situacao === LeitorResultados::NEGATIVA && ! empty($l['bloco']);

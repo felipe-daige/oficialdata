@@ -79,7 +79,15 @@ function bloco(html, classe = "fqPainel") {
     return el;
 }
 
-function abrirItem(ctx, item, origem, voltar) {
+function seloDoPainel(ctx, item, categoria) {
+    const logo = ctx.logo?.(item);
+    if (!logo) return item.categoria || categoria || "doc";
+    const marca = document.createElement("div");
+    marca.innerHTML = logo;
+    return marca.firstElementChild;
+}
+
+function abrirItem(ctx, item, origem, voltar, categoria = origem?.closest("[data-categoria]")?.dataset.categoria) {
     const { esc, icon } = ctx.pecas;
     const acoes = (item.acoes ?? []).filter(a => typeof a?.fazer === "function");
     if (!acoes.length && item.url && ctx.abrirResultado) {
@@ -107,7 +115,7 @@ function abrirItem(ctx, item, origem, voltar) {
     function executar(e) {
         const passo = Number(e.target.closest("[data-fq-ir]")?.dataset.fqIr);
         if (passo) {
-            abrirItem(ctx, lista[posicao + passo], origem, voltar);
+            abrirItem(ctx, lista[posicao + passo], origem, voltar, categoria);
             const botoes = [...document.querySelectorAll(".gaveta[open] [data-fq-ir]:enabled")];
             return (botoes.find(x => Number(x.dataset.fqIr) === passo) ?? botoes[0])?.focus({ preventScroll: true });
         }
@@ -118,18 +126,19 @@ function abrirItem(ctx, item, origem, voltar) {
     if (pe) pe.onclick = executar;
     if (setas) setas.onclick = executar;
     const extra = corpo.querySelector(".fqExtra");
-    window.EstudioGaveta.abrir({ tamanho: "menor", titulo: informado(item.titulo), apoio: varios ? `Imóvel ${posicao + 1} de ${lista.length}` : item.tipo || item.apoio, corpo, pe, origem, voltar });
+    window.EstudioGaveta.abrir({ tamanho: "menor", selo: seloDoPainel(ctx, item, categoria), titulo: informado(item.titulo), apoio: varios ? `Imóvel ${posicao + 1} de ${lista.length}` : item.tipo || item.apoio, corpo, pe, origem, voltar });
     // As setas ficam no topo, ao lado de fechar: o botão de baixo usa a largura toda e o preço cabe em uma linha.
     if (setas) window.EstudioGaveta.el.querySelector('[data-a="close"]').before(setas);
     if (extra) item.extra(extra, { principal: pe?.querySelector(".fqPrincipal"), vigente: () => window.EstudioGaveta.vigente(corpo),
-        reabrir: () => abrirItem(ctx, item, origem, voltar) });
+        reabrir: () => abrirItem(ctx, item, origem, voltar, categoria) });
 }
 
 const normalizar = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-function abrirGrupo(ctx, grupo, origem, { massa } = {}) {
+function abrirGrupo(ctx, grupo, origem, { massa, categoria = grupo.categoria || origem?.closest("[data-categoria]")?.dataset.categoria } = {}) {
     const { esc, icon } = ctx.pecas;
     const { itens } = grupo;
+    const marcaGrupo = seloDoPainel(ctx, grupo, categoria);
     const gaveta = window.EstudioGaveta;
     const escolhidos = new Set();
     const corpo = bloco((itens.length > 8 ? '<input class="fqFiltro" type="search" placeholder="Filtrar" aria-label="Filtrar">' : "")
@@ -171,7 +180,7 @@ function abrirGrupo(ctx, grupo, origem, { massa } = {}) {
         aviso.textContent = indices.length + " resultados";
     }
     function mostrar() {
-        gaveta.abrir({ tamanho: "menor", titulo: grupo.titulo, apoio: apoio(), corpo, pe: varios ? pe : null, origem });
+        gaveta.abrir({ tamanho: "menor", selo: marcaGrupo, titulo: grupo.titulo, apoio: apoio(), corpo, pe: varios ? pe : null, origem });
     }
     function modo(ativo, focar = true) {
         varios = ativo;
@@ -231,7 +240,7 @@ function abrirGrupo(ctx, grupo, origem, { massa } = {}) {
             if (escolhidos.has(item)) movimentoEstudio.voar(b, confirmar);
             return atualizar();
         }
-        abrirItem(ctx, item, b, retorno(b));
+        abrirItem(ctx, item, b, retorno(b), categoria);
     };
     mostrar();
     if (escolha) modo(false, false);
@@ -273,7 +282,7 @@ function comoFoi(ctx, tipo, aoEscolher) {
         window.EstudioGaveta.fechar();
         aoEscolher(opcoes[b.dataset.fqResposta] ?? null);
     };
-    window.EstudioGaveta.abrir({ tamanho: "menor", titulo, apoio: "Um toque e fica no Histórico", corpo });
+    window.EstudioGaveta.abrir({ tamanho: "menor", titulo, selo: "localizar", apoio: "Um toque e fica no Histórico", corpo });
 }
 
 function passos(etapas, feitas) {

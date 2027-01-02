@@ -218,9 +218,9 @@
         const { papel, ativo } = p.processos?.[cnj.length === 20 ? cnj : x.fonte + ":" + referencia] || {};
         const lado = rotulos[papel] || "Lado Não Informado";
         return { titulo: tituloEstudio(x.classe || x.assunto || "Processo"), apoio: junta(x.tribunal, x.numero),
-          fonte: x.fonte, selo: (papel === "cobrada" ? "at" : papel === "autora" ? "achou" : "nao") + "|" + lado,
-          ativo, papel, filtros: [lado, ativo && "Em Andamento", x.tribunal].filter(Boolean),
-          achado: { onde: x.orgao, ref: x.numero, quando: x.distribuicao } };
+          processo: { numero: referencia, cnj: cnj.length === 20 ? cnj : null, fonte: x.fonte }, fonte: x.fonte,
+          selo: (papel === "cobrada" ? "at" : papel === "autora" ? "achou" : "nao") + "|" + lado,
+          ativo, papel };
       }).sort((a, b) => Number(b.papel === "cobrada") - Number(a.papel === "cobrada"));
     }
     if (chave === "localizar") {
@@ -715,9 +715,9 @@
           ].filter(([, , , n]) => n > 0).map(([chave, tom, texto, n]) => ({
             chave, valor: tom + "|" + (chave in rotulos ? texto + " em " + numero(n) : numero(n) + " " + texto),
           })) : [];
-          const principais = ["bens", "vinculos", "localizar"].includes(chave) ? apresentar(p, itens.slice(0, 2)) : [];
+          const principais = ["bens", "vinculos", "localizar", "processos"].includes(chave) ? apresentar(p, itens.slice(0, 2)) : [];
           const resto = principais.length ? itens.length - principais.length : 0;
-          const ver = principais.length ? resto > 0 : itens.length > 0;
+          const ver = (chave === "processos" || !principais.length) ? itens.length > 0 : resto > 0;
           const artigo = /^(Empresa|Dívida)/.test(um || "") ? "a" : "o";
           const credito = chave === "credito";
           const naTela = credito && d?.credito_reunido ? { lista: [], filtros: [] } : fontesNaTela(estado, p, chave, fontes);
@@ -746,8 +746,7 @@
       }
       return valores;
     }
-    // O item só abre quando a fonte dele está nesta consulta.
-    const apresentar = (p, itens, inicio = 0) => itens.map((x, i) => ({ ...x, indice: inicio + i, id: String(inicio + i), parado: !fonteDe(p, x.fonte) }));
+    const apresentar = (p, itens, inicio = 0) => itens.map((x, i) => ({ ...x, indice: inicio + i, id: String(inicio + i), parado: !x.processo && !fonteDe(p, x.fonte) }));
     function mapaDos(itens) {
       const imoveis = itens.map(x => ({ uf: /\/([A-Z]{2})$/.exec(x.apoio || "")?.[1] })).filter(x => x.uf);
       return imoveis.length ? EstudioTela.mapaBens.estados(imoveis) : null;
@@ -817,7 +816,9 @@
         lista.querySelectorAll(".rpFonte")[FONTES_A_VISTA]?.focus({ preventScroll: true });
       } else if (alvo.matches(".rpItem")) {
         const pessoa = pessoaDe(estado, estado.chave), { categoria } = alvo.closest(".odCat").dataset;
-        tocarItem(estado, pessoa, itensDe(categoria, pessoa, estado.detalhes.get(pessoa.chave)?.dados)[Number(alvo.dataset.indice)],
+        const item = itensDe(categoria, pessoa, estado.detalhes.get(pessoa.chave)?.dados)[Number(alvo.dataset.indice)];
+        if (categoria === "processos") return abrirProcessos(estado, pessoa, alvo, item?.processo);
+        tocarItem(estado, pessoa, item,
           `.odCat[data-categoria="${categoria}"] .rpItem[data-indice="${alvo.dataset.indice}"]`);
       } else if (alvo.matches("[data-fonte]")) tocar(estado, pessoaDe(estado, estado.chave), alvo.dataset.fonte, alvo);
     }
@@ -855,17 +856,39 @@
       else corpo.addEventListener("transitionend", e => { if (e.target === corpo && abertas.has(categoria)) mostrar(); }, { once: true });
     }
 
+    function abrirProcessos(estado, pessoa, origem, inicial) {
+      const caminho = "/consultas/lote/" + estado.id + "/pessoa/" + pessoa.chave + "/processos";
+      const rotulos = lados(pessoa);
+      const lembrar = { rolagem: estado.lugar.corpo().scrollTop, foco: inicial
+        ? `.odCat[data-categoria="processos"] .rpItem[data-indice="${origem.dataset.indice}"]` : '[data-lista="processos"]' };
+      window.processoGaveta.abrirLista({
+        titulo: "Processos", tipo: pessoa.pj ? "PJ" : "PF", nomes: { re: rotulos.cobrada, autora: rotulos.autora },
+        origem, inicial, voltar: () => estado.lugar.mostrar(estado, pessoa.chave, lembrar),
+        buscar: (pedido, sinal) => api(caminho, pedido, "POST", sinal),
+        logo(item) {
+          const marca = elemento("span", "odLogo");
+          marca.dataset.logo = fonteDe(pessoa, item.fonte)?.logo || "";
+          EstudioTela.logoOrgao(marca, categoriasEstudio.icone("processos"));
+          return marca.outerHTML;
+        },
+        verConsulta: (url, botao, voltar, item) => tocar(estado, pessoa, item.fonte, botao, {
+          voltar, achado: { onde: item.vara, ref: item.numero, quando: item.distribuido_em },
+        }),
+        tarefa: valores => window.tarefaEstudio({ ...valores, ligados: temFicha(pessoa) ? [{ tipo: "pessoa", id: pessoa.pessoa_id }] : [] }),
+      });
+    }
+
     const ITENS_POR_VEZ = 60;
     function verTodos(estado, pessoa, chave, lembrar = {}) {
+      if (chave === "processos") return abrirProcessos(estado, pessoa, estado.raiz.querySelector('[data-lista="processos"]'));
       const d = estado.detalhes.get(pessoa.chave)?.dados;
       const itens = itensDe(chave, pessoa, d).map((x, i) => ({ ...x, i, texto: normalizar([x.titulo, x.apoio, x.busca].join(" ")) }));
       const [um, muitos] = nomeDosItens(chave, pessoa, d);
       const contagem = new Map();
       for (const f of itens.flatMap(x => x.filtros)) contagem.set(f, (contagem.get(f) || 0) + 1);
-      const rotulos = lados(pessoa);
-      const principais = chave === "processos" ? [rotulos.cobrada, rotulos.autora, "Em Andamento", "Lado Não Informado"] : ["Com Restrição", "Em Comum"];
+      const principais = ["Com Restrição", "Em Comum"];
       const nomes = [
-        ...principais.filter(f => contagem.has(f) && (chave === "processos" || contagem.get(f) < itens.length)).map(f => [f, contagem.get(f)]),
+        ...principais.filter(f => contagem.has(f) && contagem.get(f) < itens.length).map(f => [f, contagem.get(f)]),
         ...[...contagem].filter(([f, n]) => !principais.includes(f) && n < itens.length).sort(([, a], [, b]) => b - a),
       ].slice(0, 7);
       const vista = { busca: "", filtro: "Tudo", limite: ITENS_POR_VEZ, ...lembrar.vista };

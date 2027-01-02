@@ -1088,6 +1088,8 @@ Route::middleware([
                 Route::get('consultas/lote/{id}/resultado', 'resultadoLote')->whereNumber('id')->name('consultas.resultado');
                 Route::get('consultas/lote/{id}/pessoa/{chave}', 'pessoaLote')->whereNumber('id')
                     ->where('chave', '[pdr]:[0-9A-Za-z]+')->name('consultas.pessoa');
+                Route::post('consultas/lote/{id}/pessoa/{chave}/processos', 'processosLote')->whereNumber('id')
+                    ->where('chave', '[pdr]:[0-9A-Za-z]+')->middleware('throttle:120,1,estudio-processos')->name('consultas.pessoa.processos');
                 Route::get('emolumentos', 'emolumentos')->name('emolumentos');
                 Route::post('caso/{id}/pessoas', 'adicionar')->whereNumber('id')->name('adicionar');
                 Route::post('sincronizar', 'sincronizar')->name('sincronizar');
@@ -1095,6 +1097,8 @@ Route::middleware([
                 Route::get('caso/{id}', 'nomeDoCaso')->whereNumber('id')->name('caso.nome');
                 Route::post('caso/{id}', 'caso')->whereNumber('id')->name('caso');
                 Route::post('perfil/{id}', 'perfil')->whereNumber('id')->middleware($tempo)->name('perfil');
+                Route::post('perfil/{id}/processos', 'processosPerfil')->whereNumber('id')
+                    ->middleware('throttle:120,1,estudio-processos')->name('perfil.processos');
                 Route::put('perfil/{id}', 'salvarPerfil')->whereNumber('id')->name('perfil.salvar');
                 Route::get('perfil/{id}/localizacao/{token}', 'localizacao')->whereNumber('id')->where('token', '[a-f0-9]{40}')
                     ->middleware('throttle:60,1,estudio-localizacao')->name('perfil.localizacao');

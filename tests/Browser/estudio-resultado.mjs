@@ -264,6 +264,12 @@ async function testar(width, tema) {
         if (resultado) return lotes[resultado[1]] ? json(lotes[resultado[1]]) : route.fulfill({ status: 404, json: { message: "Não encontrado" } });
         const pessoa = pathname.match(/^\/app\/investigacao\/estudio\/consultas\/lote\/\d+\/pessoa\/([pdr]:\w+)$/);
         if (pessoa && detalhes[pessoa[1]]) return json(detalhes[pessoa[1]]);
+        if (pathname.endsWith("/processos")) {
+            const item = { id: "10001234520258260114", cnj: "10001234520258260114", numero: "1000123-45.2025.8.26.0114", fonte: "tjsp_esaj_primeiro_grau",
+                tribunal: "TJSP", lado: "re", detalhado: true, classe: "Procedimento Comum Cível", ativo: true, carteira: { id: 7, monitorado: true } };
+            return json({ total: 1, publicado: null, achados: 1, detalhados: 1, contagens: { ativos: 1, re: 1, autora: 0, sem_lado: 0, tribunais: [{ nome: "TJSP", n: 1 }] },
+                resumo: { recentes: 0, parados: 0, mesmo_nome: null, detalhados: 1 }, inicio: 0, itens: [item] });
+        }
         const pdf = (nome) => route.fulfill({ status: 200, body: "%PDF-1.4 teste", headers: {
             "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${nome}"` } });
         if (pathname === "/app/consulta/lote/1284/baixar") {
@@ -851,19 +857,15 @@ async function testar(width, tema) {
         assert.deepEqual(await categoria("processos").locator(".rpSelosProcessos .rpSelo").allInnerTexts(),
             ["Ré em 1", "Autora em 1.015", "1 Em Andamento", "1 Lado Não Informado"]);
         await categoria("processos").getByRole("button", { name: "Ver os 1.017 Processos" }).click();
-        assert.match(await todos.locator(".rpItem").first().innerText(), /Ré[\s\S]*Em Andamento/, "Quem é parte ré vem primeiro");
-        assert.equal(await todos.locator(".rpItem").count(), 60);
-        await todos.getByRole("button", { name: "Mostrar Mais 60" }).click();
-        assert.equal(await todos.locator(".rpItem").count(), 120);
-        await todos.getByRole("button", { name: "Ré 1", exact: true }).click();
-        assert.equal(await todos.locator(".rpItem").count(), 1);
-        await todos.getByRole("button", { name: "Autora 1.015", exact: true }).click();
-        assert.equal(await todos.locator(".rpPe").innerText(), "1.015 de 1.017 Processos");
-        await todos.getByRole("button", { name: "Em Andamento 1", exact: true }).click();
-        assert.equal(await todos.locator(".rpItem").count(), 1);
-        await todos.getByRole("button", { name: "Lado Não Informado 1", exact: true }).click();
-        assert.match(await todos.locator(".rpItem").innerText(), /Lado Não Informado/);
-        await conferirTela("filtros de processos " + nome);
+        await g.locator(".pgLinha").waitFor();
+        assert.equal(await g.locator(".pgLinha").count(), 1);
+        await conferirTela("lista de processos " + nome);
+        await g.locator('[data-a="back"]').click();
+        await g.locator(".rpPessoa").waitFor();
+        await categoria("processos").locator(".rpItem").first().click();
+        await g.locator(".pgLinha").click();
+        await g.locator(".pgDetalhe").waitFor();
+        await conferirTela("processo " + nome);
 
         // Sem resposta e nada encontrado são coisas diferentes.
         lotes[1350].lote.devolvido_centavos = 230;

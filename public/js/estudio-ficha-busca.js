@@ -109,7 +109,7 @@ export function buscaDaFicha(ctx, { origem, historico }) {
         const y = corpo.parentElement.scrollTop;
         const sair = depois => () => { gaveta.fechar(); depois(); };
         partes.abrirItem(ctx, {
-            titulo: a.titulo, apoio: ctx.tituloDe(a.chave), selo: a.selo,
+            categoria: a.chave, titulo: a.titulo, apoio: ctx.tituloDe(a.chave), selo: a.selo,
             dados: [a.apoio && ["Detalhe", a.apoio], a.valor && ["Valor", a.valor]].filter(Boolean),
             acoes: [{ titulo: "Ver em " + ctx.tituloDe(a.chave), icone: a.chave === "historico" ? "clock" : "list", principal: true, fazer: sair(() => ctx.irPara(a.chave)) },
                 a.url && { titulo: "Ver Resultado", icone: "doc", fazer: b => ctx.abrirResultado(a.url, b) },

@@ -196,7 +196,9 @@
         if (row && row.until > Date.now()) return row.value;
         recent.delete(key);
     }
-    function api(path, data, method = data ? "POST" : "GET") {
+    function api(path, data, method = data ? "POST" : "GET", signal) {
+        // Leituras canceláveis não compartilham a promessa nem invalidam a ficha.
+        if (signal) return send(path, data, method, signal);
         const read = method === "GET" || method === "POST" &&
             (/^\/(perfil|caso)\/\d+$/.test(path) || path === "/consultas/historico");
         if (!read) {
