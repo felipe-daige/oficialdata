@@ -14,6 +14,8 @@ use App\Models\User;
 use App\Services\Consultas\BuscaHistorico;
 use App\Services\Entitlements\EntitlementService;
 use App\Services\Investigacao\FichaCadastralPublica;
+use App\Services\Investigacao\ProcessosDaPessoa;
+use App\Services\Monitoramento\Estudio\CarteiraEstudio;
 use App\Services\Relatorios\ComposicaoEssencial;
 use App\Services\Relatorios\Conhecer\ComposicaoConhecer;
 use App\Services\Relatorios\Conhecer\PrecoMudou;
@@ -391,6 +393,14 @@ class RelatoriosController extends Controller
 
         return ($request->wantsJson() ? response()->json($dados) : response()->view('autenticado.investigacao.conhecer', ['dados' => $dados]))
             ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function gavetaProcesso(Request $request, TelaConhecer $tela, ProcessosDaPessoa $leitor, int $id)
+    {
+        abort_unless(CarteiraEstudio::permitido(), 403);
+        $item = $tela->itemProcesso($this->conhecerDaConta($id), $request->string('chave')->toString(), $leitor) ?? abort(404);
+
+        return response()->json(['item' => $item, 'acompanhamento' => null])->header('Cache-Control', 'private, no-store');
     }
 
     public function comprovante(TelaConhecer $tela, int $id, string $fonte)

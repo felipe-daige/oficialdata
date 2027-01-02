@@ -6,6 +6,7 @@ use App\Jobs\Relatorios\GerarRelatorioJob;
 use App\Models\RelatorioPedido;
 use App\Services\Consultas\Contracts\FontePaginada;
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Investigacao\ProcessosDaPessoa;
 use App\Services\Relatorios\CreditoRelatorio;
 use App\Services\Relatorios\LeitorResultados;
 use App\Services\Rfb\ParticipacaoSocietaria;
@@ -77,12 +78,13 @@ class ResultadoConhecer
     }
 
     /** @return array<string, mixed> ver "Dados do resultado" em docs/produtos/relatorios/r1-pessoa-empresa.md */
-    public function montar(RelatorioPedido $pedido, ?array $lotes = null): array
+    public function montar(RelatorioPedido $pedido, ?array $lotes = null, bool $gavetaProcesso = false): array
     {
         $l = $this->ler($pedido, $lotes);
         // Só aqui: na regra a falha da cadeia e dos sócios já entrou pelo contexto.
         $l['linhas'] += $this->cargosDosSocios($l) + $this->buscasDosSocios($l);
         $achados = $this->achados->montar($pedido, $l, $this->respostaDoCadastro($pedido, $l));
+        $abriveis = $gavetaProcesso ? array_column(array_filter($l['processos'], self::tribunalDoRegistro(...)), 'chave', 'chave') : [];
         $resposta = $l['resposta'];
         $completo = isset($pedido->composicao['preco']['credito_por_alvo']);
         $comCredito = $completo || (bool) data_get($pedido->composicao, 'opcoes.credito', false);
@@ -94,7 +96,8 @@ class ResultadoConhecer
             'resposta' => ['codigo' => $resposta['codigo'], 'rotulo' => $resposta['rotulo'], 'frase' => $this->frase($resposta, $l), 'motivos' => $resposta['motivos']],
             'partes' => $this->partes($pedido, $l, $achados),
             'tarefas' => $this->tarefas($l, $achados),
-            'achados' => array_map(fn (array $a) => array_diff_key($a, ['motivos' => 0, 'tarefa' => 0]), $achados),
+            'achados' => array_map(fn (array $a) => array_diff_key($a, ['motivos' => 0, 'tarefa' => 0])
+                + (isset($abriveis[$a['chave']]) ? ['processo' => true] : []), $achados),
             'fontes' => $fontes,
             'tribunais' => self::nacional($pedido) ? $this->tribunais($pedido, $fontes) : null,
             'nomes' => $nomes,
@@ -106,6 +109,23 @@ class ResultadoConhecer
             // Nome de sócio achado na lista não é resposta dela sobre o alvo.
             'totais' => ['responderam' => count(array_filter($fontes, fn (array $f) => self::respondeu($f) && self::respondeu($f['do_alvo']))), 'total' => count($fontes)],
         ], $pedido);
+    }
+
+    public function itemProcesso(RelatorioPedido $pedido, string $chave, ProcessosDaPessoa $leitor): ?array
+    {
+        $l = $this->ler($pedido);
+        foreach ($l['processos'] as $processo) {
+            if ($processo['chave'] === $chave && ($tribunal = self::tribunalDoRegistro($processo)) !== null) {
+                return $this->limpar($leitor->doRelatorio($processo, $l['nome'], strtoupper($tribunal), (int) $pedido->user_id), $pedido);
+            }
+        }
+
+        return null;
+    }
+
+    private static function tribunalDoRegistro(array $processo): ?string
+    {
+        return array_is_list($processo['r']) ? null : ComposicaoConhecer::tribunal($processo['fonte']);
     }
 
     /**

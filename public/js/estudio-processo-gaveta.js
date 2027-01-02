@@ -2,6 +2,7 @@
 
 (() => {
     const gaveta = window.EstudioGaveta;
+    const configuracao = document.currentScript?.dataset || {};
     const esc = valor => String(valor ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
     const numero = n => n.toLocaleString("pt-BR");
     const reais = n => Number(n).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -59,7 +60,7 @@
         });
     }
 
-    function abrirLista({ titulo = "Processos", recorte = {}, buscar, logo, verConsulta, tarefa, pessoa, nomes, tipo, origem, voltar, inicial, caso }) {
+    function abrirLista({ titulo = "Processos", recorte = {}, buscar, logo, verConsulta, tarefa, pessoa, nomes, tipo, origem, voltar, inicial, caso, depois }) {
         const lados = nomesDosLados(nomes, tipo);
         const opcoes = { titulo, selo: "processos", tamanho: "medio", origem, voltar };
         const cotacoes = new Map();
@@ -142,6 +143,8 @@
                 + grupo("Só Número e Partes", dados.achados - n, n, itens.slice(n), !n)
                 + (itens.length < dados.achados ? '<button type="button" class="odBotao" data-pg-mais>Ver Mais</button>' : "")
                 + (!itens.length ? '<p>Nenhum Processo Encontrado</p><button type="button" class="odBotao" data-pg-limpar>Limpar Filtros</button>' : "");
+            const inteira = itens.length === dados.total && !varios && !pedido.busca && !pedido.filtro && !pedido.filtro_lado && !pedido.tribunal;
+            if (depois && inteira) achados.insertAdjacentHTML("beforeend", depois.html());
             const select = achados.querySelector("select");
             if (select) select.value = pedido.ordem;
             const candidatos = itens.filter(p => p.cnj && !p.carteira?.monitorado);
@@ -310,6 +313,12 @@
             if (!b) return;
             const d = b.dataset;
             if ("fqVarios" in d) return modoEscolha(!varios);
+            if ("fqFalta" in d) {
+                rolagem = corpo.parentElement.scrollTop;
+                selecionado = undefined;
+                cancelar();
+                return depois.tocar(b, mostrarLista);
+            }
             if ("fqTodos" in d) {
                 const marcas = [];
                 for (const linha of achados.querySelectorAll('[data-pg-item][aria-pressed="false"]:enabled')) {
@@ -595,7 +604,7 @@
             ${a.anotacao ? `<div><dt>Anotação</dt><dd class="pgAnotacao">${esc(a.anotacao)}</dd></div>` : ""}</dl></section>`;
     }
 
-    function criarDetalhe({ opcoes, lados, marca, tarefa, verConsulta, cotacoes, pessoa, tipo, caso, atualizarDepoisDaConsulta, aoMudar }) {
+    function criarDetalhe({ opcoes, lados, marca, tarefa, verConsulta, cotacoes, pessoa, tipo, caso, atualizarDepoisDaConsulta, aoMudar, acoesDe }) {
         let detalhe;
         const cancelar = () => detalhe?.abort();
         function mudou(id) {
@@ -640,6 +649,7 @@
                 <div class="fqCaixa pgAcoes">
                     ${tarefa ? `<button type="button" class="fqLinha" data-pg-tarefa>${icone("tarefa")}Criar Tarefa</button>` : ""}
                     ${p.url && verConsulta ? `<button type="button" class="fqLinha" data-pg-consulta>${icone("doc")}Ver Consulta</button>` : ""}
+                    ${acoesDe?.(p) || ""}
                 </div>`);
             const acoes = tela.querySelector(".pgAcoes");
             const pe = bloco("fqPe pgPe");
@@ -1117,14 +1127,14 @@
         abrir();
     }
 
-    function abrirProcesso({ ids = [], id, ler, logo, tarefa, tipo, origem, voltar, aoMudar, caso }) {
+    function abrirProcesso({ ids = [], id, ler, logo, tarefa, tipo, origem, voltar, aoMudar, caso, acoes }) {
         const ordem = [...new Map((ids.length ? ids : [id]).map(chave => [String(chave), chave])).values()];
         const inicial = ordem.findIndex(chave => String(chave) === String(id));
         if (inicial < 0) return;
         const opcoes = { selo: "processos", tamanho: "medio", origem, voltar };
         const cache = new Map();
         let leitura, posicao = inicial;
-        const detalhe = criarDetalhe({ opcoes, lados: nomesDosLados(null, tipo), tarefa, caso, cotacoes: new Map(), aoMudar,
+        const detalhe = criarDetalhe({ opcoes, lados: nomesDosLados(null, tipo), tarefa, caso, cotacoes: new Map(), aoMudar, acoesDe: acoes,
             marca: item => logo?.(item) || categoriasEstudio.icone("processos"),
             async atualizarDepoisDaConsulta(p, signal, espera) {
                 const i = posicao;
@@ -1169,5 +1179,22 @@
         abrir(inicial);
     }
 
-    window.processoGaveta = { abrirLista, abrirProcesso };
+    // O processo da Carteira, aberto pelos Alertas e pelo Quadro. Sem a permissão de Processos, a peça não oferece.
+    const tribunais = configuracao.tribunais && JSON.parse(configuracao.tribunais);
+    const daCarteira = tribunais && (opcoes => abrirProcesso({
+        ler: (id, sinal) => pedir(`/app/processos/studio/${id}/gaveta`, undefined, sinal),
+        logo({ tribunal }) {
+            const marca = Object.hasOwn(tribunais, tribunal) && tribunais[tribunal];
+            if (!marca) return "";
+            const logo = bloco("odLogo", '<img alt="">');
+            logo.style.backgroundColor = marca.fundo;
+            logo.firstElementChild.src = marca.logo;
+            return logo.outerHTML;
+        },
+        tarefa: "tarefaProcesso" in configuracao && window.tarefaEstudio
+            ? (valores, item) => window.tarefaEstudio({ ...valores, ligados: [{ tipo: "processo", id: item.carteira.id }] }) : undefined,
+        ...opcoes,
+    }));
+
+    window.processoGaveta = { abrirLista, abrirProcesso, daCarteira };
 })();

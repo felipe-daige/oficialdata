@@ -49,3 +49,12 @@ it('agrupa protestos do mesmo cartório em ordem de valor com a data mais recent
         ['credor' => 'Cartório Exemplo', 'quantidade' => 1, 'valor' => 15.10, 'ultima_data' => '12/01/2026'],
     ]);
 });
+
+it('acerta a grafia da cidade e tira o órgão repetido no departamento', function () {
+    $cidade = fn (array $r) => DividaEstudio::registros('protestos', ['registros' => [$r + ['valor_protestado' => 1]]])[0]['cidade'];
+    expect($cidade(['cidade' => 'SAO PAULO', 'uf' => 'SP']))->toBe('São Paulo')
+        ->and($cidade(['cidade' => 'LUGAR INEXISTENTE', 'uf' => 'SP']))->toBe('LUGAR INEXISTENTE')
+        ->and(DividaEstudio::orgao(['orgao_responsavel' => 'Órgão Modelo - Órgão Modelo']))->toBe('Órgão Modelo')
+        ->and(DividaEstudio::orgao(['orgao_responsavel' => 'Procuradoria - Departamento Fiscal da Procuradoria']))->toBe('Departamento Fiscal da Procuradoria')
+        ->and(DividaEstudio::orgao(['orgao_responsavel' => 'Secretaria - Departamento de Rendas']))->toBe('Secretaria - Departamento de Rendas');
+});

@@ -227,6 +227,7 @@ function abrirProcessos(ctx, titulo, recorte, origem, voltar) {
         pessoa: { id: ctx.pessoa.id, nome: ctx.nome, documento: ctx.pessoa.documento },
         buscar: ctx.buscarProcessos, logo: item => ctx.logo({ fonte: item.fonte }),
         verConsulta: ctx.abrirResultado, tarefa: ctx.tarefa,
+        depois: { html: () => partes.falta(ctx, "processos"), tocar: (botao, voltar) => ctx.completarAssunto("processos", botao, voltar) },
     });
 }
 

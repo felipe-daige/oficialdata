@@ -201,7 +201,7 @@ try {
 
             continue;
         }
-        if (! preg_match('#^/app/relatorios/(historico\?estudio=1|\d+/(resultado(\?(estudio|previa)=1)?|comprovante/[a-z0-9_]+|dados))$#D', $url)) {
+        if (! preg_match('#^/app/relatorios/(historico\?estudio=1|\d+/(resultado(\?(estudio|previa)=1)?|comprovante/[a-z0-9_]+|gaveta-processo\?chave=[\w%.-]+|dados))$#D', $url)) {
             throw new RuntimeException("Requisição inesperada $metodo $url");
         }
         $html = $campos['html'] ?? false;

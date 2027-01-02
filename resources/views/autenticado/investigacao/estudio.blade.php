@@ -40,7 +40,12 @@
 <script src="/js/estudio-resultados.js?v={{ filemtime(public_path('js/estudio-resultados.js')) }}" defer></script>
 <script src="/js/estudio-proximo-passo.js?v={{ filemtime(public_path('js/estudio-proximo-passo.js')) }}" defer></script>
 <script src="/js/estudio-resultado.js?v={{ filemtime(public_path('js/estudio-resultado.js')) }}" defer></script>
-<script src="/js/estudio-processo-gaveta.js?v={{ filemtime(public_path('js/estudio-processo-gaveta.js')) }}" defer></script>
+<script src="/js/estudio-processo-gaveta.js?v={{ filemtime(public_path('js/estudio-processo-gaveta.js')) }}" defer
+    @if (\App\Services\Monitoramento\Estudio\CarteiraEstudio::permitido())
+        data-tribunais="{{ json_encode(\App\Support\LogoTribunal::mapa()) }}"
+        @unless ($accountContext->isReadOnly()) data-tarefa-processo @endunless
+    @endif
+></script>
 <script src="/js/estudio-pacote.js?v={{ filemtime(public_path('js/estudio-pacote.js')) }}" defer></script>
 <script src="/js/estudio-estados.js?v={{ filemtime(public_path('js/estudio-estados.js')) }}" defer></script>
 <script src="/js/estudio-lotes.js?v={{ filemtime(public_path('js/estudio-lotes.js')) }}" defer></script>
@@ -67,12 +72,7 @@
 <script defer src="/js/estudio-conta.js?v={{ filemtime(public_path('js/estudio-conta.js')) }}"></script>
 <script defer src="/js/estudio-saldo.js?v={{ filemtime(public_path('js/estudio-saldo.js')) }}"></script>
 <link rel="stylesheet" href="/css/estudio-alertas.css?v={{ filemtime(public_path('css/estudio-alertas.css')) }}">
-<script defer src="/js/estudio-alertas.js?v={{ filemtime(public_path('js/estudio-alertas.js')) }}"
-    @if (\App\Services\Monitoramento\Estudio\CarteiraEstudio::permitido())
-        data-tribunais="{{ json_encode(\App\Support\LogoTribunal::mapa()) }}"
-        @unless ($accountContext->isReadOnly()) data-tarefa-processo @endunless
-    @endif
-></script>
+<script defer src="/js/estudio-alertas.js?v={{ filemtime(public_path('js/estudio-alertas.js')) }}"></script>
 <script defer src="/js/suporte-atendimentos.js?v={{ filemtime(public_path('js/suporte-atendimentos.js')) }}"></script>
 <link rel="stylesheet" href="/css/estudio-imovel.css?v={{ filemtime(public_path('css/estudio-imovel.css')) }}">
 <script defer src="/js/estudio-maquete.js?v={{ filemtime(public_path('js/estudio-maquete.js')) }}"></script>
