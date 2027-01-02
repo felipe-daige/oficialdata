@@ -9,6 +9,7 @@ use App\Services\Cartorio\LeituraMatricula;
 use App\Services\Investigacao\Cruzamento\ExtratorAtomos;
 use App\Services\Investigacao\Cruzamento\Normalizador;
 use App\Services\Relatorios\LeitorResultados;
+use App\Services\Relatorios\ParecerLocacao;
 use App\Support\Bem;
 use App\Support\CertidaoBadge;
 use App\Support\DataBr;
@@ -17,6 +18,7 @@ use App\Support\Documento;
 use App\Support\Estudio\FamiliaEstudio;
 use App\Support\FonteSensivel;
 use App\Support\Mapas\EnderecoTexto;
+use App\Support\MesmoCredor;
 use App\Support\Monitoramento\TribunalCnj;
 use App\Support\NomeFonte;
 use App\Support\Parentesco;
@@ -83,8 +85,9 @@ final class LeituraDaFicha
         [$bens, $donas] = $this->bens($conta, $documento, $cartoes);
         $outros_bens = $this->outrosBens($conta, $documento);
         $dividas = $this->dividas($recentes, $donas);
-        $credito = $this->credito($ficha, $respondidas, $dividas['uniao'] ?? null);
-        [$processos, $falhasProcessos] = $this->processos($porCategoria['processos'] ?? [], $ficha['resumo']['nome'] ?? $pessoa->nome ?? '', $conta);
+        $leituraProcessos = $this->processos->ler($porCategoria['processos'] ?? [], $ficha['resumo']['nome'] ?? $pessoa->nome ?? '', $conta);
+        [$processos, $falhasProcessos] = $this->processos($leituraProcessos);
+        $credito = $this->credito($ficha, $recentes, $respondidas, $leituraProcessos['itens'], $pj, $dividas['uniao'] ?? null);
         $certidoes = $this->certidoes($conta, $documento, $porCategoria['certidoes'] ?? [], $ficha['historico']);
         $integridade = $this->integridade($recentes, $empresas);
         foreach ($certidoes ?? [] as $certidao) {
@@ -728,46 +731,120 @@ final class LeituraDaFicha
         return compact('total', 'uniao', 'itens', 'efeitos');
     }
 
-    private function credito(array $ficha, array $respondidas, ?float $uniao): ?array
+    private function credito(array $ficha, array $recentes, array $respondidas, array $processos, bool $pj, ?float $uniao): ?array
     {
-        $bases = collect($ficha['credito_reunido']['bases'] ?? []);
-        $boavista = $respondidas['credito_score_pf'] ?? $respondidas['credito_score_pj'] ?? null;
-        $base = $bases->first(fn ($b) => $b['chave'] === 'boavista' && isset($b['score']))
-            ?? $bases->first(fn ($b) => $b['chave'] === 'serasa' && FonteSensivel::visivelNoEstudio('serasa') && isset($b['score']));
-        $score = $base['score'] ?? $boavista['credito']['score'] ?? null;
-        $neg = $boavista['credito']['negativacoes'] ?? null;
-        $resultado = $ficha['credito_reunido'] ?? null;
-        $negativacoes = $neg['total'] ?? null;
-        if ($resultado !== null && FonteSensivel::visivelNoEstudio('serasa') && $bases->contains('respondeu', true)) {
-            $negativacoes = max((int) ($resultado['quantidade'] ?? 0), (int) $bases->max('quantidade'), $negativacoes ?? 0);
-            if ($negativacoes === 0 && ! $resultado['nada']) {
-                $negativacoes = null;
-            }
-        } elseif ($negativacoes === 0 && ! ($neg['nada'] ?? false)) {
-            $negativacoes = null;
+        $boaVista = $pj ? 'credito_score_pj' : 'credito_score_pf';
+        $alternativa = $pj ? 'credito_score_pf' : 'credito_score_pj';
+        if (! isset($recentes[$boaVista]) && isset($recentes[$alternativa])) {
+            $boaVista = $alternativa;
         }
+        $fontes = ['boavista' => $boaVista, 'serasa' => 'serasa', 'quod' => 'quod_restritivo_acoes'];
+        $blocos = $origensScore = [];
+        foreach ($fontes as $base => $fonte) {
+            $linha = $recentes[$fonte] ?? null;
+            if ($linha === null) {
+                continue;
+            }
+            $bloco = self::respondeu($linha) ? $linha['bloco'] : ['status_consulta' => 'INDISPONIVEL'];
+            $origemScore = $respondidas[$fonte] ?? null;
+            if ($linha['estado'] === 'Consultado' && isset($linha['credito']['score'])
+                && in_array(Str::upper($linha['bloco']['status'] ?? ''), ['INDETERMINADO', 'INDETERMINADA'], true)) {
+                $origemScore = $linha;
+            }
+            $origensScore[$base] = $origemScore;
+            $blocos[$fonte] = ['bloco' => $bloco + Arr::only($origemScore['bloco'] ?? [], [
+                'score', 'score_faixa', 'score_motivo', 'escala', 'score_minimo', 'score_maximo',
+            ])];
+        }
+
+        $protestos = match (true) {
+            ! isset($recentes['protestos']) => 'falta',
+            self::respondeu($recentes['protestos']) && isset($recentes['protestos']['divida']) => 'respondeu',
+            default => 'falha',
+        };
         $renda = Dinheiro::lerReais($respondidas['renda_presumida']['bloco']['renda_presumida'] ?? null);
-        if ($score === null && $negativacoes === null && $renda === null) {
+        if ($blocos === [] && $renda === null && $protestos === 'falta') {
             return null;
         }
 
+        $resultado = CreditoReunido::montar($blocos, incluirSemBases: true);
+        $bases = $scores = [];
+        foreach ($resultado['bases'] as $dados) {
+            $base = $dados['chave'];
+            $nome = $dados['nome'];
+            $fonte = $fontes[$base];
+            if (! FonteSensivel::visivelNoEstudio($fonte)) {
+                continue;
+            }
+            $estado = $dados['consultada'] ? ($dados['respondeu'] ? 'respondeu' : 'falha') : 'falta';
+            $bases[] = compact('base', 'nome', 'fonte', 'estado') + ['url' => $recentes[$fonte]['detalhes_url'] ?? null];
+            if ($dados['score'] === null) {
+                continue;
+            }
+            ['valor' => $valor, 'faixa' => $faixa, 'motivo' => $motivo, 'escala' => $escala] = $dados['score'];
+            // A Boa Vista devolve só o número. A escala dela é de 0 a 1.000, a mesma dos cortes do parecer de locação.
+            if ($escala === null && $base === 'boavista' && $valor >= 0 && $valor <= 1000) {
+                $escala = ['minimo' => 0, 'maximo' => 1000];
+            }
+            $minimo = $escala['minimo'] ?? null;
+            $maximo = $escala['maximo'] ?? null;
+            $zona = $minimo === 0 && $maximo === 1000
+                ? match (ParecerLocacao::faixaScore($valor, null)) {
+                    'alto' => 'baixo', 'intermediaria' => 'medio', 'ok' => 'bom', default => null,
+                } : null;
+            $origem = $origensScore[$base];
+            $scores[] = compact('base', 'nome', 'fonte', 'valor', 'minimo', 'maximo', 'faixa', 'motivo', 'zona')
+                + ['data' => TextoComprovante::data($origem['consultado_em']), 'url' => $origem['detalhes_url']];
+        }
+
+        $score = $scores[0] ?? null;
+        $zona = $score['zona'] ?? null;
         $faixa = $score['faixa'] ?? null;
+        $origem = $origensScore[$score['base'] ?? ''] ?? null;
+        $maximoLegado = $origem['bloco']['score_maximo'] ?? $respondidas[$boaVista]['bloco']['score_maximo'] ?? null;
+        $negativacoes = max($resultado['quantidade'], ...array_column($resultado['bases'], 'quantidade'));
+        $negativacoes = $negativacoes === 0 && ! $resultado['nada'] ? null : $negativacoes;
+        $neg = $respondidas[$boaVista]['credito']['negativacoes'] ?? null;
         $desde = collect($neg['registros'] ?? [])->pluck('inclusao')->map(TextoComprovante::data(...))->filter()
             ->sortBy(TextoComprovante::ordemData(...))->first();
+        $reunido = isset($ficha['credito_reunido']);
+        $valorBoaVista = $resultado['bases'][0]['respondeu'] ? ($neg['valor'] ?? null) : null;
+        $negativado = $negativacoes > 0 ? ($reunido ? $resultado['total'] : null) ?: $valorBoaVista : null;
 
-        return ['score' => $score['valor'] ?? null, 'maximo' => $score['escala']['maximo']
-            ?? (is_numeric($boavista['bloco']['score_maximo'] ?? null) ? (int) $boavista['bloco']['score_maximo'] : null), 'faixa' => $faixa,
-            // Só o score. Os mesmos cortes do parecer de locação: a faixa da origem vale mais que o número.
-            'atencao' => filled($faixa) ? (bool) preg_match('/baix|regular|médio|alto risco|risco alto/iu', $faixa) : $score !== null && $score['valor'] <= 500,
-            'biro' => $score !== null ? ($base['nome'] ?? $boavista['origem']) : null, 'renda' => $renda,
+        return ['score' => $score['valor'] ?? null, 'maximo' => $score['maximo'] ?? (is_numeric($maximoLegado) ? (int) $maximoLegado : null),
+            'faixa' => $faixa, 'atencao' => filled($faixa) ? (bool) preg_match('/baix|ruim|regular|médio|alto risco|risco alto/iu', $faixa)
+                : in_array(ParecerLocacao::faixaScore($score['valor'] ?? null, null), ['alto', 'intermediaria'], true),
+            'biro' => $reunido ? ($score['nome'] ?? null) : ($origem['origem'] ?? null), 'renda' => $renda,
             'renda_origem' => $renda !== null ? $respondidas['renda_presumida']['origem'] : null,
-            'negativacoes' => $negativacoes, 'negativado' => $negativacoes > 0 ? ($resultado['total'] ?? null) ?: ($neg['valor'] ?? null) : null,
-            'desde' => $desde, 'divida_uniao' => $uniao];
+            'desde' => $desde, 'divida_uniao' => $uniao, 'itens' => $this->itensCredito($resultado['dividas'], $processos)]
+            + compact('negativacoes', 'negativado', 'zona', 'scores', 'bases', 'protestos');
     }
 
-    private function processos(array $historico, string $nome, int $contaId): array
+    private function itensCredito(array $dividas, array $processos): array
     {
-        ['itens' => $todos, 'tribunais' => $tribunais, 'falhas' => $falhas, 'valores' => $ativos] = $this->processos->ler($historico, $nome, $contaId);
+        $porCredor = $itens = [];
+        foreach ($processos as $processo) {
+            if ($processo['lado'] === 're' && ($chave = MesmoCredor::chave($processo['contra'])) !== null) {
+                $porCredor[$chave] = ($porCredor[$chave] ?? 0) + 1;
+            }
+        }
+        foreach ($dividas as $divida) {
+            ['credor' => $credor, 'valor' => $valor, 'data' => $data, 'bases' => $bases] = $divida;
+            if ($credor === null) {
+                continue;
+            }
+            $id = 'neg-'.count($itens);
+            $sai_em = DataBr::parse($data)?->addYearsNoOverflow(5)->format('d/m/Y');
+            $itens[] = compact('id', 'credor', 'valor', 'data', 'sai_em', 'bases')
+                + ['processos' => $porCredor[MesmoCredor::chave($credor) ?? ''] ?? 0];
+        }
+
+        return $itens;
+    }
+
+    private function processos(array $leitura): array
+    {
+        ['itens' => $todos, 'tribunais' => $tribunais, 'falhas' => $falhas, 'valores' => $ativos] = $leitura;
         if ($tribunais === []) {
             return [null, 0];
         }

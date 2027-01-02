@@ -68,59 +68,7 @@
 .frMuda li > svg { color: var(--atencao); }
 .frMuda li.bom > svg { color: var(--ok); }
 
-/* Crédito */
-.frScore, .frDados { border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); }
-.frScore { padding: 16px; color: var(--sub); }
-.frScore strong { margin-right: 6px; font-size: 40px; line-height: 1; color: var(--ink); }
-.frTopoScore { display: flex; align-items: center; gap: 12px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: var(--od-texto); text-align: start; }
-.frTopoScore > span:not([class]) { flex: 1; min-width: 0; }
-.frTopoScore small { font-size: 15px; white-space: nowrap; }
-.frTopoScore > :is(.odLogo, .odCategoria) { --logo: 40px; width: 40px; height: 40px; margin: 0; }
-.frTopoScore > svg { flex: none; width: 18px; height: 18px; }
-.frTopoScore:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; border-radius: 8px; }
-@container fqQuadro (width <= 480px) { .frTopoScore small { display: block; margin-top: 2px; } }
-.frEscala {
-    position: relative;
-    margin: 16px 0 8px;
-    height: 12px;
-    border-radius: 6px;
-    background: linear-gradient(90deg, #c27a00 0 33%, #f0c04a 33% 60%, #58b685 60% 80%, #187a45 80%);
-}
-.frEscala::before {
-    content: "";
-    box-sizing: border-box;
-    position: absolute;
-    left: var(--parte);
-    top: 50%;
-    width: 22px;
-    height: 22px;
-    transform: translate(-50%, -50%);
-    background: var(--paper);
-    border: 5px solid var(--ink);
-    border-radius: 50%;
-}
-.frRiscoScore { display: flex; justify-content: space-between; font-size: 14px; }
-.frDados { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 1px; background: var(--edge); overflow: hidden; }
-.frDados > div { padding: 12px 16px; background: var(--paper); }
-.frDados dt { color: var(--sub); }
-.frDados dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
-.frTeste label { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; font-weight: 600; }
-.frTeste output { font: 700 20px/1.3 var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.frTeste input { width: 100%; height: 44px; margin: 0; accent-color: var(--acao); cursor: pointer; }
-.frMarca { position: relative; height: 22px; margin: 0 8px; color: var(--sub); font: var(--od-apoio); }
-.frMarca span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
-.frMarca span::before { content: ""; position: absolute; top: -14px; left: 50%; height: 12px; border-left: 2px solid var(--ink); }
-.frTestes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 8px 0 10px !important; }
-.frTestes li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 52px; padding: 6px 10px; border: 1px solid var(--edge); border-radius: 12px; }
-.frTestes b { display: block; line-height: 1.25; }
-.frTestes li > svg { color: var(--sub); }
-.frTestes [data-estado=ok] > svg { color: var(--ok); }
-.frTestes [data-estado=at] > svg { color: var(--atencao); }
-.frResposta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; min-height: 48px; }
-.frResposta > span:last-child { flex: 1 1 260px; }
-
-.frTeste output { color: var(--ink); }
-.frTeste :is(li, small), .frGrafico small, .frDados small, .frEmpresas small { font-size: 14px; }
+.frGrafico small, .frEmpresas small { font-size: 14px; }
 /* Processos */
 .frFiltros { display: flex; flex-wrap: wrap; gap: 8px; }
 .fr .odPilula { min-height: 44px; padding: 0 10px; }
@@ -177,9 +125,9 @@ a.frTribunal:hover { background: var(--icone-fundo); }
 .fr[data-fr-processos] .frFiltros { margin-bottom: 12px; }
 .fr .frLegenda, .fr .frTribunal small { font-size: 14px; }
 
-.frRisco :is(small, .odLink, .frGrafico output), .frTeste .frMarca { font-size: 14px; }
+.frRisco :is(small, .odLink, .frGrafico output) { font-size: 14px; }
 .fr .frMuda .odLink { min-height: 44px; }
-.frRisco p, .frTeste { overflow-wrap: anywhere; }
+.frRisco p { overflow-wrap: anywhere; }
 .frRisco .frAbrir { min-width: 0; width: 100%; }
 
 /* Integridade */
@@ -212,12 +160,11 @@ a.frTribunal:hover { background: var(--icone-fundo); }
     .frEscolher { grid-template-columns: minmax(0, 1fr); }
 }
 @container (max-width: 640px) {
-    .frTestes, .frConta { grid-template-columns: minmax(0, 1fr); }
+    .frConta { grid-template-columns: minmax(0, 1fr); }
     .frEscolher, .frFalta, .frVazio, .frEmpresas { padding-inline: 14px; }
     .frEmpresas li { padding-left: 0; flex-wrap: wrap; }
     .frEmpresas li > span { min-width: 0; }
     .frEmpresas .odBotao { flex: none; }
-    .frTeste output { font-size: 18px; }
     .frGrafico svg { height: 150px; }
     .fr[data-fr-processos] .frFiltros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .frFiltros .odPilula { flex-wrap: wrap; }

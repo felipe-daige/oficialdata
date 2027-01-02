@@ -10,6 +10,8 @@ use App\Services\Consultas\PreconsultaCpfStore;
 use App\Services\PrivCpfDataService;
 use App\Services\SaldoService;
 use App\Services\Telegram\SkynetService;
+use App\Support\BuscaBens;
+use App\Support\ConsultaPorAlvo;
 use App\Support\Cpf;
 use App\Support\DataBr;
 use App\Support\Telegram\ComandoSkynet;
@@ -43,6 +45,12 @@ class DescobrirIdentidadePorCpf
         private readonly NomeOficialNaFicha $nomes,
         private readonly \App\Services\Consultas\CotaNaInvestigacao $cota,
     ) {}
+
+    /** Mesma porta da busca pelo nome. A restrição por conta (FonteSensivel) segue valendo à parte. */
+    public static function aberta(): bool
+    {
+        return BuscaBens::liberada() || ConsultaPorAlvo::liberada();
+    }
 
     /** A ponte do bot e o comando `/cpf3` ligados. Desligada, nenhuma tela oferece a busca. */
     public static function ligada(): bool

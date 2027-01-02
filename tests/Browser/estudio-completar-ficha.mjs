@@ -573,7 +573,8 @@ async function conferirAssunto(page, sim, cotacoes, width, capturar) {
         fonte("cadastro_pf", "Situação Cadastral do CPF", { estado: "indisponivel" }), fonte("obito", "Consulta de Óbito"),
         fonte("quitacao_eleitoral", "Quitação Eleitoral"), fonte("obito_registro", "Registro de Óbito", { estado: "manutencao" }),
         fonte("busca_cpf_por_nome", "CPF pelo Nome", { ...restrita, requisitos: ["nome_busca"] }),
-        fonte("sigef_parcelas", "Parcelas Rurais"), fonte("spu_dados_imoveis", "Imóveis da União"), fonte(imoveis, "Imóveis por Estado", { requisitos: ["uf"] }),
+        fonte("sigef_parcelas", "Parcelas Rurais"), fonte("spu_dados_imoveis", "Imóveis da União"),
+        fonte(imoveis, "Imóveis por Estado", { requisitos: ["uf"], valor: 37.52, minimo: true, preco_label: "A Partir de R$ 37,52" }),
         fonte("cetesb_areas_contaminadas", "Áreas Contaminadas"),
         fonte("avcb_imovel", "Bombeiros", { requisitos: ["imovel_logradouro", "imovel_numero", "imovel_cidade"] }),
         fonte("situacao_fiscal_imovel", "Situação do IPTU", { requisitos: ["imovel_prefeitura", "inscricao_imobiliaria"] }),
@@ -631,6 +632,17 @@ async function conferirAssunto(page, sim, cotacoes, width, capturar) {
     assert.equal(await op(imoveis).getAttribute("aria-pressed"), "false");
     assert.equal(await g.locator("#options .op[data-fonte]").first().getAttribute("data-fonte"), imoveis);
     assert.deepEqual(await g.locator("#options .op:has(.recomenda)").evaluateAll(els => els.map(el => el.dataset.fonte)), [imoveis]);
+    if (width <= 760) {
+        assert.match(await op(imoveis).locator(".seloLongo").innerText(), /A\s+Partir\s+de\s+R\$\s*37,52/);
+        const medida = await op(imoveis).locator(".recomenda").evaluate(el => {
+            const texto = document.createRange();
+            texto.selectNodeContents(el);
+            const selo = el.getBoundingClientRect();
+            const coluna = el.parentElement.getBoundingClientRect();
+            return { linhas: texto.getClientRects().length, cabe: selo.left >= coluna.left && selo.right <= coluna.right };
+        });
+        assert.deepEqual(medida, { linhas: 1, cabe: true }, "Recomendada cabe em uma linha na coluna do nome");
+    }
     await capturar("09-bens");
     await fechar();
     for (const chave of ["avcb_imovel", "cetesb_areas_contaminadas"])

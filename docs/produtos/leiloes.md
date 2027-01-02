@@ -11,8 +11,8 @@ A Ficha do Imóvel consulta o mapa por [GET /v1/leiloes/sao-paulo](../plataforma
 
 ## Carga e recuperação
 
-- `php artisan leiloes:sync` percorre Mega Leilões, Zuk, Biasi e Frazão. Para repetir apenas uma, use `php artisan leiloes:sync mega` `zuk`, `biasi` ou `frazao` no lugar de `mega`. O comando retorna falha se alguma fonte falhar e tenta as demais.
-- `LEILOES_ATIVO` controla a agenda e começa desligado. Com a agenda ativa, a Mega está marcada para 05:45 e a Zuk para 05:55 e a Biasi para 06:05 e a Frazão para 06:15 de São Paulo (08:45, 08:55, 09:05 e 09:15 UTC). As coletas usam uma trava comum. Os horários ficam em `AgendaCargas`.
+- `php artisan leiloes:sync` percorre Mega Leilões, Zuk, Biasi, Frazão, Globo, Grupo Lance, WebLeilões, Leilões Judiciais e D1 Lance. Para repetir apenas uma, use `php artisan leiloes:sync mega` `zuk`, `biasi`, `frazao`, `globo`, `grupolance`, `web`, `judiciais` ou `dlance` no lugar de `mega`. O comando retorna falha se alguma fonte falhar e tenta as demais.
+- `LEILOES_ATIVO` controla a agenda e começa desligado. Com a agenda ativa, a Mega está marcada para 05:45, a Zuk para 05:55, a Biasi para 06:05, a Frazão para 06:15, a Globo para 06:25, o Grupo Lance para 06:30, a WebLeilões para 06:33, a Leilões Judiciais para 06:38 e a D1 para 06:35 de São Paulo (08:45 a 09:35 UTC). As coletas usam uma trava comum. Os horários ficam em `AgendaCargas`.
 - O navegador respeita as restrições de cada fonte. HTTP 403 ou 429 encerra a coleta da fonte. A Zuk respondeu 429 com um segundo entre páginas e aceitou seis (cerca de 13 minutos por carga). As páginas de bairro só são abertas na zona que encheu a listagem. Página com erro entra na contagem de falhas. Anúncio encerrado, suspenso, de teste ou de outro município fica fora do mapa.
 - Mais de 20% de erros, menos anúncios distintos que o mínimo da fonte ou queda superior a `leiloes.queda_maxima` preservam a publicação anterior. Consulte `erro` em `rfb.lista_publica_carga` para a tentativa e `data.fontes` para a idade do que está disponível.
 - Cada carga aprovada cria uma tabela no [banco rfb](../plataforma/schema.md). A troca da view e a conclusão do registro de carga acontecem juntas. A versão representa o instante UTC da publicação.
@@ -37,6 +37,10 @@ A referência é calculada durante a carga e pode faltar. O nível rua admite ou
 
 ## Log
 
+- 02/01/2027 — Leilões Judiciais, com os leilões unificados do TRT da 2ª Região. O robots fecha as páginas seguintes das listas, então a leitura usa a primeira página de cada tipo e a de cada leilão já achado. Pode faltar lote que só aparece na segunda página. Venda direta fica fora, e o nome das partes não é guardado.
+- 02/01/2027 — O motivo de cada anúncio não lido vai para o log da aplicação, com a fonte e o endereço da página. Antes só havia a contagem.
+- 02/01/2027 — Grupo Lance e WebLeilões. A WebLeilões monta a página com um JSON público, sem login, e é ele que se lê. Os nomes das partes do processo vêm nesse JSON e não são guardados.
+- 02/01/2027 — Globo Leilões e D1 Lance. A Globo é leiloeira da Caixa e traz os lotes dos editais dela na capital, com avaliação; HIS e HMP no complemento viram `limite_renda`. As datas dela são publicadas em UTC e valem até o fim de cada praça. A D1 respeita 20 segundos entre páginas; venda direta e veículos ficam de fora.
 - 02/01/2027 — Frazão Leilões como quarta fonte, pelo mapa do site: a lista de lotes de cada leilão é fechada para robôs e não é usada. Alerta `limite_renda` para habitação popular (HIS e HMP), só quando o texto enquadra o próprio imóvel.
 - 02/01/2027 — Biasi Leilões como terceira fonte. Parte da página inicial, segue cada leilão aberto com todas as páginas e lê os lotes cujo endereço termina em São Paulo/SP (36 na conferência). Praça sem valor anunciado não entra.
 - 02/01/2027 — Endereço das fotos do anúncio na API, por decisão de Felipe, para os cards da Ficha. As fotos são do leiloeiro: a Ficha mostra o crédito e o link.

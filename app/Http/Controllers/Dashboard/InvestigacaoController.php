@@ -2249,7 +2249,7 @@ class InvestigacaoController extends Controller
             return response()->json(['success' => false, 'error' => 'Não autenticado.'], 401);
         }
 
-        if (! BuscaBens::liberada()) {
+        if (! DescobrirIdentidadePorCpf::aberta()) {
             return response()->json(['success' => false, 'error' => 'Produto ainda não liberado.'], 403);
         }
 

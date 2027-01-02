@@ -109,6 +109,24 @@ it('só chama de encerrado o processo que a origem deu como encerrado', function
 })->with([['Ativo', true], ['Baixado', false], ['Arquivado definitivamente', false], ['Suspenso', null], [null, null],
     ['MOVIMENTO', true], ['MOVIMENTO-AGUARDA DESPACHO', true], ['Tramitação prioritária', true], ['Julgado', null]]);
 
+it('recorta a contraparte antes das contagens e deixa fora o total publicado sem nomes', function () {
+    $leitor = new ProcessosDaPessoa(new LeitorResultados);
+    $leitura = $leitor->ler([respostaJudicialFicticia('tjmg_processos', [
+        ['processo' => 'A1', 'partes' => 'Autor: Banco Modelo S.A.; Ré: Nome Inventado', 'situacao' => 'Ativo'],
+        ['processo' => 'A2', 'partes' => 'Autor: Nome Inventado; Ré: Banco Modelo S.A.'],
+        ['processo' => 'A3', 'partes' => 'Autor: Banco Modelo Leasing; Ré: Nome Inventado'],
+        ['processo' => 'A4', 'partes' => 'Autor: Banco; Ré: Nome Inventado'],
+        ['processo' => 'A5'],
+    ], 20)], 'Nome Inventado');
+    $contra = ['contra' => 'BCO MODELO S/A'];
+    $pagina = $leitor->pagina($leitura, $contra);
+
+    expect($pagina)->toMatchArray(['total' => 2, 'achados' => 2, 'publicado' => null])
+        ->and($pagina['contagens'])->toMatchArray(['re' => 1, 'autora' => 1, 'ativos' => 1, 'tribunais' => [['nome' => 'TJMG', 'n' => 2]]])
+        ->and(array_column($leitor->pagina($leitura, $contra + ['lado' => 're'])['itens'], 'numero'))->toBe(['A1'])
+        ->and($leitor->pagina($leitura, ['contra' => 'Banco']))->toMatchArray(['total' => 0, 'publicado' => null]);
+});
+
 it('entrega de uma vez as páginas até o processo pedido', function () {
     $leitor = new ProcessosDaPessoa(new LeitorResultados);
     $leitura = $leitor->ler([respostaJudicialFicticia('tjmg_processos',
