@@ -79,7 +79,7 @@ class VarreduraProcessos
      * @param  Collection<int, Processo>  $processos
      * @return array{chamadas: int, processos: int, movimentacoes_novas: int, notificadas: int}
      */
-    public function executar(Collection $processos): array
+    public function executar(Collection $processos, ?float $precoConsultaUnica = null): array
     {
         $total = ['chamadas' => 0, 'processos' => 0, 'movimentacoes_novas' => 0, 'notificadas' => 0];
 
@@ -89,7 +89,7 @@ class VarreduraProcessos
             $r = app(RegistroCustoProvedor::class)->comTitular(
                 ProvedorCusto::ORIGEM_MONITORAMENTO,
                 RegistroCustoProvedor::contaDoUsuario((int) $userId),
-                fn () => $this->alertas->agruparEnvios((int) $userId, fn () => $this->varrerDoUsuario($doUsuario)),
+                fn () => $this->alertas->agruparEnvios((int) $userId, fn () => $this->varrerDoUsuario($doUsuario, $precoConsultaUnica)),
             );
 
             foreach (array_keys($total) as $k) {
@@ -104,12 +104,12 @@ class VarreduraProcessos
      * @param  Collection<int, Processo>  $processos
      * @return array{chamadas: int, processos: int, movimentacoes_novas: int, notificadas: int}
      */
-    private function varrerDoUsuario(Collection $processos): array
+    private function varrerDoUsuario(Collection $processos, ?float $precoConsultaUnica): array
     {
         $total = ['chamadas' => 0, 'processos' => 0, 'movimentacoes_novas' => 0, 'notificadas' => 0];
 
         foreach ($this->agrupar($processos) as $grupo) {
-            $r = $this->varrerGrupo($grupo);
+            $r = $this->varrerGrupo($grupo, $precoConsultaUnica);
 
             foreach (array_keys($total) as $k) {
                 $total[$k] += $r[$k];
@@ -146,7 +146,7 @@ class VarreduraProcessos
      * @param  Collection<int, Processo>  $grupo
      * @return array{chamadas: int, processos: int, movimentacoes_novas: int, notificadas: int}
      */
-    private function varrerGrupo(Collection $grupo): array
+    private function varrerGrupo(Collection $grupo, ?float $precoConsultaUnica): array
     {
         $resultado = ['chamadas' => 0, 'processos' => 0, 'movimentacoes_novas' => 0, 'notificadas' => 0];
         $inicio = now();
@@ -170,7 +170,7 @@ class VarreduraProcessos
                 'proxima_varredura_em' => now()->addDay(),
             ]));
 
-            $this->estornar($grupo, 'o tribunal estava fora do ar');
+            $estornado = $this->estornar($grupo, 'o tribunal estava fora do ar', $precoConsultaUnica);
             $this->execucoes->processos($grupo, $fonte instanceof Fonte ? $fonte->chave() : null, RegistroExecucaoMonitoramento::INDISPONIVEL, $inicio);
 
             // Terminal para a ESPERA, não para a assinatura: sem isto o banner do detalhe ficaria
@@ -179,8 +179,9 @@ class VarreduraProcessos
             // ar no momento") — texto duplicado em duas linhas seguidas parece defeito de render.
             $this->progresso->indisponivel(
                 $grupo,
-                'O monitoramento segue ativo e tentamos de novo automaticamente: nada foi '
-                    .'cobrado por esta tentativa.',
+                $precoConsultaUnica !== null ? 'O tribunal ficou indisponível durante a consulta.'
+                    : 'O monitoramento segue ativo e tentamos de novo automaticamente: nada foi cobrado por esta tentativa.',
+                $estornado,
             );
 
             return $resultado;
@@ -195,7 +196,8 @@ class VarreduraProcessos
 
         // PJe do TJCE (13/11/2026) e de AP/MA/RO (`pje_legado`, 14/11): a relação por documento traz ficha só dos 3 primeiros e o portal
         // corta o TLS em rajada; o monitorado segue lido pelo número, que abre a ficha inteira.
-        $porDocumento = $fonte instanceof Fonte && (in_array($fonte->chave(), ['tjmt_processos', 'tjce_pje_primeiro_grau'], true) || $fonte->provider() === 'pje_legado')
+        $porDocumento = ($precoConsultaUnica !== null && $fonte->aceitaNumeroProcesso())
+            || ($fonte instanceof Fonte && (in_array($fonte->chave(), ['tjmt_processos', 'tjce_pje_primeiro_grau'], true) || $fonte->provider() === 'pje_legado'))
             ? null : $this->documentoDoGrupo($grupo, $fonte);
 
         // Uma chamada por documento cobre até 25 processos; sem documento, é uma por número.
@@ -233,7 +235,12 @@ class VarreduraProcessos
 
                 continue;
             }
+            if ($precoConsultaUnica !== null && $alvo['processo'] !== null && ! $this->respostaLeuNumero($lida, $raw, $alvo['processo'])) {
+                $respondeu = true;
+                $naoLocalizado = false;
 
+                continue;
+            }
             if ($respostas++ === 0) {
                 $this->progresso->registrando($grupo);
             }
@@ -302,6 +309,9 @@ class VarreduraProcessos
             foreach (array_keys($resultado) as $k) {
                 $resultado[$k] += $outro[$k];
             }
+            if ($precoConsultaUnica !== null && $outro['processos'] > 0) {
+                $respostas++;
+            }
         }
 
         $houve = $resultado['movimentacoes_novas'] > 0;
@@ -312,18 +322,18 @@ class VarreduraProcessos
         // deixava o spinner girando até o usuário dar F5.
         $detalhes = [];
         if ($respostas === 0 && $naoLocalizado) {
-            $this->estornar($grupo, 'o tribunal não localizou o processo');
-            $this->progresso->naoLocalizado($grupo);
+            $estornado = $this->estornar($grupo, 'o tribunal não localizou o processo', $precoConsultaUnica);
+            $this->progresso->naoLocalizado($grupo, $estornado);
             $desfecho = RegistroExecucaoMonitoramento::NAO_LOCALIZADO;
         } elseif ($respostas === 0 && $respondeu) {
             // Mesmo desfecho de "sem resposta" (a trilha conta junto), com a marca que muda o texto.
-            $this->estornar($grupo, 'o tribunal não abriu o processo');
-            $this->progresso->semLeitura($grupo);
+            $estornado = $this->estornar($grupo, 'o tribunal não abriu o processo', $precoConsultaUnica);
+            $this->progresso->semLeitura($grupo, $estornado);
             $desfecho = RegistroExecucaoMonitoramento::SEM_RESPOSTA;
             $detalhes['tribunal_respondeu'] = true;
         } elseif ($respostas === 0) {
-            $this->estornar($grupo, 'o tribunal não respondeu');
-            $this->progresso->falhar($grupo);
+            $estornado = $this->estornar($grupo, 'o tribunal não respondeu', $precoConsultaUnica);
+            $this->progresso->falhar($grupo, $precoConsultaUnica !== null ? 'O tribunal não respondeu a esta consulta.' : null, $estornado);
             $desfecho = RegistroExecucaoMonitoramento::SEM_RESPOSTA;
         } else {
             $this->progresso->concluir($grupo, $resultado['movimentacoes_novas']);
@@ -336,6 +346,27 @@ class VarreduraProcessos
         ], ['duracao_ms' => RegistroExecucaoMonitoramento::decorridoMs($relogio), 'custo' => $custos->fecharMedicao($medicao)]);
 
         return $resultado;
+    }
+
+    private function respostaLeuNumero(FonteProcessual $fonte, array $raw, string $numero): bool
+    {
+        foreach ($fonte->registrosDe($raw) as $registro) {
+            if (! is_array($registro) || ($registro['leitura_rasa'] ?? false)) {
+                continue;
+            }
+            $cnj = Processo::normalizarNumero($registro[$fonte->chaveNumeroNoRegistro()] ?? null);
+            if ($cnj !== '' && $cnj !== $numero) {
+                continue;
+            }
+            $dados = array_intersect_key($fonte->dadosProcessoDe($registro),
+                array_flip(['classe', 'assunto', 'foro', 'vara', 'juiz', 'valor_acao', 'distribuicao_em', 'polos']));
+            if (array_filter($dados) !== [] || $fonte->movimentacoesDe($registro) !== []
+                || filled($registro['situacao'] ?? $registro['status'] ?? null)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Remessa/devolução dos autos entre vara e tribunal, ou recurso interposto. */
@@ -471,8 +502,9 @@ class VarreduraProcessos
      *
      * @param  Collection<int, Processo>  $grupo
      */
-    private function estornar(Collection $grupo, string $motivo): void
+    private function estornar(Collection $grupo, string $motivo, ?float $precoConsultaUnica): ?bool
     {
+        $estornado = $precoConsultaUnica === null ? null : false;
         foreach ($grupo as $processo) {
             $user = $processo->user;
 
@@ -486,7 +518,8 @@ class VarreduraProcessos
             // nada, então não há o que devolver.
             // Só no MONITORAMENTO: a consulta única do mesmo processo (não monitorado) cobra avulso
             // e devolve avulso, pelo ramo de baixo.
-            if ($processo->monitorado && ($mensal = $this->precos->mensalidadeProcessoDe($user)) !== null) {
+            if ($precoConsultaUnica === null && $processo->monitorado
+                && ($mensal = $this->precos->mensalidadeProcessoDe($user)) !== null) {
                 $atual = Processo::withoutGlobalScopes()->find($processo->id);
                 $abriuAgora = $atual?->cobrado_ate !== null
                     && $atual->cobrado_ate->gt(now()->addDays(PrecoMonitoramento::DIAS_DO_MES)->subHour());
@@ -514,7 +547,7 @@ class VarreduraProcessos
                     // fonte devolve o preço fixo do plano onde se cobrou o da escada — devolveria
                     // R$ 0,40 a quem pagou R$ 0,00 num tribunal de robô próprio, virando crédito
                     // do nada a cada falha de varredura.
-                    $this->precos->porVarreduraDe(
+                    $precoConsultaUnica ?? $this->precos->porVarreduraDe(
                         $user,
                         $this->precos->chaveFonteDe($processo->numero_cnj, $processo->grau),
                         $processo,
@@ -523,6 +556,9 @@ class VarreduraProcessos
                     "Estorno da verificação de {$processo->numero_formatado}: {$motivo}",
                     $processo,
                 );
+                if ($precoConsultaUnica !== null) {
+                    $estornado = $precoConsultaUnica > 0;
+                }
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('Falha ao estornar varredura de processo', [
                     'processo_id' => $processo->id,
@@ -530,6 +566,8 @@ class VarreduraProcessos
                 ]);
             }
         }
+
+        return $estornado;
     }
 
     /**

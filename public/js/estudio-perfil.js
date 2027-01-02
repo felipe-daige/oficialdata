@@ -1,11 +1,12 @@
 // Carregado na primeira abertura de uma ficha.
 import { fichaPessoa } from "./estudio-ficha-pessoa.js";
 import { fichaRisco } from "./estudio-ficha-risco.js";
+import { fichaCredito } from "./estudio-ficha-credito.js";
 import { completarBasico } from "./estudio-ficha-identidade.js";
 import { partes } from "./estudio-ficha-partes.js";
 import { buscaDaFicha } from "./estudio-ficha-busca.js";
 
-const telas = { ...fichaPessoa, ...fichaRisco };
+const telas = { ...fichaPessoa, ...fichaRisco, ...fichaCredito };
 // Preserve o texto original para a cópia e para as chaves de agrupamento.
 const textoFicha = (valor) => String(valor ?? "").replace(/\s*[·—]\s*/g, ", ");
 
@@ -796,11 +797,11 @@ export function createProfile({
                 + relatedRow("asset", "Bens", "home", proximoEmBens), linhas: linhasDe("home", ...assets), fontes: assets },
             dividas: { dados: leituraPerfil("dividas"), linhas: linhasDe("wallet", ...debts), fontes: debts },
             credito: {
-                dados: leituraPerfil("credito") +
-                    (d.renda != null ? row("wallet", "Renda Presumida", [info(d.renda, "Estimativa")]) : ""),
+                dados: !leitura ? leituraPerfil("credito") +
+                    (d.renda != null ? row("wallet", "Renda Presumida", [info(d.renda, "Estimativa")]) : "") : "",
                 linhas: reunido ? linhasDe("wallet", ...(pj ? [] : [renda])) : linhasDe("wallet", score, ...(pj ? [] : [renda])),
                 fontes: reunido ? reunido.bases.filter(b => !b.consultada).map(b => [chaveBase(b.chave), b.nome]) : essenciais.credito,
-                atalhos: acoesCredito,
+                atalhos: !leitura ? acoesCredito : "",
             },
             processos: {
                 dados: relatedRow("law", "Processos", "processo"),
@@ -1613,6 +1614,10 @@ export function createProfile({
             },
             textoCusto: ({ tipo, valor }) => tipo === "gratis" ? "Grátis" : tipo === "cota" ? (valor || 1) + " na Cota" : valor == null ? "Ver Preço" : ctx.pecas.dinheiro(valor),
             buscarProcessos: (pedido, sinal) => api(path + "/processos", pedido, "POST", sinal),
+            lerFichaLigada: id => api("/ficha/" + id),
+            ofertaCredito: (ligada, opcoes) => proximoPasso?.creditoDaFicha(ligada || { ...f, p: { ...p, casoId: caso } }, {
+                ...opcoes, motivo: !ligada && caso ? data.finalidade_lgpd?.trim() : null,
+            }),
             logo: logoOficial,
             nomeCurto: c => nomeDaLinha(c.titulo, brandFor(c.chave)?.nome || c.orgao || "", c.chave || ""),
             completarAssunto: (chave, origem) => completarAssunto(chave, origem),
@@ -1712,7 +1717,15 @@ export function createProfile({
             $(".pfFalar").innerHTML = telas.capa.falar(ctx);
         }
         // Contatos e Vínculos contam o que a tela mostra. O servidor conta as consultas.
-        const respostaCurta = chave => telas.capa.totais(ctx)[chave] || leitura.menu?.[chave]?.texto || SEM_CONSULTA;
+        const respostaCurta = chave => {
+            if (chave === "credito") {
+                const c = leitura.credito;
+                const zona = telas.credito.zona(c?.zona);
+                if (c?.score != null && zona) return "Score " + c.score + ", " + zona;
+                if (c?.score == null && c?.negativacoes == null) return c?.bases?.some(b => b.estado === "falha") ? "Sem Resposta" : SEM_CONSULTA;
+            }
+            return telas.capa.totais(ctx)[chave] || leitura.menu?.[chave]?.texto || SEM_CONSULTA;
+        };
         // O estado do resumo tem sinal, não só cor.
         const tomResumo = {}, comSinal = chave => (tomResumo[chave] ? icon(tomResumo[chave] === "at" ? "atencao" : "check") : "") + esc(respostaCurta(chave));
         if (leitura) {
@@ -1723,7 +1736,8 @@ export function createProfile({
                 const tom = tomResumo[chave] = atencao ? "at" : daqui.length && daqui.every(h => estadoResultado(h) === "ok") ? "ok" : "";
                 apoio.innerHTML = comSinal(chave);
                 if (tom) apoio.dataset.tom = tom;
-                $(`.pfSection[data-categoria="${chave}"] .pfResposta`).textContent = apoio.textContent;
+                $(`.pfSection[data-categoria="${chave}"] .pfResposta`).textContent =
+                    chave === "credito" ? telas.credito.titulo(leitura.credito) : apoio.textContent;
                 botao.toggleAttribute("data-vazia", apoio.textContent === SEM_CONSULTA);
             }
         }
@@ -1749,6 +1763,7 @@ export function createProfile({
         };
         // O passo que faz sentido depois deste assunto. Primeiro o do servidor, depois a regra da casa.
         function passoDe(chave) {
+            if (chave === "credito") return null;
             const passo = leitura.passos?.find(x => x.categoria === chave && x.acao?.chave !== chave), { tipo, chave: alvo, id } = passo?.acao || {};
             if (tipo && !(tipo === "fonte" && completed.has(alvo))) return { icone: tipo === "fonte" ? "busca" : tipo === "perfil" ? "pessoa" : alvo, titulo: passo.titulo, motivo: passo.apoio,
                 preco: tipo === "fonte" ? ctx.precoDe([alvo]) : "",
@@ -2260,6 +2275,7 @@ export function createProfile({
         function completarAssunto(chave, origem) {
             const faltam = (faltas.get(chave) || []).filter(([fonte]) => catalogoPorChave?.has(fonte));
             const pedido = window.fontesDoAssunto.pedido(chave, { faltam, fontes: blocos[chave].fontes || [], regiao, semRegiao });
+            pedido.atalhos = atalhosDe(chave);
             if (chave === "credito" && reunido) {
                 const { assunto, atalhos, fontes } = pedido;
                 return consultarPessoa({ assunto, atalhos, fontes, origem, familia: "credito", creditoCompleto: true });
@@ -2267,11 +2283,14 @@ export function createProfile({
             return consultarPessoa({ ...pedido, origem });
         }
         function atalhosDe(chave) {
-            return (blocos[chave].fontes || []).map(([fonte]) => fonte);
+            const atalhos = (blocos[chave].fontes || []).map(([fonte]) => fonte);
+            if (chave === "credito" && leitura?.credito?.protestos === "falta") atalhos.push("protestos");
+            return atalhos;
         }
         function fontesDaCategoria(chave) {
             // A ficha desenha antes do catálogo, e a região dela também ainda não existe.
-            return catalogoInteiro.length ? window.fontesDoAssunto.listar(catalogoInteiro, chave, atalhosDe(chave), profileType, regiao?.uf) : [];
+            const fontes = catalogoInteiro.length ? window.fontesDoAssunto.listar(catalogoInteiro, chave, atalhosDe(chave), profileType, regiao?.uf) : [];
+            return chave === "credito" && leitura ? fontes.filter(f => f.estado !== "restrita") : fontes;
         }
         // Só abre a gaveta: quem confere o preço e confirma é a pessoa, lá dentro.
         async function completarCom(titulo, lista, simbolo, { origem, desmarcar = false } = {}) {

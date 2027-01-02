@@ -3,12 +3,14 @@
 namespace App\Services\Investigacao;
 
 use App\Models\Processo;
+use App\Models\ProcessoMovimentacao;
 use App\Services\Relatorios\Conhecer\AchadosConhecer;
 use App\Services\Relatorios\Conhecer\ComposicaoConhecer;
 use App\Services\Relatorios\LeitorResultados;
 use App\Support\Dinheiro;
 use App\Support\Estudio\FamiliaEstudio;
 use App\Support\FonteSensivel;
+use App\Support\MesmoCredor;
 use App\Support\Pdf\ResultadoFonte;
 use App\Support\Pdf\TextoComprovante;
 use App\Support\Reports\LaudoPessoa;
@@ -19,7 +21,7 @@ final class ProcessosDaPessoa
     public function __construct(private LeitorResultados $leitor) {}
 
     /** Histórico do mais recente ao mais antigo. O recorte vem depois do confronto entre fontes. */
-    public function ler(array $historico, string $nome): array
+    public function ler(array $historico, string $nome, ?int $conta = null): array
     {
         $fontes = $itens = $valores = $lados = $tribunais = [];
         foreach ($historico as $linha) {
@@ -90,7 +92,60 @@ final class ProcessosDaPessoa
         }
         unset($item);
 
+        if ($conta !== null) {
+            $this->completarPelaCarteira($itens, $valores, $conta);
+        }
+
         return compact('itens', 'tribunais', 'falhas', 'valores');
+    }
+
+    private function completarPelaCarteira(array &$itens, array &$valores, int $conta): void
+    {
+        $numeros = array_filter(array_column($itens, 'cnj'));
+        if ($numeros === []) {
+            return;
+        }
+
+        $ultimoAto = ProcessoMovimentacao::whereColumn('processo_id', 'processos.id')
+            ->where(fn ($q) => $q->whereNull('rotulo')->orWhere('rotulo', '!=', 'djen'))
+            ->orderByDesc('data')->orderByDesc('id')->limit(1);
+        $carteira = Processo::comArquivados()->where('user_id', $conta)
+            ->whereNull('excluido_em')->whereIn('numero_cnj', $numeros)
+            ->select(['id', 'numero_cnj', 'monitorado', 'ativo', 'classe', 'assunto', 'vara', 'juiz', 'valor_acao',
+                'distribuicao_em', 'extras', 'fonte_chave', 'ultima_vez_visto_em', 'ultima_verificacao_em'])
+            ->addSelect(['ato_em' => (clone $ultimoAto)->select('data'), 'ato' => (clone $ultimoAto)->select('texto')])
+            ->get();
+
+        foreach ($carteira as $processo) {
+            $item = &$itens[$processo->numero_cnj];
+            $extras = (array) $processo->extras;
+            // A data da verificação também avança quando a varredura falha. A trilha do DJEN é só publicação.
+            $lido = $processo->ato_em !== null || isset($extras['ficha_lida_em'])
+                || ($processo->fonte_chave !== null && $processo->fonte_chave !== 'djen'
+                    && $processo->ultima_vez_visto_em !== null && $processo->ultima_verificacao_em !== null);
+            $item['carteira'] = ['id' => $processo->id, 'monitorado' => $processo->monitorado, 'lido' => $lido];
+            if ($lido) {
+                $situacao = AchadosConhecer::texto($extras['situacao_tribunal'] ?? $extras['situacao'] ?? null);
+                $campos = [
+                    'classe' => AchadosConhecer::texto($processo->classe), 'assunto' => AchadosConhecer::texto($processo->assunto),
+                    'vara' => AchadosConhecer::texto($processo->vara), 'juiz' => AchadosConhecer::texto($processo->juiz),
+                    'valor' => ((float) $processo->valor_acao) ?: null,
+                    'distribuido_em' => $processo->distribuicao_em?->toDateString(),
+                    'ativo' => $situacao === null && $processo->ativo === false
+                        ? false : $this->ativo(['situacao' => $situacao], $situacao),
+                ];
+                foreach ($campos as $campo => $valor) {
+                    $item[$campo] ??= $valor;
+                }
+                $this->juntarAto($item, $processo->ato_em, $processo->ato);
+                $item['detalhado'] = $item['detalhado'] || $item['ato_em'] !== null || $item['ato'] !== null
+                    || $item['ativo'] !== null || array_filter($campos) !== [];
+                if ($item['ativo']) {
+                    $valores[$item['id']] ??= $item['valor'];
+                }
+            }
+            unset($item);
+        }
     }
 
     private function item(array $r, string $nome, bool $recurso, string $fonte, int $indice, string $tribunal, ?string $url): array
@@ -169,13 +224,8 @@ final class ProcessosDaPessoa
         if ($peso($b) > $peso($a)) {
             [$a, $b] = [$b, $a];
         }
-        // Data e texto pertencem ao mesmo ato, mesmo quando a outra consulta tem mais detalhes.
-        if ($b['ato_em'] > $a['ato_em']) {
-            $a['ato_em'] = $b['ato_em'];
-            $a['ato'] = $b['ato'];
-        } elseif ($a['ato_em'] !== $b['ato_em']) {
-            unset($b['ato_em'], $b['ato']);
-        }
+        $this->juntarAto($a, $b['ato_em'], $b['ato']);
+        unset($b['ato_em'], $b['ato']);
         foreach ($b as $campo => $valor) {
             $a[$campo] ??= $valor;
         }
@@ -187,6 +237,17 @@ final class ProcessosDaPessoa
         }
 
         return $a;
+    }
+
+    private function juntarAto(array &$item, ?string $data, ?string $texto): void
+    {
+        // Data e texto pertencem ao mesmo ato, mesmo quando a outra consulta tem mais detalhes.
+        if ($data > $item['ato_em']) {
+            $item['ato_em'] = $data;
+            $item['ato'] = $texto;
+        } elseif ($data === $item['ato_em']) {
+            $item['ato'] ??= $texto;
+        }
     }
 
     private function contraparte(?string $partes, string $lado, string $nome, mixed $consultada): ?string
@@ -242,8 +303,7 @@ final class ProcessosDaPessoa
         return Str::squish(mb_strtolower(Str::ascii($texto)));
     }
 
-    /** A carteira só é lida depois da ordenação e do corte da página. */
-    public function pagina(array $leitura, array $pedido, ?int $conta = null): array
+    public function pagina(array $leitura, array $pedido): array
     {
         $itens = $leitura['itens'];
         $extra = 0;
@@ -261,6 +321,11 @@ final class ProcessosDaPessoa
             if ($pedido['lado'] !== 'sem_lado') {
                 $extra = 0;
             }
+        }
+        if (isset($pedido['contra'])) {
+            $contra = MesmoCredor::chave($pedido['contra']);
+            $recorte = $contra === null ? [] : array_filter($recorte, fn ($p) => MesmoCredor::chave($p['contra']) === $contra);
+            $extra = 0;
         }
         $total = count($recorte);
         $publicado = $extra ? $total + $extra : null;
@@ -343,16 +408,6 @@ final class ProcessosDaPessoa
             }
         }
         $itens = array_slice($lista, $inicio, $fim - $inicio);
-        $numeros = array_filter(array_column($itens, 'cnj'));
-        if ($conta !== null && $numeros) {
-            $carteira = Processo::comArquivados()->where('user_id', $conta)->whereNull('excluido_em')->whereIn('numero_cnj', $numeros)
-                ->get(['id', 'numero_cnj', 'monitorado'])->keyBy('numero_cnj');
-            foreach ($itens as $i => $item) {
-                if ($processo = $carteira->get($item['cnj'])) {
-                    $itens[$i]['carteira'] = $processo->only(['id', 'monitorado']);
-                }
-            }
-        }
 
         return compact('total', 'publicado', 'achados', 'detalhados', 'contagens', 'resumo', 'inicio', 'itens');
     }

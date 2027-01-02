@@ -76,6 +76,7 @@
 <link rel="stylesheet" href="/css/estudio-processo-gaveta.css?v={{ filemtime(public_path('css/estudio-processo-gaveta.css')) }}">
 <link rel="stylesheet" href="/css/estudio-ficha-pessoa.css?v={{ filemtime(public_path('css/estudio-ficha-pessoa.css')) }}">
 <link rel="stylesheet" href="/css/estudio-ficha-risco.css?v={{ filemtime(public_path('css/estudio-ficha-risco.css')) }}">
+<link rel="stylesheet" href="/css/estudio-ficha-credito.css?v={{ filemtime(public_path('css/estudio-ficha-credito.css')) }}">
 <script id="investigacaoAssets" src="/js/estudio.js?v={{ filemtime(public_path('js/estudio.js')) }}" defer
     data-quadro="/js/estudio-quadro.js?v={{ filemtime(public_path('js/estudio-quadro.js')) }}"
     data-quadro-css="/css/estudio-quadro.css?v={{ filemtime(public_path('css/estudio-quadro.css')) }}"

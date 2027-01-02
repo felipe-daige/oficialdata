@@ -1,6 +1,6 @@
 import { partes } from "./estudio-ficha-partes.js";
 
-// As categorias de risco da ficha por dentro: dívidas, crédito, processos, certidões, integridade e o que falta.
+// As categorias de risco da ficha por dentro: dívidas, processos, certidões, integridade e o que falta.
 // O que a fonte não informou (null) fica de fora ou aparece como "Não Informado". Nunca vira "nada consta".
 const selo = (estado, texto) => window.seloResultado({ estado, texto });
 const mil = valor => Number(valor).toLocaleString("pt-BR", { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 1 });
@@ -187,116 +187,6 @@ const dividas = assunto("dividas", (ctx, { grupo }) => {
     } };
 });
 
-/* Crédito e Renda */
-// O limite usual de 30% é regra de aluguel e parcela de pessoa. Não vale para faturamento de empresa.
-const testaRenda = ctx => !ctx.pj && ctx.leitura.credito.renda >= 4;
-function faixaTeste(renda) {
-    const passo = renda >= 4000 ? 50 : renda >= 100 ? 10 : 1, corta = fracao => Math.max(passo, Math.floor(renda * fracao / passo) * passo);
-    return { passo, minimo: corta(.05), maximo: corta(.75), inicial: corta(.3) };
-}
-const nomeFaixa = faixa => String(faixa || "").replace(/^score\s+/i, "");
-
-function testes(ctx, valor) {
-    const { esc, icon, dinheiro } = ctx.pecas, c = ctx.leitura.credito;
-    const parte = valor / c.renda, cabe = parte <= .3, sem = c.negativacoes == null;
-    const linhas = [
-        [cabe ? "ok" : "at", `${Math.ceil(parte * 100 - 1e-9)}% da Renda`, "Limite usual: 30%"],
-        c.score == null ? ["nao", "Score", "Não Informado"] : [c.atencao ? "at" : "ok", "Score " + c.score, nomeFaixa(c.faixa)],
-        sem ? ["nao", "Negativação", "Não Informada"] : c.negativacoes ? ["at", plural(c.negativacoes, "Negativação", "Negativações"), c.negativado == null ? "" : dinheiro(c.negativado)] : ["ok", "Sem Negativação", "Nada Consta"],
-    ];
-    const e = itens => new Intl.ListFormat("pt-BR").format(itens);
-    const contra = [c.score != null && c.atencao && "o score", c.negativacoes > 0 && "a negativação"].filter(Boolean);
-    const falta = [c.score == null && "o score", sem && "a negativação"].filter(Boolean);
-    const resposta = !cabe ? ["at", "Acima da Renda", `O valor passa de 30% da renda${contra.length ? `, e ${e(contra)} também ${contra.length > 1 ? "pesam" : "pesa"} contra` : ""}.`]
-        : contra.length ? ["at", "Só com Garantia", `O valor cabe na renda, mas ${e(contra)} ${contra.length > 1 ? "pedem" : "pede"} garantia.`]
-        : falta.length ? ["nao", "Falta Conferir", `O valor cabe na renda. Ainda falta conferir ${e(falta)}.`]
-        : c.divida_uniao > 0 ? ["at", "Com Ressalva", "O valor cabe na renda, mas há dívida com a União."]
-        : ["ok", "Cabe na Renda", "O valor cabe na renda, sem alerta no score e sem negativação."];
-    return `<ul class="frTestes">${linhas.map(([estado, titulo, apoio]) => `<li data-estado="${estado}">${icon({ ok: "check", at: "atencao", nao: "ended" }[estado])}
-        <span><b>${esc(titulo)}</b>${apoio ? `<small>${esc(apoio)}</small>` : ""}</span></li>`).join("")}</ul>
-        <div class="frResposta" role="status">${selo(resposta[0], resposta[1])}<span>${esc(resposta[2])}</span></div>`;
-}
-
-function painelRenda(ctx, origem) {
-    const { esc, dinheiro } = ctx.pecas, renda = ctx.leitura.credito.renda;
-    const f = faixaTeste(renda);
-    const valor = Math.max(f.minimo, Math.min(f.maximo, escolhas(ctx).parcela ?? f.inicial));
-    const el = painel("Testar Aluguel ou Parcela", `<div class="frTeste"><label for="frParcela"><span>Valor Mensal</span><output for="frParcela">${esc(dinheiro(valor))}</output></label>
-        <input type="range" id="frParcela" min="${f.minimo}" max="${f.maximo}" step="${f.passo}" value="${valor}" aria-valuetext="${esc(dinheiro(valor))}">
-        <div class="frMarca" aria-hidden="true"><span style="left:${(renda * .3 - f.minimo) / (f.maximo - f.minimo) * 100}%">30% da renda</span></div>
-        <div data-fr-testes>${testes(ctx, valor)}</div></div>`, origem, "credito");
-    el.oninput = evento => {
-        const parcela = Number(evento.target.value), texto = dinheiro(parcela);
-        escolhas(ctx).parcela = parcela;
-        evento.target.setAttribute("aria-valuetext", texto);
-        el.querySelector("output").textContent = texto;
-        el.querySelector("[data-fr-testes]").innerHTML = testes(ctx, parcela);
-    };
-}
-
-const credito = assunto("credito", (ctx, { grupo, abre }) => {
-    const { esc, dinheiro } = ctx.pecas, c = ctx.leitura?.credito;
-    if (!c) return {};
-    const reunido = ctx.dados?.credito_reunido;
-    const linhas = linhasDe(ctx, "credito").filter(l => {
-        if (l.tom === "nao") return true;
-        if (/^credito_score_/.test(fonteDe(l))) return c.score == null && c.negativacoes == null;
-        return !/^(serasa|quod_restritivo_acoes)$/.test(fonteDe(l)) || c.negativacoes == null;
-    });
-    const fontes = Object.values(ctx.leitura.fontes?.credito || {});
-    const fonteScore = ctx.pj ? "credito_score_pj" : "credito_score_pf";
-    const fontesBase = { boavista: fonteScore, serasa: "serasa", quod: "quod_restritivo_acoes" };
-    const verBase = base => fontes.find(f => f.chave === fontesBase[base.chave])?.url;
-    const base = reunido?.bases?.find(b => b.nome === c.biro);
-    if (c.score != null) {
-        const url = base ? verBase(base) : fontes.find(f => f.chave === fonteScore)?.url;
-        if (url && ctx.abrirResultado) abre.score = origem => ctx.abrirResultado?.(url, origem);
-    }
-    if (c.negativacoes != null) {
-        const id = "negativacoes", titulo = "Negativações";
-        const isolada = ctx.dados?.historico?.find(h => h.chave === fonteScore && h.credito)?.credito?.negativacoes;
-        const registrosDaBase = isolada?.registros?.map(x => ({ ...x, data: x.debito, bases: ["boavista"] }));
-        const itens = (reunido?.dividas ?? registrosDaBase ?? []).map((x, i) => {
-            const bases = (reunido?.bases ?? [{ chave: "boavista", nome: "Boa Vista" }]).filter(b => x.bases.includes(b.chave));
-            const acoes = bases.map(b => consulta(ctx, verBase(b), "Ver Consulta de " + b.nome)).filter(Boolean);
-            return {
-                id: "neg-" + i, titulo: x.credor || "Credor Não Informado", apoio: x.data, valor: valorDe(ctx, x.valor),
-                dados: [["Data", x.data], ["Valor", valorDe(ctx, x.valor)], ["Fontes", juntar(bases.map(b => b.nome))]], acoes,
-            };
-        });
-        // Algumas bases só publicam o total, sem identificar cada credor.
-        if (c.negativacoes > itens.length) {
-            const n = c.negativacoes - itens.length;
-            itens.push({ id: "sem-detalhe", titulo: plural(n, "Registro sem Detalhes", "Registros sem Detalhes"),
-                apoio: c.desde && "Desde " + c.desde, dados: [["Registros no Total", c.negativacoes], ["Valor Total", reunido?.parcial ? "Não Informado" : valorDe(ctx, c.negativado)]],
-                acoes: fontes.filter(f => /^(credito_score_|serasa|quod_restritivo)/.test(f.chave)).map(f => consulta(ctx, f.url, "Ver Consulta de " + f.nome)).filter(Boolean) });
-        }
-        linhas.push({ id, fonte: reunido ? reunido.bases?.length === 1 && fontesBase[reunido.bases[0].chave] : fonteScore, titulo, tom: c.negativacoes ? "at" : "ok", rotulo: c.negativacoes ? registros(c.negativacoes) : "Sem Negativação",
-            abre: itens.length ? grupo({ id, titulo, tom: "at", itens }) : undefined });
-    }
-    let corpo = "", score = "";
-    if (c.score != null) {
-        const escala = base?.score?.escala;
-        const minimo = escala?.minimo ?? 0, maximo = c.maximo ?? escala?.maximo;
-        const parte = maximo > minimo ? Math.min(100, Math.max(0, (c.score - minimo) * 100 / (maximo - minimo))) : null;
-        // O número, a faixa e a base ficam juntos: é a única vez que o score aparece na tela.
-        const marca = ctx.logo?.({ fonte: base ? fontesBase[base.chave] : fonteScore }) || ctx.pecas.iconeCategoria("credito");
-        const topo = `${marca}<span><strong>${esc(c.score)}</strong><small>${esc(juntar([parte == null ? "Escala Não Informada" : "de " + numero(maximo), c.biro]))}</small></span>${
-            selo(c.atencao ? "at" : "in", nomeFaixa(c.faixa) || "Faixa Não Informada")}`;
-        score = `<div class="frScore">${abre.score ? `<button type="button" class="frTopoScore" data-fq-abre="score" aria-haspopup="dialog">${topo}${ctx.pecas.icon("arrow")}</button>` : `<div class="frTopoScore">${topo}</div>`}
-            ${parte == null ? "" : `<div class="frEscala" style="--parte:${parte}%" aria-hidden="true"></div><div class="frRiscoScore"><span>Risco Alto</span><span>Risco Baixo</span></div>`}</div>`;
-    }
-    const campo = (nome, valor, apoio) => `<div><dt>${esc(nome)}</dt><dd>${esc(valor)}${apoio ? `<small>${esc(apoio)}</small>` : ""}</dd></div>`;
-    const renda = campo(ctx.pj ? "Faturamento Presumido" : "Renda Presumida", valorDe(ctx, c.renda), c.renda_origem);
-    const aluguel = testaRenda(ctx) ? campo("Aluguel que Cabe", "Até " + dinheiro(c.renda * .3), "30% da renda") : "";
-    corpo += `<dl class="frDados">${renda}${aluguel}</dl>`;
-    if (aluguel) {
-        abre.parcela = origem => painelRenda(ctx, origem);
-        corpo += botao(ctx, "parcela", "Testar Aluguel ou Parcela");
-    }
-    return { linhas, lista: score, corpo };
-});
-
 /* Processos */
 const MAPA = { RR: [1, 3], AP: [1, 5], AM: [2, 2], PA: [2, 3], MA: [2, 4], CE: [2, 5], RN: [2, 6], AC: [3, 1], RO: [3, 2], TO: [3, 3], PI: [3, 4], PB: [3, 5], PE: [3, 6],
     MT: [4, 2], GO: [4, 3], BA: [4, 4], SE: [4, 5], AL: [4, 6], MS: [5, 2], DF: [5, 3], MG: [5, 4], ES: [5, 5], SP: [6, 3], RJ: [6, 4], PR: [7, 3], SC: [7, 4], RS: [8, 3] };
@@ -328,7 +218,7 @@ const LOGO_JUSTICA = { "Justiça Federal": "justica-federal.svg", "Justiça do T
 
 function abrirProcessos(ctx, titulo, recorte, origem, voltar) {
     window.processoGaveta.abrirLista({
-        titulo, recorte, origem, voltar, tipo: ctx.pj ? "PJ" : "PF", nomes: palavrasLado(ctx),
+        titulo, recorte, origem, voltar, pessoa: ctx.nome, tipo: ctx.pj ? "PJ" : "PF", nomes: palavrasLado(ctx),
         buscar: ctx.buscarProcessos, logo: item => ctx.logo({ fonte: item.fonte }),
         verConsulta: ctx.abrirResultado, tarefa: ctx.tarefa,
     });
@@ -651,4 +541,5 @@ const falta = {
     },
 };
 
-export const fichaRisco = { dividas, credito, processos, certidoes, integridade, falta };
+export { abrirProcessos, plural, valorDe };
+export const fichaRisco = { dividas, processos, certidoes, integridade, falta };

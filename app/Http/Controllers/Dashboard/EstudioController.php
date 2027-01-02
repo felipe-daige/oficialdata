@@ -1553,9 +1553,9 @@ class EstudioController
         $pessoa = DB::table('pessoas')->where(['user_id' => $conta, 'id' => $id])->firstOrFail(['nome', 'documento']);
         $pedido = $this->pedidoProcessos($request);
         $ficha = $fichas->paraDocumento($conta, $pessoa->documento, comIndicadores: true, comBlocos: true);
-        $leitura = $processos->ler($ficha['historico'], $ficha['resumo']['nome'] ?? $pessoa->nome ?? '');
+        $leitura = $processos->ler($ficha['historico'], $ficha['resumo']['nome'] ?? $pessoa->nome ?? '', $conta);
 
-        return response()->json($processos->pagina($leitura, $pedido, $conta))->header('Cache-Control', 'private, no-store');
+        return response()->json($processos->pagina($leitura, $pedido))->header('Cache-Control', 'private, no-store');
     }
 
     public function processosLote(int $id, string $chave, Request $request, ResultadoPorPessoa $pessoas, ProcessosDaPessoa $processos)
@@ -1566,9 +1566,9 @@ class EstudioController
         $pedido = $this->pedidoProcessos($request);
         $cadastro = str_starts_with($chave, 'p:') ? Pessoa::where('user_id', $conta)->find(substr($chave, 2)) : null;
         $dados = $pessoas->respostasDaPessoa($lote, $chave, $linhas, $cadastro);
-        $leitura = $processos->ler($dados['respostas'], $dados['nome'] ?? '');
+        $leitura = $processos->ler($dados['respostas'], $dados['nome'] ?? '', $conta);
 
-        return response()->json($processos->pagina($leitura, $pedido, $conta))->header('Cache-Control', 'private, no-store');
+        return response()->json($processos->pagina($leitura, $pedido))->header('Cache-Control', 'private, no-store');
     }
 
     private function pedidoProcessos(Request $request): array
@@ -1579,7 +1579,7 @@ class EstudioController
             'lado' => $lado, 'fontes' => 'array|list', 'fontes.*' => 'required|string',
             'busca' => 'nullable|string|max:80', 'filtro' => 'nullable|string|in:ativos,recentes,parados,mesmo_nome',
             'tribunal' => 'nullable|string', 'filtro_lado' => $lado, 'ordem' => 'in:valor,ato,novo', 'inicio' => 'integer|min:0',
-            'ate' => 'nullable|string|max:120',
+            'ate' => 'nullable|string|max:120', 'contra' => 'nullable|string|max:160',
         ]);
     }
 
