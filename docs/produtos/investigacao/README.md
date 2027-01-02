@@ -9,6 +9,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Minha Conta
 
+- [x] 02/01/2027 | **[Crédito e Renda](credito-renda-ficha.md).** A aba mostra a zona do score em três cores, testa aluguel ou parcela contra a renda e leva a fiador, processos e bens. Cada negativação abre com prazo de saída, bases e os processos do mesmo credor.
 - [x] 02/01/2027 | **Gaveta única de processo, na ficha e no Resultado.** As linhas por lado e por Justiça abrem a lista (busca, filtros, ordem e 12 por vez), e cada processo abre ali mesmo, com Anterior e Próximo, dedo para o lado no celular e setas no teclado. Quando o tribunal só deu número e partes, a gaveta diz "Detalhes Não Consultados". Acompanhar mostra o preço do servidor e só contrata no segundo toque. Um leitor só (`ProcessosDaPessoa`) alimenta a contagem da ficha (`LeituraDaFicha`) e a lista, para as duas nunca discordarem; situação que não é andamento nem baixa (Suspenso) fica sem selo. A peça `estudio-processo-gaveta.js` não conhece a tela que a chama: **Carteira, Alertas, Quadro e Conhecer vêm depois**, com o bloco do acompanhamento. Toda gaveta de grupo e item da ficha ganhou o ícone da categoria ou a logo. Rotas em POST porque a busca leva nome de pessoa. Teste: `tests/Browser/estudio-processo-gaveta.mjs`.
 - [x] 02/01/2027 | **Endereço em partes no resultado da consulta**, no cadastro do CNPJ, na ficha da Junta e no titular do telefone (`itensEndereco`, em `ResultadoDetalhePresenter`). Texto que não dá para separar fica inteiro.
 - [x] 02/01/2027 | **Bens começa por Imóveis por Estado.** Na ficha e no quadro do caso ela é a primeira da categoria, com o selo Recomendada até a primeira pesquisa, e segue desmarcada porque cobra o cartório. Áreas Contaminadas (CETESB) saiu da categoria: é risco de um endereço, não bem da pessoa, e fica só no Catálogo.
@@ -74,7 +75,6 @@ Log 24/12/2026: o Novo Caso deixou a barra de cima do Início e virou um dos ata
 
 ## Ficha da Pessoa
 
-- [x] 02/01/2027 | Servidor de [Crédito e Renda](credito-renda-ficha.md). `leitura.credito` reúne scores, estados das bases visíveis e negativações detalhadas. O recorte `contra` da gaveta usa o mesmo nome de credor da contagem da ficha.
 - **Log 31/12/2026.** A ficha inclui `dados.leitura` com os dados da conta já arquivados, os processos reunidos pelo número CNJ e as certidões com validade e PDF quando disponíveis.
 - **Log 31/12/2026.** A ficha abre com uma capa que destaca o principal achado. No celular, a barra de baixo abre Categorias, completa a ficha ou a categoria aberta e leva às anotações. Contatos, mapa e vínculos podem ser conferidos na própria ficha, e cada fonte mantém seus valores de dívida separados.
 
@@ -3673,7 +3673,7 @@ quadro (que também troca o título da investigação quando ele era o nome abre
 
 ## Log de progresso
 
-- 02/01/2027. A Trilha A de Crédito e Renda entregou o contrato da ficha e o filtro por credor nas rotas de processos do perfil e do lote. A Trilha B e a validação conjunta seguem no [plano](credito-renda-ficha-plano.md).
+- 02/01/2027. Crédito e Renda ganhou tela e gavetas próprias. `leitura.credito` passou a trazer `zona`, `scores`, `bases`, `itens` e `protestos`, e a lista de processos aceita o recorte `contra`.
 - 01/01/2027. Confirmar uma consulta de várias famílias abre direto a cena animada, com as fontes do pedido na fila, sem passar pela lista com giros. A fonte que falhou e ainda vai ser repetida fica **Na Fila** ou **Consultando** até a última tentativa. Antes aparecia **Sem Resposta** com a pílula ainda em andamento (lote 1711, SIGEF).
 - 31/12/2026. A Identidade mostra os dados digitados mesmo sem consulta. O painel preserva cada valor e sua origem, com o selo **Diverge** quando há diferença além de acentos, caixa e pontuação.
 

@@ -518,6 +518,17 @@ window.estudioProximoPasso = function ({ familias, gaveta, icone, esc, precoMatr
     const previa = await preparar(item, ficha);
     return previa && cartao(item, previa, null, () => {}, null, ficha.p);
   };
+  sugerir.creditoDaFicha = async function (ficha, { fiador, motivo, voltar } = {}) {
+    const item = { origem: "credito", familia: "credito", simbolo: "credito", id: fiador ? "fiador" : "score-negativacoes",
+      ...(fiador ? { titular: { ...ficha.p, pessoa_id: ficha.p.id },
+        titulo: "Ver o Crédito de " + fiador, motivo: "Confira antes de aceitar como fiador.",
+        mostra: "Score e negativações para comparar com a renda e o valor do aluguel." }
+        : { titulo: "Ver Score e Negativações", motivo: "O crédito ainda não foi consultado.",
+          mostra: "O score, quem já cobra esta pessoa, quanto e desde quando." }) };
+    if (dispensada(item, ficha.p)) return;
+    const previa = await preparar(item, ficha, fiador ? null : motivo).catch(() => null);
+    return previa && cartao(item, previa, voltar, () => {}, null, ficha.p);
+  };
   sugerir.credito = async function (ficha, reunido, motivo) {
     const items = regras.credito.propor({ credito_reunido: reunido }).filter(item => item.base !== "protestos");
     if (reunido.bases.some(b => b.chave === "boavista" && !b.consultada)) {

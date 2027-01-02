@@ -73,4 +73,6 @@ Os campos atuais continuam. Entram:
 
 ## Log de Progresso
 
-- [ ] 02/01/2027 | Especificação e plano.
+- [x] 02/01/2027 | Especificação e [plano](credito-renda-ficha-plano.md).
+- [x] 02/01/2027 | Servidor, tela e gavetas, com testes em 1366, 1024, 390 e 320 px, claro e escuro.
+- [ ] Aprovação e entrada no ar.
