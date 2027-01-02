@@ -782,6 +782,10 @@ final class LeituraDaFicha
                 continue;
             }
             ['valor' => $valor, 'faixa' => $faixa, 'motivo' => $motivo, 'escala' => $escala] = $dados['score'];
+            // A Boa Vista devolve só o número. A escala dela é de 0 a 1.000, a mesma dos cortes do parecer de locação.
+            if ($escala === null && $base === 'boavista' && $valor >= 0 && $valor <= 1000) {
+                $escala = ['minimo' => 0, 'maximo' => 1000];
+            }
             $minimo = $escala['minimo'] ?? null;
             $maximo = $escala['maximo'] ?? null;
             $zona = $minimo === 0 && $maximo === 1000
@@ -808,7 +812,7 @@ final class LeituraDaFicha
         $negativado = $negativacoes > 0 ? ($reunido ? $resultado['total'] : null) ?: $valorBoaVista : null;
 
         return ['score' => $score['valor'] ?? null, 'maximo' => $score['maximo'] ?? (is_numeric($maximoLegado) ? (int) $maximoLegado : null),
-            'faixa' => $faixa, 'atencao' => filled($faixa) ? (bool) preg_match('/baix|regular|médio|alto risco|risco alto/iu', $faixa)
+            'faixa' => $faixa, 'atencao' => filled($faixa) ? (bool) preg_match('/baix|ruim|regular|médio|alto risco|risco alto/iu', $faixa)
                 : in_array(ParecerLocacao::faixaScore($score['valor'] ?? null, null), ['alto', 'intermediaria'], true),
             'biro' => $reunido ? ($score['nome'] ?? null) : ($origem['origem'] ?? null), 'renda' => $renda,
             'renda_origem' => $renda !== null ? $respondidas['renda_presumida']['origem'] : null,

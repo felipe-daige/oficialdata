@@ -5,6 +5,7 @@ use App\Models\Investigacao;
 use App\Models\PrivCpfCadastro;
 use App\Models\SaldoTransacao;
 use App\Models\User;
+use App\Services\Accounts\AccountService;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
@@ -120,6 +121,30 @@ it('sem a ponte ou sem o produto liberado, não oferece a busca nem o botão', f
     config()->set('telegram.skynet.comandos.cpf', false);
     $this->actingAs(gavetaAdmin())->postJson(GAVETA_PREVIA, ['valor' => '52998224725'])->assertOk()
         ->assertJsonPath('identidade', ['disponivel' => false]);
+});
+
+it('oferece a busca pelo CPF a quem não é admin, como faz pelo nome, com a Busca de Bens fechada', function () {
+    config(['busca_bens.publica' => false, 'consulta_alvo.publico' => true,
+        'support.comercial_whatsapp_url' => 'https://wa.me/5500012345678']);
+    $user = User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_ESTUDIO, 'credits' => 10.0]);
+    $conta = app(AccountService::class)->ensureForOwner($user)->account;
+    $buscar = fn (string $chave) => $this->postJson('/app/investigacao/identidade', [
+        'documento' => '52998224725', 'finalidade' => GAVETA_MOTIVO, 'idempotency_key' => $chave, 'preco_confirmado' => 0,
+    ]);
+
+    // Conta sem a liberação: o bloco pede acesso, e a rota recusa sem cobrar.
+    $restrita = $this->actingAs($user)->postJson(GAVETA_PREVIA, ['valor' => '52998224725'])->assertOk()
+        ->assertJsonPath('identidade.disponivel', false)->assertJsonPath('identidade.estado', 'restrita')->json('identidade');
+    expect($restrita['pedir_acesso_url'])->toStartWith('https://wa.me/');
+    $buscar('gaveta-conta-restrita')->assertStatus(503);
+
+    // Conta liberada: o preço aparece e a busca chega à conferência de preço, sem parar no 403.
+    $conta->forceFill(['fontes_sensiveis_liberadas' => ['investigativa_cpf' => ['em' => now()->toIso8601String(), 'por' => null]]])->save();
+    $this->actingAs($user->fresh())->postJson(GAVETA_PREVIA, ['valor' => '52998224725'])->assertOk()
+        ->assertJsonPath('identidade.disponivel', true)->assertJsonPath('identidade.automatica', false);
+    $buscar('gaveta-conta-liberada')->assertUnprocessable()->assertJsonValidationErrors('preco_confirmado');
+
+    expect((float) $user->fresh()->credits)->toBe(10.0)->and(SaldoTransacao::count())->toBe(0);
 });
 
 it('reconhece a ficha que já está na conta, sem olhar a conta dos outros', function () {

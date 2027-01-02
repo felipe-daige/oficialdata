@@ -619,6 +619,8 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
+- [x] 02/01/2027 | **Só Tem o CPF? em Adicionar Alvo.** O atalho segue a mesma liberação da busca pelo nome e respeita a restrição da fonte por conta.
+- [x] 02/01/2027 | **Completar Bens no celular.** O preço A Partir de pode quebrar linha. O selo Recomendada fica inteiro na coluna do nome.
 - 01/01/2027 | Caso sem Resumo: a tela `#resumo/{id}`, as rotas dela, `LeituraDoCaso` e `RastroDoCaso` foram apagados, e o valor da dívida saiu junto (nenhum caso o usava). O quadro ganhou Mais Ações, restritas com ícone que abrem a gaveta, as consultas da Ficha em cada categoria e gaveta que não mexe a tela. Ao abrir uma categoria pelo quadro, a gaveta lê o estado do endereço mais recente (`lerEstado`), porque a rede do caso não traz a região. Provas em `estudio-quadro.mjs`, `estudio-portas.mjs`, `estudio-casos.mjs` e `estudio-alvo-caso.mjs`.
 - 2026-12-30. A vitrine autenticada mostra as consultas sem liberação com **Restrita** e **Pedir Acesso**. O controle por fonte fica em **Admin › Fontes**, com decisão auditada em `comercial_parametros` e liberação individual na ficha do cliente.
 
