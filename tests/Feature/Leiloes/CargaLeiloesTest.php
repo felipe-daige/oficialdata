@@ -189,11 +189,34 @@ it('só com a área privativa, estima pelos apartamentos do prédio de tamanho c
     $esperado = ['nivel' => 'predio_area_estimada', 'valor' => 420000.0, 'minimo' => 315000.0, 'maximo' => 559000.0, 'vendas' => 3, 'dados_ate' => '2026-12-21'];
     expect($ref->calcular($ap))->toMatchArray($esperado)
         ->and($ref->calcular(['cep' => '01234999'] + $ap))->toMatchArray($esperado)
+        ->and($ref->calcular(['area_total' => 50.0] + $ap))->toMatchArray($esperado)
         ->and($ref->calcular(['area_privativa' => 29.0] + $ap))->toBeNull()
         ->and($ref->calcular(['area_privativa' => 121.0] + $ap))->toBeNull()
         ->and($ref->calcular(['tipo' => 'casa'] + $ap))->toBeNull()
         ->and($ref->calcular(['alertas' => ['direitos']] + $ap))->toBeNull()
         ->and($ref->calcular(['area_total' => 300.0] + $ap))->toBeNull();
+});
+
+it('usa 24 meses do prédio antes de recorrer à rua', function () {
+    $db = DB::connection('rfb');
+    $db->statement('create table lista_itbi_sao_paulo (id serial, data date, valor numeric, area numeric, cep text, numero text, logradouro text, bairro text)');
+    $db->table('lista_publica_carga')->insert(['lista' => 'itbi_sao_paulo', 'tabela' => 'vendas', 'iniciada_em' => now(), 'terminada_em' => now(), 'versao' => '2026-12-21']);
+    $venda = ['area' => 100, 'cep' => '01234000', 'logradouro' => 'AV CEU AZUL', 'bairro' => 'AZUL'];
+    foreach (range(1, 5) as $i) {
+        $db->table('lista_itbi_sao_paulo')->insert(['numero' => '99', 'valor' => 900000, 'data' => '2026-12-20'] + $venda);
+    }
+    $ref = app(ReferenciaLeilao::class);
+    expect($ref->calcular(anuncioLeilao()))->toMatchArray(['nivel' => 'rua', 'valor' => 900000.0, 'meses' => 12]);
+
+    foreach ([['2026-12-20', 480000], ['2025-06-20', 500000], ['2025-03-20', 520000], ['2024-06-20', 100000]] as [$data, $valor]) {
+        $db->table('lista_itbi_sao_paulo')->insert(['numero' => '76', 'valor' => $valor, 'data' => $data] + $venda);
+    }
+    expect($ref->calcular(anuncioLeilao()))->toMatchArray(['nivel' => 'predio', 'valor' => 500000.0, 'minimo' => 375000.0, 'maximo' => 665000.0, 'vendas' => 3, 'meses' => 24]);
+
+    foreach ([510000, 530000] as $valor) {
+        $db->table('lista_itbi_sao_paulo')->insert(['numero' => '76', 'valor' => $valor, 'data' => '2026-12-20'] + $venda);
+    }
+    expect($ref->calcular(anuncioLeilao()))->toMatchArray(['nivel' => 'predio', 'valor' => 510000.0, 'vendas' => 3, 'meses' => 12]);
 });
 
 function sincronizarLeiloesTeste(array $registros): array

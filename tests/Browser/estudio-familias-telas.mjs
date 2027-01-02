@@ -9,6 +9,7 @@ import { amostras, porPessoa } from "./estudio-amostras.mjs";
 const dados = amostras();
 const base = "/app/investigacao/estudio";
 const html = componentes(readFileSync("resources/views/autenticado/investigacao/estudio.blade.php", "utf8"))
+    .replace(/data-marcas-credito="[^"]*"/, `data-marcas-credito="${JSON.stringify({ protestos: { nome: "Cenprot", logo: "images/orgaos/cenprot.png" } }).replaceAll('"', "&quot;")}"`)
     .replace(/{{.*?}}/g, "test").replace('data-saldo="test"', 'data-saldo="150"');
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const prints = process.env.ESTUDIO_CAPTURAS;
@@ -546,6 +547,15 @@ async function testar(width, tema, familia, variante) {
         if (variante === "SoProtestos") {
             const passo = g.locator("[data-credito-protestos]");
             await passo.getByText("Ver os 3 Protestos").waitFor();
+            // Diz quem avisou e qual fonte será consultada.
+            assert.match(await passo.innerText(), /A consulta de crédito avisou que há protestos, sem dizer o cartório nem o valor\. Busca na CENPROT/);
+            await passo.locator(".iconeProximo img").evaluate(img => img.decode());
+            // O botão fica abaixo do texto, que não pode virar uma coluna estreita.
+            assert.ok(await passo.evaluate(el => {
+                const texto = el.querySelector(".apoio").getBoundingClientRect();
+                return texto.bottom <= el.querySelector(":scope > button").getBoundingClientRect().top && texto.width > el.clientWidth * .6;
+            }));
+            if (prints) await p.screenshot({ path: `${prints}/passo-protestos-${width}-${tema}.png`, animations: "disabled" });
             await passo.getByRole("button", { name: "Consultar" }).click();
             await g.locator("#direct").waitFor();
             assert.equal(await g.locator('.op[aria-pressed="true"]').getAttribute("data-fonte"), "protestos");
@@ -628,6 +638,7 @@ try {
                 for (const tema of temas(["claro", "escuro"])) await testar(width, tema, familia, "Negativado");
             for (const variante of ["Escala", "Classe", "SoScore", "SemRenda", "SoRenda", "SemRegistro", "NoveCredores", "NadaConsta", "SoProtestos", "EmpresaSemFaixa"])
                 await testar(390, "escuro", familia, variante);
+            await testar(1440, "claro", familia, "SoProtestos");
         }
         if (familia === "bens") await testar(390, "claro", familia, "Veiculos");
         if (familia === "vinculos") await testar(390, "escuro", familia, "Cpf");
