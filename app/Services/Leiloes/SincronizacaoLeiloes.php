@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
 
@@ -63,8 +64,11 @@ class SincronizacaoLeiloes
                     $registros[$imovel['codigo']] = $imovel;
                 } catch (ColetaRecusada $e) {
                     throw $e;
-                } catch (Throwable) {
+                } catch (Throwable $e) {
                     $erros++;
+                    // Só a mensagem escrita por nós. A de outras falhas pode trazer trechos da página.
+                    Log::warning('Leilão não lido.', ['fonte' => $chave, 'url' => strtok($url, '?'),
+                        'motivo' => $e::class === RuntimeException::class ? $e->getMessage() : $e::class]);
                 }
             }
 

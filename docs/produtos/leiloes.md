@@ -37,6 +37,7 @@ A referência é calculada durante a carga e pode faltar. O nível rua admite ou
 
 ## Log
 
+- 02/01/2027 — O motivo de cada anúncio não lido vai para o log da aplicação, com a fonte e o endereço da página. Antes só havia a contagem.
 - 02/01/2027 — Grupo Lance e WebLeilões. A WebLeilões monta a página com um JSON público, sem login, e é ele que se lê. Os nomes das partes do processo vêm nesse JSON e não são guardados.
 - 02/01/2027 — Globo Leilões e D1 Lance. A Globo é leiloeira da Caixa e traz os lotes dos editais dela na capital, com avaliação; HIS e HMP no complemento viram `limite_renda`. As datas dela são publicadas em UTC e valem até o fim de cada praça. A D1 respeita 20 segundos entre páginas; venda direta e veículos ficam de fora.
 - 02/01/2027 — Frazão Leilões como quarta fonte, pelo mapa do site: a lista de lotes de cada leilão é fechada para robôs e não é usada. Alerta `limite_renda` para habitação popular (HIS e HMP), só quando o texto enquadra o próprio imóvel.
