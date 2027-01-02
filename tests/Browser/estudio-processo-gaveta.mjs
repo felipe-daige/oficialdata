@@ -16,7 +16,7 @@ const processos = Array.from({ length: 30 }, (_, i) => {
         vara: cheio ? "3ª Vara Cível de Belo Horizonte" : null, juiz: cheio && i % 2 ? "Helena Modelo" : null, contra: i % 4 ? "Construtora Modelo de Empreendimentos Imobiliários Ltda" : "Ana Lemos",
         partes: null, valor: cheio && i !== 1 ? 900000.55 - i * 1000 : null, distribuido_em: cheio ? dia(800 + i) : null, ato_em: cheio ? dia(i < 5 ? 3 : 400) : null,
         ato: cheio ? "Decorrido o prazo da parte autora para manifestação" : null, ativo: cheio ? i % 5 !== 0 : null,
-        url: "/app/consulta/lote/3?fonte=tjmg_eproc_primeiro_grau", carteira: i === 2 ? { id: 77, monitorado: true } : null };
+        url: "/app/consulta/lote/3?fonte=tjmg_eproc_primeiro_grau", carteira: i === 2 ? { id: 77, monitorado: true, lido: true } : null };
 });
 const grupos = { ativos: x => x.ativo, recentes: x => x.ato_em >= dia(30), parados: x => x.ativo && x.ato_em && x.ato_em <= dia(365), mesmo_nome: x => x.contra !== "Ana Lemos" };
 function responder(pedido) {
@@ -24,10 +24,11 @@ function responder(pedido) {
     const lista = dentro.filter(x => (!pedido.filtro || grupos[pedido.filtro](x)) && (!pedido.filtro_lado || x.lado === pedido.filtro_lado)
         && (!pedido.busca || JSON.stringify(x).toLowerCase().includes(pedido.busca.toLowerCase())));
     lista.sort((a, b) => b.detalhado - a.detalhado || (b.valor ?? -1) - (a.valor ?? -1));
+    const fim = Math.max(pedido.inicio + 12, 12 * Math.ceil((lista.findIndex(x => x.cnj && x.cnj === pedido.ate) + 1) / 12));
     return { total: dentro.length, publicado: pedido.lado ? null : 42, achados: lista.length, detalhados: lista.filter(x => x.detalhado).length,
         contagens: { ativos: n(x => x.ativo), re: n(x => x.lado === "re"), autora: n(x => x.lado === "autora"), sem_lado: 0, tribunais: [{ nome: "TJMG", n: dentro.length }] },
         resumo: { recentes: n(grupos.recentes), parados: n(grupos.parados), mesmo_nome: { nome: "Construtora Modelo", n: n(grupos.mesmo_nome) }, detalhados: n(x => x.detalhado) },
-        inicio: pedido.inicio, itens: lista.slice(pedido.inicio, pedido.inicio + 12) };
+        inicio: pedido.inicio, itens: lista.slice(pedido.inicio, fim) };
 }
 const lado = { total: 30, re: 20, autora: 10, sem_lado: 0, ativos: 16 };
 const leitura = { respostas: { processos: "É parte ré em 20 de 30 processos." }, menu: { processos: { texto: "Ré em 20 Processos", atencao: true } }, perguntas: {}, passos: [], identidade: null, vinculos: null, bens: null,
@@ -41,7 +42,9 @@ for (const [width, height] of larguras([[1440, 900], [390, 844], [320, 700]])) f
     const browser = await chromium.launch();
     try {
         const contexto = await browser.newContext({ viewport: { width, height }, hasTouch: width < 600, reducedMotion: "reduce" });
-        const page = await contexto.newPage(), onde = `${width} ${tema}`, erros = [], pedidos = [], cobrancas = [];
+        const page = await contexto.newPage(), onde = `${width} ${tema}`, erros = [], pedidos = [], cobrancas = [], consultas = [], lotes = [];
+        const desfechos = ["espera", "indisponivel", "espera", "concluido"];
+        processos.forEach((x, i) => Object.assign(x, { carteira: i === 2 ? { id: 77, monitorado: true, lido: true } : null }, i === 20 && { detalhado: false, classe: null, valor: null, ativo: null }));
         page.setDefaultTimeout(10000);
         page.on("pageerror", e => erros.push(e.message));
         let recusar = false;
@@ -59,6 +62,27 @@ for (const [width, height] of larguras([[1440, 900], [390, 844], [320, 700]])) f
             if (pathname === "/app/processos/verificar-cobertura") return route.fulfill({ json: pedido.postDataJSON().numero === cnj(4)
                 ? { coberto: false, motivo: "Ainda não acompanhamos este tribunal." }
                 : { coberto: true, preco_verificacao: .4, preco_inicial: .4, monitoramento: { preco: .9, unidade: "mês" }, ja_monitorado: false, processo_id: null } });
+            if (pathname === "/app/processos/consultar-numero") {
+                consultas.push(pedido.postDataJSON());
+                return route.fulfill({ json: { ok: true, processo_id: 91, preco: .4 } });
+            }
+            if (pathname === "/app/processos/status") {
+                const passo = desfechos.shift(), x = processos[20];
+                if (passo === "concluido") Object.assign(x, { detalhado: true, classe: "MONITÓRIA", valor: 1500, ativo: true, carteira: { id: 91, monitorado: false, lido: true } });
+                return route.fulfill({ json: { etapas: ["Assinatura confirmada", "Consultando o tribunal", "Registrando movimentações"], processos: [{ id: 91, progresso: passo === "espera"
+                    ? { etapa: 2, etapa_label: "Consultando o TJMG", concluido: false } : { etapa: 3, estado: passo, concluido: true, mensagem: passo === "concluido" ? null : "O TJMG não respondeu. O valor voltou ao seu saldo." } }] } });
+            }
+            if (pathname === "/app/processos/lote-cnj/conferir") {
+                const numeros = pedido.postDataJSON().texto.split("\n");
+                return route.fulfill({ json: { ok: true, itens: numeros.map(n => ({ numero: n, numero_formatado: n, grupo: n === cnj(4) ? "sem_cobertura" : "buscar", motivo: n === cnj(4) ? "Tribunal ainda não acompanhado" : null })),
+                    custo_agora: numeros.length * .4, custo_mensal_estimado: numeros.length * .9, saldo_suficiente: true } });
+            }
+            if (pathname === "/app/processos/lote-cnj") {
+                lotes.push(pedido.postDataJSON());
+                const numeros = lotes.at(-1).texto.split("\n");
+                for (const x of processos) if (numeros.includes(x.cnj)) x.carteira = { id: 100, monitorado: true, lido: false };
+                return route.fulfill({ json: { ok: true, processo_ids: numeros.map((_, i) => 100 + i), falhas: [], pausados_saldo: 0, acompanhamento_url: "/app/processos/listas/5" } });
+            }
             if (pathname === "/app/processos/monitorar") {
                 cobrancas.push(pedido.postDataJSON());
                 return route.fulfill({ json: { ok: true, processo_id: 88 } });
@@ -88,7 +112,7 @@ for (const [width, height] of larguras([[1440, 900], [390, 844], [320, 700]])) f
         // Resumo filtra e o segundo toque solta.
         const parados = g.getByRole("button", { name: /Parados Há 1 Ano/ });
         await parados.click();
-        await page.waitForFunction(() => document.querySelector(".gaveta .pgLinha") && / de /.test(document.querySelector('.pgLista [role="status"]').textContent));
+        await page.waitForFunction(() => document.querySelector(".gaveta .pgLinha") && / de /.test(document.querySelector('.pgLista .fqLeitor').textContent));
         assert.equal(pedidos.at(-1).filtro, "parados");
         await parados.click();
         await apoio("20 Processos");
@@ -126,6 +150,57 @@ for (const [width, height] of larguras([[1440, 900], [390, 844], [320, 700]])) f
         await g.getByRole("button", { name: "Confirmar Acompanhamento" }).click();
         await g.getByRole("link", { name: "Abrir Processo" }).waitFor();
         assert.deepEqual(cobrancas, [{ numero: cnj(5), preco_confirmado: .4, preco_monitoramento_confirmado: .9 }]);
+        await g.getByRole("button", { name: "Fechar" }).click();
+
+        // Só número e partes: a consulta avulsa falha com o valor de volta, repete e traz os detalhes.
+        await page.locator('[data-fq-abre="lado-re"]').click();
+        await linhas.first().waitFor();
+        await g.getByRole("button", { name: "Ver Mais" }).click();
+        await g.locator('[data-pg-item="13"]').click();
+        await g.getByRole("button", { name: /Consultar Agora/ }).waitFor();
+        await cabe("consultar");
+        await foto("consultar");
+        await g.getByRole("button", { name: /Consultar Agora/ }).click();
+        await g.getByText("o valor volta ao saldo", { exact: false }).waitFor();
+        assert.deepEqual(consultas, []);
+        await g.getByRole("button", { name: "Confirmar Consulta" }).click();
+        await g.getByText("Consultando o TJMG", { exact: false }).first().waitFor();
+        await foto("espera");
+        await g.getByText("O valor voltou ao seu saldo.", { exact: false }).waitFor();
+        await foto("sem-resposta");
+        await g.getByRole("button", { name: "Tentar de Novo" }).click();
+        await g.getByRole("button", { name: "Confirmar Consulta" }).click();
+        await g.getByRole("heading", { name: "Monitória" }).waitFor();
+        assert.deepEqual(consultas, Array(2).fill({ numero: cnj(20), preco_confirmado: .4 }));
+        await g.getByRole("link", { name: "Abrir Processo" }).waitFor();
+        await g.getByRole("button", { name: /Acompanhar Processo/ }).waitFor();
+        await cabe("consultado");
+        await foto("consultado");
+
+        // Vários: quem não tem cobertura fica fora e só o segundo toque contrata.
+        await g.locator('[data-a="back"]').click();
+        await g.getByRole("button", { name: "Escolher Vários" }).click();
+        await g.getByText("Sem Cobertura").first().waitFor();
+        assert.deepEqual([...new Set(await linhas.evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().height))))], [84], `${onde}: linhas iguais na escolha`);
+        await linhas.nth(2).click();
+        await linhas.nth(3).click();
+        await g.getByRole("button", { name: "Acompanhar 2" }).waitFor();
+        await cabe("escolha");
+        await foto("escolha");
+        await g.getByRole("button", { name: "Acompanhar 2" }).click();
+        await g.getByText("2 processos entram", { exact: false }).waitFor();
+        assert.deepEqual(lotes, []);
+        await foto("lote");
+        await g.getByRole("button", { name: "Confirmar Acompanhamento" }).click();
+        await g.getByRole("link", { name: "Ver Acompanhamento" }).waitFor();
+        assert.equal(lotes.length, 1);
+        await page.waitForFunction(() => getComputedStyle(document.querySelector(".gaveta .pgPe a")).opacity === "1" && !document.querySelector(".gaveta").getAnimations({ subtree: true }).some(a => a.playState === "running"));
+        assert.notEqual(await g.getByRole("link", { name: "Ver Acompanhamento" }).evaluate(a => getComputedStyle(a).backgroundColor), "rgb(237, 241, 246)", `${onde}: botão em link não apaga com o mouse`);
+        assert.match(lotes[0].pasta_nome, /^Processos de Prado/);
+        await cabe("lote pronto");
+        await foto("lote-pronto");
+        await g.locator('[data-a="back"]').click();
+        await linhas.first().waitFor();
         await g.getByRole("button", { name: "Fechar" }).click();
 
         recusar = true;

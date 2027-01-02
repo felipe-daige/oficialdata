@@ -218,7 +218,7 @@ const LOGO_JUSTICA = { "Justiça Federal": "justica-federal.svg", "Justiça do T
 
 function abrirProcessos(ctx, titulo, recorte, origem, voltar) {
     window.processoGaveta.abrirLista({
-        titulo, recorte, origem, voltar, tipo: ctx.pj ? "PJ" : "PF", nomes: palavrasLado(ctx),
+        titulo, recorte, origem, voltar, pessoa: ctx.nome, tipo: ctx.pj ? "PJ" : "PF", nomes: palavrasLado(ctx),
         buscar: ctx.buscarProcessos, logo: item => ctx.logo({ fonte: item.fonte }),
         verConsulta: ctx.abrirResultado, tarefa: ctx.tarefa,
     });

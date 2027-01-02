@@ -1,5 +1,5 @@
 .pgTribunal { width: 100%; text-align: start; border: 0; background: var(--paper); color: var(--ink); font: var(--od-texto); }
-.pgTribunal:hover, .pgLinha:hover { background: var(--icone-fundo); }
+.pgTribunal:hover, .pgLinha:hover:not([aria-pressed=true]) { background: var(--icone-fundo); }
 .pgLista { padding-top: 0; }
 .pgFiltros { position: sticky; inset-block-start: 0; z-index: 2; background: var(--paper); padding-block: 4px; }
 .pgFiltros .odPilulas { padding-block: 6px; gap: 6px; }
@@ -30,9 +30,24 @@
 .pgFaixa h3 { font: var(--od-dado); }
 .pgFaixa h3 span { margin-inline-start: 4px; color: var(--sub); }
 .pgOrdem { min-height: 44px; max-width: 52%; font: var(--od-dado); background: var(--paper); border: 0; cursor: pointer; }
-.pgLinha { height: 84px; }
+.pgLinha { box-sizing: border-box; height: 84px; min-height: 84px; max-height: 84px; }
+.pgLinha:disabled { cursor: default; }
+.pgLinha:disabled:hover { background: var(--paper); }
+.pgLinha:disabled > .odMarca { opacity: .45; }
+.pgLinha > .odMarca { --marca: 20px; cursor: inherit; }
+.pgEscolhaAviso { color: var(--sub); font: var(--od-apoio); }
+.pgEscolhaAviso p { margin: 0; }
+.pgLista .fqEscolha:empty { display: none; }
 .pgLinha .fqTexto > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pgLinha .fqTexto > b {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 18px;
+    white-space: normal;
+}
 .pgLinha small, .pgDetalhe small { font: var(--od-apoio); color: var(--sub); }
+.pgLinha .fqTexto > small { margin-top: 0; line-height: 16px; }
 .pgValor { white-space: nowrap; }
 .pgLinha .odLogo, .pgLinha .odCategoria { flex: none; --logo: 34px; }
 .gaveta .selo > .odLogo { --logo: 100%; border-radius: inherit; padding: 6px; }
@@ -48,8 +63,8 @@
 .pgDetalhe .pgNumero b { overflow-wrap: anywhere; }
 .pgDetalhe dl > div, .pgConfirmar dl > div { border-top: 1px solid var(--edge); }
 .pgDetalhe dl > div:first-child, .pgConfirmar dl > div:first-child { border: none; }
-.pgAcoes { gap: 0; }
-.pgAcoes > .fqLinha { border: 0; flex: 1; font-weight: 600; }
+.pgAcoes { gap: 0; align-items: stretch; }
+.pgAcoes > .fqLinha { border: 0; flex: 1; font-weight: 600; text-decoration: none; }
 .pgAcoes > .fqLinha + .fqLinha { border-inline-start: 1px solid var(--edge); }
 .pgPe { display: grid; gap: 8px; text-align: center; }
 .pgPreco { padding: 3px 8px; border-radius: 8px; background: color-mix(in srgb, currentColor 14%, transparent); }
@@ -67,16 +82,17 @@
     .pgResumo button { padding: 8px; }
     .pgFaixa h3 span { display: block; margin: 0; }
     .pgLista .fqFiltro { margin-block-start: 6px; }
-    .pgLinha { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-content: center; gap: 2px 8px; }
+    .pgLinha { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-content: center; gap: 2px 8px; padding-block: 5px; }
     .pgLinha > :first-child { grid-area: 1 / 1 / 4; }
     .pgLinha .fqTexto { display: contents; }
     .pgLinha .fqTexto > * { grid-column: 2 / 4; }
     .pgLinha > .pgValor { grid-area: 3 / 2; }
-    .pgLinha > .fqIcone { grid-area: 1 / 4 / 4; }
+    .pgLinha > :is(.fqIcone, .odMarca) { grid-area: 1 / 4 / 4; }
     .pgLinha:has(.pgValor) .pgSituacao { grid-area: 3 / 3; text-align: end; }
     .pgLinha:has(.pgValor) .pgSituacao > span { display: none; }
     .pgSituacao::first-letter { text-transform: uppercase; }
     .pgAcoes > .fqLinha { padding: 6px; gap: 4px; }
+    .pgAcoes:has(> :nth-child(3)) > .fqLinha { flex-direction: column; justify-content: center; text-align: center; font-size: 14px; }
     .pgDetalhe .pgAcoes .fqLinha > .fqIcone { width: 26px; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -108,6 +108,7 @@ async function cenario(width) {
         if (pathname === base + "/ficha/" + p.id) {
             const f = structuredClone(dados.ficha[id]);
             f.dados.historico = p.id === pf.id ? sim.historico : [];
+            if (p.id === pf.id && sim.credito) f.dados.leitura = { ...f.dados.leitura, credito: sim.credito };
             if (id === pf.id) Object.assign(f.dados, { obito: "Sem registro de óbito", situacao: "regular", resumo: { idade: 42 } });
             leituras.push("ficha");
             return json(f);
@@ -728,23 +729,29 @@ async function cenario(width) {
         { chave: "protestos", origem: "Protestos", estado: "Consultado", resumo: "4 Protestos",
             consultado_em: "17/12/2026", detalhes_url: dividas.pagina, indicador: { estado: "irregular", label: "Consta" },
             divida: { nada: false, total: 4, valor: null, registros: dividas.resultado.dividas.filter(d => d.fonte === "protestos") } }];
+    const paginaCredito = creditoNegativado.pagina + "?fonte=credito_score_pf", data = iso => iso.split("-").reverse().join("/");
+    sim.credito = { score: 138, maximo: 1000, faixa: "Baixo", zona: "baixo", atencao: true, biro: "Boa Vista", negativacoes: 4, negativado: 63031.94,
+        scores: [{ base: "boavista", nome: "Boa Vista", fonte: "credito_score_pf", valor: 138, minimo: 0, maximo: 1000, faixa: "Baixo",
+            motivo: null, zona: "baixo", data: "17/12/2026", url: paginaCredito }],
+        bases: [{ base: "boavista", nome: "Boa Vista", fonte: "credito_score_pf", estado: "respondeu", url: paginaCredito }],
+        itens: creditoSalvo.negativacoes.registros.map((r, i) => ({ id: "neg-" + i, credor: r.credor, valor: r.valor, data: data(r.debito),
+            sai_em: data(r.debito.replace(/^\d+/, ano => Number(ano) + 5)), bases: ["boavista"], processos: 0 })), protestos: "respondeu" };
     await page.reload();
     await abrir(pf);
-    const categoriaCredito = await abrirCategoriaFicha(page, "credito");
-    const media = categoriaCredito.locator(".creditoMedia");
-    await media.waitFor({ state: "attached" });
-    assert.match(await media.innerText(), /R\$\s63\.031,94/);
+    const tela = (await abrirCategoriaFicha(page, "credito")).locator(".fcTela");
+    await tela.waitFor();
+    assert.match(await tela.innerText(), /4 Negativações\s+R\$\s63\.031,94/);
     assert.match(await page.locator('#pfV4 [data-categoria="dividas"] .pfLinha[data-linha="protestos"] .odSelo').textContent(), /4 Protestos/);
-    assert.equal(await media.locator(".creditoCredor").count(), 2);
-    assert.match(await media.locator(".creditoAbrirCredor").first().innerText(), /BANCO EXEMPLO S\.A\.[\s\S]*51\.091,86/);
+    assert.match(await tela.getByRole("button", { name: /^BANCO EXEMPLO/ }).first().innerText(), /50\.207,46/);
     if (process.env.ESTUDIO_CAPTURAS) for (const tema of ["claro", "escuro"]) {
         if (await page.locator("body.dark").count() !== Number(tema === "escuro")) await page.locator("#theme").evaluate(b => b.click());
-        await media.scrollIntoViewIfNeeded();
+        await tela.scrollIntoViewIfNeeded();
         await captura("ficha-credito", tema);
     }
-    await media.getByRole("link", { name: "Ver os 3 Credores" }).click();
-    await g.locator(".creditoCompleta").waitFor();
-    assert.equal(await g.locator(".creditoCredor").count(), 3);
+    await tela.getByRole("button", { name: "Ver Todas" }).click();
+    await g.getByRole("heading", { name: "Negativações", exact: true }).waitFor();
+    assert.equal(await g.locator(".fcPainel button.fqLinha").count(), 4);
+    sim.credito = null;
     assert.equal(pedidos.length, 1);
     assert.deepEqual(erros, []);
 

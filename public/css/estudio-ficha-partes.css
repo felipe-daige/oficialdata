@@ -161,7 +161,7 @@
 }
 .fqPrincipal .fqTexto { flex: 0 1 auto; }
 .fqPrincipal small { color: inherit; }
-.fqPrincipal:hover:enabled { background: var(--acao-hover); }
+.fqPrincipal:hover:not(:disabled) { background: var(--acao-hover); color: #fff; }
 .fqPrincipal:disabled { cursor: default; }
 .fqPreco { font: var(--od-dado); max-width: 45%; color: var(--blue); overflow-wrap: anywhere; }
 :is(.fqPe, .fqExtra) .fqPreco { max-width: none; white-space: nowrap; }

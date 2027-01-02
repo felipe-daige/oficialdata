@@ -10,18 +10,22 @@ use App\Models\Participante;
 use App\Models\Processo;
 use App\Services\Correcao\PreviaValorDoProcesso;
 use App\Services\Monitoramento\AcervoAgrupado;
+use App\Services\Monitoramento\ConsultaUnicaProcesso;
 use App\Services\Monitoramento\LinhaDoTempoProcesso;
 use App\Services\Monitoramento\MonitorarProcessoService;
 use App\Services\Monitoramento\ParteDoProcesso;
 use App\Services\Monitoramento\PrecoMonitoramento;
 use App\Services\Monitoramento\TribunalRouter;
 use App\Services\SaldoService;
+use App\Support\Monitoramento\NumeroCnj;
 use App\Support\Monitoramento\RecenciaMovimentacao;
 use App\Support\Monitoramento\TribunalCnj;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 
 /**
  * Monitoramento de movimentações processuais — listagem, timeline e assinatura por processo.
@@ -1891,7 +1895,7 @@ class ProcessosController extends Controller
      * `App\Services\Monitoramento\ConsultaUnicaProcesso`. Cobra uma verificação; o cartão de espera da
      * tela do processo acompanha até o desfecho.
      */
-    public function consultarUmaVez(int $id, \App\Services\Monitoramento\ConsultaUnicaProcesso $consulta)
+    public function consultarUmaVez(int $id, ConsultaUnicaProcesso $consulta)
     {
         $processo = Processo::comArquivados()->where('user_id', Auth::id())->findOrFail($id);
         $r = $consulta->iniciar(Auth::user(), $processo);
@@ -1899,16 +1903,60 @@ class ProcessosController extends Controller
         return response()->json($r + ['processo_id' => $processo->id], $r['ok'] ? 200 : 422);
     }
 
+    public function consultarNumero(Request $request, ConsultaUnicaProcesso $consulta)
+    {
+        $validacao = Validator::make($request->all(), [
+            'numero' => ['required', 'string', 'max:25', 'regex:/^(?:\d{20}|\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4})$/D'],
+            'preco_confirmado' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
+        ], ['numero.regex' => 'Número de processo fora do padrão CNJ.']);
+        if ($validacao->fails()) {
+            return response()->json(['ok' => false, 'erro' => $validacao->errors()->first()], 422);
+        }
+
+        $dados = $validacao->validated();
+        $numero = Processo::normalizarNumero($dados['numero']);
+        if (! NumeroCnj::dvValido($numero)) {
+            return response()->json(['ok' => false, 'erro' => 'Número de processo fora do padrão CNJ.'], 422);
+        }
+
+        $resultado = DB::transaction(function () use ($consulta, $dados, $numero) {
+            $user = Auth::user();
+            $processo = Processo::comArquivados()->lockForUpdate()->firstOrCreate(
+                ['user_id' => $user->id, 'numero_cnj' => $numero],
+                [
+                    'numero_formatado' => Processo::formatarNumero($numero),
+                    'tribunal' => Processo::tribunalDoNumero($numero),
+                    'grau' => Processo::grauDoNumero($numero),
+                    'monitorado' => false,
+                ],
+            );
+            $r = $consulta->iniciar($user, $processo, (float) $dados['preco_confirmado']);
+            if (! $r['ok']) {
+                throw new HttpResponseException(response()->json(
+                    ['ok' => false, 'erro' => $r['erro']],
+                    ($r['preco_alterado'] ?? false) ? 409 : 422,
+                ));
+            }
+
+            // A confirmação pelo CNJ traz de volta a mesma linha e o histórico da Carteira.
+            if ($processo->arquivado_em !== null || $processo->excluido_em !== null) {
+                $processo->update(['arquivado_em' => null, 'excluido_em' => null]);
+            }
+
+            return $r + ['processo_id' => $processo->id];
+        });
+
+        return response()->json($resultado);
+    }
+
     public function verificarCobertura(Request $request)
     {
-        $numero = (string) $request->input('numero', '');
-        $motivo = $this->router->motivoNaoCobre($numero);
+        $numero = Processo::normalizarNumero((string) $request->input('numero', ''));
         $processo = Processo::comArquivados()->where('user_id', Auth::id())
-            ->where('numero_cnj', Processo::normalizarNumero($numero))->first();
-        $preco = $motivo === null ? $this->precos->porVarreduraDe(
-            Auth::user(),
-            $this->precos->chaveFonteDe($numero, $processo?->grau),
-        ) : null;
+            ->where('numero_cnj', $numero)->first();
+        $motivo = $this->router->motivoNaoCobre($numero, $processo?->grau);
+        $fonte = $motivo === null ? $this->precos->chaveFonteDe($numero, $processo?->grau) : null;
+        $preco = $motivo === null ? round($this->precos->porVarreduraDe(Auth::user(), $fonte, $processo), 2) : null;
         $consultaInicial = ! $processo || ($processo->ultima_verificacao_em === null
             && ! $processo->temHistoricoDoTribunal());
 
@@ -1923,13 +1971,13 @@ class ProcessosController extends Controller
             'consulta_inicial' => $consultaInicial,
             // Agenda: o monitoramento pode ser mensal; a consulta avulsa mantém seu contrato.
             'monitoramento' => $motivo === null ? [
-                'preco' => $this->precos->precoMonitoramentoDe(Auth::user(), $this->precos->chaveFonteDe($numero, $processo?->grau), $processo),
+                'preco' => $this->precos->precoMonitoramentoDe(Auth::user(), $fonte, $processo),
                 'unidade' => $this->precos->unidadeDe(Auth::user()),
-                'frequencia_minima_dias' => $this->precos->frequenciaMinimaDias(Auth::user(), $this->precos->chaveFonteDe($numero, $processo?->grau)),
+                'frequencia_minima_dias' => $this->precos->frequenciaMinimaDias(Auth::user(), $fonte),
             ] : null,
             'ja_monitorado' => (bool) $processo?->monitorado,
             'processo_id' => $processo?->id,
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     /**
@@ -2325,6 +2373,7 @@ class ProcessosController extends Controller
 
         $processos = Processo::query()
             ->where('user_id', Auth::id())
+            ->whereNull('excluido_em')
             ->whereIn('id', $ids)
             ->withCount('movimentacoes')
             ->get(['id', 'numero_formatado', 'tribunal', 'grau', 'ultima_verificacao_em', 'monitoramento_pausado_motivo']);
@@ -2358,7 +2407,7 @@ class ProcessosController extends Controller
                     (int) $p->id,
                 ),
             ])->values(),
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     /**

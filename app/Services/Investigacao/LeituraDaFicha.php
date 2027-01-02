@@ -85,7 +85,7 @@ final class LeituraDaFicha
         [$bens, $donas] = $this->bens($conta, $documento, $cartoes);
         $outros_bens = $this->outrosBens($conta, $documento);
         $dividas = $this->dividas($recentes, $donas);
-        $leituraProcessos = $this->processos->ler($porCategoria['processos'] ?? [], $ficha['resumo']['nome'] ?? $pessoa->nome ?? '');
+        $leituraProcessos = $this->processos->ler($porCategoria['processos'] ?? [], $ficha['resumo']['nome'] ?? $pessoa->nome ?? '', $conta);
         [$processos, $falhasProcessos] = $this->processos($leituraProcessos);
         $credito = $this->credito($ficha, $recentes, $respondidas, $leituraProcessos['itens'], $pj, $dividas['uniao'] ?? null);
         $certidoes = $this->certidoes($conta, $documento, $porCategoria['certidoes'] ?? [], $ficha['historico']);

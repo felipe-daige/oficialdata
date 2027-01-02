@@ -833,6 +833,8 @@ Route::middleware([
     // seria vender silêncio.
     Route::post('app/processos/verificar-cobertura', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'verificarCobertura'])
         ->name('app.processos.verificar-cobertura');
+    Route::post('app/processos/consultar-numero', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'consultarNumero'])
+        ->middleware('throttle:20,1,processos-consultar-numero')->name('app.processos.consultar-numero');
     Route::post('app/processos/{id}/consultar', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'consultarUmaVez'])
         ->whereNumber('id')->name('app.processos.consultar-uma-vez');
     Route::post('app/processos/monitorar', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'monitorar'])

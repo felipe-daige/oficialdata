@@ -408,18 +408,23 @@ class PersistenciaProcessos
 
         $processo->fill($dados);
 
-        // 🔴 A MARCA de "esta ficha já foi lida" — e a razão de ela existir.
-        //
-        // Sem ela, "o processo está completo?" era adivinhado por "tem movimentação?", e isso
-        // errava nos dois sentidos: processo lido por ficha que não tem evento nenhum parecia
-        // incompleto para sempre, e processo cuja ficha nunca abriu parecia pronto assim que uma
-        // varredura por número trouxe trilha. Com a marca, a fila de completação (`aguarda_ficha`)
-        // e o job perguntam a mesma coisa, ao acervo: esta ficha já foi aberta alguma vez?
-        //
-        // É gravada só na leitura COMPLETA, e só por fonte que tem ficha a completar.
-        if (! $rasaAgora && $fonte instanceof FonteFichaCompletavel) {
-            $processo->extras = ((array) $processo->extras) + ['ficha_lida_em' => now()->toDateString()];
+        // A situação só é conhecida se veio do tribunal. A coluna ativo nasce com true.
+        $extras = (array) $processo->extras + array_intersect_key(
+            (array) $processo->getOriginal('extras'),
+            array_flip(['ficha_lida_em', 'situacao_tribunal']),
+        );
+        $situacao = $this->texto($registro['situacao'] ?? $registro['status'] ?? null);
+        if ($situacao !== null && (! $rasaAgora || ! isset($extras['situacao_tribunal']))) {
+            $extras['situacao_tribunal'] = $situacao;
         }
+        // 🔴 A MARCA de "esta ficha já foi lida". "Tem movimentação?" errava nos dois sentidos: ficha lida
+        // sem evento parecia incompleta, e ficha nunca aberta parecia pronta assim que uma varredura por
+        // número trouxe trilha. É o que a fila de completação (`aguarda_ficha`) e o job perguntam, e só
+        // vale na leitura COMPLETA de fonte que tem ficha a completar.
+        if (! $rasaAgora && $fonte instanceof FonteFichaCompletavel) {
+            $extras['ficha_lida_em'] ??= now()->toDateString();
+        }
+        $processo->extras = $extras ?: null;
 
         $processo->numero_formatado = Processo::formatarNumero($numero);
         $processo->tribunal = Processo::tribunalDoNumero($numero);

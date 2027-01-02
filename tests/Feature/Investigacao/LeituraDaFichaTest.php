@@ -5,12 +5,16 @@ use App\Models\Certidao;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\Processo;
+use App\Models\ProcessoMovimentacao;
 use App\Models\User;
+use App\Services\Investigacao\ProcessosDaPessoa;
 use App\Services\Investigacao\ResultadoPorPessoa;
 use App\Support\Bem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 
 uses(RefreshDatabase::class);
 
@@ -477,28 +481,58 @@ it('confirma, descarta e desfaz a pista de vínculo com a mesma marca dos contat
 });
 
 it('usa a mesma contagem da ficha e pagina a carteira da conta no perfil e no lote', function () {
+    Bus::fake();
+    Queue::fake();
     $id = pessoaParaLeitura($this->titular, nome: 'Pessoa Fictícia');
     $fonte = 'tjsp_esaj_primeiro_grau';
     $registros = [];
     foreach (range(1, 15) as $n) {
         $registros[] = ['processo' => sprintf('%07d0020258260001', $n), 'parte_consultada' => $n === 15 ? 'Autor: Pessoa Fictícia' : 'Ré: Pessoa Fictícia'];
     }
+    $registros[0] += ['classe' => 'Classe da consulta', 'ultima_movimentacao' => '2025-04-01: Ato da consulta'];
     guardarParaLeitura($this->titular, $fonte, [$fonte => ['status' => 'Positiva', 'registros' => [['processo' => 'Antigo']]]]);
     $lote = guardarParaLeitura($this->titular, $fonte, [$fonte => ['status' => 'Positiva', 'registros' => $registros]]);
     $cadastro = ['user_id' => $this->titular->id, 'tribunal' => 'TJSP'];
     $processo = Processo::create(['numero_cnj' => $registros[12]['processo'], 'monitorado' => false] + $cadastro);
-    Processo::create(['numero_cnj' => $registros[13]['processo'], 'excluido_em' => now()] + $cadastro);
+    $lido = Processo::create([
+        'numero_cnj' => $registros[0]['processo'], 'arquivado_em' => now(), 'classe' => 'Classe da carteira',
+        'assunto' => 'Assunto do tribunal', 'vara' => 'Vara Fictícia', 'juiz' => 'Magistrado Fictício',
+        'valor_acao' => 125.50, 'distribuicao_em' => '2025-03-01',
+        'extras' => ['ficha_lida_em' => '2025-04-03', 'situacao_tribunal' => 'Em tramitação'],
+    ] + $cadastro);
+    foreach ([['2025-04-03', 'Ato mais recente do tribunal', null], ['2025-04-04', 'Publicação do diário', 'djen']] as [$dia, $texto, $rotulo]) {
+        $lido->movimentacoes()->create([
+            'data' => $dia, 'texto' => $texto, 'rotulo' => $rotulo, 'hash' => ProcessoMovimentacao::hashDe($dia, $texto),
+            'tier' => ProcessoMovimentacao::TIER_RUIDO,
+        ]);
+    }
+    $extras = ['ficha_lida_em' => '2025-04-03', 'situacao_tribunal' => 'Em andamento'];
+    Processo::create(['numero_cnj' => $registros[13]['processo'], 'excluido_em' => now(), 'classe' => 'Excluída', 'extras' => $extras] + $cadastro);
+    Processo::create(['numero_cnj' => $registros[1]['processo'], 'user_id' => User::factory()->create()->id,
+        'classe' => 'Alheia', 'extras' => $extras] + $cadastro);
     $leitura = leituraDaPessoa($id)['processos'];
+    expect($leitura['ativos'])->toBe(1)->and($leitura['valor_re_ativos'])->toBe(125.50);
     $base = '/app/investigacao/estudio/';
     $perfil = $base."perfil/{$id}/processos";
     $chave = array_key_first(app(ResultadoPorPessoa::class)->agrupar($lote));
     $pessoa = $base."consultas/lote/{$lote->id}/pessoa/{$chave}/processos";
     foreach ([$perfil, $pessoa] as $url) {
-        $this->postJson($url)->assertOk()->assertJsonCount(12, 'itens')->assertJsonPath('total', 15);
+        $this->postJson($url)->assertOk()->assertJsonCount(12, 'itens')
+            ->assertJsonPath('total', $leitura['total'])->assertJsonPath('contagens.ativos', $leitura['ativos'])
+            ->assertJsonPath('contagens.re', $leitura['re'])->assertJsonPath('contagens.autora', $leitura['autora'])
+            ->assertJsonPath('itens.0.carteira', ['id' => $lido->id, 'monitorado' => false, 'lido' => true])
+            ->assertJsonPath('itens.0.classe', 'Classe da consulta')->assertJsonPath('itens.0.assunto', 'Assunto do tribunal')
+            ->assertJsonPath('itens.0.vara', 'Vara Fictícia')->assertJsonPath('itens.0.juiz', 'Magistrado Fictício')
+            ->assertJsonPath('itens.0.valor', 125.5)->assertJsonPath('itens.0.distribuido_em', '2025-03-01')
+            ->assertJsonPath('itens.0.ato_em', '2025-04-03')->assertJsonPath('itens.0.ato', 'Ato mais recente do tribunal')
+            ->assertJsonPath('itens.0.lado', 're')->assertJsonPath('itens.0.ativo', true)
+            ->assertJsonPath('itens.1.classe', null)->assertJsonPath('itens.1.carteira', null);
+        $this->postJson($url, ['filtro' => 'ativos'])->assertOk()->assertJsonPath('achados', $leitura['ativos']);
         $resposta = $this->postJson($url, ['inicio' => 12, 'lado' => 're', 'fontes' => [$fonte]])->assertOk()
             ->assertJsonPath('total', $leitura['re'])->assertJsonPath('inicio', 12)->assertJsonCount(2, 'itens')
             ->assertJsonPath('itens.0.carteira.id', $processo->id)->assertJsonPath('itens.0.carteira.monitorado', false)
-            ->assertJsonPath('itens.1.carteira', null)->assertJsonPath('achados', 14);
+            ->assertJsonPath('itens.0.carteira.lido', false)->assertJsonPath('itens.0.ativo', null)
+            ->assertJsonPath('itens.1.carteira', null)->assertJsonPath('itens.1.classe', null)->assertJsonPath('achados', 14);
         expect($resposta->headers->get('Cache-Control'))->toContain('private', 'no-store');
         $this->postJson($url, ['inicio' => -1, 'ordem' => 'errada', 'lado' => 'outra', 'busca' => str_repeat('a', 81),
             'fontes' => [33], 'filtro' => 'tudo', 'filtro_lado' => 'todos', 'tribunal' => [], 'contra' => str_repeat('a', 161)])
@@ -514,4 +548,46 @@ it('usa a mesma contagem da ficha e pagina a carteira da conta no perfil e no lo
     $this->actingAs(User::factory()->create(['perfil' => User::PERFIL_ESTUDIO]));
     $this->postJson($perfil)->assertNotFound();
     $this->postJson($pessoa)->assertNotFound();
+});
+
+it('completa muitos números com uma consulta, sem promover o ativo padrão nem combinar atos de dias diferentes', function () {
+    Bus::fake();
+    Queue::fake();
+    $fonte = 'tjsp_esaj_primeiro_grau';
+    $registros = [];
+    foreach (range(1, 25) as $n) {
+        $cnj = sprintf('%07d0020258260001', $n);
+        $registros[] = ['processo' => $cnj] + ($n === 1 ? ['data_ultima_movimentacao' => '2025-04-05'] : []);
+        $processo = Processo::create([
+            'user_id' => $this->titular->id, 'numero_cnj' => $cnj, 'classe' => 'Classe Fictícia',
+            'extras' => ['ficha_lida_em' => '2025-04-04'],
+        ]);
+        $processo->movimentacoes()->create([
+            'data' => '2025-04-04', 'texto' => 'Ato anterior', 'hash' => ProcessoMovimentacao::hashDe('2025-04-04', 'Ato anterior'),
+            'tier' => ProcessoMovimentacao::TIER_RUIDO,
+        ]);
+    }
+    expect($processo->fresh()->ativo)->toBeTrue();
+    $historico = [[
+        'chave' => $fonte, 'origem' => 'Tribunal de Exemplo', 'estado' => 'Consultado',
+        'bloco' => ['status' => 'Positiva', 'registros' => $registros],
+    ]];
+    $leitor = app(ProcessosDaPessoa::class);
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    try {
+        $leitura = $leitor->ler($historico, 'Pessoa Fictícia', $this->titular->id);
+        $pagina = $leitor->pagina($leitura, ['ate' => $cnj]);
+        $consultas = DB::getQueryLog();
+    } finally {
+        DB::disableQueryLog();
+    }
+
+    expect($consultas)->toHaveCount(1)
+        ->and($pagina['itens'])->toHaveCount(25)
+        ->and($pagina['contagens']['ativos'])->toBe(0)
+        ->and($pagina['detalhados'])->toBe(25)
+        ->and($pagina['itens'][0])->toMatchArray(['ato_em' => '2025-04-05', 'ato' => null, 'ativo' => null])
+        ->and($pagina['itens'][24])->toMatchArray(['ato_em' => '2025-04-04', 'ato' => 'Ato anterior', 'ativo' => null]);
 });

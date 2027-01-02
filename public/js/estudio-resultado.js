@@ -863,7 +863,7 @@
         ? `.odCat[data-categoria="processos"] .rpItem[data-indice="${origem.dataset.indice}"]` : '[data-lista="processos"]' };
       window.processoGaveta.abrirLista({
         titulo: "Processos", tipo: pessoa.pj ? "PJ" : "PF", nomes: { re: rotulos.cobrada, autora: rotulos.autora },
-        origem, inicial, voltar: () => estado.lugar.mostrar(estado, pessoa.chave, lembrar),
+        origem, inicial, pessoa: pessoa.nome, voltar: () => estado.lugar.mostrar(estado, pessoa.chave, lembrar),
         buscar: (pedido, sinal) => api(caminho, pedido, "POST", sinal),
         logo(item) {
           const marca = elemento("span", "odLogo");

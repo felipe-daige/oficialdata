@@ -29,26 +29,34 @@ class ConsultaUnicaProcesso
         private ProgressoVarredura $progresso,
     ) {}
 
-    /** @return array{ok: bool, erro?: string, preco?: float, ja_em_andamento?: bool} */
-    public function iniciar(User $user, Processo $processo): array
+    /** @return array{ok: bool, erro?: string, preco?: float, preco_alterado?: bool, ja_em_andamento?: bool} */
+    public function iniciar(User $user, Processo $processo, ?float $precoConfirmado = null): array
     {
         if (($motivo = $this->router->motivoNaoCobre($processo->numero_cnj, $processo->grau)) !== null) {
             return ['ok' => false, 'erro' => $motivo];
+        }
+        if ($precoConfirmado !== null && ! $this->router->resolver($processo->numero_cnj, $processo->grau)?->aceitaNumeroProcesso()) {
+            return ['ok' => false, 'erro' => 'Este tribunal ainda não oferece consulta pelo número do processo.'];
+        }
+
+        $preco = round($this->precos->porVarreduraDe(
+            $user, $this->precos->chaveFonteDe($processo->numero_cnj, $processo->grau), $processo,
+        ), 2);
+        if ($precoConfirmado !== null && $precoConfirmado !== $preco) {
+            return ['ok' => false, 'preco_alterado' => true, 'erro' => 'O preço mudou. Confira o novo valor antes de confirmar.'];
         }
 
         // A varredura do AGENDADOR também lê este processo: se ela está no meio, o botão só acompanha
         // o cartão dela. Espera parada há mais que a trava é worker derrubado, não consulta viva.
         if (self::varreduraEmCurso($processo)) {
-            return ['ok' => true, 'ja_em_andamento' => true];
+            return ['ok' => true, 'preco' => $preco, 'ja_em_andamento' => true];
         }
 
         // Clique repetido não paga duas vezes: a trava é tomada ANTES do débito e solta pelo job.
         // `add` é atômico — o segundo clique, mesmo simultâneo, encontra a trava e só acompanha.
         if (! Cache::add(self::chaveTrava($processo), true, now()->addMinutes(self::TRAVA_MINUTOS))) {
-            return ['ok' => true, 'ja_em_andamento' => true];
+            return ['ok' => true, 'preco' => $preco, 'ja_em_andamento' => true];
         }
-
-        $preco = $this->precos->porVarreduraDe($user, $this->precos->chaveFonteDe($processo->numero_cnj, $processo->grau), $processo);
 
         // Mesmo tipo de lançamento do monitoramento, de propósito: é o que o estorno da varredura
         // (`monitoramento_processo_refund`) devolve quando o tribunal não responde.
@@ -61,8 +69,8 @@ class ConsultaUnicaProcesso
         RegistroExecucaoMonitoramento::anotarCobranca(RegistroExecucaoMonitoramento::TIPO_PROCESSO, $processo->id, $preco,
             RegistroExecucaoMonitoramento::COBRANCA_CONSULTA_UNICA);
         $this->reservarVarredura($processo);
-        $this->progresso->fila([$processo]);
-        ConsultarProcessoUmaVezJob::dispatch($processo->id);
+        $this->progresso->fila([$processo], consultaUnica: true);
+        ConsultarProcessoUmaVezJob::dispatch($processo->id, $preco)->afterCommit();
 
         return ['ok' => true, 'preco' => $preco];
     }
