@@ -9,6 +9,8 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Minha Conta
 
+- [x] 02/01/2027 | **A linha de uma fonte na ficha abre aquela fonte.** Antes, abria o resumo da consulta inteira. **Nada Consta** e **Sem Resposta** abrem um painel curto com a resposta, a data, o comprovante e a nova consulta com preço. **Ver Consulta Completa** leva ao resumo antigo. Fonte com registro abre no detalhe dela. Vale para todas as categorias.
+- [x] 02/01/2027 | **A mesma gaveta de processo na Carteira e nos Alertas, com dois atalhos.** `processoGaveta.abrirProcesso({ ids, id, ler })` abre um processo direto e anda pelos vizinhos da página (`GET /app/processos/studio/{processo}/gaveta`). O bloco Seu Acompanhamento traz próximo prazo, responsável, anotação e novidades. Ato que a conta não pode ler segue escondido (`ProcessoMovimentacao::visiveisNoEstudio`, a mesma regra da lista de atos). Na Carteira e na busca o nome abre a gaveta; Abrir Trilha e Abrir Processo levam à página completa. Nos Alertas, a linha de processo vira Ver Processo e não marca o alerta como visto. Depois de acompanhar, Próximo Passo oferece Avisar de Processo Novo (vigilância da parte pelas rotas que já existiam, com prévia e aceite antes de cobrar, dispensa de 30 dias). Contra Quem abre Adicionar Alvo com o nome: `contrapartes` só vem quando a origem separa os nomes com segurança, e nome igual nunca é tratado como a mesma pessoa.
 - [x] 02/01/2027 | **Assunto anterior na ficha.** No pé de cada assunto há Anterior e Próximo, no computador e no celular (`pfVizinhos`, em `estudio-perfil.js`). Antes só havia Próximo, e só no celular. O primeiro assunto não tem anterior. No último, o celular volta à lista.
 - [ ] 02/01/2027 | **[Contatos](contatos-ficha.md).** Especificação da tela e das gavetas novas, aguardando aprovação.
 - [x] 02/01/2027 | **[Crédito e Renda](credito-renda-ficha.md).** A aba mostra a zona do score em três cores, testa aluguel ou parcela contra a renda e leva a fiador, processos e bens. Cada negativação abre com prazo de saída, bases e os processos do mesmo credor.
@@ -620,6 +622,7 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
+- [x] 02/01/2027 | **Nenhuma Destas nos homônimos de Adicionar Alvo.** Se ninguém da lista é a pessoa, o botão do rodapé fecha a lista e libera digitar o CPF ou criar a ficha sem ele, sem nova busca nem custo. Antes, criar ficava travado.
 - [x] 02/01/2027 | **Só Tem o CPF? em Adicionar Alvo.** O atalho segue a mesma liberação da busca pelo nome e respeita a restrição da fonte por conta.
 - [x] 02/01/2027 | **Completar Bens no celular.** O preço A Partir de pode quebrar linha. O selo Recomendada fica inteiro na coluna do nome.
 - 01/01/2027 | Caso sem Resumo: a tela `#resumo/{id}`, as rotas dela, `LeituraDoCaso` e `RastroDoCaso` foram apagados, e o valor da dívida saiu junto (nenhum caso o usava). O quadro ganhou Mais Ações, restritas com ícone que abrem a gaveta, as consultas da Ficha em cada categoria e gaveta que não mexe a tela. Ao abrir uma categoria pelo quadro, a gaveta lê o estado do endereço mais recente (`lerEstado`), porque a rede do caso não traz a região. Provas em `estudio-quadro.mjs`, `estudio-portas.mjs`, `estudio-casos.mjs` e `estudio-alvo-caso.mjs`.

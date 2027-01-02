@@ -452,8 +452,26 @@ async function cenario(width, tema) {
   await g.locator(".cand").first().waitFor();
   assert.equal(await g.locator(".cand").count(), 2);
   assert.match(await g.locator(".rot.topo").first().innerText(), /2 Pessoas com Este Nome. Qual É\?/);
-  assert.ok(await principal.isDisabled());
+  // Nenhuma é a pessoa: a lista sai, o CPF pode ser digitado e nada é buscado nem cobrado de novo.
+  assert.equal(await principal.innerText(), "Nenhuma Destas");
   await foto("05-homonimos");
+  const buscasNome = posts("/app/consultas/alvos/descobrir-nome").length;
+  await principal.click();
+  await g.locator(".cand").first().waitFor({ state: "detached" });
+  assert.equal(await g.locator("[data-atalho]").count(), 0);
+  assert.equal(await principal.innerText(), "Criar Ficha sem CPF");
+  assert.ok(await principal.isEnabled());
+  await foto("05-nenhuma-destas");
+  await g.locator("[data-campo=cpf]").fill("111.444.777-35");
+  assert.equal(await principal.innerText(), "Criar Ficha");
+  assert.ok(await principal.isEnabled());
+  assert.equal(posts("/app/consultas/alvos/descobrir-nome").length, buscasNome);
+  await fechar();
+  await page.evaluate(() => EstudioAlvos.abrir({ origem: "alvo" }));
+  await campo.fill("Marina Teles");
+  await continuar();
+  await g.locator("[data-atalho]").click();
+  await g.locator(".cand").first().waitFor();
   await g.locator('[data-escolher="0"]').click();
   assert.equal(await principal.innerText(), "Criar Ficha");
   await principal.click();

@@ -2,6 +2,8 @@
     "use strict";
 
     const base = "/app/investigacao/estudio/alertas";
+    const configuracao = document.currentScript?.dataset;
+    const tribunais = configuracao?.tribunais ? JSON.parse(configuracao.tribunais) : null;
     const familias = { tudo: "Tudo", processos: "Processos", certidoes: "Certidões", monitoramento: "Monitoramento", pessoas: "Pessoas", conta: "Conta" };
     const grupos = { hoje: "Hoje", semana: "Esta Semana", mes: "Este Mês", antes: "Antes" };
     const frequencias = {
@@ -24,7 +26,7 @@
     };
 
     async function pedir(caminho = "", method = "GET", dados, signal) {
-        const resposta = await fetch(base + caminho, {
+        const resposta = await fetch(caminho.startsWith("/app/") ? caminho : base + caminho, {
             method, signal, cache: "no-store",
             headers: {
                 Accept: "application/json", "Content-Type": "application/json",
@@ -47,6 +49,15 @@
         } catch {
             return "";
         }
+    }
+
+    function logoProcesso({ tribunal }) {
+        const marca = Object.hasOwn(tribunais, tribunal) ? tribunais[tribunal] : null;
+        if (!marca) return blocoIcone("processo");
+        const logo = elementos('<span class="odLogo" aria-hidden="true"><img alt=""></span>');
+        logo.style.backgroundColor = marca.fundo;
+        logo.firstElementChild.src = marca.logo;
+        return logo.outerHTML;
     }
 
     function confirmarAcao(gaveta, total, executar, origem) {
@@ -249,12 +260,17 @@
         function linha(row) {
             const titulo = esc(row.titulo);
             const href = hrefLocal(row.acao?.href);
+            const id = row.acao?.processo;
+            const processo = tribunais && window.processoGaveta?.abrirProcesso && Number.isSafeInteger(id) && id > 0 ? id : null;
+            const rotulo = processo ? "Ver Processo" : esc(row.acao?.rotulo);
+            const dialogo = processo ? ` data-alerta-processo="${processo}" aria-haspopup="dialog"`
+                : row.acao?.consulta ? ` data-renovar="${Number(row.id)}" aria-haspopup="dialog"` : "";
             const conteudo = `${blocoIcone(desenhos.has(row.icone) ? row.icone : "olho")}
                 <div class="alertasDados"><b>${titulo}</b>${row.apoio ? `<span>${esc(row.apoio)}</span>` : ""}</div>
                 ${row.novo ? '<span class="odChip atencao">Novo</span>' : ""}
-                ${href ? `<span class="odBotao alertasAcao" aria-hidden="true">${esc(row.acao.rotulo)}</span>` : ""}`;
+                ${href ? `<span class="odBotao alertasAcao" aria-hidden="true">${rotulo}</span>` : ""}`;
             return `<li class="alertasLinha">
-                ${href ? `<a class="alertasDadosLinha" href="${esc(href)}"${row.acao.consulta ? ` data-renovar="${Number(row.id)}" aria-haspopup="dialog"` : ""} aria-label="${esc(row.acao.rotulo)}: ${titulo}">${conteudo}</a>` : `<div class="alertasDadosLinha">${conteudo}</div>`}
+                ${href ? `<a class="alertasDadosLinha" href="${esc(href)}"${dialogo} aria-label="${rotulo}: ${titulo}">${conteudo}</a>` : `<div class="alertasDadosLinha">${conteudo}</div>`}
                 <button type="button" class="odBotao icone alertasVisto" aria-label="Marcar como Visto: ${titulo}" data-visto="${Number(row.id)}"${pendente ? " disabled" : ""}>${icone("check")}</button>
             </li>`;
         }
@@ -374,6 +390,23 @@
             confirmarAcao(confirmacao, dados.total, () => alterar("/vistos", corpo), todos);
         };
         raiz.onclick = e => {
+            const processo = e.target.closest("[data-alerta-processo]");
+            if (processo && !e.defaultPrevented && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+                e.preventDefault();
+                const ids = [...new Set([...lista.querySelectorAll("[data-alerta-processo]")]
+                    .map(link => Number(link.dataset.alertaProcesso)))];
+                window.processoGaveta.abrirProcesso({
+                    ids, id: Number(processo.dataset.alertaProcesso), origem: processo,
+                    ler: (id, sinal) => pedir(`/app/processos/studio/${id}/gaveta`, "GET", undefined, sinal),
+                    logo: logoProcesso,
+                    tarefa: "tarefaProcesso" in configuracao && window.tarefaEstudio
+                        ? (valores, item) => window.tarefaEstudio({
+                            ...valores, ligados: [{ tipo: "processo", id: item.carteira.id }],
+                        }) : undefined,
+                    aoMudar: () => { if (ativo) carregar(); },
+                });
+                return;
+            }
             const filtro = e.target.closest("[data-familia]");
             const visto = e.target.closest("[data-visto]");
             if (filtro && filtro.dataset.familia !== familia) {

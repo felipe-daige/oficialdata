@@ -236,7 +236,7 @@ class CarteiraEstudio
     }
 
     /** @return 'autora'|'cobrada'|null o lado da pessoa vinculada, só quando os polos gravados o dizem */
-    private function lado(Processo $p): ?string
+    public function lado(Processo $p): ?string
     {
         $partes = array_map(fn (array $parte) => $parte['papel'].': '.str_replace([';', ':'], ' ', $parte['nome']), $this->polos->legiveis($p));
 

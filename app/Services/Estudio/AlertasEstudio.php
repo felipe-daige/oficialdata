@@ -10,6 +10,7 @@ use App\Models\MonitoramentoConsulta;
 use App\Models\Participante;
 use App\Models\Processo;
 use App\Services\AlertaCentralService;
+use App\Services\Monitoramento\Estudio\CarteiraEstudio;
 use App\Services\Monitoramento\PolosProcesso;
 use App\Support\AccountContext;
 use App\Support\Alertas\CatalogoAlertas;
@@ -139,6 +140,7 @@ class AlertasEstudio
             ->orderByRaw('created_at desc nulls last')->orderByDesc('id')->paginate(20, ['*'], 'pagina', $filtros['pagina'] ?? 1);
         $alertas = $pagina->getCollection();
         $alvos = $this->alvos($conta, $alertas);
+        $alvos['gaveta'] = CarteiraEstudio::permitido();
         $agora = CarbonImmutable::now('UTC');
         $hoje = $agora->setTimezone('America/Sao_Paulo')->startOfDay();
 
@@ -261,7 +263,12 @@ class AlertasEstudio
                 $d['oab'] ?? $oab[0] ?? $inscricoes,
             ]);
 
-            return [$apoio ?: $alerta->titulo, $processo ? $this->acao('Ver Trilha', '/app/processos/studio#trilha/'.$processo->id) : null];
+            $acao = $processo ? $this->acao('Ver Trilha', '/app/processos/studio#trilha/'.$processo->id) : null;
+            if ($processo && $alvos['gaveta']) {
+                $acao['processo'] = (int) $processo->id;
+            }
+
+            return [$apoio ?: $alerta->titulo, $acao];
         }
 
         if ($familia === 'conta' || $alerta->tipo === 'franquia_esgotada') {
