@@ -91,7 +91,7 @@ final class EstudioAlvoController
             }
         }
         if ($tipo === 'cpf') {
-            $resposta['identidade'] = $this->ofertaIdentidade($request, $identidade, $alvo['valor']);
+            $resposta['identidade'] = $this->ofertaIdentidade($request, $identidade, $alvo['valor'], DescobrirIdentidadePorCpf::aberta());
         } elseif ($tipo === 'cnpj') {
             // A ficha pública roda fora de `ConsultaLote`: a ida à origem conta nas grátis do dia, o
             // cache não. Esgotadas, a prévia não busca e o alvo segue podendo ser criado.
@@ -331,7 +331,8 @@ final class EstudioAlvoController
             return $this->json(['falta' => []]);
         }
 
-        $busca = $this->ofertaIdentidade($request, $identidade, $ficha->documento);
+        // Na ficha, contas sem Busca Bens recebem a oferta mais barata do Quod.
+        $busca = $this->ofertaIdentidade($request, $identidade, $ficha->documento, BuscaBens::liberada());
         // O nome já é conhecido e o nascimento não: a busca devolveria o mesmo que já se sabe.
         if (($busca['conhecida'] ?? false) && $falta === ['nascimento']) {
             $busca = ['disponivel' => false];
@@ -396,9 +397,9 @@ final class EstudioAlvoController
         return DB::table('pessoas')->where(['user_id' => $conta, 'id' => $pessoa])->firstOrFail(['id', 'nome', 'documento']);
     }
 
-    private function ofertaIdentidade(Request $request, DescobrirIdentidadePorCpf $identidade, string $cpf): array
+    private function ofertaIdentidade(Request $request, DescobrirIdentidadePorCpf $identidade, string $cpf, bool $aberta): array
     {
-        return BuscaBens::liberada() && DescobrirIdentidadePorCpf::ligada()
+        return $aberta && DescobrirIdentidadePorCpf::ligada()
             ? $identidade->previa($request->user(), $cpf) + ['disponivel' => true]
             : ['disponivel' => false];
     }
