@@ -665,7 +665,7 @@ async function consultasDoBem(ctx, bem, el, gaveta) {
     if (aguarda) {
         principal.disabled = !matricula;
         if (matricula) {
-            if (matricula.estado === "consultar") principal.insertAdjacentHTML("beforeend", `<span class="fqPreco">${esc(matricula.selo)}</span>`);
+            if (matricula.estado === "consultar") principal.insertAdjacentHTML("beforeend", partes.preco(ctx, matricula.selo));
             principal.onclick = e => { e.stopPropagation(); pedir(matricula, principal); };
         }
     }
@@ -678,7 +678,7 @@ async function consultasDoBem(ctx, bem, el, gaveta) {
     const vistas = outras.slice(0, CONSULTAS_A_VISTA);
     el.innerHTML = (aviso ? `<p class="fpMotivo">${esc(aviso)}</p>` : "") + (outras.length ? titulo + `<div class="fqCaixa">${vistas.map((c, i) =>
         `<button type="button" class="fqLinha" data-fp-consulta="${i}" aria-haspopup="dialog">${iconeCategoria(c.icone)}<span class="fqTexto"><b>${esc(c.titulo)}</b><small>${esc(c.falta ? "Informar " + c.falta.rotulo : c.apoio)}</small></span>
-            ${c.falta ? "" : `<span class="fqPreco">${esc(c.selo)}</span>`}<span class="fqIcone" aria-hidden="true">${icon("arrow")}</span></button>`).join("")}</div>` : "");
+            ${c.falta ? "" : partes.preco(ctx, c.selo)}<span class="fqIcone" aria-hidden="true">${icon("arrow")}</span></button>`).join("")}</div>` : "");
     el.onclick = e => {
         const b = e.target.closest("[data-fp-consulta]");
         if (b) { e.stopPropagation(); pedir(vistas[b.dataset.fpConsulta], b); }
