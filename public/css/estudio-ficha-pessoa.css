@@ -26,7 +26,7 @@
 }
 .fpCaixa > h3, .fpVazio { padding: 12px 14px; }
 .fpVazio { color: var(--sub); }
-.fpGradeIdentidade, .fpContatos {
+.fpGradeIdentidade {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
@@ -79,44 +79,14 @@
 .fpAvisoBem { display: flex; gap: 8px; align-items: center; background: var(--atencao-fundo); padding: 10px; border-radius: 8px; font-size: 14px; }
 .fpAvisoBem svg { flex-shrink: 0; }
 
-.fpGrupo > h3 { margin-block-end: 8px; }
-.fpGrupo > h3 + small { margin-block: -6px 8px; }
-.fpGrupo + .fpGrupo { margin-block-start: 14px; }
-.fpGrupo > ul { overflow: hidden; }
-.fpGrupo li + li { border-top: 1px solid var(--edge); }
 .fpTela small[data-tom=at] { color: var(--atencao); }
 .fpTela small[data-tom=ok] { color: var(--ok); font-weight: 600; }
-.fpAbre > .odSelo { justify-self: start; margin-block: -4px; }
-/* Contatos: uma linha por contato. O endereço tem o próprio cartão, com a imagem do lugar. */
-#pfV4 .fpContato { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 6px 10px 6px 14px; }
-#pfV4 .fpAbre { display: grid; flex: 1; align-content: center; justify-content: stretch; gap: 2px; min-width: 0; min-height: 46px; padding: 2px 0; border: 0; background: none; color: var(--ink); text-align: start; white-space: normal; overflow-wrap: anywhere; }
-#pfV4 .fpAbre:hover b { text-decoration: underline; }
-#pfV4 .fpAbre b { display: block; font-size: 16px; font-weight: 600; }
-#pfV4 .fpContato .fpAbre b { font-variant-numeric: tabular-nums; }
-#pfV4 .fpRedondo { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--edge); border-radius: 50%; color: var(--blue); transition: transform .15s; }
-#pfV4 .fpRedondo svg { width: 20px; height: 20px; }
-#pfV4 .fpRedondo:active { transform: scale(.9); }
-#pfV4 .fpRedondo[data-fp-tipo="Ligação"] { border-color: var(--acao); background: var(--acao); color: #fff; }
-#pfV4 .fpRedondo[data-fp-tipo="Ligação"]:hover { background: var(--acao-hover); }
-#pfV4 .fpContato[data-fp-marca=descartado] .fpAbre b { color: var(--sub); text-decoration: line-through; }
-#pfV4 .fpContato.fpEndereco { padding: 0 10px 8px 14px; overflow: hidden; }
-#pfV4 .fpMapa { position: relative; display: grid; flex: 1 0 calc(100% + 24px); place-items: center; height: 158px; margin: 0 -10px 6px -14px; padding: 0; overflow: hidden; border: 0; border-radius: 0; background: var(--icone-fundo); color: var(--icone-bloco); }
-#pfV4 .fpMapa:focus-visible { outline-offset: -3px; }
-#pfV4 .fpMapa:not([data-fp-ja]) { height: 64px; }
-#pfV4 .fpMapa > span { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
-#pfV4 .fpMapa > span > svg { width: 28px; height: 28px; animation: fp-pino .65s cubic-bezier(.3, 1.5, .5, 1) backwards; }
-#pfV4 .fpMapa > img { display: block; width: 100%; height: 100%; object-fit: cover; animation: fp-mapa .5s ease-out; }
-.fpLugar figure { margin: 0 0 14px; }
-.fpLugar img { display: block; width: 100%; height: auto; border-radius: 12px; background: var(--icone-fundo); }
-@keyframes fp-pino { from { opacity: 0; transform: translateY(-60px); } }
 
 .fpVariantes { color: var(--ink); overflow-wrap: anywhere; font-size: 16px; }
 .fpVariantes ul { list-style: none; padding: 0; }
 .fpVariantes a { display: flex; align-items: center; min-height: 44px; color: var(--blue); }
 .fpVariantes .odBotao { min-height: 44px; padding-inline: 8px; white-space: normal; font-size: 14px; }
 .fpVariantes .odBotao:focus-visible, .fpVariantes a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.fpGrupo > .odBotao { margin-top: 8px; width: 100%; }
-#pfV4 .fpContato .fpRedondo { min-width: 44px; min-height: 44px; }
 #pfV4 .pfFalar > a[data-pf-falar] { display: inline-flex; justify-content: center; align-items: center; }
 #pfV4 .pfFalar > a[data-pf-falar]:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .fpVariantes b { display: block; line-height: 1.3; }
@@ -125,14 +95,11 @@
 .fpTela .fpCampos b { font-size: 16px; }
 .fpCampos .odSelo { justify-self: start; }
 .fpTela .fpCampos .odSelo svg { color: inherit; }
-.fpTela .fpContato small { font-size: 14px; }
-.fpTela .fpAbre:focus-visible { outline-offset: -2px; }
 
 @media (max-width: 860px) {
 }
 
 @container (max-width: 680px) {
-    .fpContatos { grid-template-columns: minmax(0, 1fr); }
     .fpGradeIdentidade { grid-template-columns: minmax(0, 1fr); }
     .fpGradeIdentidade > section { border: 1px solid var(--edge); border-radius: 12px; background: var(--paper); overflow: hidden; }
     .fpGradeIdentidade h3 { margin: 0; padding: 10px 12px; }
@@ -147,11 +114,6 @@
     .fpTela .odBotao:active { transform: none; }
 }
 .fpCampos { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
-.fpContatos > .fpGrupo { margin: 0; }
-@container (min-width: 681px) {
-    .fpContatos { align-items: start; }
-    .fpContatos > .fpGrupo:first-child:nth-last-child(n + 3) { grid-row: span 2; }
-}
 .fpTela > .odBotao { width: 100%; }
 .gaveta .fpVariantes { margin: 0; padding: 8px 14px 16px; }
 .fpVariantes a { justify-content: flex-start; padding-inline: 0; text-align: start; }

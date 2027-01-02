@@ -465,25 +465,25 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
             }
 
             if (cena === "pessoa") {
-                // Depois do toque em Ligar, um toque guarda como foi.
+                // Depois do toque em Ligar, um toque guarda como foi. No computador, Ligar fica na capa e no painel do contato.
                 await abrir("localizar");
-                const ligar = secao("localizar").locator('[data-fp-tipo="Ligação"]').first();
+                const ligar = (width > 760 ? page.locator(".pfFalar") : secao("localizar")).locator('[data-fp-tipo="Ligação"]').first();
                 assert.equal(await ligar.getAttribute("href"), "tel:+5511988881111", onde);
                 assert.equal(await secao("localizar").locator('[data-fp-tipo="WhatsApp"]').first().getAttribute("href"), "https://wa.me/5511988881111", onde);
                 await ligar.evaluate(a => { a.addEventListener("click", e => e.preventDefault(), { once: true }); a.click(); });
-                await painel.getByRole("button", { name: "Não Atendeu", exact: true }).waitFor();
+                const barra = page.locator(".ctPergunta");
+                await barra.getByRole("button", { name: "Não Atendeu", exact: true }).waitFor();
                 await foto("como-foi");
-                await painel.getByRole("button", { name: "Não Atendeu", exact: true }).click();
+                await barra.getByRole("button", { name: "Não Atendeu", exact: true }).click();
                 await page.waitForFunction(() => document.querySelector("#pfNote").value.includes("Não Atendeu"));
                 assert.match(gravados.at(-1).nota, /Ligação, Não Atendeu: \(11\) 98888-1111$/, onde);
-                await secao("localizar").locator(".fpAbre .odSelo", { hasText: "Sem Resposta" }).waitFor();
+                await secao("localizar").locator(".ctAbre .odSelo", { hasText: "Sem Resposta" }).waitFor();
                 await foto("contato-marcado");
-                // O endereço abre com a rua no título e o resto em linhas, sem repetir o texto colado.
-                const casa = secao("localizar").locator(".fpEndereco").first();
-                assert.match(await casa.innerText(), /Rua das Acácias, 120\s+Bloco B Ap 22, Vila Nova, São Paulo\/SP/, onde);
-                await casa.locator(".fpAbre").click();
-                await painel.getByText("01409-000", { exact: true }).waitFor();
-                assert.match(await painel.innerText(), /Rua das Acácias, 120[\s\S]*Complemento\s+Bloco B Ap 22\s+Bairro\s+Vila Nova\s+Cidade\s+São Paulo\/SP\s+CEP\s+01409-000/, onde);
+                // O endereço abre com a rua no título e o resto em uma linha, sem repetir o texto colado.
+                const casa = secao("localizar").locator('[data-ct-objetivo="encontrar"]');
+                assert.match(await casa.innerText(), /Rua das Acácias, 120\s+Bloco B Ap 22, Vila Nova, São Paulo\/SP, 01409-000/, onde);
+                await casa.getByRole("button", { name: "Detalhes" }).click();
+                await painel.getByText("Bloco B Ap 22, Vila Nova, São Paulo/SP, 01409-000", { exact: true }).waitFor();
                 await foto("endereco");
                 await fechar();
                 await voltar();

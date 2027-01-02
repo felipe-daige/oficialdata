@@ -1,0 +1,141 @@
+/* Contatos da ficha: dois cartões da mesma altura e, abaixo, grupos na largura toda. Nenhuma fileira fica pela metade. */
+#pfV4 .pfTela:has(> .ctTela) { padding: 0 16px 14px; }
+@media (max-width: 860px) { #pfV4[data-leitura] .pfTela:has(> .ctTela) { padding: 0; } }
+.ctTela, .ctPainel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; container-type: inline-size; color: var(--ink); font: var(--od-texto); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ctPainel { padding: 4px 18px 20px; }
+.ctPe { width: 100%; }
+:is(.ctTela, .ctPainel) :where(h3, p, ul, figure) { margin: 0; padding: 0; list-style: none; }
+:is(#pfV4 .ctTela, .ctPainel) h3 { margin: 0; color: var(--ink); font: var(--od-dado); letter-spacing: normal; }
+:is(.ctTela, .ctPainel) small { display: block; color: var(--sub); font: var(--od-apoio); }
+:is(.ctTela, .ctPainel) b { font-weight: 600; }
+:is(.ctTela, .ctPainel) [hidden], .ctPergunta [hidden] { display: none !important; }
+:is(.ctTela, .ctPainel, .ctPe, .ctPergunta) :is(button, a) { box-sizing: border-box; font-family: inherit; text-decoration: none; cursor: pointer; }
+:is(.ctTela, .ctPainel, .ctPe, .ctPergunta) svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:is(#pfV4 .ctTela, .ctPainel, .ctPe) :is(button, a):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.ctPar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.ctPar[data-ct-so] { grid-template-columns: minmax(0, 1fr); }
+.ctCartao { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 18px; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); overflow: hidden; }
+.ctCartao[data-ct-ok] { border-color: #1c9a58; background: var(--ok-fundo); }
+#pfV4 .ctCartao[data-ct-ok] h3 { color: var(--ok); }
+.ctCartao[data-ct-ok] small { color: var(--ink); }
+.ctTopo { display: flex; align-items: center; gap: 14px; }
+.ctQuem { flex: 1; min-width: 0; }
+.ctQuem strong { display: block; margin: 2px 0; font-size: 26px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
+.ctCartao[data-ct-mudou] .ctTopo { animation: ct-passa .4s cubic-bezier(.2, .8, .2, 1); }
+.ctFeito { display: grid; flex: none; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #14804a; color: #fff; }
+.ctTela .ctFeito svg { width: 28px; height: 28px; stroke-width: 3; stroke-dasharray: 30; }
+.ctCartao[data-ct-mudou] .ctFeito { animation: ct-pula .5s cubic-bezier(.3, 1.5, .5, 1); }
+.ctCartao[data-ct-mudou] .ctFeito svg { animation: ct-risca .5s .25s ease-out backwards; }
+#pfV4 .ctMapa { position: relative; flex: none; width: 112px; height: 84px; min-height: 0; padding: 0; overflow: hidden; border: 0; border-radius: 12px; background: var(--icone-fundo); }
+.ctMapa > img { display: block; width: 100%; height: 100%; object-fit: cover; animation: ct-perto .9s ease-out; }
+.ctMapa > span { position: absolute; inset: 0; display: grid; place-items: center; color: var(--icone-bloco); animation: ct-cai .65s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+.ctTela .ctMapa svg { width: 28px; height: 28px; }
+.ctMapa > img + span { display: none; }
+.ctPar[data-ct-so] .ctTopo { flex-wrap: wrap; }
+#pfV4 .ctPar[data-ct-so] .ctMapa { order: -1; flex: 1 1 100%; height: clamp(180px, 34cqw, 320px); }
+
+.ctAcoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+:is(#pfV4 .ctTela, .ctPainel) :is(.ctAbre, .ctItem), :is(#pfV4 .ctTela, .ctPe) .ctBotao, .ctPainel .ctFiltros button { color: var(--ink); }
+:is(#pfV4 .ctTela, .ctPe) .ctBotao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 48px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 12px; background: var(--paper); font-size: 16px; font-weight: 600; white-space: nowrap; transition: transform .15s, background .15s; }
+:is(#pfV4 .ctTela, .ctPe) .ctBotao:hover { background: var(--icone-fundo); }
+:is(#pfV4 .ctTela, .ctPe) .ctBotao.ctAzul { border-color: var(--acao); background: var(--acao); color: #fff; }
+:is(#pfV4 .ctTela, .ctPe) .ctBotao.ctAzul:hover { background: var(--acao-hover); }
+.ctPe .ctBotao { width: 100%; }
+.ctBotao:active, .ctRedondo:active { transform: scale(.95); }
+
+.ctMotivos { display: grid; gap: 4px; }
+.ctMotivos li { display: flex; align-items: center; gap: 8px; }
+.ctMotivos [data-tom=ok] svg { color: var(--ok); }
+.ctMotivos [data-tom=at] svg { color: var(--atencao); }
+.ctProgresso { display: grid; gap: 6px; }
+.ctProgresso > div { display: flex; gap: 3px; height: 10px; }
+.ctProgresso i { flex: 1; border-radius: 3px; background: var(--edge); }
+.ctProgresso i[data-ct-marca=sem_resposta] { background: #d99a1c; }
+.ctProgresso i[data-ct-marca=descartado] { background: var(--sub); }
+
+/* O fio entre os itens é o fundo da lista. O último item estica, então a fileira sempre fecha. */
+.ctGrupo, .ctCaixa { min-width: 0; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); overflow: hidden; }
+.ctGrupo > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 4px 14px; border-bottom: 1px solid var(--edge); }
+.ctGrupo h3 span { color: var(--sub); font-weight: 400; }
+.ctLista { display: flex; flex-wrap: wrap; gap: 1px; background: var(--edge); }
+.ctLista > .ctLinha { flex: 1 1 280px; }
+/* O e-mail pede a largura dele, para não quebrar na última letra. */
+.ctLista > .ctLinha[data-ct-tipo=email] { flex-basis: max-content; max-width: 100%; }
+.ctLinha { display: flex; box-sizing: border-box; align-items: center; gap: 8px; min-width: 0; min-height: 64px; padding: 8px 10px 8px 14px; background: var(--paper); animation: ct-sobe .35s calc(var(--i, 0) * 35ms) cubic-bezier(.2, .8, .2, 1) backwards; }
+.ctCaixa > li + li { border-top: 1px solid var(--edge); }
+:is(#pfV4 .ctTela, .ctPainel) .ctAbre { display: grid; flex: 1; align-content: center; justify-content: stretch; justify-items: start; gap: 2px; min-width: 0; min-height: 46px; padding: 0; border: 0; background: none; font-size: 16px; font-weight: 400; text-align: start; white-space: normal; }
+:is(#pfV4 .ctTela, .ctPainel) .ctAbre:hover b { text-decoration: underline; }
+.ctLinha[data-ct-marca=descartado] .ctAbre b { color: var(--sub); text-decoration: line-through; }
+:is(#pfV4 .ctTela, .ctPainel) .ctRedondo { display: grid; flex: none; place-items: center; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 1px solid var(--edge); border-radius: 50%; background: none; color: var(--blue); transition: transform .15s; }
+:is(#pfV4 .ctTela, .ctPainel) .ctRedondo:hover { background: var(--icone-fundo); }
+#pfV4 .ctTela .ctMais { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--blue); font-size: 16px; font-weight: 600; white-space: nowrap; }
+.ctFins { display: flex; flex-wrap: wrap; gap: 10px; }
+#pfV4 .ctTela .ctFim { flex: 1 1 280px; min-height: 48px; border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); text-align: center; }
+#pfV4 .ctTela .ctMais:hover { text-decoration: underline; }
+
+/* Gavetas */
+.ctPainel[data-ct-passo] { animation: ct-passa .3s cubic-bezier(.2, .8, .2, 1); }
+.ctPainel section > h3 { margin-bottom: 6px; }
+.ctVeredito { display: grid; gap: 8px; padding: 14px 16px; border-radius: 14px; background: var(--icone-fundo); }
+.ctVeredito > b { font-size: 18px; }
+.ctVeredito[data-tom=ok] { background: var(--ok-fundo); }
+.ctVeredito[data-tom=at] { background: var(--atencao-fundo); }
+.ctFato { padding: 10px 14px; }
+.ctFato b { display: block; }
+.ctPainel .ctItem { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 6px 14px; border: 0; background: none; font-size: 16px; font-weight: 600; text-align: start; }
+.ctPainel .ctItem:focus-visible { outline-offset: -3px; }
+.ctPainel .ctItem:hover { background: var(--icone-fundo); }
+.ctItem > span { flex: 1; min-width: 0; }
+.ctItem svg { color: var(--blue); }
+.ctLugar { display: grid; gap: 8px; }
+.ctLugar figure { position: relative; display: grid; place-items: center; aspect-ratio: 2; overflow: hidden; border-radius: 14px; background: var(--icone-fundo); }
+.ctLugar figure > p { padding: 12px; color: var(--sub); text-align: center; }
+.ctLugar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ctLugar figcaption { position: absolute; right: 8px; bottom: 8px; padding: 3px 9px; border-radius: 8px; background: #0e1a2be0; color: #fff; font: var(--od-apoio); }
+.ctFiltros { display: flex; flex-wrap: wrap; gap: 8px; }
+.ctPainel .ctFiltros button { flex: 1 0 auto; min-height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 99px; background: var(--paper); font-size: 14px; font-weight: 600; white-space: nowrap; }
+:is(#pfV4, .ctPainel) .ctFiltros button[aria-pressed=true] { border-color: var(--acao); background: var(--acao); color: #fff; }
+.ctPainel > [role=status]:empty { display: none; }
+
+/* Como Foi?: a mesma barra nos dois temas, acima de tudo e sem cobrir o meio da tela. */
+.ctPergunta { position: fixed; z-index: 90; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); left: 0; display: flex; box-sizing: border-box; align-items: center; gap: 12px; width: min(820px, calc(100% - 24px)); margin-inline: auto; padding: 12px 12px 12px 18px; border: 1px solid #3a4757; border-radius: 16px; background: #0e1a2b; color: #fff; font: var(--od-texto); overflow-wrap: anywhere; animation: ct-sobe .35s cubic-bezier(.2, .8, .2, 1); }
+.ctPergunta [role=status] { flex: 1 1 170px; min-width: 0; }
+.ctPergunta b { display: block; font-weight: 600; }
+.ctPergunta small { display: block; color: #b4c0cf; font: var(--od-apoio); }
+.ctRespostas { display: flex; gap: 8px; }
+.ctPergunta button { min-height: 48px; padding: 0 14px; border: 1px solid #3a4757; border-radius: 12px; background: #1f2d42; color: #fff; font: var(--od-dado); white-space: nowrap; }
+.ctPergunta button:hover { background: #2c3d57; }
+.ctPergunta button:focus-visible { outline: 2px solid #8db0ff; outline-offset: 2px; }
+.ctPergunta button:disabled { opacity: .55; cursor: wait; }
+.ctPergunta .ctIcone { display: grid; flex: none; place-items: center; width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; }
+.ctGira { flex: none; width: 20px; height: 20px; border: 3px solid #3a4757; border-top-color: #8db0ff; border-radius: 50%; animation: ct-gira .8s linear infinite; }
+
+@container (max-width: 680px) {
+    .ctPar { grid-template-columns: minmax(0, 1fr); }
+    .ctCartao { padding: 14px; }
+    .ctQuem strong { font-size: 22px; }
+    #pfV4 .ctTela .ctAcoes .ctBotao { flex: 1 1 auto; }
+}
+@media (max-width: 760px) {
+    .ctPergunta { flex-wrap: wrap; gap: 8px; padding: 10px 10px 12px 14px; }
+    .ctPergunta [role=status] { flex-basis: 120px; }
+    .ctRespostas { order: 1; flex: 1 1 100%; flex-wrap: wrap; }
+    .ctRespostas button { flex: 1 1 auto; padding-inline: 8px; font-size: 15px; }
+}
+@keyframes ct-sobe { from { opacity: 0; transform: translateY(12px); } }
+@keyframes ct-passa { from { opacity: 0; transform: translateX(var(--dx, 36px)); } }
+@keyframes ct-pula { from { transform: scale(.6); } }
+@keyframes ct-risca { from { stroke-dashoffset: 30; } }
+@keyframes ct-perto { from { transform: scale(1.4); } }
+@keyframes ct-cai { from { opacity: 0; transform: translateY(-60px); } }
+@keyframes ct-gira { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) {
+    :is(.ctTela, .ctPainel, .ctPe, .ctPergunta), :is(.ctTela, .ctPainel, .ctPe, .ctPergunta) * { animation: none !important; transition: none !important; }
+}
+/* O aviso de falha sobe para não cobrir as respostas. */
+@media (min-width: 761px) { body:has(> .ctPergunta) #toast.odAviso:not([hidden]) { bottom: calc(112px + env(safe-area-inset-bottom)); } }
+/* No celular, as setas precisam do lugar do selo. */
+@media (max-width: 760px) { .gaveta .dtop:has(.ctSetas) .selo { display: none; } }
+/* Na tela estreita, quem veio da lista troca de contato por ela. */
+@media (max-width: 400px) { .gaveta .dtop:has([data-a="back"]:not([hidden])) .ctSetas { display: none; } }

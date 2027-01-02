@@ -6,7 +6,7 @@ owner: Felipe
 
 # Contatos na ficha do Estúdio
 
-Caminho escolhido por Felipe em 02/01/2027. Esta especificação aguarda a aprovação dele antes do código.
+Caminho escolhido por Felipe em 02/01/2027. Ele aprovou o desenho no mesmo dia.
 
 ## Por quê
 
@@ -42,7 +42,7 @@ Com até 4 contatos, os motivos da gaveta já aparecem no cartão.
 2. **Para Falar:** o melhor telefone ou e-mail, com `Visto há 1 mês, em 2 fontes`. **Para Encontrar:** o melhor endereço, com a vista do alto em miniatura.
 3. **Progresso:** aparece depois da primeira tentativa, por objetivo: `1 de 13 tentados`, `1 de 8 visitados`.
 4. **Desfecho:** ao confirmar, o cartão fica verde, vira **Contato Confirmado** ou **Endereço Confirmado** e os outros recolhem em **Ver Outros**.
-5. **Outros:** o melhor não se repete. Telefones e e-mails em até 3 linhas; endereços por cidade, com o mais recente à frente, e **Ver Mais** no título do grupo. Até 3 telefones e e-mails restantes viram um grupo só, **Outros Contatos**. Uma ação discreta por linha. Azul cheio só nos dois cartões do topo e no pé da gaveta.
+5. **Outros:** o melhor não se repete. Telefones e e-mails em até 3 linhas; endereços por cidade, com o mais recente à frente, e **Ver Mais** no título do grupo. Quando sobra só um, ele já aparece. Até 3 telefones e e-mails restantes viram um grupo só, **Outros Contatos**. Uma ação discreta por linha. Azul cheio só nos dois cartões do topo e no pé da gaveta.
 6. **Descartados:** saem da lista e ficam em **Ver Descartados**.
 7. **Data:** tempo decorrido na tela, data exata na gaveta. A falta de data é dita uma vez, no fim.
 8. **Falta Consultar:** a barra que já existe é a única oferta no fim da tela.
@@ -76,7 +76,7 @@ Desenho clicável: https://claude.ai/artifact/LXAChf6T7F8nuCWdHP4zm1
 - Reusar `EstudioGaveta`, `partes`, `tarefaEstudio`, `categoriasEstudio`, `seloResultado` e a prévia do lugar. Nenhum componente novo de venda.
 - Nada consulta nem cobra ao abrir. A vista do alto carrega só nos endereços à vista; a da rua, só na gaveta.
 - Aparecer na fonte não prova titularidade nem residência. A tela diz `visto em`, nunca `mora em`, salvo marcação do usuário.
-- Número inválido ou mascarado aparece sem botão de ligar. WhatsApp só em celular.
+- Número inválido ou mascarado aparece sem botão de ligar e nunca é o melhor contato. WhatsApp só em celular.
 - As tentativas guardam situação e data, não o meio. A gaveta mostra Confirmado, Sem Resposta ou Descartado e a data, e não deduz se foi ligação ou WhatsApp.
 - Valores da fonte entram como texto, nunca como HTML.
 - Letra mínima de 14 px, toque mínimo de 44 px, títulos em Maiúsculas de Título.
@@ -95,3 +95,5 @@ Mapa com todos os endereços, juntar grafias diferentes do mesmo endereço além
 ## Log de Progresso
 
 - [x] 02/01/2027 | Especificação.
+- [x] 02/01/2027 | Desenho aprovado e [plano](contatos-ficha-plano.md).
+- [x] 02/01/2027 | Tela, gavetas, barra Como Foi? e teste. Falta a revisão de Felipe e a publicação.

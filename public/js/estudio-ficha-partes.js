@@ -1,3 +1,6 @@
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+const limpo = valor => String(valor ?? "").replace(/\s*[·—]\s*/g, ", ");
+const busca = valor => limpo(valor).normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
 const ordem = ["at", "in", "ok", "nao", "falta"];
 const informado = valor => valor == null || valor === "" ? "Não Informado" : valor;
 const selo = (tom, texto) => window.seloResultado({ estado: tom === "in" ? "achou" : tom, texto: informado(texto) });
@@ -262,29 +265,6 @@ function sugestao(ctx, chave, acao) {
         ${botao("fqFechar", 'data-fq-fechar aria-label="Não Sugerir"', icone("cross", icon))}</div>`;
 }
 
-const FOI = {
-    "Ligação": ["Como Foi a Ligação?", "Atendeu", "Não Atendeu", "Número Errado"],
-    WhatsApp: ["Respondeu no WhatsApp?", "Respondeu", "Não Respondeu", "Número Errado"],
-    "E-mail": ["Respondeu o E-mail?", "Respondeu", "Não Respondeu", "E-mail Voltou"],
-    Visita: ["Como Foi a Visita?", "Mora Aqui", "Ninguém Atendeu", "Não Mora Mais"],
-};
-
-function comoFoi(ctx, tipo, aoEscolher) {
-    if (!Object.hasOwn(FOI, tipo)) return;
-    const [titulo, ...opcoes] = FOI[tipo];
-    const { esc, icon } = ctx.pecas;
-    const corpo = bloco(`<div class="fqFoi">${opcoes.map((rotulo, i) => botao("fqResposta", `data-fq-resposta="${i}"`,
-        icone(["check", "clock", "cross"][i], icon) + `<b>${esc(rotulo)}</b>`)).join("")}</div>`
-        + botao("fqLink", "data-fq-escrever", icone("note", icon) + "Prefiro Escrever"));
-    corpo.onclick = e => {
-        const b = e.target.closest("button");
-        if (!b) return;
-        window.EstudioGaveta.fechar();
-        aoEscolher(opcoes[b.dataset.fqResposta] ?? null);
-    };
-    window.EstudioGaveta.abrir({ tamanho: "menor", titulo, selo: "localizar", apoio: "Um toque e fica no Histórico", corpo });
-}
-
 function passos(etapas, feitas) {
     const esc = valor => String(valor ?? "").replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
     return `<ol class="fqPassos" aria-label="Etapas do Imóvel">${etapas.map((etapa, i) =>
@@ -326,4 +306,5 @@ function ligar(el, ctx, mapa = {}) {
     return () => el.removeEventListener("click", clicar);
 }
 
-export const partes = { quadro, falta, secoes, grupos, abrirGrupo, abrirItem, sugestao, comoFoi, passos, preco, ligar };
+export const partes = { quadro, falta, secoes, grupos, abrirGrupo, abrirItem, sugestao, passos, preco, ligar };
+export { plural, busca, limpo as texto };
