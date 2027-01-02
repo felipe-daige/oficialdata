@@ -1556,6 +1556,53 @@
   };
   const dividaCartorio = { ...dividaCredor, singular: "Cartório", plural: "Cartórios" };
 
+  // O que é cada fonte de dívida e como contar o que ela traz.
+  const fontesDivida = {
+    protestos: { explica: "Dívidas levadas a cartório", um: "Protesto", varios: "Protestos" },
+    pgfn_devedores: { explica: "Cobradas pela Fazenda Nacional", um: "Débito", varios: "Débitos", porOrigem: true },
+    pge_sp_divida_ativa: { explica: "Cobradas pelo Estado de São Paulo", um: "Débito", varios: "Débitos", porOrigem: true },
+    cadin_nacional: { explica: "Pendências com órgãos federais" },
+    pref_sp_cadin: { titulo: "CADIN da Prefeitura de SP", explica: "Pendências com o município" },
+    sefaz_mg_cadin: { explica: "Pendências com o Estado de Minas Gerais" },
+  };
+
+  // A União e o Estado são o próprio credor: o que distingue cada débito é o tributo, sem o prefixo da receita.
+  const tributo = d => d.origem?.trim().replace(/^(?:R\.? ?D\.? ?Ativa|Receita da d[ií]vida ativa)\s*[-:]\s*/i, "");
+  const reaisOuNada = d => Number.isFinite(d.valor) ? reaisCredito(centavosCredito(d.valor))
+    : d.pendencias ? porExtenso(d.pendencias, "Pendência") : "Sem Valor";
+  const lugarDivida = d => [d.cidade && tituloEstudio(d.cidade), d.uf].filter(Boolean).join(", ");
+  const comLink = texto => escCredito(texto).replace(/https?:\/\/[^\s<"']+/g, url => `<a href="${url}" target="_blank" rel="noopener">${url.replace(/^https?:\/\//, "").replace(/\/$/, "")}</a>`);
+
+  // Um registro cabe em uma linha com tudo o que a fonte informou. Só o credor com vários abre uma lista.
+  function listaDividas(f, limite) {
+    const { um = "Registro", varios = "Registros", porOrigem } = fontesDivida[f.fonte] || {};
+    const comNome = [], soltos = [];
+    for (const d of f.registros) {
+      const proprio = porOrigem && /^(?:PGFN|PGE-SP)?$/.test(d.credor?.trim() || "");
+      const nome = (proprio && tributo(d)) || d.credor?.trim();
+      if (nome) comNome.push({ ...d, credor: nome, origem: proprio ? null : d.origem });
+      else soltos.push(d);
+    }
+    const grupos = [...agruparCredores(comNome, dividaCredor.data), ...soltos.map(d => ({ ...agruparCredores([d], dividaCredor.data)[0], solto: true }))]
+      .sort((a, b) => (b.centavos ?? -1) - (a.centavos ?? -1));
+    const html = grupos.map((g, i) => {
+      const [d] = g.registros, data = dataCredito(d.desde), oculto = i >= limite ? " hidden" : "";
+      if (g.registros.length > 1) {
+        const mes = g.ultima && g.ultima.slice(4, 6) + "/" + g.ultima.slice(0, 4);
+        return `<li class="creditoCredor"${oculto}><button type="button" class="creditoAbrirCredor" aria-expanded="false">
+          <span class="creditoNomeCredor"><b>${escCredito(g.nome)}</b><small>${porExtenso(g.registros.length, um, varios)}${mes ? ", até " + mes : ""}</small></span>
+          <span class="creditoValorCredor"><b>${g.centavos != null ? reaisCredito(g.centavos) : g.pendencias ? porExtenso(g.pendencias, "Pendência") : "Sem Valor"}</b></span>${icon("arrow")}</button>
+          <ul class="creditoItens" hidden>${g.registros.map(r => `<li><span>${escCredito(dataCredito(r.desde) || "Sem Data")}${
+            [r.origem, lugarDivida(r)].filter(Boolean).map(t => `<small>${escCredito(t)}</small>`).join("")}</span><b>${reaisOuNada(r)}</b></li>`).join("")}</ul></li>`;
+      }
+      const titulo = g.solto ? data ? um + " de " + data : um + " sem Data" : g.nome;
+      const apoio = [!g.solto && data && (f.fonte === "protestos" ? "Protesto de " : "Desde ") + data, d.origem, lugarDivida(d)].filter(Boolean).join(", ");
+      return `<li class="creditoCredor"${oculto}><div class="creditoLinha"><span class="creditoNomeCredor"><b>${escCredito(titulo)}</b>${apoio ? `<small>${escCredito(apoio)}</small>` : ""}</span>
+        <span class="creditoValorCredor"><b>${reaisOuNada(d)}</b></span>${d.regularizar ? `<p class="creditoRegularizar"><b>Onde Regularizar</b> ${comLink(d.regularizar)}</p>` : ""}</div></li>`;
+    }).join("");
+    return { ocultos: grupos.length - limite, html: `<ul class="creditoCredores" aria-label="${formatoDivida(f.fonte).plural}">${html}</ul>` };
+  }
+
   function agruparCredores(registros, campoData) {
     const grupos = new Map();
     for (const registro of registros) {
@@ -1759,11 +1806,13 @@
           }
           const todos = e.target.closest("[data-credito-todos]");
           if (todos) {
-            const ocultos = [...el.querySelectorAll(".creditoCredor[hidden]")];
+            const ocultos = [...(todos.closest(".creditoBloco") || el).querySelectorAll(".creditoCredor[hidden]")];
             ocultos.forEach(item => item.hidden = false);
             todos.setAttribute("aria-expanded", "true");
             todos.hidden = true;
-            ocultos[0]?.querySelector("button").focus();
+            const alvo = ocultos[0]?.querySelector("button") || ocultos[0];
+            if (alvo?.matches("li")) alvo.tabIndex = -1;
+            alvo?.focus();
           }
         };
       }
@@ -1816,12 +1865,11 @@
       const media = tamanho === "media", limite = media ? 2 : 4;
       const secoes = fontes.map(f => ({ ...f, formato: formatoDivida(f.fonte),
         grupos: agruparCredores(f.registros, dividaCredor.data) }));
-      const grupos = secoes.flatMap(f => f.grupos);
       const formato = secoes.length && secoes.every(f => f.formato === dividaCartorio) ? dividaCartorio : dividaCredor;
       const rotulo = secoes.some(f => f.formato === dividaCartorio) && formato === dividaCredor
         ? { singular: "Credor ou Cartório", plural: "Credores e Cartórios" } : formato;
       const qtd = quantidade ?? fontes.reduce((soma, f) => soma + f.total, 0);
-      const nomes = new Set(secoes.flatMap(f => f.grupos.filter(g => g.nome).map(g => f.formato.singular + ":" + g.nome))).size;
+      const nomes = new Set(secoes.flatMap(f => f.registros.filter(d => d.credor?.trim()).map(d => f.formato.singular + ":" + d.credor.trim()))).size;
       const centavos = media ? fontes[0]?.centavos : total;
       const gruposContados = nomes ? porExtenso(nomes, rotulo.singular, rotulo.plural) : "";
       const contagem = centavos != null && qtd ? contarRegistros(qtd) + (nomes ? " em " + gruposContados : "")
@@ -1834,17 +1882,23 @@
         ${totalCredores(media && separar ? escCredito(nomeFonte(fontes[0])) : "Total em Aberto", media ? "" : selo, montante, contagem)}
         ${secoes.map(f => {
           const subtotal = f.centavos;
-          const lista = listaCredores(f.grupos, centavos, f.formato, restantes, media);
+          // Na leitura completa cada fonte tem o próprio bloco e o próprio limite: nenhuma some atrás da anterior.
+          const { ocultos, html: lista } = media ? { html: listaCredores(f.grupos, centavos, f.formato, restantes, true) } : listaDividas(f, limite);
           restantes = Math.max(0, restantes - f.grupos.length);
-          return `<section>
-            ${separar && !media ? `<header class="creditoOrigem"><span class="marcaFonte" data-logo="${escCredito(f.logo)}" aria-hidden="true"></span>
-              <b>${escCredito(nomeFonte(f))}</b><strong>${subtotal == null ? contarRegistros(f.total) : reaisCredito(subtotal)}</strong></header>` : ""}
+          const { titulo = nomeFonte(f), explica, um = "Registro", varios = "Registros" } = fontesDivida[f.fonte] || {};
+          const pendencias = f.registros.reduce((soma, d) => soma + (d.pendencias || 0), 0);
+          const quantos = porExtenso(f.total, um, varios);
+          return `<section${media ? "" : ' class="creditoBloco"'}>
+            ${media ? "" : `<header class="creditoOrigem"><span class="marcaFonte" data-logo="${escCredito(f.logo)}" aria-hidden="true"></span>
+              <span class="creditoOrigemNome"><b>${escCredito(titulo)}</b>${explica ? `<small>${explica}</small>` : ""}</span>
+              <span class="creditoOrigemTotal"><strong>${subtotal != null ? reaisCredito(subtotal) : pendencias ? porExtenso(pendencias, "Pendência") : quantos}</strong>${
+                subtotal != null ? `<small>${quantos}</small>` : pendencias ? `<small>Valor não Publicado</small>` : ""}</span></header>`}
             ${lista}
             ${media ? verCredores(f.grupos.length, f.formato, limite, true, f.resultado, f.fonte) : ""}
             ${f.total > f.registros.length ? `<p class="creditoNota">A fonte informou ${porExtenso(f.total, "registro")} e detalhou ${f.registros.length}.</p>` : ""}
+            ${!media && ocultos > 0 ? `<button class="creditoVer" type="button" data-credito-todos aria-expanded="false">Ver Mais ${ocultos} ${icon("arrow")}</button>` : ""}
           </section>`;
         }).join("")}
-        ${!media ? verCredores(grupos.length, rotulo, limite, false) : ""}
         ${!media && centavos != null && fontes.some(f => f.registros.some(d => !Number.isFinite(d.valor)))
           ? '<p class="creditoNota">A soma considera apenas os valores informados.</p>' : ""}
       </section>`;
@@ -1868,6 +1922,8 @@
       const semResposta = totais?.sem_resposta || fontes.some(semRespostaDivida);
       const nada = !semResposta && (fontes.length ? fontes.every(f => f.texto === "Nada Consta" || ["Nada Consta", "Não Encontrado"].includes(f.estado) ||
         linhas.some(d => d.nada && mesmaFonte(f, d.fonte))) : linhas.some(d => d.nada));
+      // Quem não publica valor fica depois das fontes com total.
+      dados.sort((a, b) => Number(a.centavos == null) - Number(b.centavos == null));
       return this.html(dados, {
         total: centavosCredito(resumo?.total_aberto) ?? (totais?.centavos > 0 ? totais.centavos : null),
         quantidade: Math.max(resumo?.dividas || 0, totais?.quantidade || 0, linhas.filter(d => !d.nada).length),

@@ -54,7 +54,13 @@ const fontesDeDividas = [
 ];
 const pendenciasDaPrefeitura = [["Órgão Modelo", 20], ["Procuradoria Modelo", 6]].map(([titulo, pendencias], i) => ({
     id: "pref_sp_cadin-5-" + i, fonte: "pref_sp_cadin", titulo, origem: "Prefeitura de SP", valor: null, data: null, situacao: null, soma: false, fora: null,
-    pendencias, regularizar: "Rua Exemplo, 1, das 8h às 16h", url: detalhe("pref_sp_cadin") }));
+    pendencias, regularizar: i ? "Acesse https://exemplo.test/regularizar" : "Rua Exemplo, 1, das 8h às 16h", url: detalhe("pref_sp_cadin") }));
+const dividasDoResultado = [
+    ...[[16026.6, "19/10/2026"], [10704.4, "18/09/2026"], [2790, "05/08/2025"], [2397.15, "03/04/2025"], [82.35, null]].map(([valor, desde]) =>
+        ({ fonte: "protestos", nome: "Protestos", credor: null, origem: null, valor, desde, cidade: "Campinas", uf: "SP" })),
+    ...[["R D Ativa - Contribuição Previdenciária Segurados", 1000], ["R D Ativa - Contribuição Previdenciária Segurados", 300], ["Receita da dívida ativa - IRRF", 300]]
+        .map(([origem, valor]) => ({ fonte: "pgfn_devedores", nome: "PGFN", credor: "PGFN", origem, valor, desde: "06/07/2026", cidade: null, uf: null })),
+].map(d => ({ data: "2026-12-30T12:00:00Z", ...d }));
 const pessoaPorId = new Map([p, caio, rita, empresa].map(pessoa => [pessoa.id, pessoa]));
 const folha = (pessoa, c, extra = {}) => ({ p: pessoa, marcas, origens: [], casos: [], dados: {
     informados: [], historico: c ? [...c.bases.filter(b => b.estado === "respondeu").map(b => historico(b.fonte)),
@@ -128,8 +134,8 @@ for (const [width, height] of larguras([[1366, 900], [1024, 768], [390, 844], [3
                 pessoas: [{ chave: "p:21", pessoa_id: 21, nome: p.nome, documento: p.documento, pj: false, achados: [], contagem: { achados: 1 },
                     assuntos: [{ chave: "dividas", fontes: fontesDeDividas.map((f, i) => ({ chave: f.chave, nome: f.origem, orgao: f.origem, familia: "dividas",
                         estado: ["Nada Consta", "Fora do Ar", "Consta"][i], frase: "", linhas: [], itens: i === 2 ? ["Registro Fictício"] : [], data: "30/12/2026" })) }] }] });
-            if (pathname.startsWith(base + "/consultas/lote/5/pessoa/")) return json({ resumo: { dividas: 2, total_aberto: null }, dividas: pendenciasDaPrefeitura
-                .map(x => ({ fonte: x.fonte, nome: "CADIN Municipal", data: "2026-12-30T12:00:00Z", credor: x.titulo, valor: null, desde: null, pendencias: x.pendencias, regularizar: x.regularizar })) });
+            if (pathname.startsWith(base + "/consultas/lote/5/pessoa/")) return json({ resumo: { dividas: 10, total_aberto: 33600.5 }, dividas: dividasDoResultado.concat(pendenciasDaPrefeitura
+                .map(x => ({ fonte: x.fonte, nome: "CADIN Municipal", data: "2026-12-30T12:00:00Z", credor: x.titulo, valor: null, desde: null, pendencias: x.pendencias, regularizar: x.regularizar }))) });
             if (pathname.endsWith("/fontes/calcular-custo")) {
                 cotacoes.push(pedido.postDataJSON());
                 return json({ custo_total_reais: 4.49, saldo_disponivel_reais: 150, saldo_suficiente: true });
@@ -293,12 +299,25 @@ for (const [width, height] of larguras([[1366, 900], [1024, 768], [390, 844], [3
         await fechar();
         await fonte("sefaz_sp_cadin").click();
         await g.getByRole("button", { name: /Ver Consulta Completa/ }).click();
-        const credor = g.locator(".creditoCredor").filter({ hasText: "Órgão Modelo" });
-        assert.match(await credor.innerText(), /20 Pendências/);
-        await credor.getByRole("button").click();
-        await credor.getByText("Rua Exemplo, 1, das 8h às 16h").waitFor();
-        assert.doesNotMatch(await credor.innerText(), /Não Informad/);
-        await foto("prefeitura-resultado");
+        // Cada fonte tem um bloco, com o nome maior que o das linhas. Cada registro traz tudo na própria linha.
+        const blocos = g.locator(".creditoBloco"), letra = alvo => alvo.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+        await blocos.first().waitFor();
+        assert.deepEqual(await blocos.locator(".creditoOrigemNome b").allInnerTexts(), ["Protestos em Cartório", "Dívida Ativa da União", "CADIN da Prefeitura de SP"]);
+        assert.ok(await letra(blocos.first().locator(".creditoOrigem b")) > await letra(blocos.first().locator(".creditoNomeCredor b").first()));
+        assert.match(await blocos.first().innerText(), /Dívidas levadas a cartório[\s\S]*32\.000,50[\s\S]*5 Protestos[\s\S]*Protesto de 19\/10\/2026\s+Campinas, SP/);
+        assert.match(await blocos.nth(1).innerText(), /Contribuição Previdenciária Segurados\s+2 Débitos, até 07\/2026[\s\S]*1\.300,00[\s\S]*IRRF\s+Desde 06\/07\/2026/);
+        assert.match(await blocos.nth(2).innerText(), /26 Pendências[\s\S]*Órgão Modelo[\s\S]*20 Pendências[\s\S]*Onde Regularizar Rua Exemplo, 1, das 8h às 16h/);
+        assert.equal(await blocos.nth(2).getByRole("link", { name: "exemplo.test/regularizar" }).getAttribute("href"), "https://exemplo.test/regularizar");
+        assert.doesNotMatch(await g.innerText(), /não Informado|R D Ativa/i);
+        await cabe(g, "blocos de dívida");
+        await foto("blocos");
+        await blocos.nth(1).locator(".creditoAbrirCredor").click();
+        assert.equal(await blocos.nth(1).locator(".creditoItens:visible li").count(), 2);
+        await blocos.nth(2).scrollIntoViewIfNeeded();
+        await foto("blocos-fim");
+        await blocos.first().getByRole("button", { name: "Ver Mais 1" }).click();
+        await blocos.first().getByText("Protesto sem Data").waitFor();
+        assert.match(await page.evaluate(() => document.activeElement.innerText), /Protesto sem Data/);
         await fechar();
         assert.deepEqual(consultas, []);
 
