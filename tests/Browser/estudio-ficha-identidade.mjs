@@ -52,7 +52,7 @@ async function cenario(width, tema) {
                 informados: salvo.nascimento ? [{ campo: "nascimento", label: "Nascimento", valor: salvo.nascimento }] : [] } });
         if (pathname === base + "/consultas/alvos") return json({ encontrados: [{ documento: pf.documento, pessoa_id: pf.id, tipo_pessoa: "PF", dados_pf: {} }] });
         if (pathname === base + "/catalogo/" + pf.id && comCertidoes) return json(certidoes);
-        if (pathname === base + "/catalogo/" + pf.id) return json(dados.catalogo.PF.map(f => ["investigativa_cpf", "protestos"].includes(f.chave) ? { ...f, ...restrita } : f));
+        if (pathname === base + "/catalogo/" + pf.id) return json(dados.catalogo.PF.map(f => ["investigativa_cpf", "protestos", "rfb_representacao_penal"].includes(f.chave) || /^process/.test(f.categoria) ? { ...f, ...restrita } : f));
         if (pathname === `${base}/alvos/${pf.id}/identidade`) {
             if (req.method() === "GET") return json({ falta: ["nome", "nascimento"], busca });
             const corpo = req.postDataJSON();
@@ -148,19 +148,18 @@ async function cenario(width, tema) {
     await page.waitForFunction(() => !document.querySelector(".fnBasico"));
     assert.equal(buscas.length, 1);
 
-    // Certidões abre com as nacionais e nada marcado. O estado traz as dele e conserva a escolha.
+    // Certidões abre com a nacional que falta já marcada, como na Ficha. O estado traz as dele e conserva a escolha.
     comCertidoes = true;
     await abrir();
     await g.locator('.qOffers [data-offer="certidoes"]').click();
     await g.locator("#trocarEstado").waitFor();
     const lista = () => g.locator("#options .op").evaluateAll(l => l.map(o => [o.querySelector("b").textContent, o.ariaPressed]));
-    assert.deepEqual(await lista(), [["Trabalhista", "false"], ["Certidão STJ", "false"], ["Certidão MPF", "false"]]);
+    assert.deepEqual(await lista(), [["CNDT", "true"], ["CND Estadual", "false"], ["Certidão STJ", "false"], ["Certidão MPF", "false"]]);
     await foto("certidoes-nacionais");
-    await g.locator("#options .op").first().click();
     await g.locator("#trocarEstado").selectOption("SP");
     await g.getByText("Cível (TJSP)").waitFor();
-    assert.deepEqual(await lista(), [["Trabalhista", "true"], ["CND Estadual", "false"], ["Cível (TJSP)", "false"], ["Cível (MPSP)", "false"],
-        ["TRF3", "false"], ["Certidão STJ", "false"], ["Certidão MPF", "false"]]);
+    assert.deepEqual((await lista()).sort(), [["CNDT", "true"], ["CND Estadual", "false"], ["Cível (TJSP)", "false"], ["Cível (MPSP)", "false"],
+        ["TRF3", "false"], ["Certidão STJ", "false"], ["Certidão MPF", "false"]].sort());
     await semRolagem();
     await foto("certidoes-estado");
     await g.locator("#trocarEstado").selectOption("MG");
