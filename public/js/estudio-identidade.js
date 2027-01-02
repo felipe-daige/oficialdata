@@ -175,7 +175,14 @@ globalThis.movimentoEstudio = (() => {
         }
         if (!visivel(carimbo)) return;
         // No celular o rodapé cobre o fim da lista: o motivo batido sempre fica à vista.
-        carimbo.parentElement.scrollIntoView({ block: "nearest", behavior: calmo() ? "auto" : "smooth" });
+        // O rodapé cresce quando o valor chega, então a tela acompanha por alguns segundos.
+        const lugar = carimbo.parentElement, corpo = lugar.closest(".corpo");
+        const mostrar = () => lugar.scrollIntoView({ block: "nearest", behavior: calmo() ? "auto" : "smooth" });
+        if (corpo) {
+            const medida = new ResizeObserver(mostrar);
+            medida.observe(corpo);
+            setTimeout(() => medida.disconnect(), 3000);
+        } else mostrar();
         if (calmo()) return;
         carimbo.animate([{ scale: 2.4, opacity: 0 }, { scale: .94, opacity: 1, offset: .7 }, { scale: 1 }],
             { duration: 340, delay: 120, fill: "backwards", easing: "cubic-bezier(.5, 0, .8, .4)" });
