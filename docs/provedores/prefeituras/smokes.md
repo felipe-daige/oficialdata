@@ -628,3 +628,18 @@ admin (`IntegracaoStatusEditor::automatizar`).
 ## 19/12/2026 — Teste local de pausa
 
 A pausa da InfoSimples retira da cobertura da CND municipal as cidades exclusivas da revenda. A cobertura direta permanece sujeita ao provedor `prefeitura_municipal` e à configuração de cada cidade. Validação em `PausaProvedorTest` com HTTP simulado. Sem chamada externa, custo ou nova homologação.
+
+## 02/01/2027, São Luís (`stm_sao_luis`), R$ 0
+
+Driver rodado da worktree contra o site real, autorizado pelo Felipe.
+
+| Caso | Resultado | Tempo |
+|---|---|---|
+| CNPJ com imóveis | `sucesso`, 23 imóveis em 3 páginas | 5,5 s |
+| Fonte e bens, de ponta a ponta | 23 imóveis, 23 bens, 16 apartamentos | 13,8 s |
+| CNPJ da casa, sem imóvel | `nao_encontrado`, "Nenhum resultado foi encontrado" | 6,1 s |
+| Certidão de imóvel sem débito | `sucesso`, Negativa, validade de 4 meses, código de autenticidade e CIB | 1,5 s |
+| Certidão de imóvel com débito | `sucesso`, Positiva sem PDF (os dois modelos recusados) | 3,3 s |
+| Inscrição inexistente | `nao_encontrado` | 0,3 s |
+
+Não medido: CPF, e a emissão da Positiva com efeito de negativa.

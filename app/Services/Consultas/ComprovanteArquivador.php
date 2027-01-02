@@ -220,6 +220,7 @@ class ComprovanteArquivador
         // Caminho próprio sem documento da origem (2026-09-30): o cabeçalho dizia
         // "Spu Dados Imoveis" e "Inpi Marcas Titular" no lote 814.
         'spu_dados_imoveis' => 'SPU Imóveis da União',
+        'imoveis_iptu' => 'Imóveis no IPTU de São Luís',
         'inpi_marcas_titular' => 'INPI Marcas do Titular',
         // Caminho próprio do SICAR (2026-10-20): o cabeçalho dizia "Car Imovel"/"Car Demonstrativo".
         'mapa_propriedade' => 'Mapa da propriedade rural',

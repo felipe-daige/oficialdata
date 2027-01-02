@@ -379,7 +379,8 @@ final class LeituraDaFicha
         $grupos = ['Registro' => [], 'Dados Pessoais' => [], 'Atividade' => [], 'Sede' => []];
         $campos = $ficha['campos_estudio'];
         $cadastro['atividade_principal'] ??= collect($cadastro['cnaes'] ?? [])->firstWhere('principal', true)['descricao'] ?? null;
-        if (is_array($cadastro['endereco'] ?? null)) {
+        $sede = is_array($cadastro['endereco'] ?? null) ? $cadastro['endereco'] : [];
+        if ($sede !== []) {
             $cadastro['endereco'] = str_replace(' · ', ', ', EnderecoTexto::formatar($cadastro['endereco']));
         }
         if (($capital = Dinheiro::lerReais($cadastro['capital_social'] ?? null)) !== null) {
@@ -444,11 +445,34 @@ final class LeituraDaFicha
                     : Arr::first([...$possiveis, ...array_filter([$informado])], fn ($v) => $normalizar($v) === $normalizar($escolhas[$chave]));
                 $campos[] = ['chave' => $chave, 'rotulo' => $campo['rotulo'], 'valor' => $diverge ? null : $valores[0]['valor'],
                     'diverge' => $diverge, 'escolhido' => $escolhido, 'conferir' => $difere && $escolhido === null, 'valores' => $valores, 'consultar' => null];
+                if ($chave === 'endereco' && ! $difere) {
+                    $campos = [...array_slice($campos, 0, -1), ...$this->sedeEmLinhas(end($campos), $sede)];
+                }
             }
             $saida[] = compact('titulo', 'campos');
         }
 
         return $saida ? ['grupos' => $saida] : null;
+    }
+
+    /** Uma linha para a rua e uma para cada parte. Com divergência a sede fica inteira, porque a escolha é entre textos inteiros. */
+    private function sedeEmLinhas(array $campo, array $sede): array
+    {
+        $texto = fn (string $chave) => is_scalar($sede[$chave] ?? null) ? trim((string) $sede[$chave]) : '';
+        $rua = trim($texto('tipo_logradouro').' '.$texto('logradouro'));
+        if ($rua === '') {
+            return [$campo];
+        }
+        $partes = array_filter([
+            'endereco' => ['Endereço', implode(', ', array_filter([$rua, $texto('numero')]))],
+            'endereco_complemento' => ['Complemento', $texto('complemento')],
+            'endereco_bairro' => ['Bairro', $texto('bairro')],
+            'endereco_cidade' => ['Cidade', implode('/', array_filter([$texto('municipio'), $texto('uf')]))],
+            'endereco_cep' => ['CEP', preg_replace('/^(\d{5})(\d{3})$/', '$1-$2', $texto('cep'))],
+        ], fn ($p) => $p[1] !== '');
+
+        return array_values(array_map(fn ($chave, $p) => ['chave' => $chave, 'rotulo' => $p[0], 'valor' => $p[1],
+            'valores' => [['valor' => $p[1], 'fontes' => $campo['valores'][0]['fontes']]]] + $campo, array_keys($partes), $partes));
     }
 
     private function contatos(array $respondidas): array

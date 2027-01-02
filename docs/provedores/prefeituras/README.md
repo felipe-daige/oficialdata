@@ -26,6 +26,7 @@ tags: [provedor, origem, prefeituras]
 - [Campinas, Certidões Web](campinas-certidoes-web.md): certidão de débitos do imóvel pelo código cartográfico, HTTP puro com Cloudflare Turnstile resolvido sem proxy.
 - [GRP da Thema](thema-grp.md): certidão negativa do imóvel pela inscrição em Mauá, HTTP puro com captcha de imagem.
 - [Vitória, sistema tributário](vitoria-tributario.md): certidão de débitos do imóvel pela inscrição fiscal, HTTP puro sem captcha.
+- [São Luís, Sistema Tributário Municipal](sao-luis-stm.md): imóveis pelo CPF/CNPJ (`imoveis_iptu`) e certidão de débitos do imóvel pela inscrição, HTTP puro com ALTCHA resolvido no PHP.
 - [Portal SIAT (DSF)](dsf-siat.md): certidão negativa imobiliária pela inscrição em Sorocaba, HTTP puro sem captcha.
 - Situação fiscal do imóvel em São Paulo (08/12/2026): pelo robô da certidão anônima, diz SE há débito, sem valores; contrato em [sp-certidao-imovel](sp-certidao-imovel.md#situação-fiscal-do-imóvel-08122026).
 - [Prescon, Cidadão Online](prescon.md): situação fiscal do imóvel (IPTU em aberto e dívida ativa, sem fé pública) pela inscrição em Itapecerica da Serra, HTTP puro sem captcha (`situacao_fiscal_imovel`, 07/12/2026).

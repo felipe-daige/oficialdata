@@ -118,7 +118,7 @@ function abrirItem(ctx, item, origem, voltar) {
     if (pe) pe.onclick = executar;
     if (setas) setas.onclick = executar;
     const extra = corpo.querySelector(".fqExtra");
-    window.EstudioGaveta.abrir({ tamanho: "menor", titulo: informado(item.titulo), apoio: varios ? `Imóvel ${posicao + 1} de ${lista.length}` : item.apoio, corpo, pe, origem, voltar });
+    window.EstudioGaveta.abrir({ tamanho: "menor", titulo: informado(item.titulo), apoio: varios ? `Imóvel ${posicao + 1} de ${lista.length}` : item.tipo || item.apoio, corpo, pe, origem, voltar });
     // As setas ficam no topo, ao lado de fechar: o botão de baixo usa a largura toda e o preço cabe em uma linha.
     if (setas) window.EstudioGaveta.el.querySelector('[data-a="close"]').before(setas);
     if (extra) item.extra(extra, { principal: pe?.querySelector(".fqPrincipal"), vigente: () => window.EstudioGaveta.vigente(corpo),

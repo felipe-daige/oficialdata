@@ -4,6 +4,7 @@ namespace App\Services\Patrimonio;
 
 use App\Models\BemEncontrado;
 use App\Models\ConsultaResultado;
+use App\Services\Consultas\Fontes\Advocacia\ImoveisIptuFonte;
 use App\Support\Bem;
 use App\Support\Documento;
 use App\Support\Telegram\ComandoSkynet;
@@ -34,6 +35,7 @@ class PatrimonioService
     public const FONTES_SUPORTADAS = [
         'pesquisa_previa_bens',
         'spu_dados_imoveis',
+        'imoveis_iptu',
         'spu_certidao_imoveis',
         'sigef_parcelas',
         'sigef_detalhes_parcela',
@@ -116,6 +118,7 @@ class PatrimonioService
                 'pesquisa_previa_bens' => $this->dePesquisaPrevia($bloco),
                 'spu_dados_imoveis' => $this->deSpuDados($bloco),
                 'spu_certidao_imoveis' => $this->deSpuCertidao($bloco),
+                'imoveis_iptu' => $this->deImoveisIptu($bloco),
                 'sigef_parcelas' => $this->deSigef($bloco),
                 'sigef_detalhes_parcela' => $this->deSigefDetalhe($bloco),
                 'vinculos_societarios' => $this->deVinculosSocietarios($bloco),
@@ -803,6 +806,25 @@ class PatrimonioService
         }
 
         return $bens;
+    }
+
+    /** Um bem por inscrição. O tipo só sai quando o próprio endereço diz que é apartamento. */
+    private function deImoveisIptu(array $bloco): array
+    {
+        return array_map(fn (array $i) => [
+            'tipo' => Bem::TIPO_IMOVEL_IPTU,
+            // A numeração é de cada prefeitura: a cidade entra na chave.
+            'identificador' => mb_strtolower(($i['uf'] ?? '').':'.\Illuminate\Support\Str::slug($i['municipio'] ?? '')).':'.$i['inscricao_imobiliaria'],
+            'vinculo' => Bem::VINCULO_CONTRIBUINTE,
+            'confianca' => Bem::CONFIANCA_REGISTRO_OFICIAL,
+            'descricao' => $this->texto($i['endereco'] ?? null),
+            'uf' => $this->uf($i['uf'] ?? null),
+            'municipio' => $this->texto($i['municipio'] ?? null),
+            'detalhes' => $this->limpar($i + [
+                'endereco_partes' => ImoveisIptuFonte::partes((string) ($i['endereco'] ?? '')),
+                'tipo_imovel' => preg_match('/\b(APTO?|AP|APARTAMENTO)\b/iu', (string) ($i['endereco'] ?? '')) === 1 ? 'apartamento' : null,
+            ]),
+        ], array_values(array_filter((array) ($bloco['imoveis'] ?? []), fn ($i) => is_array($i) && filled($i['inscricao_imobiliaria'] ?? null))));
     }
 
     /** SPU — certidão. Mesmo imóvel da ficha, com UF/município explícitos e documento oponível. */

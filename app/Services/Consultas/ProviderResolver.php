@@ -87,6 +87,8 @@ class ProviderResolver
         // Cadastro de imóveis da União no ASP legado do SPUnet — mesma família (público,
         // gratuito, HTTP direto). Caminho próprio da `spu_dados_imoveis`, trocado por
         // `consultas.spu_dados_imoveis_provider`; sem fallback pago.
+        // Prefeitura de São Luís: imóveis pelo CPF/CNPJ. Público, HTTP puro, ALTCHA no próprio PHP.
+        'stm_sao_luis' => \App\Services\Consultas\Providers\StmSaoLuisProvider::class,
         'spu_cadastro' => \App\Services\Consultas\Providers\SpuCadastroProvider::class,
         // CAR pelo WFS público do GeoServer do SICAR — mesma família (público, gratuito, HTTP
         // direto, sem captcha). Caminho próprio da `car_imovel`, trocado por

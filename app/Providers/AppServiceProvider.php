@@ -428,6 +428,7 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\CndImovelMunicipalFonte,
             // Irmã sem fé pública: IPTU em aberto e dívida ativa pela inscrição (07/12/2026).
             new \App\Services\Consultas\Fontes\Advocacia\SituacaoFiscalImovelFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\ImoveisIptuFonte,
             // CND estadual de MG emitida DIRETO no CDT da SEFAZ-MG, com certificado A1 por mTLS.
             // Caminho de EXECUÇÃO da `cnd_estadual`, não produto novo — quem escolhe é a UF do
             // alvo, no ProcessarConsultaJob. Instanciada e exercida antes de entrar nesta lista

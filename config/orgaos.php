@@ -358,6 +358,13 @@ return [
             'logo' => 'images/orgaos/prefeitura-sp.png',
             'referencia_url' => 'https://prefeitura.sp.gov.br/documents/34276/25188012/logo_PrefSP_sem+fundo_horizontal_fundo+claro.png',
         ],
+        'prefeitura_sao_luis' => [
+            'nome' => 'Prefeitura de São Luís',
+            'site' => 'https://www.saoluis.ma.gov.br/',
+            // Brasão que a própria prefeitura imprime na certidão de débitos do imóvel.
+            'logo' => 'images/orgaos/prefeitura-sao-luis.png',
+            'referencia_url' => 'https://stm.semfaz.saoluis.ma.gov.br/credenciamento/template/saoluis/img/logo.png',
+        ],
         'registro_civil' => [
             'nome' => 'Central de Informações do Registro Civil (CRC Nacional)',
             'site' => 'https://registrocivil.org.br/',
@@ -949,6 +956,7 @@ return [
         'inpi_marcas_titular' => 'inpi',
 
         'sigef_parcelas' => 'incra',
+        'imoveis_iptu' => 'prefeitura_sao_luis',
         'spu_dados_imoveis' => 'spu',
         'spu_certidao_imoveis' => 'spu',
         'cafir_imovel' => 'receita_federal',

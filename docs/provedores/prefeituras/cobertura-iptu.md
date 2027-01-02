@@ -257,4 +257,5 @@ inscrição do IPTU. Estudo só de leitura: as páginas foram abertas e nenhum f
 | Angra dos Reis/RJ | `siarm.angra.rj.gov.br/arrecadacao/cobranca/iptu` (Tiplan SIARMNET) | Endereço, inscrição ou CPF/CNPJ do proprietário | reCAPTCHA | Sim, mas a tela é de cobrança; `/arrecadacao/certidao-quitacao/cpfcnpj` deu 403 aberta direto |
 | Recife/PE | `recifeemdia.recife.pe.gov.br/emissaoCertidao/2` e `/4` | Sequencial do imóvel (até 7 dígitos); a `/4` tem também um campo de documento | Captcha de imagem, 5 caracteres | Não: o Extrato de Vínculos por CPF exige entrar na conta do Recife |
 
-Falta provar em todas: o que a busca devolve, se o ocupante do terreno da União consta como contribuinte e o texto da certidão.
+São Luís foi provada e construída no mesmo dia: [contrato](sao-luis-stm.md) e [smokes](smokes.md). O terreno da União do alvo
+testado não consta entre os imóveis dele no IPTU. Falta provar Angra e Recife: o que a busca devolve e o texto da certidão.

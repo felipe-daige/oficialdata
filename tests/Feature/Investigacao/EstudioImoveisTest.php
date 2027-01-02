@@ -212,6 +212,53 @@ it('acha o cartório pelo código e libera a matrícula, e não oferece matrícu
         ->and($consultas['riscos']['fontes'])->toHaveCount(5);
 });
 
+it('o imóvel da União separa rua e bairro do texto colado', function () {
+    $bem = BemEncontrado::create(['user_id' => $this->admin->id, 'alvo_tipo' => 'participante', 'alvo_documento' => '52998224725',
+        'tipo' => App\Support\Bem::TIPO_IMOVEL_UNIAO, 'identificador' => '9', 'descricao' => 'SERGIO LORETO,1020,SAO JOSE', 'fonte' => 'spu_dados_imoveis',
+        'confianca' => App\Support\Bem::CONFIANCA_REGISTRO_OFICIAL, 'municipio' => 'Recife', 'uf' => 'PE', 'detalhes' => ['endereco' => 'SERGIO LORETO,1020,SAO JOSE']]);
+
+    $cartao = app(App\Services\Investigacao\ImovelEstudio::class)->cartao($bem);
+    expect($cartao)->toMatchArray(['titulo' => 'Imóvel da União', 'endereco' => 'Sergio Loreto, 1020'])
+        ->and(array_column($cartao['linhas'], 'rotulo'))->toBe(['Endereço', 'Bairro', 'Cidade']);
+});
+
+it('o imóvel do IPTU leva a achar a matrícula e já traz a inscrição para a certidão', function () {
+    $fonte = Mockery::mock(Fonte::class);
+    $fonte->shouldReceive('pronta')->andReturn(true);
+    $fonte->shouldReceive('foraDeCobertura')->andReturn(null);
+    $catalogo = $this->partialMock(CatalogoFontesAvulsas::class);
+    $catalogo->shouldReceive('fonteDe')->andReturn($fonte);
+    $catalogo->shouldReceive('aceitaTipo')->andReturn(true);
+    $catalogo->shouldReceive('gruposPorChave')->andReturnUsing(fn ($conta, $chaves) => [['fontes' => array_map(
+        fn ($chave) => ['chave' => $chave, 'selecionavel' => true, 'preco' => 0.5], $chaves)]]);
+    $bem = BemEncontrado::create(['user_id' => $this->admin->id, 'alvo_tipo' => 'participante', 'alvo_documento' => '52998224725',
+        'tipo' => App\Support\Bem::TIPO_IMOVEL_IPTU, 'identificador' => 'ma:sao-luis:00000000000000001', 'descricao' => 'Rua Um, 10', 'fonte' => 'imoveis_iptu',
+        'confianca' => App\Support\Bem::CONFIANCA_REGISTRO_OFICIAL, 'municipio' => 'São Luís', 'uf' => 'MA', 'detalhes' => ['inscricao_imobiliaria' => '00000000000000001', 'endereco' => 'RUA UM 10 CENTRO, CEP 65000-000, APTO 101', 'tipo_imovel' => 'apartamento',
+            'endereco_partes' => ['logradouro' => 'RUA UM, 10', 'bairro' => 'CENTRO', 'complemento' => 'APTO 101', 'cep' => '65000-000', 'unidade' => '101']]]);
+
+    $consultas = collect($this->getJson(ESTUDIO_IMOVEIS_URL."/imovel/{$bem->id}")->assertOk()->json('consultas'))->keyBy('chave');
+    expect($consultas->keys()->all())->toBe(['matricula', 'iptu', 'cib'])
+        ->and($consultas['matricula'])->toMatchArray(['titulo' => 'Achar Matrícula', 'estado' => 'consultar', 'fontes' => ['pesquisa_previa_bens'], 'campos' => ['uf' => 'MA']])
+        ->and($consultas['iptu'])->toMatchArray(['estado' => 'consultar', 'fontes' => ['cnd_imovel_municipal'],
+            'campos' => ['imovel_prefeitura' => 'ma:sao-luis', 'inscricao_imobiliaria' => '00000000000000001']]);
+
+    // A busca no cartório já feita para a pessoa naquele estado não é oferecida de novo. A de outro estado não conta.
+    $lote = ConsultaLote::create([
+        'user_id' => $this->admin->id, 'tab_id' => (string) Str::uuid(), 'status' => 'concluido',
+        'origem' => 'consulta', 'total_participantes' => 1, 'creditos_cobrados' => 0, 'fontes_selecionadas' => ['pesquisa_previa_bens'],
+    ]);
+    $busca = fn (string $uf) => ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'alvo_documento' => '52998224725', 'alvo_tipo' => 'participante',
+        'status' => ConsultaResultado::STATUS_SUCESSO, 'consultado_em' => now(), 'resultado_dados' => ['pesquisa_previa_bens' => ['status_consulta' => 'SUCESSO', 'uf' => $uf]]]);
+    $matricula = fn () => collect($this->getJson(ESTUDIO_IMOVEIS_URL."/imovel/{$bem->id}")->json('consultas'))->firstWhere('chave', 'matricula');
+    $busca('SP');
+    expect($matricula()['estado'])->toBe('consultar');
+    $busca('MA');
+    expect($matricula())->toMatchArray(['estado' => 'pronta', 'abrir' => "#consulta/{$lote->id}/pesquisa_previa_bens"])
+        ->and(app(App\Services\Investigacao\ImovelEstudio::class)->cartao($bem))->toMatchArray(['titulo' => 'Apartamento 101', 'endereco' => 'Rua Um, 10', 'achar' => true, 'atalho' => null,
+            'linhas' => [['rotulo' => 'Endereço', 'valor' => 'Rua Um, 10'], ['rotulo' => 'Complemento', 'valor' => 'Apto 101'], ['rotulo' => 'Bairro', 'valor' => 'Centro'],
+                ['rotulo' => 'Cidade', 'valor' => 'São Luís/MA'], ['rotulo' => 'CEP', 'valor' => '65000-000'], ['rotulo' => 'Inscrição do IPTU', 'valor' => '00000000000000001']]]);
+});
+
 it('mostra a cidade do imóvel da União pelo começo do RIP', function (string $rip, ?string $cidade) {
     $bem = BemEncontrado::create(['user_id' => $this->admin->id, 'alvo_tipo' => 'participante', 'alvo_documento' => '52998224725',
         'tipo' => App\Support\Bem::TIPO_IMOVEL_UNIAO, 'identificador' => $rip, 'descricao' => 'Rua Um, 10', 'fonte' => 'spu_dados_imoveis',

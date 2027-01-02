@@ -851,6 +851,7 @@ it('a lista da tela tem só as cidades abertas', function () {
         ['valor' => 'sp:serrana', 'label' => 'Serrana/SP (código do imóvel)'],
         ['valor' => 'sp:socorro', 'label' => 'Socorro/SP'],
         ['valor' => 'sp:sorocaba', 'label' => 'Sorocaba/SP'],
+        ['valor' => 'ma:sao-luis', 'label' => 'São Luís/MA'],
         ['valor' => 'sp:sao-paulo', 'label' => 'São Paulo/SP'],
         ['valor' => 'mg:varginha', 'label' => 'Varginha/MG'],
         ['valor' => 'es:vila-velha', 'label' => 'Vila Velha/ES'],

@@ -230,6 +230,8 @@ return [
         'avcb_imovel',
         // Situação fiscal do imóvel (07/12/2026): endereçada pela inscrição, o assunto é o imóvel.
         'situacao_fiscal_imovel',
+        // Imóveis no IPTU (02/01/2027): o endereço que importa é o de cada imóvel, não o da empresa.
+        'imoveis_iptu',
         // CIB do imóvel (22/12/2026): pelo CIB ou pela inscrição; a pessoa do lote é só quem pede.
         'cib_imovel',
         // Mapa da propriedade rural (24/12/2026): pelo CAR; a pessoa do lote é só quem pede.

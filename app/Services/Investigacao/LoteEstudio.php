@@ -15,6 +15,7 @@ use App\Support\Dinheiro;
 use App\Support\Mapas\EnderecoTexto;
 use App\Support\Pdf\Ficha;
 use App\Support\TelefoneBr;
+use App\Support\TextoOficial;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
@@ -278,6 +279,10 @@ final class LoteEstudio
                 }
                 $contatos[] = compact('tipo', 'valor', 'fonte') + [
                     'cidade' => $partes['cidade'] ?? $partes['municipio'] ?? null, 'uf' => $partes['uf'] ?? null,
+                    // O endereço sai em linhas. Sem as partes, a tela mostra o texto da fonte.
+                    'rua' => empty($partes['logradouro']) ? null : TextoOficial::nomeProprio(implode(', ', array_filter([$partes['logradouro'], $partes['numero'] ?? null]))),
+                    'complemento' => ($partes['complemento'] ?? null) ?: null, 'bairro' => TextoOficial::nomeProprio($partes['bairro'] ?? null),
+                    'cep' => empty($partes['cep']) ? null : preg_replace('/^(\d{5})(\d{3})$/', '$1-$2', $partes['cep']),
                     'visto_em' => $atomo->dados['visto_em'] ?? null,
                 ];
             }

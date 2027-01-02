@@ -268,6 +268,7 @@ return [
         // Certidão de IPTU do imóvel (29/11/2026): robôs próprios, custo de captcha até R$ 0,04.
         'cnd_imovel_municipal',
         'situacao_fiscal_imovel',
+        'imoveis_iptu',
         'crf_fgts',
         'cndt',
         'ccc_ie',

@@ -612,6 +612,7 @@ class ResultadoDetalhePresenter
         'avcb_imovel',
         // Situação fiscal do imóvel (07/12/2026): dado, não certidão.
         'situacao_fiscal_imovel',
+        'imoveis_iptu',
         'sivisa_sp',
         // Imóvel: registro, ambiental e patrimônio da União (2026-07-30).
         'car_demonstrativo',
@@ -703,6 +704,7 @@ class ResultadoDetalhePresenter
         'pm_sp_licenca_bombeiros' => 'AVCB',
         'avcb_imovel' => 'AVCB',
         'situacao_fiscal_imovel' => 'IPTU',
+        'imoveis_iptu' => 'IPTU-IMÓVEIS',
         'sivisa_sp' => 'SIVISA',
         'car_demonstrativo' => 'CAR-DEM',
         'onr_mapa_registro' => 'RI',
@@ -2284,6 +2286,7 @@ class ResultadoDetalhePresenter
                 'pm_sp_licenca_bombeiros',
                 'avcb_imovel',
                 'situacao_fiscal_imovel',
+                'imoveis_iptu',
                 'sivisa_sp',
                 'car_demonstrativo',
                 'onr_mapa_registro',
@@ -7404,7 +7407,7 @@ class ResultadoDetalhePresenter
             $this->item('Área da União', $dados['area_terreno_uniao'] ?? null),
             $this->item('Fração', $dados['fracao_terreno'] ?? null),
             $this->item('Responsável', $dados['responsavel'] ?? null),
-            $this->item('Imóveis da União', $dados['total_imoveis'] ?? null),
+            $this->item($chave === 'imoveis_iptu' ? 'Imóveis no IPTU' : 'Imóveis da União', $dados['total_imoveis'] ?? null),
             $this->item('Situação da área', $dados['situacao_area'] ?? null),
             $this->item('Nome da área', $dados['nome_area'] ?? null),
             $this->item('Situação cadastral', $dados['situacao'] ?? null),
@@ -7553,7 +7556,7 @@ class ResultadoDetalhePresenter
             // ANVISA: uma linha por autorização de funcionamento.
             'autorizacoes' => 'Autorizações de funcionamento',
             // SPU: um alvo pode ocupar vários imóveis da União — cada linha é um deles.
-            'imoveis' => 'Imóveis da União',
+            'imoveis' => $chave === 'imoveis_iptu' ? 'Imóveis no IPTU' : 'Imóveis da União',
             'representantes' => 'Representantes',
             // Situação fiscal do imóvel: uma linha por exercício/tributo em aberto.
             'iptu_em_aberto' => 'IPTU em aberto',
@@ -7568,7 +7571,7 @@ class ResultadoDetalhePresenter
             }
 
             $linhas = array_values(array_filter(array_map(
-                fn ($item) => $this->textoRegistro($item),
+                fn ($item) => $this->textoRegistro($campo === 'imoveis' && is_array($item) ? $this->comEnderecoSeparado($item) : $item),
                 (array) (in_array($campo, ['empresas', 'autorizacoes', 'imoveis'], true)
                     ? ($d[$campo] ?? [])
                     : ($dados[$campo] ?? [])),
@@ -8567,7 +8570,27 @@ class ResultadoDetalhePresenter
      * Chave de registro sem acento (é o contrato da API) com o rótulo que a tela escreve. Situação
      * fiscal do imóvel: `exercicio` saía "Exercicio" no card (08/12/2026).
      */
-    private const ROTULOS_REGISTRO = ['exercicio' => 'Exercício'];
+    private const ROTULOS_REGISTRO = ['exercicio' => 'Exercício', 'inscricao_imobiliaria' => 'Inscrição', 'endereco' => 'Endereço', 'municipio' => 'Município', 'uf' => 'UF', 'cep' => 'CEP'];
+
+    /** Troca o endereço corrido do imóvel (IPTU ou União, "RUA,NÚMERO,BAIRRO") pelas partes, no mesmo lugar da linha. */
+    private function comEnderecoSeparado(array $imovel): array
+    {
+        $endereco = is_string($imovel['endereco'] ?? null) ? $imovel['endereco'] : '';
+        $uniao = array_map('trim', explode(',', $endereco));
+        $partes = \App\Services\Consultas\Fontes\Advocacia\ImoveisIptuFonte::partes($endereco)
+            ?: (count($uniao) === 3 && $uniao[0] !== '' ? ['logradouro' => implode(', ', array_filter([$uniao[0], $uniao[1]])), 'bairro' => $uniao[2]] : []);
+        if ($partes === []) {
+            return $imovel;
+        }
+        $linha = [];
+        foreach ($imovel as $chave => $valor) {
+            $linha += $chave === 'endereco'
+                ? ['endereco' => $partes['logradouro'], 'complemento' => $partes['complemento'] ?? null, 'bairro' => $partes['bairro'] ?? null, 'cep' => $partes['cep'] ?? null]
+                : [$chave => $valor];
+        }
+
+        return array_map(fn ($v) => is_string($v) ? TextoOficial::nomeProprio($v) : $v, $linha);
+    }
 
     private function textoRegistro(mixed $valor, int $nivel = 0): ?string
     {

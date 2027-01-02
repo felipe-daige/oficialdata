@@ -84,7 +84,7 @@ const no = (id, rotulo, extra) => ({ id, rotulo, ...extra });
 const nos = [
     no("fone", "(11) 98888-1111", { tipo_informacao: "telefone" }), no("fone2", "(11) 3333-2222", { tipo_informacao: "telefone" }),
     no("mail", "marina.prado@exemplo.com", { tipo_informacao: "email" }),
-    no("casa", "Rua das Acácias, 120, Vila Nova, São Paulo/SP", { tipo_informacao: "localizacao" }),
+    no("casa", "Rua das Acácias, 120, Bloco B Ap 22, Vila Nova · São Paulo/SP · 01409000", { tipo_informacao: "localizacao", logradouro: "Rua das Acácias", numero: "120", complemento: "Bloco B Ap 22", bairro: "Vila Nova", cidade: "São Paulo", uf: "SP", cep: "01409000" }),
     no("filho", "Caio Prado", { tipo_pessoa: "PF", vinculo: "parente" }), no("loja", "Prado Comércio de Papéis Ltda", { tipo_pessoa: "PJ", vinculo: "socio" }),
     no("obra", "Obra Prima Engenharia Ltda", { tipo_pessoa: "PJ", vinculo: "socio" }), no("socio", "Paulo Neri", { tipo_pessoa: "PF", vinculo: "indicio" }),
 ];
@@ -120,6 +120,9 @@ const bensCheios = seq(18, i => ({ bem_id: 200 + i, titulo: i % 2 ? `Apartamento
     desenho: i % 3 ? "pista" : i % 2 ? "apartamento" : "casa", linhas: [{ rotulo: "Cidade", valor: "Campo Grande/MS" }, { rotulo: "Matrícula", valor: String(9000 + i) }],
     uniao: i === 5,
     atalho: i % 3 && ![2, 5, 7].includes(i) ? { titulo: "Consultar Matrícula", chave: "protestos", campos: {} } : null }));
+// O imóvel que veio do IPTU ainda não tem matrícula: o passo é achá-la.
+for (const i of [8, 10]) Object.assign(bensCheios[i], { titulo: "Imóvel no IPTU", tipo: "imovel_iptu", matricula: null, achar: true, atalho: null, desenho: "casa", endereco: "Rua Rio Amazonas, 17",
+    linhas: Object.entries({ "Endereço": "Rua Rio Amazonas, 17", Complemento: "Quadra R", Bairro: "Conjunto Res. Geniparana", Cidade: "São Luís/MA", CEP: "65058-762", "Inscrição do IPTU": "00000000000001234" }).map(([rotulo, valor]) => ({ rotulo, valor })) });
 const satelite = { preview: "/satelite.svg" };
 const previa = { ponto: { precisao: "exata" }, satelite, fachada: null, fachada_ausente: null };
 const comFachada = { ...previa, fachada: { preview: "/satelite.svg", capturada_em_rotulo: "03/2024" } };
@@ -153,6 +156,12 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 if (imovel) {
                     if (pedido.method() === "PATCH") gravados.push(pedido.postDataJSON());
                     const semCartorio = imovel === bensCheios[2].bem_id, cib = pedido.method() === "PATCH" && "ABCD1234";
+                    if (bensCheios.find(b => b.bem_id === imovel).achar) return route.fulfill({ json: { id: imovel, consultas: [
+                        { chave: "matricula", icone: "matricula", titulo: "Achar Matrícula", apoio: "Busca nos Cartórios do Estado", selo: "A Partir de R$ 53,18", fontes: ["protestos"], campos: { uf: "MA" },
+                            ...(imovel === bensCheios[8].bem_id ? { estado: "consultar" } : { estado: "pronta", abrir: "#consulta/2/pesquisa_previa_bens" }) },
+                        { chave: "iptu", icone: "iptu", titulo: "IPTU", apoio: "Situação Fiscal do Imóvel", estado: "consultar", selo: "R$ 2,99", fontes: ["protestos"], campos: {} },
+                        { chave: "cib", icone: "cib", titulo: "Cadastro na Receita", apoio: "Cadastro Imobiliário Brasileiro", estado: "falta", selo: "R$ 0,50", falta: { campo: "cib", rotulo: "CIB" }, fontes: ["cib_imovel"], campos: {} },
+                    ] } });
                     return route.fulfill({ json: { id: imovel, consultas: [
                         { chave: "matricula", icone: "matricula", titulo: "Matrícula Explicada", apoio: "Titulares", estado: semCartorio ? "falta" : "consultar", selo: "A Partir de R$ 11,35",
                             falta: semCartorio ? { campo: "imovel_cartorio", rotulo: "Cartório" } : null, fontes: ["protestos"], campos: {} },
@@ -404,6 +413,21 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                     nome.selectNodeContents(b.querySelector(".fqTexto b"));
                     return nome.getBoundingClientRect().right < b.querySelector(".fqPreco").getBoundingClientRect().left;
                 }), `${onde}: o nome não encosta no preço`);
+                await painel.getByRole("button", { name: "Próximo Imóvel" }).click();
+                await painel.getByText("Quem confirma o dono é a matrícula.").waitFor();
+                await painel.locator(".fqPrincipal").getByText("R$").waitFor();
+                assert.match(await painel.locator(".fqPrincipal").innerText(), /Achar Matrícula/, onde);
+                await oferta("Situação Fiscal do Imóvel").waitFor();
+                await foto("bem-iptu");
+                assert.equal(await painel.getByText("Rua Rio Amazonas, 17", { exact: true }).count(), 1, `${onde}: o endereço sai uma vez`);
+                await painel.getByText("00000000000001234").scrollIntoViewIfNeeded();
+                await foto("bem-iptu-endereco");
+                // Busca no cartório já feita: o botão abre o resultado e não cobra outra.
+                for (let n = 0; n < 2; n++) await painel.getByRole("button", { name: "Próximo Imóvel" }).click();
+                await painel.getByRole("button", { name: "Ver Busca no Cartório" }).waitFor();
+                assert.doesNotMatch(await painel.locator(".fqPrincipal").innerText(), /R\$/, onde);
+                assert.ok(await painel.getByRole("button", { name: "Ver Busca no Cartório" }).isEnabled(), onde);
+                await foto("bem-iptu-feita");
                 await fechar();
                 await secao("bens").getByRole("button", { name: "Ver Todos os 18" }).click();
                 await painel.locator(".fqLinha").first().waitFor();
@@ -435,6 +459,14 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 assert.match(gravados.at(-1).nota, /Ligação, Não Atendeu: \(11\) 98888-1111$/, onde);
                 await secao("localizar").locator(".fpAbre .odSelo", { hasText: "Sem Resposta" }).waitFor();
                 await foto("contato-marcado");
+                // O endereço abre com a rua no título e o resto em linhas, sem repetir o texto colado.
+                const casa = secao("localizar").locator(".fpEndereco").first();
+                assert.match(await casa.innerText(), /Rua das Acácias, 120\s+Bloco B Ap 22, Vila Nova, São Paulo\/SP/, onde);
+                await casa.locator(".fpAbre").click();
+                await painel.getByText("01409-000", { exact: true }).waitFor();
+                assert.match(await painel.innerText(), /Rua das Acácias, 120[\s\S]*Complemento\s+Bloco B Ap 22\s+Bairro\s+Vila Nova\s+Cidade\s+São Paulo\/SP\s+CEP\s+01409-000/, onde);
+                await foto("endereco");
+                await fechar();
                 await voltar();
                 await page.locator("[data-pf-anotar]:visible").first().click();
                 assert.equal(await painel.getByRole("button", { name: /Atendeu/ }).count(), 0, `${onde}: Anotar é só escrever`);

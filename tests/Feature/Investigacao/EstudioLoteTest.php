@@ -119,6 +119,8 @@ it('restringe os contatos a um lote da conta, sem enviar o bloco bruto', functio
     $url = route('app.investigacao.estudio.consultas.lote', $lote->id);
     $r = $this->getJson($url)->assertOk()->assertJsonCount(4, 'contatos')
         ->assertJsonPath('contatos.0.cidade', 'CAMPINAS')->assertJsonPath('contatos.0.uf', 'SP')
+        ->assertJsonPath('contatos.0.rua', 'Rua dos Jacarandás, 51')->assertJsonPath('contatos.0.bairro', 'Centro')->assertJsonPath('contatos.0.cep', '13000-000')
+        ->assertJsonPath('contatos.2.rua', null)
         ->assertJsonPath('contatos.0.visto_em', '2026-12-03')->assertJsonPath('contatos.1.tipo', 'telefone')
         ->assertJsonPath('contatos.2.valor', 'Estrada do Lago')->assertJsonPath('contatos.2.visto_em', null)
         ->assertJsonPath('contatos.3.valor', 'teste@example.org')->assertJsonPath('resumo.enderecos', 2);

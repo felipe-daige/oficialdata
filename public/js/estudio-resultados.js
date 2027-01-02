@@ -235,11 +235,11 @@
         <span class="apoio">{{${tipo}.total}} no total</span></header>
       <sc-for list="{{${tipo}.lista}}" as="c">
         <article class="contato" data-item tabindex="-1">
-          <dl>${campo(rotulo, "c.valor", "inteiro")}
-            ${tipo === "endereco" ? campo("Cidade", "c.cidade") + campo("Estado", "c.uf") : ""}
+          <dl>${campo(rotulo, tipo === "endereco" ? "c.rua" : "c.valor", "inteiro")}
+            ${tipo === "endereco" ? campo("Complemento", "c.complemento") + campo("Bairro", "c.bairro") + campo("Cidade", "c.local") + campo("CEP", "c.cep") : ""}
             ${campo("Visto em", "c.data")}${campo("Fonte", "c.origem")}
           </dl>
-          <button type="button" class="copiarContato" data-copiar aria-label="Copiar ${rotulo}">${icon("copiar")}</button>
+          <button type="button" class="copiarContato" data-copiar="{{c.valor}}" aria-label="Copiar ${rotulo}">${icon("copiar")}</button>
           ${tipo === "telefone" ? '<button type="button" class="alvoAchado" data-consultar-telefone="{{c.origem}}">' + icon("consultar") + 'Consultar Telefone</button>' : ""}
           <small class="apoio" role="status"></small>
         </article>
@@ -271,6 +271,7 @@
       const lista = detalhe.contatos.map(c => ({
         ...c,
         cidade: tituloEstudio(c.cidade),
+        rua: c.rua || c.valor, local: [tituloEstudio(c.cidade), c.uf].filter(Boolean).join("/"),
         origem: c.fonte === "investigativa_cpf" ? "Base Privada" : c.fonte === "cadastro_quod" ? "Quod" : "",
         // A data civil da fonte não é a data em que o lote foi consultado.
         data: c.visto_em?.match(/^\d{4}-\d\d-\d\d/)?.[0].split("-").reverse().join("/") || "Sem data",
@@ -295,7 +296,7 @@
       const linha = botao.closest(".contato");
       const status = linha.querySelector('[role="status"]');
       try {
-        await navigator.clipboard.writeText(linha.querySelector("dd").textContent);
+        await navigator.clipboard.writeText(botao.dataset.copiar);
         status.textContent = "Copiado";
       } catch {
         status.textContent = "Selecione o texto e copie manualmente.";

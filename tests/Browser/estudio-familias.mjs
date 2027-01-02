@@ -580,6 +580,7 @@ async function cenario(width) {
     assert.match(await primeiro.innerText(), /Acácias[\s\S]*Visto em[\s\S]*18\/12\/2026/);
     await primeiro.getByRole("button", { name: "Copiar Endereço" }).click();
     assert.equal(await p.evaluate(() => window.copiado), dados.lotes.localizar.resultado.contatos[0].valor);
+    if (process.env.ESTUDIO_CAPTURAS) { await primeiro.scrollIntoViewIfNeeded(); await p.screenshot({ path: `${process.env.ESTUDIO_CAPTURAS}/resultado-endereco-${width}.png`, animations: "disabled" }); }
     await abrirTodos("Endereços", "endereco", 4);
     await abrirTodos("Telefones", "telefone", 4);
     sim.historico = true;
