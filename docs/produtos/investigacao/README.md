@@ -620,6 +620,7 @@ As medições são locais e sensíveis à disputa por CPU. Antes do reaproveitam
 
 ### Log de progresso
 
+- [x] 02/01/2027 | **Nenhuma Destas nos homônimos de Adicionar Alvo.** Se ninguém da lista é a pessoa, o botão do rodapé fecha a lista e libera digitar o CPF ou criar a ficha sem ele, sem nova busca nem custo. Antes, criar ficava travado.
 - [x] 02/01/2027 | **Só Tem o CPF? em Adicionar Alvo.** O atalho segue a mesma liberação da busca pelo nome e respeita a restrição da fonte por conta.
 - [x] 02/01/2027 | **Completar Bens no celular.** O preço A Partir de pode quebrar linha. O selo Recomendada fica inteiro na coluna do nome.
 - 01/01/2027 | Caso sem Resumo: a tela `#resumo/{id}`, as rotas dela, `LeituraDoCaso` e `RastroDoCaso` foram apagados, e o valor da dívida saiu junto (nenhum caso o usava). O quadro ganhou Mais Ações, restritas com ícone que abrem a gaveta, as consultas da Ficha em cada categoria e gaveta que não mexe a tela. Ao abrir uma categoria pelo quadro, a gaveta lê o estado do endereço mais recente (`lerEstado`), porque a rede do caso não traz a região. Provas em `estudio-quadro.mjs`, `estudio-portas.mjs`, `estudio-casos.mjs` e `estudio-alvo-caso.mjs`.
