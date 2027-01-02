@@ -1586,6 +1586,7 @@ export function createProfile({
             estado, imoveis, faltas: [], cota: null, marcas: { ...f.marcas, ...data.marcas },
             contatos: { home: groups.home, telefone: groups.telefone, email: groups.email },
             compartilhados: sharedWith,
+            imovel: (id, dados) => api("/imovel/" + id, dados, dados ? "PATCH" : undefined),
             previaLocal: (token, fachada) => api(`${path}/localizacao/${token}${fachada ? "?fachada=1" : ""}`),
             // Com o painel aberto, a bolinha cai no botão dele.
             botaoPrincipal: () => EstudioGaveta.el.querySelector("[data-pf-azul]") || $("#pfCompletar"),

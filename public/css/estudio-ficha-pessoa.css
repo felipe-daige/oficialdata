@@ -71,6 +71,11 @@
 .fpConclusao[data-tom=at] { color: var(--atencao); }
 .fpConclusao[data-tom=ok] { color: var(--ok); }
 .fpMotivo { color: var(--sub); }
+.fqExtra { display: grid; gap: 10px; }
+.fqExtra:empty { display: none; }
+.fqExtra h3, .fqExtra p { margin: 0; }
+.fqExtra h3 { font-size: 16px; font-weight: 600; }
+.fqExtra .fqPreco { flex: none; }
 .fpAvisoBem { display: flex; gap: 8px; align-items: center; background: var(--atencao-fundo); padding: 10px; border-radius: 8px; font-size: 14px; }
 .fpAvisoBem svg { flex-shrink: 0; }
 

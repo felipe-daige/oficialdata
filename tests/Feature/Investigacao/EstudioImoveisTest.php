@@ -173,7 +173,7 @@ it('serve consultas urbanas e rurais, guardando a declaração do CIB e do CAR n
     $pagina = $this->getJson($url)->assertOk()->assertJsonPath('tipo', $rural ? 'rural' : 'casa')
         ->assertJsonPath('consultas.0.abrir', '#matricula/'.$resultado->id)
         ->assertJsonPath("consultas.$i.falta.campo", $campo)
-        ->assertJsonCount($rural ? 5 : 3, 'consultas')->assertJsonCount(1, 'donos');
+        ->assertJsonCount($rural ? 7 : 4, 'consultas')->assertJsonCount(1, 'donos');
     if (! $rural) {
         $pagina->assertJsonPath('consultas.1.selo', 'Cidade em Preparação');
     }
@@ -184,6 +184,33 @@ it('serve consultas urbanas e rurais, guardando a declaração do CIB e do CAR n
         ->assertJsonPath("consultas.$i.selo", 'R$ 6,45');
     expect(data_get($bem->refresh()->detalhes, 'identificadores_usuario.'.$campo))->toBe($valor);
 })->with(['urbano' => false, 'rural' => true]);
+
+it('acha o cartório pelo código e libera a matrícula, e não oferece matrícula de imóvel da União', function () {
+    $fonte = Mockery::mock(Fonte::class);
+    $fonte->shouldReceive('pronta')->andReturn(true);
+    $fonte->shouldReceive('foraDeCobertura')->andReturn(null);
+    $catalogo = $this->partialMock(CatalogoFontesAvulsas::class);
+    $catalogo->shouldReceive('fonteDe')->andReturn($fonte);
+    $catalogo->shouldReceive('aceitaTipo')->andReturn(true);
+    $catalogo->shouldReceive('gruposPorChave')->andReturnUsing(fn ($conta, $chaves) => [['fontes' => array_map(
+        fn ($chave) => ['chave' => $chave, 'selecionavel' => true, 'preco' => 0.5], $chaves)]]);
+    $this->mock(\App\Services\Consultas\Cartorio\ServentiaPorCns::class)->shouldReceive('resolver')
+        ->andReturnUsing(fn ($cns, $rede = true) => $rede ? ['cidade' => 'Dourados', 'uf' => 'MS', 'cartorio' => null] : null);
+    $criar = fn (string $tipo, string $id, array $detalhes, ?string $municipio = null, ?string $uf = null) => BemEncontrado::create([
+        'user_id' => $this->admin->id, 'alvo_tipo' => 'participante', 'alvo_documento' => '52998224725', 'tipo' => $tipo, 'identificador' => $id,
+        'descricao' => 'Imóvel '.$id, 'fonte' => 'pesquisa_previa_bens', 'confianca' => App\Support\Bem::CONFIANCA_INDICIO, 'municipio' => $municipio, 'uf' => $uf, 'detalhes' => $detalhes]);
+    $matriculado = $criar(App\Support\Bem::TIPO_IMOVEL_MATRICULADO, '1', ['matricula' => '9881', 'cns' => '164368', 'cartorio' => 'DOURADOS - REGISTRO DE IMÓVEIS DA 2° CIRCUNSCRIÇÃO'], null, 'MS');
+    $this->getJson(ESTUDIO_IMOVEIS_URL."/imovel/{$matriculado->id}")->assertOk()
+        ->assertJsonPath('consultas.0.estado', 'consultar')
+        ->assertJsonPath('consultas.0.campos', ['imovel_matricula' => '9881', 'imovel_cartorio' => '2', 'imovel_municipio' => 'Dourados', 'imovel_uf' => 'MS']);
+
+    $uniao = $criar(App\Support\Bem::TIPO_IMOVEL_UNIAO, '2', ['rip' => '123', 'inscricao_imobiliaria' => '01234567890'], 'São Paulo', 'SP');
+    $r = $this->getJson(ESTUDIO_IMOVEIS_URL."/imovel/{$uniao->id}")->assertOk()->assertJsonPath('situacao.0.valor', 'Imóvel da União');
+    $consultas = collect($r->json('consultas'))->keyBy('chave');
+    expect($consultas->keys()->all())->toBe(['iptu', 'cib', 'riscos'])
+        ->and($consultas['riscos'])->toMatchArray(['estado' => 'consultar', 'selo' => 'R$ 2,50', 'campos' => ['sql' => '01234567890']])
+        ->and($consultas['riscos']['fontes'])->toHaveCount(5);
+});
 
 it('isola contas e cidades com número igual e recusa escrita em acesso de leitura', function () {
     [$campinas] = leituraImovelEstudio($this->admin);

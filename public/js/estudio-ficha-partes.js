@@ -87,11 +87,13 @@ function abrirItem(ctx, item, origem, voltar) {
         `<div><dt>${esc(nome)}</dt><dd>${item.selo?.[1] === valor ? selo(...item.selo) : esc(informado(valor))}</dd></div>`).join("")}</dl>` : "";
     function acao(a) {
         const destaque = a === principal;
-        return botao(destaque ? "fqPrincipal" : "fqLinha", `data-fq-acao="${acoes.indexOf(a)}"`,
+        return botao(destaque ? "fqPrincipal" : "fqLinha", `data-fq-acao="${acoes.indexOf(a)}"${a.espera ? " disabled" : ""}`,
             icone(a.icone, icon) + texto(esc, a.titulo, a.apoio) + preco(ctx, a.preco) + (destaque ? "" : icone("arrow", icon)));
     }
     const outras = acoes.filter(a => a !== principal);
-    const corpo = bloco((item.topo ?? "") + (!item.topo && item.selo && !campos.some(([, valor]) => valor === item.selo[1]) ? selo(...item.selo) : "") + dados
+    const corpo = bloco((item.topo ?? "") + (!item.topo && item.selo && !campos.some(([, valor]) => valor === item.selo[1]) ? selo(...item.selo) : "")
+        // O que só o servidor sabe entra aqui depois, antes dos dados.
+        + (item.extra ? '<div class="fqExtra"></div>' : "") + dados
         + (outras.length ? `<div class="fqCaixa">${outras.map(acao).join("")}</div>` : ""));
     // Item de uma lista: Anterior e Próximo trocam o conteúdo sem fechar a gaveta.
     const lista = item.lista?.() ?? [], posicao = lista.findIndex(x => x.id === item.id), varios = lista.length > 1 && posicao >= 0;
@@ -109,7 +111,10 @@ function abrirItem(ctx, item, origem, voltar) {
     }
     corpo.onclick = executar;
     if (pe) pe.onclick = executar;
+    const extra = corpo.querySelector(".fqExtra");
     window.EstudioGaveta.abrir({ tamanho: "menor", titulo: informado(item.titulo), apoio: varios ? `Imóvel ${posicao + 1} de ${lista.length}` : item.apoio, corpo, pe, origem, voltar });
+    if (extra) item.extra(extra, { principal: pe?.querySelector(".fqPrincipal"), vigente: () => window.EstudioGaveta.vigente(corpo),
+        reabrir: () => abrirItem(ctx, item, origem, voltar) });
 }
 
 const normalizar = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
