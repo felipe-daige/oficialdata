@@ -36,6 +36,19 @@ final class TextoLeilao
         return self::limpar($no?->textContent ?? '');
     }
 
+    /** @return list<string> Endereços das fotos do próprio lote, na ordem do anúncio. Só o endereço: a imagem não é copiada. */
+    public function fotos(string $padrao): array
+    {
+        $fotos = [];
+        foreach ($this->nos('//img/@src') as $src) {
+            if (preg_match($padrao, $src->nodeValue)) {
+                $fotos[$src->nodeValue] = true;
+            }
+        }
+
+        return array_slice(array_keys($fotos), 0, 10);
+    }
+
     public static function limpar(string $texto): string
     {
         return trim(preg_replace('/\s+/u', ' ', $texto));

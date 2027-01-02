@@ -241,3 +241,15 @@ it('lê sala e posto como comercial e a área construída da casa', function () 
     $fatos = App\Services\Leiloes\TextoLeilao::fatos('Casa à venda', 'Casa. Área terreno 133,00m² . Área construída 99,20m² .', 'Vila');
     expect($fatos['area_privativa'])->toBe(99.2)->and($fatos['area_terreno'])->toBe(133.0);
 });
+
+it('guarda só o endereço das fotos do próprio anúncio, sem repetir', function () {
+    [$a, $b] = [str_repeat('a', 32), str_repeat('b', 32)];
+    $mega = 'https://cdn1.megaleiloes.com.br/batches/';
+    $html = str_replace('</body>', "<img src=\"{$mega}123456/{$a}_670x380.jpg\"><img src=\"{$mega}123456/{$a}_670x380.jpg\"><img src=\"{$mega}999999/{$b}_670x380.jpg\"><img src=\"https://outro.test/{$b}_670x380.jpg\"></body>", fichaLeituraLeiloes('mega'));
+    expect((new MegaLeiloes)->ler($html, URL_MEGA_LEITURA)['fotos'])->toBe(["{$mega}123456/{$a}_670x380.jpg"]);
+
+    $zuk = 'https://imagens.portalzuk.com.br/';
+    $html = str_replace('</body>', "<img src=\"{$zuk}detalhe/2026/12/{$a}.jpg\"><img src=\"{$zuk}mini/2026/12/{$b}.jpg\"><img src=\"{$zuk}comitentes/{$b}.png\"></body>", fichaLeituraLeiloes('zuk'));
+    expect((new ZukLeiloes)->ler($html, URL_ZUK_LEITURA)['fotos'])->toBe(["{$zuk}detalhe/2026/12/{$a}.jpg"])
+        ->and((new ZukLeiloes)->ler(fichaLeituraLeiloes('zuk'), URL_ZUK_LEITURA)['fotos'])->toBe([]);
+});
