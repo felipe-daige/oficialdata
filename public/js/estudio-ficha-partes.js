@@ -6,8 +6,12 @@ const coluna = html => `<span class="fqSelo">${html}</span>`;
 const icone = (nome, icon = window.iconeEstudio) => nome ? `<span class="fqIcone" aria-hidden="true">${icon(nome)}</span>` : "";
 const botao = (classe, atributos, html) => `<button type="button" class="${classe}" ${atributos}>${html}</button>`;
 const texto = (esc, titulo, apoio) => `<span class="fqTexto"><b>${esc(informado(titulo))}</b>${apoio ? `<small>${esc(apoio)}</small>` : ""}</span>`;
-const preco = (ctx, valor) => valor == null || valor === "" ? "" :
-    `<span class="fqPreco">${ctx.pecas.esc(typeof valor === "number" ? ctx.pecas.dinheiro(valor) : valor)}</span>`;
+// "A Partir de" vai pequeno, em cima do valor: em uma linha só, o preço não cabe no botão do celular.
+function preco(ctx, valor) {
+    if (valor == null || valor === "") return "";
+    const [, antes, resto] = String(typeof valor === "number" ? ctx.pecas.dinheiro(valor) : valor).match(/^(A Partir de )?(.*)$/is);
+    return `<span class="fqPreco">${antes ? `<small>${ctx.pecas.esc(antes)}</small>` : ""}${ctx.pecas.esc(resto)}</span>`;
+}
 const atributo = (esc, valor) => esc(String(valor)).replace(/"/g, "&quot;");
 
 // Toda linha tem figura: a logo oficial do órgão ou, sem ela, o ícone da categoria.
@@ -309,4 +313,4 @@ function ligar(el, ctx, mapa = {}) {
     return () => el.removeEventListener("click", clicar);
 }
 
-export const partes = { quadro, falta, secoes, grupos, abrirGrupo, abrirItem, sugestao, comoFoi, passos, ligar };
+export const partes = { quadro, falta, secoes, grupos, abrirGrupo, abrirItem, sugestao, comoFoi, passos, preco, ligar };

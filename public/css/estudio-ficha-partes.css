@@ -148,7 +148,11 @@
     .fqPeLista { grid-template-columns: 44px minmax(0, 1fr) 44px; }
     .fqPeLista .fqPrincipal { flex-wrap: nowrap; gap: 8px; padding-inline: 8px; white-space: nowrap; }
 }
-@media (max-width: 350px) { .fqPeLista .fqPrincipal > .fqIcone { display: none; } }
+@media (max-width: 350px) {
+    .fqPeLista .fqPrincipal { gap: 6px; padding-inline: 6px; }
+    .fqPeLista .fqPrincipal > .fqIcone { display: none; }
+    .fqPeLista .fqPrincipal > .fqPreco { padding-inline: 4px; }
+}
 .fqIr { display: grid; place-items: center; min-height: 48px; padding: 0; border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); color: var(--ink); }
 .fqIr:first-child .fqIcone { transform: scaleX(-1); }
 .fqIr:last-child { grid-column: 3; }
@@ -170,6 +174,8 @@
 .fqPrincipal:hover:enabled { background: var(--acao-hover); }
 .fqPrincipal:disabled { cursor: default; }
 .fqPreco { font: var(--od-dado); max-width: 45%; color: var(--blue); overflow-wrap: anywhere; }
+.fqPreco small { display: block; color: inherit; font-size: 14px; font-weight: 500; line-height: 1.1; }
+.fqPreco:has(small) { text-align: right; line-height: 1.15; }
 .fqPrincipal .fqPreco { color: inherit; background: #ffffff24; padding: 3px 7px; border-radius: 8px; }
 .fqSugestao {
     display: flex;
