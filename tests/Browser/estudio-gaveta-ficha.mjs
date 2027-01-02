@@ -509,6 +509,8 @@ async function cenario(width) {
     assert.equal(await page.locator(".pil").count(), 0);
     await abrirCategoriaFicha(page, "localizar");
     await page.locator(`.pfSection[data-categoria="localizar"] [data-fq-abre="r:${quod}"]`).click();
+    // A linha abre o painel curto da fonte. O resultado inteiro fica em Ver Consulta Completa.
+    await g.getByRole("button", { name: /^Ver Consulta Completa/ }).click();
     await g.locator(".rpPessoa").waitFor();
     await sugestaoSP.waitFor();
     assert.deepEqual(detalhes, [dividas.final.consulta_lote_id, idQuod, idQuod, idQuod]);
