@@ -1579,7 +1579,7 @@ class EstudioController
             'lado' => $lado, 'fontes' => 'array|list', 'fontes.*' => 'required|string',
             'busca' => 'nullable|string|max:80', 'filtro' => 'nullable|string|in:ativos,recentes,parados,mesmo_nome',
             'tribunal' => 'nullable|string', 'filtro_lado' => $lado, 'ordem' => 'in:valor,ato,novo', 'inicio' => 'integer|min:0',
-            'ate' => 'nullable|string|max:120',
+            'ate' => 'nullable|string|max:120', 'contra' => 'nullable|string|max:160',
         ]);
     }
 

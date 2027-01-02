@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 02/01/2027 | [Crédito e Renda na ficha](produtos/investigacao/credito-renda-ficha-plano.md). Trilha A implementada. Pendente a junção com a tela e a validação conjunta.
 - [ ] 01/01/2027 | [Leilões da capital paulista](produtos/leiloes.md) — validar a carga e a API privada da Ficha antes de ativar a agenda.
 - [x] 01/01/2027 | [PDF do Quanto vale](produtos/quanto-vale.md#log) mostra o prédio e a prefeitura certa, sem o CNPJ da conta.
 - [x] 01/01/2027 | [Quanto vale: preço de apartamento pelas vendas do ITBI](produtos/quanto-vale.md) em São Paulo, Belo Horizonte e Porto Alegre, pela API da Ficha.

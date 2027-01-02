@@ -74,6 +74,7 @@ Log 24/12/2026: o Novo Caso deixou a barra de cima do Início e virou um dos ata
 
 ## Ficha da Pessoa
 
+- [x] 02/01/2027 | Servidor de [Crédito e Renda](credito-renda-ficha.md). `leitura.credito` reúne scores, estados das bases visíveis e negativações detalhadas. O recorte `contra` da gaveta usa o mesmo nome de credor da contagem da ficha.
 - **Log 31/12/2026.** A ficha inclui `dados.leitura` com os dados da conta já arquivados, os processos reunidos pelo número CNJ e as certidões com validade e PDF quando disponíveis.
 - **Log 31/12/2026.** A ficha abre com uma capa que destaca o principal achado. No celular, a barra de baixo abre Categorias, completa a ficha ou a categoria aberta e leva às anotações. Contatos, mapa e vínculos podem ser conferidos na própria ficha, e cada fonte mantém seus valores de dívida separados.
 
@@ -3672,6 +3673,7 @@ quadro (que também troca o título da investigação quando ele era o nome abre
 
 ## Log de progresso
 
+- 02/01/2027. A Trilha A de Crédito e Renda entregou o contrato da ficha e o filtro por credor nas rotas de processos do perfil e do lote. A Trilha B e a validação conjunta seguem no [plano](credito-renda-ficha-plano.md).
 - 01/01/2027. Confirmar uma consulta de várias famílias abre direto a cena animada, com as fontes do pedido na fila, sem passar pela lista com giros. A fonte que falhou e ainda vai ser repetida fica **Na Fila** ou **Consultando** até a última tentativa. Antes aparecia **Sem Resposta** com a pílula ainda em andamento (lote 1711, SIGEF).
 - 31/12/2026. A Identidade mostra os dados digitados mesmo sem consulta. O painel preserva cada valor e sua origem, com o selo **Diverge** quando há diferença além de acentos, caixa e pontuação.
 

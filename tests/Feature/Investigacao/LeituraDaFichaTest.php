@@ -47,7 +47,8 @@ it('devolve a ficha vazia sem transformar ausência de consulta em nada consta',
         ->assertJsonPath('dados.leitura.respostas.processos', null)
         ->assertJsonPath('dados.leitura.perguntas.deve', null)
         ->assertJsonPath('dados.leitura.fontes', null)
-        ->assertJsonPath('dados.leitura.certidoes', null);
+        ->assertJsonPath('dados.leitura.certidoes', null)
+        ->assertJsonPath('dados.leitura.credito', null);
 });
 
 it('restringe resultados, certidões e fichas à conta titular', function () {
@@ -66,10 +67,13 @@ it('restringe resultados, certidões e fichas à conta titular', function () {
 it('omite a fonte sensível da leitura e dos seus desdobramentos', function () {
     $id = pessoaParaLeitura($this->titular);
     guardarParaLeitura($this->titular, 'serasa', ['serasa' => ['score' => 111, 'status' => 'Positiva']]);
+    guardarParaLeitura($this->titular, 'quod_restritivo_acoes', ['quod_restritivo_acoes' => ['negativacoes' => ['quantidade' => 8]]]);
     guardarParaLeitura($this->titular, 'credito_score_pf', ['credito_score_pf' => ['score' => 777, 'score_faixa' => 'Alto']]);
 
     $this->getJson('/app/investigacao/estudio/ficha/'.$id)->assertOk()
         ->assertJsonPath('dados.leitura.credito.score', 777)->assertJsonCount(1, 'dados.leitura.fontes.credito')
+        ->assertJsonCount(1, 'dados.leitura.credito.bases')->assertJsonPath('dados.leitura.credito.bases.0.base', 'boavista')
+        ->assertJsonCount(1, 'dados.leitura.credito.scores')->assertJsonPath('dados.leitura.credito.negativacoes', null)
         ->assertJsonPath('dados.leitura.fontes.credito.0.chave', 'credito_score_pf')
         ->assertJsonMissing(['score' => 111]);
 });
@@ -83,6 +87,112 @@ it('separa o alerta do score da negativação e dá o valor negativado em reais'
         ->assertJsonPath('dados.leitura.menu.credito.atencao', true)->json('dados.leitura.credito');
     expect($credito['atencao'])->toBeFalse()->and($credito['negativacoes'])->toBe(1)->and((float) $credito['negativado'])->toBe(1250.0);
 });
+
+it('usa os cortes do parecer de locação e conserva a faixa publicada no score', function (int $valor, array $escala, ?string $zona) {
+    $id = pessoaParaLeitura($this->titular);
+    $fonte = 'credito_score_pf';
+    $lote = guardarParaLeitura($this->titular, $fonte, [
+        $fonte => ['score' => $valor, 'score_faixa' => 'Regular', 'score_motivo' => 'Motivo da base'] + $escala,
+        '_fontes_meta' => [$fonte => ['status' => 'SUCESSO', 'em' => '2026-12-30T15:00:00Z']],
+    ]);
+    $url = route('app.consulta.lote.show', ['id' => $lote->id]).'?fonte='.$fonte;
+
+    $credito = leituraDaPessoa($id)['credito'];
+    expect($credito)->toMatchArray(['score' => $valor, 'faixa' => 'Regular', 'zona' => $zona])
+        ->and($credito['scores'])->toBe([[
+            'base' => 'boavista', 'nome' => 'Boa Vista', 'fonte' => $fonte, 'valor' => $valor,
+            'minimo' => $escala['score_minimo'] ?? null, 'maximo' => $escala['score_maximo'] ?? null,
+            'faixa' => 'Regular', 'motivo' => 'Motivo da base', 'zona' => $zona, 'data' => '30/12/2026', 'url' => $url,
+        ]]);
+})->with([
+    [300, ['score_minimo' => 0, 'score_maximo' => 1000], 'baixo'],
+    [301, ['score_minimo' => 0, 'score_maximo' => 1000], 'medio'],
+    [500, ['score_minimo' => 0, 'score_maximo' => 1000], 'medio'],
+    [501, ['score_minimo' => 0, 'score_maximo' => 1000], 'bom'],
+    [412, [], null],
+    [412, ['score_minimo' => 0, 'score_maximo' => 800], null],
+]);
+
+it('expõe a falha da base sem transformar a falta de resposta em ausência de negativação', function () {
+    $id = pessoaParaLeitura($this->titular);
+    $fonte = 'credito_score_pf';
+    $lote = guardarParaLeitura($this->titular, $fonte, ['_fontes_meta' => [$fonte => ['status' => 'TIMEOUT']]]);
+
+    expect(leituraDaPessoa($id)['credito'])->toMatchArray([
+        'score' => null, 'negativacoes' => null, 'renda' => null, 'zona' => null, 'scores' => [], 'itens' => [], 'protestos' => 'falta',
+        'bases' => [['base' => 'boavista', 'nome' => 'Boa Vista', 'fonte' => $fonte, 'estado' => 'falha',
+            'url' => route('app.consulta.lote.show', ['id' => $lote->id]).'?fonte='.$fonte]],
+    ]);
+});
+
+it('mantém o score arquivado com o link da resposta e marca a tentativa mais recente que falhou', function () {
+    $id = pessoaParaLeitura($this->titular);
+    $fonte = 'credito_score_pf';
+    $anterior = guardarParaLeitura($this->titular, $fonte, [$fonte => [
+        'score' => 600, 'escala' => ['minimo' => 0, 'maximo' => 1000], 'status' => 'Negativa', 'nada_consta' => true,
+    ]]);
+    $anterior->resultados()->firstOrFail()->update(['consultado_em' => now()->subDay()]);
+    $recente = guardarParaLeitura($this->titular, $fonte, ['_fontes_meta' => [$fonte => ['status' => 'TIMEOUT']]]);
+    $url = fn ($lote) => route('app.consulta.lote.show', ['id' => $lote->id]).'?fonte='.$fonte;
+
+    $this->getJson('/app/investigacao/estudio/ficha/'.$id)->assertOk()
+        ->assertJsonPath('dados.leitura.credito.zona', 'bom')
+        ->assertJsonPath('dados.leitura.credito.scores.0.url', $url($anterior))
+        ->assertJsonPath('dados.leitura.credito.bases.0.estado', 'falha')
+        ->assertJsonPath('dados.leitura.credito.bases.0.url', $url($recente))
+        ->assertJsonPath('dados.leitura.credito.negativacoes', null);
+});
+
+it('ordena as negativações com credor e cruza apenas processos como ré com o nome completo', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $this->actingAs($admin);
+    $id = pessoaParaLeitura($admin);
+    $credor = 'BCO MODELO S/A';
+    $boaVista = 'credito_score_pf';
+    guardarParaLeitura($admin, $boaVista, [$boaVista => ['status' => 'Positiva', 'score' => 300, 'score_minimo' => 0, 'score_maximo' => 1000,
+        'total_registros' => 3, 'registros' => [
+            ['informante' => 'Editora "Modelo" <teste>', 'data_debito' => '31/02/2025'],
+            ['informante' => $credor, 'valor' => '1.840,20', 'data_debito' => '12/08/2020', 'data_disponibilizacao' => '20/08/2020'],
+            ['valor' => '5.000,00', 'data_debito' => '10/08/2020'],
+        ]]]);
+    guardarParaLeitura($admin, 'serasa', ['serasa' => ['status' => 'Positiva', 'score' => 412, 'total_registros' => 1,
+        'registros' => [['informante' => $credor, 'valor' => 1840.20, 'data_debito' => '2020-08-12']]]]);
+    guardarParaLeitura($admin, 'quod_restritivo_acoes', ['quod_restritivo_acoes' => ['status' => 'Positiva', 'negativacoes' => ['quantidade' => 7]]]);
+    $fonte = 'tjsp_processos';
+    $lote = guardarParaLeitura($admin, $fonte, [$fonte => ['status' => 'Positiva', 'registros' => [
+        ['processo' => 'A1', 'parte_consultada' => 'Ré: Marina Prado', 'partes' => 'Autor: Banco Modelo S.A.; Ré: Marina Prado'],
+        ['processo' => 'A2', 'parte_consultada' => 'Autor: Marina Prado', 'partes' => 'Autor: Marina Prado; Ré: Banco Modelo S.A.'],
+        ['processo' => 'A3', 'parte_consultada' => 'Ré: Marina Prado', 'partes' => 'Autor: Banco Modelo Leasing; Ré: Marina Prado'],
+    ]]]);
+
+    $credito = leituraDaPessoa($id)['credito'];
+    expect($credito)->toMatchArray(['score' => 300, 'zona' => 'baixo', 'negativacoes' => 7, 'desde' => '20/08/2020', 'protestos' => 'falta'])
+        ->and(array_column($credito['scores'], 'valor', 'base'))->toBe(['boavista' => 300, 'serasa' => 412])
+        ->and(array_column($credito['bases'], 'estado', 'base'))->toBe(['boavista' => 'respondeu', 'serasa' => 'respondeu', 'quod' => 'respondeu'])
+        ->and($credito['itens'])->toBe([
+            ['id' => 'neg-0', 'credor' => $credor, 'valor' => 1840.2, 'data' => '12/08/2020', 'sai_em' => '12/08/2025',
+                'bases' => ['boavista', 'serasa'], 'processos' => 1],
+            ['id' => 'neg-1', 'credor' => 'Editora "Modelo" <teste>', 'valor' => null, 'data' => null, 'sai_em' => null,
+                'bases' => ['boavista'], 'processos' => 0],
+        ]);
+    $chave = array_key_first(app(ResultadoPorPessoa::class)->agrupar($lote));
+    foreach (["perfil/{$id}/processos", "consultas/lote/{$lote->id}/pessoa/{$chave}/processos"] as $caminho) {
+        $this->postJson('/app/investigacao/estudio/'.$caminho, ['lado' => 're', 'contra' => $credor])->assertOk()
+            ->assertJsonPath('total', $credito['itens'][0]['processos'])->assertJsonPath('itens.0.numero', 'A1');
+    }
+});
+
+it('informa a consulta de protestos mesmo sem dados de bureau', function (array $dados, string $estado) {
+    $id = pessoaParaLeitura($this->titular);
+    guardarParaLeitura($this->titular, 'protestos', $dados);
+
+    expect(leituraDaPessoa($id)['credito'])->toMatchArray(['protestos' => $estado, 'negativacoes' => null,
+        'bases' => [['base' => 'boavista', 'nome' => 'Boa Vista', 'fonte' => 'credito_score_pf', 'estado' => 'falta', 'url' => null]],
+    ]);
+})->with([
+    [['protestos' => ['status' => 'Negativa', 'nada_consta' => true, 'total_registros' => 0]], 'respondeu'],
+    [['_fontes_meta' => ['protestos' => ['status' => 'TIMEOUT']]], 'falha'],
+]);
 
 it('não pinta de regular a certidão que a origem não conseguiu emitir', function (string $status, string $estado, ?string $rotulo = null) {
     $id = pessoaParaLeitura($this->titular);
@@ -391,8 +501,9 @@ it('usa a mesma contagem da ficha e pagina a carteira da conta no perfil e no lo
             ->assertJsonPath('itens.1.carteira', null)->assertJsonPath('achados', 14);
         expect($resposta->headers->get('Cache-Control'))->toContain('private', 'no-store');
         $this->postJson($url, ['inicio' => -1, 'ordem' => 'errada', 'lado' => 'outra', 'busca' => str_repeat('a', 81),
-            'fontes' => [33], 'filtro' => 'tudo', 'filtro_lado' => 'todos', 'tribunal' => []])
-            ->assertUnprocessable()->assertJsonValidationErrors(['inicio', 'ordem', 'lado', 'busca', 'fontes.0', 'filtro', 'filtro_lado', 'tribunal']);
+            'fontes' => [33], 'filtro' => 'tudo', 'filtro_lado' => 'todos', 'tribunal' => [], 'contra' => str_repeat('a', 161)])
+            ->assertUnprocessable()->assertJsonValidationErrors(['inicio', 'ordem', 'lado', 'busca', 'fontes.0', 'filtro', 'filtro_lado', 'tribunal', 'contra']);
+        $this->postJson($url, ['contra' => []])->assertUnprocessable()->assertJsonValidationErrors('contra');
     }
     $this->postJson($perfil)->assertJsonPath('total', $leitura['total']);
     config()->set('advocacia.fontes_credito_estudio', [$fonte]);

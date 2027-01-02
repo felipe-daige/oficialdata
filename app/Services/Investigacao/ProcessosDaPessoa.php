@@ -9,6 +9,7 @@ use App\Services\Relatorios\LeitorResultados;
 use App\Support\Dinheiro;
 use App\Support\Estudio\FamiliaEstudio;
 use App\Support\FonteSensivel;
+use App\Support\MesmoCredor;
 use App\Support\Pdf\ResultadoFonte;
 use App\Support\Pdf\TextoComprovante;
 use App\Support\Reports\LaudoPessoa;
@@ -261,6 +262,11 @@ final class ProcessosDaPessoa
             if ($pedido['lado'] !== 'sem_lado') {
                 $extra = 0;
             }
+        }
+        if (isset($pedido['contra'])) {
+            $contra = MesmoCredor::chave($pedido['contra']);
+            $recorte = $contra === null ? [] : array_filter($recorte, fn ($p) => MesmoCredor::chave($p['contra']) === $contra);
+            $extra = 0;
         }
         $total = count($recorte);
         $publicado = $extra ? $total + $extra : null;
