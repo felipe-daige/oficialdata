@@ -215,9 +215,10 @@ function invalidate() {
     filterData = portfolioMeta = null;
     renewOverview = true;
 }
-async function send(path, data, method) {
+async function send(path, data, method, signal) {
     const response = await fetch(path.startsWith("/app/") ? path : endpoint + path, {
         method,
+        signal,
         credentials: "same-origin",
         redirect: "error",
         cache: "no-store",
@@ -1005,6 +1006,43 @@ function quickFind(key, placeholder, text, cmd) {
 function showCase(ci, tab = "trail", event = null) {
     visit("case", ci, { tab, event });
 }
+const trilhaUrl = id => endpoint + "#trilha/" + id;
+
+main.addEventListener("click", e => {
+    const origem = e.target.closest("a[data-abrir-processo]");
+    const abrir = window.processoGaveta?.abrirProcesso;
+    if (!origem || !abrir || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+
+    e.preventDefault();
+    const id = Number(origem.dataset.abrirProcesso);
+    const ids = [...main.querySelectorAll("a[data-abrir-processo]")]
+        .map(link => Number(link.dataset.abrirProcesso));
+    const lista = view;
+    abrir({
+        ids, id, origem,
+        ler: (processo, sinal) => send(pathOf(processo, "gaveta"), null, "GET", sinal),
+        logo: item => courtMark({ court: item.tribunal }),
+        tarefa: window.tarefaEstudio && ((valores, item) => window.tarefaEstudio({
+            ...valores, ligados: [{ tipo: "processo", id: item.carteira.id }],
+        })),
+        aoMudar() {
+            invalidate();
+            if (view === lista) refresh();
+        },
+    });
+});
+
+EstudioGaveta.el.addEventListener("click", e => {
+    const link = e.target.closest('a[href^="/app/processos/studio#trilha/"]');
+    if (!link || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const id = Number(link.hash.slice("#trilha/".length));
+    if (!Number.isSafeInteger(id) || id < 1) return;
+
+    e.preventDefault();
+    EstudioGaveta.dispensar();
+    showCase(id);
+});
+
 function openInbox(id = null, by = "all", filter = {}) {
     visit("inbox", id, { reading: id != null, by, filter });
 }

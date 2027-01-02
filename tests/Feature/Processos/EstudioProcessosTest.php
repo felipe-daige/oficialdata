@@ -33,6 +33,74 @@ it('restringe o piloto ao titular administrador em leitura e escrita', function 
     $this->postJson(ESTUDIO_PROCESSOS.'/pastas', ['nome' => 'Pasta', 'cor' => 1])->assertForbidden();
 });
 
+it('aplica à gaveta a mesma posse e permissão dos detalhes', function () {
+    $outro = Processo::create(['user_id' => User::factory()->create()->id, 'numero_cnj' => '22345678920268260001']);
+    $url = fn (Processo $p) => route('app.processos.studio.gaveta', ['processo' => $p->id]);
+    $this->getJson($url($outro))->assertNotFound();
+    $this->processo->update(['excluido_em' => now()]);
+    $this->getJson($url($this->processo))->assertNotFound();
+    $this->actingAs(User::factory()->create())->getJson($url($this->processo))->assertForbidden();
+});
+
+it('monta o item da carteira sem usar situação padrão, nomes duvidosos ou atos fora da cobertura', function () {
+    $pessoa = DB::table('pessoas')->insertGetId([
+        'user_id' => $this->admin->id, 'documento' => '00000000000', 'nome' => 'Cliente de Teste',
+    ]);
+    $processo = $this->processo;
+    $processo->forceFill(['pessoa_id' => $pessoa, 'polos' => [
+        'autor' => 'Cliente de Teste', 'reu' => [['nome' => 'Empresa Imaginária'], ['nome' => 'Companhia Fictícia']],
+    ]])->save();
+    $primeiro = $processo->movimentacoes()->create(['data' => today()->subDay(), 'texto' => 'Ato inicial', 'hash' => 'inicial', 'historica' => true]);
+    $processo->movimentacoes()->create(['data' => today(), 'texto' => 'Ato restrito', 'hash' => 'restrito',
+        'tier' => 'RELEVANTE', 'detectada_em' => now()]);
+    $url = route('app.processos.studio.gaveta', ['processo' => $processo->id]);
+
+    $resposta = $this->getJson($url)->assertOk();
+    expect($resposta->headers->get('Cache-Control'))->toContain('no-store')->toContain('private');
+    $resposta->assertJsonPath('item.id', $processo->numero_cnj)->assertJsonPath('item.cnj', $processo->numero_cnj)
+        ->assertJsonPath('item.carteira', ['id' => $processo->id, 'monitorado' => false, 'lido' => true])
+        ->assertJsonPath('item.lado', 'autora')->assertJsonPath('item.ativo', null)->assertJsonPath('item.url', null)
+        ->assertJsonPath('item.ato', $primeiro->texto)
+        ->assertJsonPath('item.contrapartes', ['Empresa Imaginária', 'Companhia Fictícia'])
+        ->assertJsonPath('acompanhamento', ['prazo' => null, 'responsavel' => null, 'anotacao' => null, 'novidades' => 0])
+        ->assertDontSee('Ato restrito')->assertDontSee('segredo-eproc')->assertDontSee('segredo-extras');
+
+    $processo->update(['polos' => ['autor' => 'Cliente de Teste', 'reu' => 'Empresa Imaginária, Companhia Fictícia']]);
+    $this->getJson($url)->assertOk()->assertJsonCount(0, 'item.contrapartes');
+    Http::assertNothingSent();
+});
+
+it('resume o próximo compromisso aberto, a anotação fixada mais recente e as novidades da carteira', function () {
+    $processo = $this->processo;
+    $processo->update(['monitorado' => true]);
+    $base = ESTUDIO_PROCESSOS.'/'.$processo->id;
+    $hoje = today(CarteiraEstudio::FUSO);
+    $ato = $processo->movimentacoes()->create(['data' => $hoje, 'texto' => 'Ato novo', 'hash' => 'novo', 'detectada_em' => now()]);
+    $processo->movimentacoes()->create(['data' => $hoje->copy()->subDay(), 'texto' => 'Ato histórico', 'hash' => 'hist', 'historica' => true]);
+
+    foreach ([
+        ['Prazo passado', false, -1], ['Concluído', true, 0], ['Próximo compromisso', false, 0], ['Tarefa futura', false, 2],
+    ] as [$titulo, $concluido, $dias]) {
+        DB::table('processo_estudio_compromissos')->insert([
+            'processo_id' => $processo->id, 'titulo' => $titulo, 'concluido' => $concluido, 'tipo' => 'prazo',
+            'data' => $hoje->copy()->addDays($dias)->toDateString(), 'hora' => '14:35', 'responsavel_id' => $this->admin->id,
+        ]);
+    }
+    foreach ([['Fixada anterior', true], ['Fixada mais recente', true], ['Sem fixar', false]] as [$texto, $fixada]) {
+        $this->postJson($base.'/anotacoes', compact('texto', 'fixada'))->assertOk();
+    }
+    $novidades = $this->postJson(ESTUDIO_PROCESSOS.'/carteira')->assertOk()->json('cases.0.unread');
+    expect($novidades)->toBe(1);
+
+    $this->getJson($base.'/gaveta')->assertOk()
+        ->assertJsonPath('acompanhamento.prazo', ['titulo' => 'Próximo compromisso', 'data' => $hoje->toDateString(), 'hora' => '14:35'])
+        ->assertJsonPath('acompanhamento.responsavel', trim($this->admin->name.' '.$this->admin->sobrenome))
+        ->assertJsonPath('acompanhamento.anotacao', 'Fixada mais recente')
+        ->assertJsonPath('acompanhamento.novidades', $novidades);
+    $this->putJson($base.'/marcas', ['ato' => 'm:'.$ato->id, 'lido' => true])->assertNoContent();
+    $this->getJson($base.'/gaveta')->assertOk()->assertJsonPath('acompanhamento.novidades', 0);
+});
+
 it('abre OAB e alertas em página completa pelo painel e pelo acervo somente para quem acessa o Estúdio', function (string $origem) {
     $destino = ESTUDIO_PROCESSOS.'#alertas';
     $html = $this->get($origem, ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->getContent();

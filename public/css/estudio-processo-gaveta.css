@@ -23,7 +23,7 @@
 .pgResumo button:hover, .pgResumo [aria-pressed=true] { background: var(--pale); border-color: var(--blue); }
 .pgResumo [aria-pressed=true] b, .pgFaixa .pgOrdem { color: var(--blue); }
 .pgAvisos, .pgPe { font: var(--od-apoio); color: var(--sub); }
-.pgAvisos:empty, .pgAcoes:empty { display: none; }
+.pgAvisos:empty, .pgAcoes:not(:has(> .fqLinha)) { display: none; }
 .pgAvisos p, .pgFaixa h3, .pgDetalhe p, .pgPe p, .pgConfirmar p, .pgDetalhe dl { margin: 0; }
 .pgFaixa, .pgNumero, .pgCausa, .pgSelos, .pgAcoes { display: flex; gap: 8px; align-items: center; }
 .pgFaixa { justify-content: space-between; }
@@ -78,7 +78,7 @@
 @media (max-width: 600px) {
     .pgFiltros { display: contents; }
     .pgFiltros .odPilulas { position: sticky; top: 0; z-index: 1; background: var(--paper); }
-    .pgDetalhe { touch-action: pan-y pinch-zoom; }
+    .pgNavegavel { touch-action: pan-y pinch-zoom; }
     .pgResumo button { padding: 8px; }
     .pgFaixa h3 span { display: block; margin: 0; }
     .pgLista .fqFiltro { margin-block-start: 6px; }
@@ -98,3 +98,28 @@
 @media (prefers-reduced-motion: reduce) {
     .gaveta:has(.pgLista, .pgDetalhe, .pgConfirmar) :is(.corpo, .selo, .pe) > * { animation: none; transition: none; }
 }
+
+.pgAcompanhamento { display: grid; gap: 6px; }
+.pgAcompanhamento h3 { margin: 0; font: var(--od-dado); }
+.pgAcompanhamento small, .pgContraTexto { display: block; }
+.pgAcompanhamento .pgAnotacao { white-space: pre-wrap; }
+.pgContra {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    width: 100%;
+    min-height: 44px;
+    padding: 2px 0;
+    text-align: end;
+    overflow-wrap: anywhere;
+}
+.pgContra .fqIcone { flex: none; }
+.pgVig fieldset { display: grid; gap: 8px; min-width: 0; border: 0; margin: 0; padding: 0; }
+.pgVig legend { padding: 0; margin-block-end: 8px; font: var(--od-dado); }
+.pgVigTribunais { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); gap: 8px 12px; }
+.pgVigTribunais > div { display: grid; gap: 2px; align-content: start; }
+.pgVig .odPilula { min-height: 44px; }
+.pgVig small, .pgProximo .apoio { color: var(--sub); font: var(--od-apoio); }
+.pgAceite { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.pgAceite .odMarca { flex: none; }

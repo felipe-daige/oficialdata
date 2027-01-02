@@ -14,7 +14,7 @@ const processos = Array.from({ length: 30 }, (_, i) => {
     return { id: cnj(i), cnj: i === 29 ? null : cnj(i), numero: `${5000000 + i}-00.2025.8.13.0024`, fonte: "tjmg_eproc_primeiro_grau", tribunal: "TJMG", lado: i % 3 ? "re" : "autora",
         detalhado: cheio, classe: cheio ? (i % 2 ? "Execução de Título Extrajudicial" : "PROCEDIMENTO COMUM CÍVEL") : null, assunto: cheio ? "Rescisão do contrato e devolução do dinheiro" : null,
         vara: cheio ? "3ª Vara Cível de Belo Horizonte" : null, juiz: cheio && i % 2 ? "Helena Modelo" : null, contra: i % 4 ? "Construtora Modelo de Empreendimentos Imobiliários Ltda" : "Ana Lemos",
-        partes: null, valor: cheio && i !== 1 ? 900000.55 - i * 1000 : null, distribuido_em: cheio ? dia(800 + i) : null, ato_em: cheio ? dia(i < 5 ? 3 : 400) : null,
+        contrapartes: [i % 4 ? "Construtora Modelo de Empreendimentos Imobiliários Ltda" : "Ana Lemos"], partes: null, valor: cheio && i !== 1 ? 900000.55 - i * 1000 : null, distribuido_em: cheio ? dia(800 + i) : null, ato_em: cheio ? dia(i < 5 ? 3 : 400) : null,
         ato: cheio ? "Decorrido o prazo da parte autora para manifestação" : null, ativo: cheio ? i % 5 !== 0 : null,
         url: "/app/consulta/lote/3?fonte=tjmg_eproc_primeiro_grau", carteira: i === 2 ? { id: 77, monitorado: true, lido: true } : null };
 });
@@ -42,7 +42,7 @@ for (const [width, height] of larguras([[1440, 900], [390, 844], [320, 700]])) f
     const browser = await chromium.launch();
     try {
         const contexto = await browser.newContext({ viewport: { width, height }, hasTouch: width < 600, reducedMotion: "reduce" });
-        const page = await contexto.newPage(), onde = `${width} ${tema}`, erros = [], pedidos = [], cobrancas = [], consultas = [], lotes = [];
+        const page = await contexto.newPage(), onde = `${width} ${tema}`, erros = [], pedidos = [], cobrancas = [], consultas = [], lotes = [], vigilancias = [], dispensas = [];
         const desfechos = ["espera", "indisponivel", "espera", "concluido"];
         processos.forEach((x, i) => Object.assign(x, { carteira: i === 2 ? { id: 77, monitorado: true, lido: true } : null }, i === 20 && { detalhado: false, classe: null, valor: null, ativo: null }));
         page.setDefaultTimeout(10000);
@@ -83,6 +83,24 @@ for (const [width, height] of larguras([[1440, 900], [390, 844], [320, 700]])) f
                 for (const x of processos) if (numeros.includes(x.cnj)) x.carteira = { id: 100, monitorado: true, lido: false };
                 return route.fulfill({ json: { ok: true, processo_ids: numeros.map((_, i) => 100 + i), falhas: [], pausados_saldo: 0, acompanhamento_url: "/app/processos/listas/5" } });
             }
+            if (pathname === "/app/vigilancia/opcoes-acervo") return route.fulfill({ json: { habilitada: true, padrao: 7, cadencias: [{ dias: 7, rotulo: "toda semana" }, { dias: 30, rotulo: "todo mês" }],
+                destinos: ["TJMG", "TJSP", "TRF6"].flatMap((sigla, i) => [1, 2].map(grau => ({ chave: ["8.13", "8.26", "4.06"][i] + "|" + grau, rotulo: `${sigla} · ${grau}º grau` }))) } });
+            if (pathname === `${base}/consultas/alvos`) return route.fulfill({ json: { encontrados: [{ tipo: "participante", id: 12 }] } });
+            if (pathname === "/app/vigilancia/previa") return route.fulfill({ json: { novas: 1, token: "previa", cadencia: "toda semana", primeiro_ciclo: 1.2, mensal_novo: 4.8, por_verificacao: true, saldo: 150,
+                linhas: pedido.postDataJSON().destinos.map(destino => ({ destino, alvo: "participante:12", rotulo: "TJMG · 1º grau", estado: "nova", mensal: 4.8, por_verificacao: true })) } });
+            if (pathname === "/app/vigilancia/lote") {
+                vigilancias.push(pedido.postDataJSON());
+                return route.fulfill({ json: { criadas: 1, ja_ativas: 0, falhas: [] } });
+            }
+            if (pathname === "/app/eventos-uso") {
+                dispensas.push(...pedido.postDataJSON().eventos.filter(e => e.tipo === "sugestao_dispensada"));
+                return route.fulfill({ json: {} });
+            }
+            if (pathname === base + "/alertas") return route.fulfill({ json: { total: 2, page: 1, pages: 1, contagens: { tudo: 2, processos: 2 }, rows: [2, 5].map(i => ({ id: i, familia: "processos", grupo: "hoje",
+                titulo: "Andamento Novo " + i, apoio: "TJMG", icone: "processo", novo: true, acao: { rotulo: "Ver Trilha", href: "/app/processos/studio#trilha/" + (70 + i), processo: 70 + i } })) } });
+            const direto = pathname.match(/^\/app\/processos\/studio\/(\d+)\/gaveta$/);
+            if (direto) return route.fulfill({ json: { item: { ...processos[direto[1] - 70], url: null, carteira: { id: +direto[1], monitorado: true, lido: true } },
+                acompanhamento: { prazo: { titulo: "Responder Intimação", data: dia(-5), hora: null }, responsavel: "Marina Modelo", anotacao: null, novidades: 1 } } });
             if (pathname === "/app/processos/monitorar") {
                 cobrancas.push(pedido.postDataJSON());
                 return route.fulfill({ json: { ok: true, processo_id: 88 } });
@@ -148,8 +166,47 @@ for (const [width, height] of larguras([[1440, 900], [390, 844], [320, 700]])) f
         await cabe("confirmar");
         await foto("confirmar");
         await g.getByRole("button", { name: "Confirmar Acompanhamento" }).click();
-        await g.getByRole("link", { name: "Abrir Processo" }).waitFor();
+        await g.getByText("Avisar de Processo Novo").waitFor();
+        await cabe("próximo passo");
+        await foto("proximo-passo");
         assert.deepEqual(cobrancas, [{ numero: cnj(5), preco_confirmado: .4, preco_monitoramento_confirmado: .9 }]);
+
+        // Vigilância: o tribunal do processo já vem marcado e nada é contratado antes do aceite.
+        await g.getByRole("button", { name: "Avisar de Processo Novo" }).click();
+        await g.getByRole("button", { name: "TJMG · 1º grau" }).waitFor();
+        assert.deepEqual(await g.locator('[data-pg-destino][aria-pressed="true"]').evaluateAll(els => els.map(el => el.dataset.pgDestino)), ["8.13|1"], onde);
+        await cabe("onde vigiar");
+        await foto("vigilancia");
+        await g.getByRole("button", { name: "Conferir Valores" }).click();
+        const ativar = g.getByRole("button", { name: "Ativar Vigilância" });
+        await ativar.waitFor();
+        assert.equal(await ativar.isDisabled(), true, `${onde}: sem aceite não ativa`);
+        await cabe("conferir vigilância");
+        await foto("vigilancia-conferir");
+        await g.getByRole("checkbox").check();
+        assert.deepEqual(vigilancias, []);
+        await ativar.click();
+        await g.getByText("Vigilância ativada.", { exact: false }).waitFor();
+        assert.deepEqual(vigilancias, [{ alvos: ["participante:12"], destinos: ["8.13|1"], frequencia_dias: 7, previa_token: "previa", aceite: true }]);
+        await g.locator('[data-a="back"]').click();
+        await g.getByRole("button", { name: "Agora Não" }).click();
+        await g.getByText("Avisar de Processo Novo").waitFor({ state: "detached" });
+        assert.deepEqual(dispensas.map(d => [d.sugestao, d.alvo]), [["processos:avisar_processo_novo", "p:4"]]);
+        await g.locator('[data-a="back"]').click();
+
+        // Contra Quem leva o nome para Adicionar Alvo; quem escolhe a ficha é a pessoa.
+        const contra = g.locator("[data-pg-contra]");
+        assert.ok((await contra.boundingBox()).height >= 44, `${onde}: toque em Contra Quem`);
+        const nome = (await contra.innerText()).trim();
+        await contra.click();
+        await page.waitForFunction(n => document.querySelector("#alvoValor")?.value === n, nome);
+        // Com o motivo lembrado, o nome preenchido avança sozinho até Conferir: um Voltar leva a Quem, o outro ao processo.
+        await g.locator('.etapas [aria-current="step"]', { hasText: "Conferir" }).waitFor();
+        await foto("contra-quem");
+        await g.locator('[data-a="back"]').click();
+        await g.locator('.etapas [aria-current="step"]', { hasText: "Quem" }).waitFor();
+        await g.locator('[data-a="back"]').click();
+        await contra.waitFor();
         await g.getByRole("button", { name: "Fechar" }).click();
 
         // Só número e partes: a consulta avulsa falha com o valor de volta, repete e traz os detalhes.
@@ -209,6 +266,24 @@ for (const [width, height] of larguras([[1440, 900], [390, 844], [320, 700]])) f
         recusar = false;
         await g.getByRole("button", { name: "Tentar de Novo" }).click();
         await linhas.first().waitFor();
+        await g.getByRole("button", { name: "Fechar" }).click();
+
+        // Alertas: a mesma gaveta, andando só pelos processos da página.
+        await page.evaluate(() => { location.hash = "#alertas"; });
+        const alerta = page.locator("[data-alerta-processo]");
+        await alerta.first().waitFor();
+        assert.match(await alerta.first().textContent(), /Ver Processo/);
+        await foto("alertas");
+        await alerta.first().click();
+        await g.getByText("Seu Acompanhamento").waitFor();
+        await apoio("Processo 1 de 2");
+        await g.getByText("em 5 dias", { exact: false }).waitFor();
+        await cabe("alerta");
+        await foto("alerta");
+        await g.getByRole("button", { name: "Próximo" }).click();
+        await apoio("Processo 2 de 2");
+        assert.equal(await g.getByRole("link", { name: "Abrir Processo" }).getAttribute("href"), "/app/processos/studio#trilha/75");
+        await g.getByRole("button", { name: "Fechar" }).click();
         assert.deepEqual(erros, [], onde);
         console.log("Gaveta de processo", onde, "OK");
     } finally { await browser.close(); }

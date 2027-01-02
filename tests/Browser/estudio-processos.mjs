@@ -297,7 +297,21 @@ try {
             const before = await page.locator(".casePages .headlineBtn").first().textContent();
             await click("#casePager [aria-label='Próxima página']");
             assert.notEqual(await page.locator(".casePages .headlineBtn").first().textContent(), before);
-            await click(".casePages .headlineBtn");
+            await page.locator(".casePages .headlineBtn").first().click();
+            const processo = page.getByRole("dialog");
+            await processo.getByText("Seu Acompanhamento").waitFor();
+            for (const texto of ["Responder Intimação", "Marina Modelo", "Cliente pediu acordo até R$ 9.000,00", "Banco Modelo SA"])
+                await processo.getByText(texto).first().waitFor();
+            assert.match(await processo.innerText(), /2\s*Novos/);
+            assert.deepEqual(await processo.evaluate((el) => [...el.querySelectorAll("*")].filter((n) => n.checkVisibility() && !n.closest("svg, .fqLeitor")
+                && n.getBoundingClientRect().right > el.getBoundingClientRect().right + 1).map((n) => n.className || n.tagName)), []);
+            if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/carteira-${page.viewportSize().width}-${await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches)}.png` });
+            await processo.getByRole("button", { name: "Próximo" }).click();
+            await processo.getByText(/^Processo 2 de /).waitFor();
+            await processo.getByRole("button", { name: "Anterior" }).click();
+            await processo.getByText(/^Processo 1 de /).waitFor();
+            await processo.getByRole("link", { name: "Abrir Processo" }).click();
+            await aguardarFechamento();
             await page.locator(".eventItem").first().waitFor();
             assert.ok(page.url().includes("#trilha/"));
             assert.equal(await page.innerText("#studioHeading .studioTitle"), "Trilha");

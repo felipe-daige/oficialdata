@@ -67,7 +67,12 @@
 <script defer src="/js/estudio-conta.js?v={{ filemtime(public_path('js/estudio-conta.js')) }}"></script>
 <script defer src="/js/estudio-saldo.js?v={{ filemtime(public_path('js/estudio-saldo.js')) }}"></script>
 <link rel="stylesheet" href="/css/estudio-alertas.css?v={{ filemtime(public_path('css/estudio-alertas.css')) }}">
-<script defer src="/js/estudio-alertas.js?v={{ filemtime(public_path('js/estudio-alertas.js')) }}"></script>
+<script defer src="/js/estudio-alertas.js?v={{ filemtime(public_path('js/estudio-alertas.js')) }}"
+    @if (\App\Services\Monitoramento\Estudio\CarteiraEstudio::permitido())
+        data-tribunais="{{ json_encode(\App\Support\LogoTribunal::mapa()) }}"
+        @unless ($accountContext->isReadOnly()) data-tarefa-processo @endunless
+    @endif
+></script>
 <script defer src="/js/suporte-atendimentos.js?v={{ filemtime(public_path('js/suporte-atendimentos.js')) }}"></script>
 <link rel="stylesheet" href="/css/estudio-imovel.css?v={{ filemtime(public_path('css/estudio-imovel.css')) }}">
 <script defer src="/js/estudio-maquete.js?v={{ filemtime(public_path('js/estudio-maquete.js')) }}"></script>
