@@ -245,3 +245,16 @@ Fornecedor achado nos links de tributos/IPTU do site da prefeitura. Não prova q
 Sondadas: **Campinas** aberta em 01/12/2026 ([campinas-certidoes-web.md](campinas-certidoes-web.md)). **São José dos Campos** (30/11): sistema `iitributario`, pede cadastro e CPF/CNPJ, sem certidão só pela inscrição. **Jundiaí** (30/11): Cijun ASPX (`web21.cijun.sp.gov.br/PMJ/SW/`), pede número do contribuinte, CPF/CNPJ do dono e reCAPTCHA. As duas entram com a decisão do documento do dono (item 4).
 
 Sem site encontrado pelo censo: 65 cidades (7,86 mi), entre elas Uberlândia/MG, Contagem/MG, Juiz de Fora/MG, Belford Roxo/RJ, São José do Rio Preto/SP, São João de Meriti/RJ, Taboão da Serra/SP, Governador Valadares/MG, Embu das Artes/SP, Cachoeiro de Itapemirim/ES. Precisam de endereço à mão.
+
+## Estudo de Recife, Angra dos Reis e São Luís (02/01/2027)
+
+Motivo: 51 dos 65 imóveis da União da conta 1 ficam nessas cidades. O registro da União traz só RIP e endereço, sem a
+inscrição do IPTU. Estudo só de leitura: as páginas foram abertas e nenhum formulário foi enviado.
+
+| Cidade | Página pública | Pede | Proteção | Acha pelo CPF/CNPJ? |
+|---|---|---|---|---|
+| São Luís/MA | `stm.semfaz.saoluis.ma.gov.br/credenciamento/jsp/emissaoCertidao/emissaoPublicaCertidao.jsf` (tipo Imóvel) e `.../emissaoIptu/emissaoIptu.jsf` | Inscrição na certidão; inscrição ou CPF/CNPJ no carnê | ALTCHA (cálculo no próprio navegador, sem serviço pago) | Sim, pela tela do carnê |
+| Angra dos Reis/RJ | `siarm.angra.rj.gov.br/arrecadacao/cobranca/iptu` (Tiplan SIARMNET) | Endereço, inscrição ou CPF/CNPJ do proprietário | reCAPTCHA | Sim, mas a tela é de cobrança; `/arrecadacao/certidao-quitacao/cpfcnpj` deu 403 aberta direto |
+| Recife/PE | `recifeemdia.recife.pe.gov.br/emissaoCertidao/2` e `/4` | Sequencial do imóvel (até 7 dígitos); a `/4` tem também um campo de documento | Captcha de imagem, 5 caracteres | Não: o Extrato de Vínculos por CPF exige entrar na conta do Recife |
+
+Falta provar em todas: o que a busca devolve, se o ocupante do terreno da União consta como contribuinte e o texto da certidão.

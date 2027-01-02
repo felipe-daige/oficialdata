@@ -173,6 +173,7 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                     rede: { raiz: "alvo", nos: [{ ...p, id: "alvo", rotulo: p.nome, estado: "raiz" }, ...(cena === "vazia" ? [] : cena === "cheia" ? muitosNos : nos)], arestas: cena === "vazia" ? [] : cena === "cheia" ? muitasArestas : arestas }, pessoas: { alvo: p.id },
                     estado: { nota: "Texto antigo" }, visita: cena === "cheia" ? "2026-12-27T12:00:00Z" : "2026-12-01T12:00:00Z", revisao: 0 } });
                 if (pathname.startsWith(base + "/catalogo/")) return route.fulfill({ json: catalogo });
+                if (/\/(ficha|perfil|caso)\/9999$/.test(pathname)) return route.fulfill({ status: 404, json: { message: "Not found." } });
                 return route.fulfill({ json: {} });
             });
             const modulos = [];
@@ -456,6 +457,16 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 await fechar();
                 assert.ok(!await page.locator("#pfNovas").isVisible(), `${onde}: vista, a novidade some`);
                 assert.ok(gravados.some(g => g.visita), `${onde}: guarda a visita`);
+            }
+            if (cena === "pessoa") {
+                // Ficha ou caso de outra conta: diz que não achou, sem culpar a sessão nem oferecer tentar de novo.
+                for (const [rota, titulo, volta] of [["perfil", "Ficha Não Encontrada", "Ver Pessoas"], ["caso", "Caso Não Encontrado", "Ver Casos"]]) {
+                    await page.evaluate(r => { location.hash = r; }, `#${rota}/9999`);
+                    await conteudo.getByText(titulo).waitFor();
+                    assert.ok(await conteudo.getByRole("link", { name: volta }).isVisible(), onde);
+                    assert.equal(await conteudo.getByText(/sessão|Tentar de Novo/).count(), 0, `${onde}: ${titulo}`);
+                    await foto("nao-encontrada-" + rota);
+                }
             }
             assert.deepEqual(erros, [], onde);
             await page.close();

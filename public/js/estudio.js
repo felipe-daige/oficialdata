@@ -927,9 +927,13 @@
                 identidade.querySelector(".es-caixa")?.remove();
             }
             const box = identidade ? $("#profileWait") : el;
-            box.innerHTML = vazioEstudio({ icone: "falha", titulo: "Não Foi Possível Carregar", frase: e.message,
-                botao: '<button type="button" class="odBotao principal" data-retry>Tentar de Novo</button>' });
-            box.querySelector("[data-retry]").onclick = () => render();
+            // O 404 não é sessão nem rede: a ficha ou o caso é de outra conta, ou foi apagado. Tentar de novo não resolve.
+            const sumiu = e.status === 404 && { perfil: ["Ficha Não Encontrada", "Ver Pessoas", "#pessoas", "Ela pode ser de outra conta ou ter sido apagada."],
+                caso: ["Caso Não Encontrado", "Ver Casos", "#casos", "Ele pode ser de outra conta ou ter sido apagado."] }[name];
+            box.innerHTML = vazioEstudio({ icone: "falha", titulo: sumiu ? sumiu[0] : "Não Foi Possível Carregar", frase: sumiu ? sumiu[3] : e.message,
+                botao: sumiu ? `<a class="odBotao principal" href="${sumiu[2]}">${sumiu[1]}</a>`
+                    : '<button type="button" class="odBotao principal" data-retry>Tentar de Novo</button>' });
+            box.querySelector("[data-retry]")?.addEventListener("click", () => render());
         }
     }
     route();
