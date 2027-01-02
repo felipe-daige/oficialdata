@@ -655,8 +655,8 @@ async function cenario(width) {
         await fechar();
         // A segunda categoria da mesma pessoa abre sem ler de novo a ficha, o catálogo ou o cadastro.
         const lidas = chegadas.length;
-        await consultarNaCategoria(page, "processos", tjsp);
-        await conferir(pf, tjsp, "Completar Processos");
+        await consultarNaCategoria(page, "localizar", [quod]);
+        await conferir(pf, [quod], "Completar Contatos");
         assert.deepEqual(chegadas.slice(lidas), []);
         await fechar();
         // Nova Consulta espera na mesma largura e com o mesmo cabeçalho em que chega.
