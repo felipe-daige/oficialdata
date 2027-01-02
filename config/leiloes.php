@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Leiloes\BiasiLeiloes;
+use App\Services\Leiloes\FrazaoLeiloes;
 use App\Services\Leiloes\MegaLeiloes;
 use App\Services\Leiloes\ZukLeiloes;
 
@@ -30,6 +31,14 @@ return [
             'proibidos' => [],
             'queries_proibidas' => [],
             'minimo' => 8,
+            'pausa' => 1,
+        ],
+        'frazao' => [
+            'classe' => FrazaoLeiloes::class,
+            'hosts' => ['www.frazaoleiloes.com.br'],
+            'proibidos' => ['/Auction/Index', '/Comitente/Dashboard'],
+            'queries_proibidas' => [],
+            'minimo' => 4,
             'pausa' => 1,
         ],
     ],
