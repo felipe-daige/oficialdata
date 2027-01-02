@@ -212,8 +212,8 @@ final class ImovelEstudio
                 ['cib', 'cib', 'Cadastro na Receita', 'Cadastro Imobiliário Brasileiro', ['cib_imovel']],
             ]),
             ...($rural ? [['demonstrativo', 'car', 'Demonstrativo do CAR', 'Reserva Legal e Preservação Permanente', ['car_demonstrativo']]] : []),
-            ...(! $rural && self::emSaoPaulo($i) ? [['riscos', 'mapa', 'Riscos do Terreno', 'Desapropriação, Contaminação e Obras', self::RISCOS]] : []),
-            ...($uniao ? [] : [['certidao', 'certidoes', 'Certidão da Matrícula', 'Documento Oficial do Cartório', ['registradores_certidao']]]),
+            ...(! $rural && self::emSaoPaulo($i) ? [['riscos', 'mapa', 'Riscos do Terreno', 'Contaminação, Obras e Mais', self::RISCOS]] : []),
+            ...($uniao ? [] : [['certidao', 'certidoes', 'Certidão Oficial', 'Direto do Cartório', ['registradores_certidao']]]),
         ];
         $ofertas = collect($this->catalogo->gruposPorChave($usuario, array_values(array_unique(array_merge(...array_column($linhas, 4))))))
             ->flatMap(fn ($g) => $g['fontes'])->keyBy('chave')->all();

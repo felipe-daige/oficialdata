@@ -159,8 +159,8 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                         { chave: "iptu", icone: "iptu", titulo: "IPTU", apoio: "Situação Fiscal do Imóvel", estado: "preparo", selo: "Cidade em Preparação", fontes: [], campos: {} },
                         { chave: "cib", icone: "cib", titulo: "Cadastro na Receita", apoio: "Cadastro Imobiliário Brasileiro", estado: cib ? "consultar" : "falta", selo: "R$ 0,50",
                             falta: cib ? null : { campo: "cib", rotulo: "CIB" }, fontes: ["cib_imovel"], campos: {} },
-                        { chave: "riscos", icone: "mapa", titulo: "Riscos do Terreno", apoio: "Desapropriação, Contaminação e Obras", estado: "consultar", selo: "R$ 2,50", fontes: ["protestos"], campos: {} },
-                        { chave: "certidao", icone: "certidoes", titulo: "Certidão da Matrícula", apoio: "Documento Oficial do Cartório", estado: "consultar", selo: "A Partir de R$ 36,72", fontes: ["protestos"], campos: {} },
+                        { chave: "riscos", icone: "mapa", titulo: "Riscos do Terreno", apoio: "Contaminação, Obras e Mais", estado: "consultar", selo: "R$ 2,50", fontes: ["protestos"], campos: {} },
+                        { chave: "certidao", icone: "certidoes", titulo: "Certidão Oficial", apoio: "Direto do Cartório", estado: "consultar", selo: "A Partir de R$ 36,72", fontes: ["protestos"], campos: {} },
                     ].filter(c => imovel !== bensCheios[5].bem_id || !["matricula", "certidao"].includes(c.chave)) } });
                 }
                 if (pathname === "/satelite.svg") return route.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320"><path fill="#5d7a52" d="M0 0h640v320H0z"/><path stroke="#c9c4b8" stroke-width="26" d="M0 210 640 120M230 0l70 320"/></svg>' });
@@ -369,8 +369,8 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 // O preparo não aparece, e o que falta diz o dado. Informar o CIB guarda no imóvel e libera o preço.
                 const oferta = nome => painel.locator("[data-fp-consulta]", { hasText: nome });
                 await oferta("Riscos do Terreno").waitFor();
-                assert.deepEqual(await painel.locator("[data-fp-consulta] b").allInnerTexts(), ["Riscos do Terreno", "Certidão da Matrícula", "Cadastro na Receita"], onde);
-                assert.match(await oferta("Certidão da Matrícula").innerText(), /A Partir de\s+R\$ 36,72/, onde);
+                assert.deepEqual(await painel.locator("[data-fp-consulta] b").allInnerTexts(), ["Riscos do Terreno", "Certidão Oficial", "Cadastro na Receita"], onde);
+                assert.match(await oferta("Certidão Oficial").innerText(), /Desde R\$ 36,72/, onde);
                 assert.ok(await painel.locator(".fqExtra").evaluate(el => [...el.querySelectorAll("*")]
                     .every(f => f.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1)), `${onde}: as consultas do imóvel não vazam`);
                 await foto("bem-falta");
@@ -393,12 +393,16 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 await painel.getByText("Imóvel da União, em uso no nome desta pessoa.").waitFor();
                 assert.equal(await painel.locator(".fqPassos").count() + await painel.getByRole("button", { name: "Ler Matrícula" }).count(), 0, `${onde}: imóvel da União não pede matrícula`);
                 for (let n = 0; n < 2; n++) await painel.getByRole("button", { name: "Próximo Imóvel" }).click();
-                await painel.locator(".fqPrincipal").getByText("A Partir de R$ 11,35").waitFor();
+                await painel.locator(".fqPrincipal").getByText("Desde R$ 11,35").waitFor();
                 await foto("bem-preco");
                 assert.ok(await painel.locator(".fqPrincipal").evaluate(b => b.scrollWidth <= b.clientWidth && [...b.children]
                     .every(f => f.getBoundingClientRect().right <= b.getBoundingClientRect().right)), `${onde}: o preço cabe no botão`);
-                assert.ok(await painel.locator(".fqPrincipal").evaluate(b => b.querySelector(".fqTexto b").getBoundingClientRect().right <= b.querySelector(".fqPreco").getBoundingClientRect().left),
-                    `${onde}: o nome não encosta no preço`);
+                assert.ok(await painel.locator(".fqPreco").evaluateAll(l => l.every(p => p.getClientRects().length === 1 && p.clientHeight < 34)), `${onde}: o preço fica em uma linha`);
+                assert.ok(await painel.locator(".fqPrincipal").evaluate(b => {
+                    const nome = document.createRange();
+                    nome.selectNodeContents(b.querySelector(".fqTexto b"));
+                    return nome.getBoundingClientRect().right < b.querySelector(".fqPreco").getBoundingClientRect().left;
+                }), `${onde}: o nome não encosta no preço`);
                 await fechar();
                 await secao("bens").getByRole("button", { name: "Ver Todos os 18" }).click();
                 await painel.locator(".fqLinha").first().waitFor();

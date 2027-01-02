@@ -6,11 +6,11 @@ const coluna = html => `<span class="fqSelo">${html}</span>`;
 const icone = (nome, icon = window.iconeEstudio) => nome ? `<span class="fqIcone" aria-hidden="true">${icon(nome)}</span>` : "";
 const botao = (classe, atributos, html) => `<button type="button" class="${classe}" ${atributos}>${html}</button>`;
 const texto = (esc, titulo, apoio) => `<span class="fqTexto"><b>${esc(informado(titulo))}</b>${apoio ? `<small>${esc(apoio)}</small>` : ""}</span>`;
-// "A Partir de" vai pequeno, em cima do valor: em uma linha só, o preço não cabe no botão do celular.
+// Na gaveta o preço fica em uma linha só: "Desde" no lugar de "A Partir de", que não cabe no botão do celular.
 function preco(ctx, valor) {
     if (valor == null || valor === "") return "";
-    const [, antes, resto] = String(typeof valor === "number" ? ctx.pecas.dinheiro(valor) : valor).match(/^(A Partir de )?(.*)$/is);
-    return `<span class="fqPreco">${antes ? `<small>${ctx.pecas.esc(antes)}</small>` : ""}${ctx.pecas.esc(resto)}</span>`;
+    const texto = String(typeof valor === "number" ? ctx.pecas.dinheiro(valor) : valor).replace(/^A Partir de /i, "Desde ");
+    return `<span class="fqPreco">${ctx.pecas.esc(texto)}</span>`;
 }
 const atributo = (esc, valor) => esc(String(valor)).replace(/"/g, "&quot;");
 
@@ -102,7 +102,8 @@ function abrirItem(ctx, item, origem, voltar) {
     // Item de uma lista: Anterior e Próximo trocam o conteúdo sem fechar a gaveta.
     const lista = item.lista?.() ?? [], posicao = lista.findIndex(x => x.id === item.id), varios = lista.length > 1 && posicao >= 0;
     const ir = (passo, rotulo) => `<button type="button" class="fqIr" data-fq-ir="${passo}" aria-label="${rotulo}"${lista[posicao + passo] ? "" : " disabled"}>${icone("arrow", icon)}</button>`;
-    const pe = (principal || varios) && bloco((varios ? ir(-1, "Imóvel Anterior") : "") + (principal ? acao(principal) : "") + (varios ? ir(1, "Próximo Imóvel") : ""), varios ? "fqPe fqPeLista" : "fqPe");
+    const setas = varios && bloco(ir(-1, "Imóvel Anterior") + ir(1, "Próximo Imóvel"), "fqSetas");
+    const pe = principal && bloco(acao(principal), "fqPe");
     function executar(e) {
         const passo = Number(e.target.closest("[data-fq-ir]")?.dataset.fqIr);
         if (passo) {
@@ -115,8 +116,11 @@ function abrirItem(ctx, item, origem, voltar) {
     }
     corpo.onclick = executar;
     if (pe) pe.onclick = executar;
+    if (setas) setas.onclick = executar;
     const extra = corpo.querySelector(".fqExtra");
     window.EstudioGaveta.abrir({ tamanho: "menor", titulo: informado(item.titulo), apoio: varios ? `Imóvel ${posicao + 1} de ${lista.length}` : item.apoio, corpo, pe, origem, voltar });
+    // As setas ficam no topo, ao lado de fechar: o botão de baixo usa a largura toda e o preço cabe em uma linha.
+    if (setas) window.EstudioGaveta.el.querySelector('[data-a="close"]').before(setas);
     if (extra) item.extra(extra, { principal: pe?.querySelector(".fqPrincipal"), vigente: () => window.EstudioGaveta.vigente(corpo),
         reabrir: () => abrirItem(ctx, item, origem, voltar) });
 }
