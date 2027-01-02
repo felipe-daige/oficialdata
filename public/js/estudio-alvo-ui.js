@@ -141,8 +141,8 @@ export function listaCandidatos(cand) {
   return `<p class="rot topo">${cand.length === 1 ? "1 Pessoa com Este Nome. É Ela?" : cand.length + " Pessoas com Este Nome. Qual É?"}</p>
     <div class="dados lista">${cand.map((c, i) => `<div class="cand">${identidadeEstudio.letras(c.nome, c.tipo_pessoa)}
       <span class="tx"><b title="${esc(nome(c.nome))}">${esc(nome(c.nome))}</b><small class="num">CPF ${esc(c.documento_formatado || formatar({ tipo: "cpf", valor: c.documento }))}</small>
-      ${idade(c.nascimento) ? `<small>${idade(c.nascimento)}</small>` : ""}</span>
-      <button type="button" class="odBotao" data-escolher="${i}">É Esta</button></div>`).join("")}</div>`;
+      ${c.nascimento ? `<small class="num">${esc([dataBr(c.nascimento), idade(c.nascimento)].filter(Boolean).join(", "))}</small>` : ""}</span>
+      <button type="button" class="odBotao" data-escolher="${i}" aria-label="Escolher ${esc(nome(c.nome))}, CPF ${esc(c.documento_formatado || formatar({ tipo: "cpf", valor: c.documento }))}">Escolher</button></div>`).join("")}</div>`;
 }
 
 export function abrirFicha(id) {

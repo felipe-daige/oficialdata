@@ -439,7 +439,7 @@ async function cenario(width, tema) {
   identidade = { disponivel: false };
   buscaNome = { disponivel: true, preco: 2.5, na_cota: false };
 
-  // Nome: homônimos, É Esta e o nome completo da busca.
+  // Nome: homônimos, Escolher e o nome completo da busca.
   await page.evaluate(() => EstudioAlvos.abrir({ origem: "alvo" }));
   await campo.fill("Marina Teles");
   await etapa("Quem");
@@ -454,6 +454,7 @@ async function cenario(width, tema) {
   assert.match(await g.locator(".rot.topo").first().innerText(), /2 Pessoas com Este Nome. Qual É\?/);
   // Nenhuma é a pessoa: a lista sai, o CPF pode ser digitado e nada é buscado nem cobrado de novo.
   assert.equal(await principal.innerText(), "Nenhuma Destas");
+  assert.match(await g.locator(".cand").first().innerText(), /CPF 529\.982\.247-25\s+\d{2}\/\d{2}\/\d{4}, \d+ anos\s+Escolher/);
   await foto("05-homonimos");
   const buscasNome = posts("/app/consultas/alvos/descobrir-nome").length;
   await principal.click();
