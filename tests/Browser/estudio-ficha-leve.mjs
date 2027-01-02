@@ -157,12 +157,11 @@ for (const [width, height] of larguras([[1366, 768], [1440, 900], [1024, 768], [
             assert.equal(await grupo.locator("summary").getAttribute("aria-expanded"), "true");
             assert.ok(await processos.isVisible());
             await abrirFaltasFicha(page);
-            const grupos = page.locator("#pfFaltas details");
-            assert.ok(await grupos.count() > 1);
-            assert.equal(await grupos.count(), await page.locator("#pfFaltas details[open]").count());
+            // Uma lista só, por categoria e com círculo. Nada de repetir as mesmas fontes embaixo.
+            await page.locator("#pfTelaFalta .frGrupo").first().waitFor();
+            assert.ok(await page.locator("#pfTelaFalta .frGrupo").count() > 1);
+            assert.equal(await page.locator("#pfFaltas, .pfFalta details").count(), 0);
             assert.equal(await page.getByRole("button", { name: "Completar Tudo", exact: true, includeHidden: true }).count(), 0);
-            assert.ok(await page.locator('#pfFaltas [data-completar="dividas"]').isEnabled());
-            for (const selo of (await page.locator("#pfFaltas .pfLinha:visible > .odSelo").all()).slice(0, 5)) assert.ok(await selo.evaluate(seloInteiro));
             await page.goto("http://localhost" + base + "#perfil/4");
             await page.getByText("O Que Você Vai Fazer?", { exact: true }).waitFor();
             assert.equal(await page.locator("[data-pf-objetivo]").count(), 4);

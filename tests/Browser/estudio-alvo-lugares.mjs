@@ -198,18 +198,21 @@ async function cenario(width, tema) {
   await fechar();
   await abrir("#perfil/" + marina.id);
   await abrirCategoriaFicha(p, "vinculos");
-  await p.waitForSelector("#pfV4 .pfLinha [data-achado], #pfV4 .pfItem [data-achado]");
-  assert.equal(await p.locator("#pfV4 details [data-achado]").count(), 2);
-  await p.locator('#pfV4 details [data-valor="111.444.777-35"]').click();
+  // Cada pessoa ou empresa ligada abre no painel, com Adicionar Como Alvo.
+  const adicionar = async nome => {
+    await p.locator('.pfSection[data-categoria="vinculos"] .pfTela').getByRole("button", { name: nome }).first().click();
+    await g.getByRole("button", { name: "Adicionar Como Alvo" }).click();
+  };
+  await adicionar(/Helena Teles/);
   assert.equal(await g.locator('[data-campo="nome"]').inputValue(), "Helena Teles");
-  await conferirOrigem(/Achado em.*Parentes/s);
+  await conferirOrigem(/Achado em.*Vínculo de Marina/s);
   await g.locator(".alvoPrincipal:enabled").waitFor();
   await capturar("02-parente");
   await fechar();
   // A empresa também aparece, fechada, no painel do vínculo.
-  await p.locator(`#pfV4 [data-valor="${empresa}"][data-achado^="Empresas"]`).click();
+  await adicionar(/Atlas Comércio/);
   assert.equal(await campo.inputValue(), empresa);
-  assert.match(await g.locator(".kick").innerText(), /Empresas/);
+  assert.match(await g.locator(".kick").innerText(), /Vínculo de Marina/);
   await g.locator(".alvoPrincipal:enabled").waitFor();
   await capturar("02-empresa");
   await fechar();

@@ -203,7 +203,7 @@ function quadroIdentidade(ctx) {
     const itens = selosDaFicha(ctx).map(({ tom, rotulo, acao }, i) => ({
         id: "registro-" + i, titulo: i ? "Óbito" : ctx.pj ? "Situação do CNPJ" : "Situação do CPF",
         tom: tom === "nao" ? "falta" : tom, rotulo: tom === "nao" ? "Não Consultado" : rotulo.replace(/^(CPF|CNPJ|Empresa) |^Óbito (?=em)/, "").replace(/^Sem Óbito.*/, "Sem Registro"),
-        acao: tom === "nao" ? () => ctx.conferir(i ? "obito" : "cadastro") : acao,
+        acao: tom === "nao" ? origem => ctx.conferirRegistro(i ? ["obito", "obito_registro", "obito_parentescos"] : [ctx.pj ? "cadastro" : "cadastro_pf"], origem) : acao,
         url: (i ? ctx.leitura?.obito : ctx.leitura?.situacao_cpf)?.url, ...(!i && { fonte: ctx.pj ? "cadastro" : "cadastro_pf" }),
     }));
     for (const item of ctx.quadros?.identidade ?? []) {
