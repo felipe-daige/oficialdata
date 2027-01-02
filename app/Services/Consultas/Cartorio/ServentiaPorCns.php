@@ -24,7 +24,7 @@ class ServentiaPorCns
     public function __construct(private CatalogoServentias $catalogo) {}
 
     /** @return array{cns: string, nome: string, cidade: string, uf: string, cartorio: ?int}|null */
-    public function resolver(string $cns): ?array
+    public function resolver(string $cns, bool $rede = true): ?array
     {
         $digitos = (string) preg_replace('/\D/', '', $cns);
         if (strlen($digitos) !== 6) {
@@ -32,7 +32,7 @@ class ServentiaPorCns
         }
         $cnj = Cache::get($chave = 'serventia-cnj:'.$digitos);
         if ($cnj === null) {
-            $cnj = $this->daCnj($digitos);
+            $cnj = $rede ? $this->daCnj($digitos) : null;
             if ($cnj === null) {
                 return null;
             }
@@ -82,11 +82,18 @@ class ServentiaPorCns
         if ($ordinais->count() === 1) {
             return $ordinais[0];
         }
-        if (preg_match('/\b0*(\d{1,2})\s*[ºª°]/u', $nome, $m) && $ordinais->contains((int) $m[1])) {
-            return (int) $m[1];
-        }
+        $escrito = self::ordinalDoNome($nome);
 
-        return null;
+        return $ordinais->contains($escrito) ? $escrito : null;
+    }
+
+    /** O número escrito no nome. Com dois diferentes ("1º serviço notarial da 2ª circunscrição"), nenhum é certo: nulo. */
+    public static function ordinalDoNome(?string $nome): ?int
+    {
+        preg_match_all('/(?<!\d)0*(\d{1,2})\s*[ºª°]/u', (string) $nome, $m);
+        $numeros = array_unique(array_map(intval(...), $m[1]));
+
+        return count($numeros) === 1 ? reset($numeros) : null;
     }
 
     /** "SERVENTIA EXTRAJUDICIAL DE OFICIO ÚNICO" vira "Ofício único de Coribe"; nome próprio fica como a CNJ escreveu. */

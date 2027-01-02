@@ -370,5 +370,14 @@ window.imovelEstudio = (() => {
         }
     }
 
-    return { abrir, cartoesBens };
+    // A gaveta da ficha pede aqui o dado que falta. Ele fica guardado no imóvel, como na página dele.
+    function informar({ consulta, titulo, origem, gravar, pronto }) {
+        formulario({ titulo: "Informar " + consulta.falta.rotulo, apoio: titulo, rotulo: consulta.falta.rotulo, chave: consulta.icone, origem,
+            atual: () => true, salvar: async valor => {
+                const dados = await gravar({ campo: consulta.falta.campo, valor });
+                return () => pronto(dados);
+            } });
+    }
+
+    return { abrir, cartoesBens, informar, editavel: campo => camposEditaveis.has(campo) };
 })();
