@@ -59,7 +59,7 @@ class RendaPresumidaFonte extends FonteSollosBase implements FonteSemComprovante
 
     protected function origemBase(): string
     {
-        return 'Informação de bureau de crédito (base privada). Não é certidão e não substitui a consulta '
+        return 'Informação de bureau de crédito. Não é certidão e não substitui a consulta '
             .'formal ao SPC/Serasa/Boa Vista.';
     }
 

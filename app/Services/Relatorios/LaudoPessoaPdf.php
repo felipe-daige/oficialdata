@@ -95,7 +95,7 @@ class LaudoPessoaPdf
         $laudo = match (true) {
             isset($localizacao['empresas']) => LaudoPessoa::empresas($localizacao['empresas']),
             $doc === DocumentosPessoaApi::CREDITO_COMPLETO => [
-                'creditoReunido' => $localizacao['credito'], 'onde' => 'Bases privadas de crédito e protestos',
+                'creditoReunido' => $localizacao['credito'], 'onde' => 'Bureaus de crédito e protestos',
             ],
             isset($localizacao['credito']) => LaudoPessoa::credito($localizacao['credito'], $empresa),
             isset($localizacao['candidatos']) => LaudoPessoa::candidatos($localizacao['candidatos']),

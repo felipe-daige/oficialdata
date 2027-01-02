@@ -1397,11 +1397,11 @@ class ResultadoDetalhePresenter
         'pgfn_devedores' => 'A Procuradoria-Geral da Fazenda Nacional (PGFN)',
         'cadin_nacional' => 'A base nacional de dívida ativa',
         // Base privada: o aviso de "origem fora do ar" nomeia o bureau, nunca um órgão.
-        'credito_score_pf' => 'O bureau de crédito (base privada)',
-        'credito_score_pj' => 'O bureau de crédito (base privada)',
-        'cadastro_quod' => 'O bureau de crédito Quod (base privada)',
-        'quod_restritivo_acoes' => 'O bureau de crédito Quod (base privada)',
-        'renda_presumida' => 'O bureau de crédito (base privada)',
+        'credito_score_pf' => 'O bureau de crédito',
+        'credito_score_pj' => 'O bureau de crédito',
+        'cadastro_quod' => 'O bureau de crédito Quod',
+        'quod_restritivo_acoes' => 'O bureau de crédito Quod',
+        'renda_presumida' => 'O bureau de crédito',
         'valor_imovel_vendas' => 'A prefeitura, nos dados públicos do ITBI',
         'mapa_propriedade' => 'SICAR, Ibama, ICMBio, Incra, MMA, Funai, INPE, IBGE e Banco Central (via MapBiomas)',
         'ambiental_documento' => 'O Ibama e o ICMBio',
@@ -1447,7 +1447,7 @@ class ResultadoDetalhePresenter
         // "O DETRAN" daria fé pública a quem revende — e é justamente a fé pública que falta aqui.
         'confirmacao_veicular' => 'O registro de veículos consultado por placa',
         // Família AppConsultaAi (fora de venda): base agregada, nunca o órgão nem o revendedor.
-        'serasa' => 'O bureau de crédito Serasa (base privada)',
+        'serasa' => 'O bureau de crédito Serasa',
         'veicular_base_nacional' => 'O registro de veículos consultado por placa',
         'veicular_buskar_total' => 'O registro de veículos consultado por placa',
         'veicular_recall' => 'O registro de veículos consultado por placa',

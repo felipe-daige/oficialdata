@@ -126,7 +126,7 @@ it('expõe a falha da base sem transformar a falta de resposta em ausência de n
 
     expect(leituraDaPessoa($id)['credito'])->toMatchArray([
         'score' => null, 'negativacoes' => null, 'renda' => null, 'zona' => null, 'scores' => [], 'itens' => [], 'protestos' => 'falta',
-        'bases' => [['base' => 'boavista', 'nome' => 'Boa Vista', 'fonte' => $fonte, 'estado' => 'falha',
+        'bases' => [['base' => 'boavista', 'nome' => 'Boa Vista', 'fonte' => $fonte, 'estado' => 'falha', 'quantidade' => null,
             'url' => route('app.consulta.lote.show', ['id' => $lote->id]).'?fonte='.$fonte]],
     ]);
 });
@@ -193,7 +193,7 @@ it('informa a consulta de protestos mesmo sem dados de bureau', function (array 
     guardarParaLeitura($this->titular, 'protestos', $dados);
 
     expect(leituraDaPessoa($id)['credito'])->toMatchArray(['protestos' => $estado, 'negativacoes' => null,
-        'bases' => [['base' => 'boavista', 'nome' => 'Boa Vista', 'fonte' => 'credito_score_pf', 'estado' => 'falta', 'url' => null]],
+        'bases' => [['base' => 'boavista', 'nome' => 'Boa Vista', 'fonte' => 'credito_score_pf', 'estado' => 'falta', 'quantidade' => null, 'url' => null]],
     ]);
 })->with([
     [['protestos' => ['status' => 'Negativa', 'nada_consta' => true, 'total_registros' => 0]], 'respondeu'],

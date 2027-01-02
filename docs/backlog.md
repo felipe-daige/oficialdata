@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 02/01/2027 | [Gaveta do score por base, Bureau de Crédito e Garantia-Safra em Bens](produtos/investigacao/README.md#log-de-progresso).
 - [x] 02/01/2027 | [Consulta de origem em cada bloco de dívida](produtos/investigacao/README.md#log-de-progresso), com órgão, dia e comprovante.
 - [x] 02/01/2027 | [Dívidas do resultado em um bloco por fonte](produtos/investigacao/README.md#log-de-progresso), com cabeçalho maior e cada registro em uma linha.
 - [x] 02/01/2027 | [CADIN de São Paulo](produtos/investigacao/README.md#log-de-progresso): estadual fora de venda e municipal com pendências e onde regularizar.

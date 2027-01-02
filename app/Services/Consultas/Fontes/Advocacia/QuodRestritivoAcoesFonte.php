@@ -43,7 +43,7 @@ final class QuodRestritivoAcoesFonte extends FonteSollosBase implements FonteSem
 
     protected function origemBase(): string
     {
-        return 'Base privada de crédito Quod. Não é certidão. A cobertura das ações é restrita a cobranças.';
+        return 'Bureau de crédito Quod. Não é certidão. A cobertura das ações é restrita a cobranças.';
     }
 
     protected function mapearSucesso(array $resultados): array

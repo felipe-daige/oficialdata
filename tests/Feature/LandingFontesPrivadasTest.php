@@ -10,7 +10,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 it('oculta bases privadas nos catálogos públicos e preserva o catálogo autenticado', function () {
-    $privadas = array_keys(array_filter(config('advocacia.esferas'), fn ($esfera) => $esfera === EsferaFonte::PRIVADA));
+    $privadas = array_keys(array_filter(config('advocacia.esferas'), fn ($esfera) => in_array($esfera, [EsferaFonte::PRIVADA, EsferaFonte::BUREAU], true)));
     expect($privadas)->not->toBeEmpty();
     $cards = json_encode(ResumoFontesPublicas::catalogoPublico());
     $apis = app(CatalogoApiService::class);

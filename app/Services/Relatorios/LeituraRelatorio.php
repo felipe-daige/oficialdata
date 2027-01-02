@@ -92,7 +92,7 @@ class LeituraRelatorio
 
         if (($fatos['tipo'] ?? null) === 'completo') {
             $c = (array) ($fatos['credito'] ?? []);
-            $partes[] = 'Crédito (base privada): '.($c['negativacoes'] ?? 'indeterminado').'. Score: '.($c['score'] ?? 'não informado').'. Renda presumida: '.($c['renda'] ?? 'não informada').'. Score baixo não significa negativação; renda estimada não comprova capacidade de pagamento. Esses dados não alteram o semáforo da diligência oficial.';
+            $partes[] = 'Crédito (bureau): '.($c['negativacoes'] ?? 'indeterminado').'. Score: '.($c['score'] ?? 'não informado').'. Renda presumida: '.($c['renda'] ?? 'não informada').'. Score baixo não significa negativação; renda estimada não comprova capacidade de pagamento. Esses dados não alteram o semáforo da diligência oficial.';
         }
 
         return implode("\n\n", $partes);
