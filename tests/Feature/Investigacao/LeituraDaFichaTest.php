@@ -105,7 +105,7 @@ it('usa os cortes do parecer de locação e conserva a faixa publicada no score'
     expect($credito)->toMatchArray(['score' => $valor, 'faixa' => 'Regular', 'zona' => $zona])
         ->and($credito['scores'])->toBe([[
             'base' => 'boavista', 'nome' => 'Boa Vista', 'fonte' => $fonte, 'valor' => $valor,
-            'minimo' => $escala['score_minimo'] ?? null, 'maximo' => $escala['score_maximo'] ?? null,
+            'minimo' => $escala['score_minimo'] ?? ($zona ? 0 : null), 'maximo' => $escala['score_maximo'] ?? ($zona ? 1000 : null),
             'faixa' => 'Regular', 'motivo' => 'Motivo da base', 'zona' => $zona, 'data' => '30/12/2026', 'url' => $url,
         ]]);
 })->with([
@@ -113,7 +113,9 @@ it('usa os cortes do parecer de locação e conserva a faixa publicada no score'
     [301, ['score_minimo' => 0, 'score_maximo' => 1000], 'medio'],
     [500, ['score_minimo' => 0, 'score_maximo' => 1000], 'medio'],
     [501, ['score_minimo' => 0, 'score_maximo' => 1000], 'bom'],
-    [412, [], null],
+    [245, [], 'baixo'],
+    [412, [], 'medio'],
+    [1200, [], null],
     [412, ['score_minimo' => 0, 'score_maximo' => 800], null],
 ]);
 
@@ -590,4 +592,16 @@ it('completa muitos números com uma consulta, sem promover o ativo padrão nem 
         ->and($pagina['detalhados'])->toBe(25)
         ->and($pagina['itens'][0])->toMatchArray(['ato_em' => '2025-04-05', 'ato' => null, 'ativo' => null])
         ->and($pagina['itens'][24])->toMatchArray(['ato_em' => '2025-04-04', 'ato' => 'Ato anterior', 'ativo' => null]);
+});
+
+it('pede atenção para a faixa Ruim e não presume a escala da Serasa', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $this->actingAs($admin);
+    $id = pessoaParaLeitura($admin);
+    guardarParaLeitura($admin, 'credito_score_pf', ['credito_score_pf' => ['status' => 'Negativa', 'nada_consta' => true, 'score' => 245, 'score_faixa' => 'Ruim']]);
+    guardarParaLeitura($admin, 'serasa', ['serasa' => ['status' => 'Negativa', 'nada_consta' => true, 'score' => 2]]);
+
+    $credito = leituraDaPessoa($id)['credito'];
+    expect($credito)->toMatchArray(['score' => 245, 'maximo' => 1000, 'faixa' => 'Ruim', 'zona' => 'baixo', 'atencao' => true])
+        ->and(array_column($credito['scores'], 'zona', 'base'))->toBe(['boavista' => 'baixo', 'serasa' => null]);
 });

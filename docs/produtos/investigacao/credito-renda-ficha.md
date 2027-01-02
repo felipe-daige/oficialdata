@@ -21,7 +21,7 @@ A aba mostrava números soltos em dois cartões e terminava em Ver Consulta. Ela
 ## Tela
 
 1. **Título:** `Score Médio, 3 Negativações`. Sem score, só as negativações. Sem nada, `Crédito Não Consultado`.
-2. **Score:** logo e nome da base, `Faixa {nome original}, de 0 a 1.000`, barra sempre com vermelho, amarelo e verde e o número marcado na zona. Zonas: Baixo até 300, Médio até 500, Bom acima, os cortes de `ParecerLocacao`. A zona segue o número; a faixa da base aparece com o nome dela. Escala diferente de 0 a 1.000 ou desconhecida: o número aparece sem barra. O toque abre Score por Base.
+2. **Score:** logo e nome da base, `Faixa {nome original}, de 0 a 1.000`, barra sempre com vermelho, amarelo e verde e o número marcado na zona. Zonas: Baixo até 300, Médio até 500, Bom acima, os cortes de `ParecerLocacao`. A zona segue o número; a faixa da base aparece com o nome dela. A Boa Vista devolve só o número, e vale a escala dela, de 0 a 1.000. Outra base sem escala, ou com escala diferente: o número aparece sem barra. O toque abre Score por Base.
 3. **Renda:** `Renda Presumida`, valor e `Cabe até {30%} por mês`. Ao lado, campo **Testar Aluguel ou Parcela** com a resposta no botão, que abre o teste. Empresa mostra Faturamento Presumido, sem teste. Sem renda, o cartão não aparece.
 4. **Negativações** (esquerda): total, e por linha credor, há quanto tempo e valor. Até 3 linhas e **Ver Todas**. **Próximos Passos** (direita): até 3 atalhos grátis, só quando há dado na ficha: Achar um Fiador, Ver Quem Já Cobra na Justiça, Ver Bens em Garantia. Um lado vazio cede a largura ao outro.
 5. **Falta Consultar:** a barra que já existe é a única entrada de venda no fim da tela.
@@ -75,4 +75,5 @@ Os campos atuais continuam. Entram:
 
 - [x] 02/01/2027 | Especificação e [plano](credito-renda-ficha-plano.md).
 - [x] 02/01/2027 | Servidor, tela e gavetas, com testes em 1366, 1024, 390 e 320 px, claro e escuro.
-- [ ] Aprovação e entrada no ar.
+- [x] 02/01/2027 | No ar (#1032).
+- [x] 02/01/2027 | A barra passa a aparecer com a resposta real da Boa Vista, que não traz a escala, e a faixa Ruim pede atenção.
