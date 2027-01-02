@@ -212,6 +212,14 @@ it('acha o cartório pelo código e libera a matrícula, e não oferece matrícu
         ->and($consultas['riscos']['fontes'])->toHaveCount(5);
 });
 
+it('mostra a cidade do imóvel da União pelo começo do RIP', function (string $rip, ?string $cidade) {
+    $bem = BemEncontrado::create(['user_id' => $this->admin->id, 'alvo_tipo' => 'participante', 'alvo_documento' => '52998224725',
+        'tipo' => App\Support\Bem::TIPO_IMOVEL_UNIAO, 'identificador' => $rip, 'descricao' => 'Rua Um, 10', 'fonte' => 'spu_dados_imoveis',
+        'confianca' => App\Support\Bem::CONFIANCA_REGISTRO_OFICIAL, 'detalhes' => ['rip' => $rip]]);
+    $fatos = collect($this->getJson(ESTUDIO_IMOVEIS_URL."/imovel/{$bem->id}")->assertOk()->json('fatos'))->pluck('valor', 'rotulo');
+    expect($fatos['Cidade'] ?? null)->toBe($cidade);
+})->with([['2531 0046503-39', 'Recife/PE'], ['0921.0009888-80', 'São Luís/MA'], ['2531', null], ['0000 0000000-00', null]]);
+
 it('isola contas e cidades com número igual e recusa escrita em acesso de leitura', function () {
     [$campinas] = leituraImovelEstudio($this->admin);
     [$itapeva] = leituraImovelEstudio($this->admin, [
