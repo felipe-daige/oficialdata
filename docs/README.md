@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-22
+atualizado: 2027-01-01
 owner: Claude
 tags: [documentacao, convencao, indice]
 ---
@@ -225,6 +225,7 @@ envelope, códigos, params com grafia exata) · `smokes.md` (o que já foi prova
 | [`produtos/colaboracao.md`](produtos/colaboracao.md) | Tarefas opcionais, conversas, delegação, revisão e avisos da equipe |
 | [`produtos/kyc-empresa.md`](produtos/kyc-empresa.md) | KYC de empresa por CNPJ, na API e na tela, só admin até o smoke pago |
 | [`produtos/quanto-vale.md`](produtos/quanto-vale.md) | Preço de apartamento pelas vendas do ITBI, para a Ficha do Imóvel |
+| [`produtos/leiloes.md`](produtos/leiloes.md) | Leilões de imóveis na capital paulista para a Ficha do Imóvel |
 | [`produtos/leitura-matricula.md`](produtos/leitura-matricula.md) | Leitura da matrícula por IA, com titulares, cadeia de donos, ônus e acesso pelo Estúdio |
 | [`produtos/consulta-cnpj/`](produtos/consulta-cnpj/README.md) | Consulta CNPJ/CPF por fonte + monitoramento contínuo |
 | [`produtos/consulta-publica/`](produtos/consulta-publica/README.md) | `/consulta` — dossiê de CNPJ grátis, sem login, com export e modal do catálogo |

@@ -1,0 +1,40 @@
+---
+status: em-andamento
+atualizado: 2027-01-01
+owner: OficialData
+tags: [produtos, ficha-do-imovel, leiloes, sao-paulo, itbi]
+---
+
+# Leilões de imóveis na capital paulista
+
+A Ficha do Imóvel consulta o mapa por [GET /v1/leiloes/sao-paulo](../plataforma/api/relatorios.md#leilões-de-são-paulo). A leitura usa a última publicação de cada fonte e retira as praças vencidas no instante do pedido. A fonte continua no resumo com total zero quando todos os seus anúncios venceram.
+
+## Carga e recuperação
+
+- `php artisan leiloes:sync` percorre Mega Leilões e Zuk. Para repetir apenas uma, use `php artisan leiloes:sync mega` ou `php artisan leiloes:sync zuk`. O comando retorna falha se alguma fonte falhar e tenta as demais.
+- `LEILOES_ATIVO` controla a agenda e começa desligado. Com a agenda ativa, a Mega está marcada para 05:45 e a Zuk para 05:55 de São Paulo (08:45 e 08:55 UTC). As coletas usam uma trava comum. Os horários ficam em `AgendaCargas`.
+- O navegador respeita as restrições de cada fonte. HTTP 403 ou 429 encerra a coleta da fonte. A Zuk respondeu 429 com um segundo entre páginas e aceitou seis (cerca de 13 minutos por carga). As páginas de bairro só são abertas na zona que encheu a listagem. Página com erro entra na contagem de falhas. Anúncio encerrado, suspenso, de teste ou de outro município fica fora do mapa.
+- Mais de 20% de erros, menos anúncios distintos que o mínimo da fonte ou queda superior a `leiloes.queda_maxima` preservam a publicação anterior. Consulte `erro` em `rfb.lista_publica_carga` para a tentativa e `data.fontes` para a idade do que está disponível.
+- Cada carga aprovada cria uma tabela no [banco rfb](../plataforma/schema.md). A troca da view e a conclusão do registro de carga acontecem juntas. A versão representa o instante UTC da publicação.
+
+## Posição e referência
+
+O GeoSampa recebe o SQL municipal separado em setor, quadra e lote. Quando o lote da unidade falta, a busca confere rua e número na quadra e, em último caso, marca o centro da quadra. Sem SQL, aceita a porta apenas se todos os resultados estiverem na mesma quadra. Se a porta não existe na camada, usa a vizinha mais próxima da mesma rua (até 60 números) como ponto aproximado, desde que a rua caia em um só setor. O ponto representa o centro da caixa dos polígonos. Uma falha deixa a posição vazia para nova tentativa na próxima carga. A posição conhecida vale enquanto o endereço e o contribuinte do anúncio coincidirem.
+
+O cálculo exige apartamento com área total e descarta parte ideal, nua-propriedade, usufruto e venda de direitos. O [ITBI de São Paulo](quanto-vale.md) usa área construída, incluindo áreas comuns. Sem CEP, a rua normalizada e o número precisam apontar para um único CEP na base de vendas.
+
+1. Prédio segue a regra do Quanto vale, com o CEP, número e área total.
+2. Rua usa o mesmo CEP, vendas dos últimos 12 meses com área entre 85% e 115% da anunciada e pelo menos cinco vendas. A mediana dos preços por m² determina o valor central e os fatores de `leiloes.rua.faixa` determinam a faixa.
+
+A referência é calculada durante a carga e pode faltar. O nível rua admite outros prédios. A área exibida prioriza privativa, depois total e terreno. Os dados publicados se limitam a fatos do imóvel, condições de venda e link canônico. A coleta descarta HTML, narrativas, pessoas, contatos e processos.
+
+## Validação
+
+- [x] Implementar carga, posição, referência, API e cenários de teste com HTTP simulado e schema PostgreSQL isolado.
+- [x] Ler as duas fontes de verdade sem gravar na base: Mega 119 de 119 e Zuk 108 de 112 (as quatro restantes são venda direta, sem data). Posição em 214 de 227. Referência pelo ITBI em 32 apartamentos.
+- [ ] Primeira carga em produção, conferência do mapa na Ficha e só então `LEILOES_ATIVO=true`.
+- [ ] Revisar a referência do prédio quando as vendas de mesma área divergem muito: a mediana por m² pode ficar acima das vendas recentes.
+
+## Log
+
+- 01/01/2027 — Carga por fonte, localização pelo GeoSampa e referência pelo ITBI na API privada da Ficha. Conferência com anúncios reais: alertas de direitos do fiduciante ou do promissário, metade ideal e nua-propriedade descritos fora do título, modalidade da Zuk pelo vendedor e área construída.

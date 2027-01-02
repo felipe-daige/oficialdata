@@ -252,6 +252,8 @@ Route::prefix('v1')
         | `api.relatorios.contas`. Sem `api.escopo`: não são do catálogo, e o controller exige conta
         | listada e token de todas as APIs. A idempotência é a `referencia` do parceiro, gravada no pedido.
         */
+        Route::get('/leiloes/sao-paulo', \App\Http\Controllers\Api\V1\LeiloesApiController::class)->name('leiloes.sao-paulo');
+
         Route::controller(\App\Http\Controllers\Api\V1\RelatoriosApiController::class)->name('relatorios.')->group(function () {
             Route::post('/orcamento/relatorio-{tipo}', 'orcar')->where('tipo', 'imovel|bens|inquilino')->name('orcar');
             Route::post('/andamentos', 'andamentos')->name('andamentos');
