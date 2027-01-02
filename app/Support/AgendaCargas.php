@@ -44,6 +44,9 @@ final class AgendaCargas
         'lista_itbi_sao_paulo' => '0 8 * * 2',
         'lista_itbi_belo_horizonte' => '20 8 * * 2',
         'lista_itbi_porto_alegre' => '40 8 * * 2',
+        // Após o ITBI, com uma trava compartilhada no comando para coletas longas.
+        'lista_leiloes_mega' => '45 8 * * *',
+        'lista_leiloes_zuk' => '55 8 * * *',
     ];
 
     public static function cron(string $base): string

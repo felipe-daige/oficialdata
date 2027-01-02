@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-12-31
+atualizado: 2027-01-01
 owner: Felipe
 tags: [plataforma, api, relatorios, ficha-do-imovel]
 ---
@@ -21,6 +21,21 @@ liberada e token `consultas:todas`. Outra conta recebe `403`. Listas vazias = fe
 - `API_RELATORIOS_ISENTAS_TETO_DIA` (padrão 500): reais de cartório por dia de São Paulo, por conta
   isenta. Sem débito não há saldo que limite um token vazado; este é o limite. Pedido que falhou conta.
 - `API_RELATORIOS_MARCA_FICHA`: contas que podem pedir PDFs de relatórios e consultas avulsas de pessoa com `marca: ficha`.
+
+## Leilões de São Paulo
+
+`GET /v1/leiloes/sao-paulo` usa o mesmo acesso dos documentos da Ficha. A conta precisa estar em `API_RELATORIOS_CONTAS` e `API_RELATORIOS_ISENTAS`, com API liberada e token `consultas:todas`. A leitura é gratuita e dispensa referência de pedido. A rota fica fora do catálogo e do sitemap.
+
+HTTP 200 com `header.billable=false`, `header.price=0` e `data_count` igual ao número de anúncios abertos. Neste endpoint `data` é o objeto do mapa. Antes da primeira publicação a resposta tem este conteúdo em `data`.
+
+```json
+{"cidade":"São Paulo","uf":"SP","atualizado_em":null,"fontes":[],"leiloes":[]}
+```
+
+- `atualizado_em` é a publicação mais recente em UTC. Cada item de `fontes` traz `chave` (`mega` ou `zuk`), `nome`, `total` ainda aberto e `atualizado_em` da própria fonte.
+- Cada item de `leiloes` traz `id` (fonte e código separados por hífen), `fonte`, `leiloeiro`, `url`, `titulo`, `tipo`, `modalidade`, `endereco`, `logradouro`, `numero`, `complemento`, `bairro`, `cep`, `lat`, `lon`, `posicao` (`lote` ou `quadra`), `area` em m², `area_tipo` (`privativa`, `total` ou `terreno`), `datas`, `avaliacao`, `ocupacao`, `alertas` e `referencia`. Campos indisponíveis vêm como `null`.
+- `datas` mantém apenas praças vigentes ou futuras, com `ordem`, `data` ISO 8601 com fuso e `valor` em reais. Um anúncio sai da lista ao vencer a última praça.
+- `alertas` admite `parte_ideal`, `nua_propriedade`, `usufruto`, `direitos` e `so_condominos`. A [referência pelo ITBI](../../produtos/leiloes.md) é nula ou contém `nivel` (`predio` ou `rua`), `valor_m2`, `valor`, `minimo`, `maximo` em reais, `vendas` (quantidade) e `dados_ate` (AAAA-MM-DD).
 
 ## Crédito Completo para a Ficha
 
@@ -757,6 +772,8 @@ Para o parceiro mostrar a tela dele sem abrir o PDF. Tudo opcional: relatório m
   Relatório gravado antes traz `detalhe: null`.
 
 ## Log
+
+- 2027-01-01: mapa de leilões da capital paulista para a Ficha, com datas filtradas a cada leitura.
 
 - 2026-12-31: Kit do PA passa a pedir UF de nascimento e nacionalidade brasileira para CPF quando a cível do TJPA estiver liberada.
 

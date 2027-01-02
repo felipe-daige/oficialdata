@@ -1,0 +1,30 @@
+<?php
+
+use App\Services\Leiloes\MegaLeiloes;
+use App\Services\Leiloes\ZukLeiloes;
+
+return [
+    'ativo' => env('LEILOES_ATIVO', false),
+    'fontes' => [
+        'mega' => [
+            'classe' => MegaLeiloes::class,
+            'hosts' => ['www.megaleiloes.com.br'],
+            'proibidos' => ['/login'],
+            'queries_proibidas' => ['pagina-habilitados', 'pagina-lances'],
+            'minimo' => 50,
+            'pausa' => 1,
+        ],
+        'zuk' => [
+            'classe' => ZukLeiloes::class,
+            'hosts' => ['www.portalzuk.com.br'],
+            'proibidos' => ['/ajax-lote', '/ajax-modal', '/edital', '/auditorio-virtual', '/minha-conta'],
+            'queries_proibidas' => [],
+            'minimo' => 20,
+            // Com 1 s a Zuk respondeu 429 em 01/01/2027.
+            'pausa' => 6,
+        ],
+    ],
+    'queda_maxima' => 0.5,
+    'rua' => ['minimo' => 5, 'faixa' => [0.75, 1.33]],
+    'geosampa' => ['url' => 'https://wfs.geosampa.prefeitura.sp.gov.br/geoserver/ows', 'timeout' => 20],
+];
