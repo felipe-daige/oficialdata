@@ -995,13 +995,13 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
   });
 
   // #consulta/{id} é sempre a tela por pessoa. Com a fonte, abre nela o detalhe daquela fonte.
-  function verConsulta(id, fonte, { voltar, pessoa, casoId, fichaNaGaveta, fundo, manterCena } = {}) {
+  function verConsulta(id, fonte, { voltar, pessoa, casoId, fichaNaGaveta, fundo, manterCena, naFonte } = {}) {
     deixar();
     gravar(id, fonte, fundo);
     casoAtual = Number.isSafeInteger(casoId) && casoId > 0 ? casoId : undefined;
     // Em andamento, a tela de processamento de sempre, pelo mesmo caminho do histórico.
     const emAndamento = () => verResultado({ url: new URL(caminho(id), location.origin), voltar, casoId: casoAtual, fichaNaGaveta, daConsulta: true });
-    return resultado.abrir(id, { voltar, pessoa, fonte, casoId: casoAtual, fichaNaGaveta, emAndamento, manterCena });
+    return resultado.abrir(id, { voltar, pessoa, fonte, casoId: casoAtual, fichaNaGaveta, emAndamento, manterCena, naFonte });
   }
 
   // Fonte tocada na tela por pessoa: lote de uma pessoa com tela própria da família abre essa tela;
@@ -1013,6 +1013,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
     };
     gravar(info.id, info.fonte);
     const familia = info.fonte === nacional ? "processos" : familias?.familiaDoCatalogo(semUf(info.fonte), info.pj ? "PJ" : "PF");
+    // Da ficha, a dívida ou a certidão tocada abre sozinha: a tela da família juntaria todas as fontes do lote.
+    if (info.naFonte && info.folha && ["dividas", "certidoes"].includes(familia)) return info.folha(lista);
     if (info.unicaPessoa && temDetalhe(familia)) {
       return verResultado({
         url: new URL(caminho(info.id) + "?fonte=" + encodeURIComponent(info.fonte), location.origin), fonte: info.fonte,
@@ -1173,7 +1175,8 @@ window.estudioLotes = function (gaveta, icone, reabrir, invalidar, pedirMatricul
         if (info.regra === "fonte" && info.folha) return info.folha();
         // Ao fechar, a ficha que ficou por baixo relê o histórico.
         if (pessoa) resultadoVisto = info.pessoaId;
-        return verConsulta(id, undefined, { voltar, casoId: info.casoId, fichaNaGaveta, pessoa });
+        // A linha de uma fonte na ficha abre aquela fonte.
+        return verConsulta(id, info.naFonte ? fonte : undefined, { voltar, casoId: info.casoId, fichaNaGaveta, pessoa, naFonte: info.naFonte });
       }
       if (temDetalhe(lote.familia) && !lote.dados.erro) lote.dados.detalhe = await lerDetalhe(lote, leitura.signal);
       if (!atual()) return;

@@ -135,6 +135,7 @@ it('parecer vermelho em cada gatilho grave', function (array $troca, string $tre
     'cheque sem fundo' => [['ccf' => ['situacao' => 'positiva']], 'Cheque'],
     'negativação ≥ aluguel' => [['credito' => ['situacao' => 'positiva', 'negativacoes' => 1, 'valor_negativado' => 2500.0]], 'Negativa'],
     'score de alto risco pela faixa' => [['credito' => ['score' => 600, 'faixa' => 'Baixo']], 'Score'],
+    'score de alto risco pela faixa Ruim' => [['credito' => ['score' => 245, 'faixa' => 'Ruim']], 'Score'],
     'score de alto risco pelo número' => [['credito' => ['score' => 250]], 'Score'],
     'CPF irregular' => [['cadastral_irregular' => 'titular falecido'], 'titular falecido'],
     'falência' => [['itens' => [['chave' => 'certidao_tjsp_falencias', 'rotulo' => 'Falência TJSP', 'grupo' => 'tj_falencia', 'situacao' => 'positiva']]], 'Falência'],

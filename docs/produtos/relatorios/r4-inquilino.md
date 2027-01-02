@@ -184,7 +184,7 @@ CPF/CNPJ inexistente: estorno total.
 
 | Parecer | Gatilho (qualquer um) |
 |---|---|
-| 🔴 **Alto risco** | processo de despejo/cobrança de aluguel como réu; CCF positivo; negativação ativa somando ≥ 1 aluguel; score na faixa de alto risco da origem; CPF/CNPJ irregular ou óbito; falência |
+| 🔴 **Alto risco** | processo de despejo/cobrança de aluguel como réu; CCF positivo; negativação ativa somando ≥ 1 aluguel; score na faixa de alto risco da origem (Baixo ou Ruim); CPF/CNPJ irregular ou óbito; falência |
 | 🟡 **Aprovar com garantia** | renda presumida < 3× o aluguel; score na faixa intermediária; protesto (qualquer); dívida ativa (CADIN/PGFN); negativação abaixo de 1 aluguel; outro processo cível como réu; fonte que não respondeu |
 | 🟢 **Aprovar** | nada acima, todas as fontes de crédito responderam e renda ≥ 3× o aluguel |
 

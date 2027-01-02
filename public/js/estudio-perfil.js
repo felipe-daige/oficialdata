@@ -1663,7 +1663,7 @@ export function createProfile({
             abrirResultado(url, origem, voltar) {
                 const destino = new URL(url, location.href);
                 if (/^\/app\/consulta\/lote\/\d+\/?$/.test(destino.pathname))
-                    return consultarPessoa({ resultado: destino.href, fonte: destino.searchParams.get("fonte") || undefined, origem, voltar });
+                    return consultarPessoa({ resultado: destino.href, fonte: destino.searchParams.get("fonte") || undefined, naFonte: destino.searchParams.has("fonte"), origem, voltar });
                 if (destino.origin === location.origin) location.assign(destino);
                 else window.open(destino, "_blank", "noopener");
             },
@@ -2121,9 +2121,31 @@ export function createProfile({
             marcarVisita();
         }
 
+        // A fonte sem ocorrência ou sem resposta cabe em um painel curto. A que trouxe registro abre nela mesma.
+        function abrirFonte(id, origem) {
+            const url = resultadosDoQuadro.get(id), h = results.get(id.slice(2));
+            const linha = Object.values(ctx.quadros).flat().find(l => l.id === id);
+            const falhou = !!h && h.estado !== "Consulta em andamento" && semResposta(h);
+            if (!linha || !falhou && linha.rotulo !== "Nada Consta") return ctx.abrirResultado(url, origem);
+            const categoria = origem.closest("[data-categoria]")?.dataset.categoria;
+            const voltar = () => abrirFonte(id, origem), completa = new URL(url, location.href);
+            completa.search = "";
+            const comprovante = !falhou && !h.comprovante_estado && h.comprovante_url;
+            partes.abrirItem(ctx, { ...linha, chave: h.chave, fonte: h.chave, apoio: linha.orgao, selo: [linha.tom, linha.rotulo],
+                topo: `<p class="fqFrase">${falhou ? "A fonte não respondeu de forma conclusiva. Isso não quer dizer que não há registro."
+                    : "Esta fonte não apontou registro na data da consulta."}</p>`,
+                dados: [["Resposta", linha.rotulo], ["Consultado em", h.consultado_em?.slice(0, 10)]],
+                acoes: [
+                    comprovante && { titulo: "Abrir Comprovante", icone: "doc", principal: true, fazer: () => window.open(comprovante, "_blank", "noopener") },
+                    { titulo: falhou ? "Tentar de Novo" : "Consultar de Novo", icone: "renovar", principal: falhou, preco: ctx.precoDe([h.chave]),
+                        fazer: b => ctx.consultar({ familia: categoria, fonte: h.chave, voltar }, b) },
+                    { titulo: "Ver Consulta Completa", icone: "list", apoio: "Todas as fontes pedidas junto", principal: !falhou && !comprovante, fazer: b => ctx.abrirResultado(completa.href, b, voltar) },
+                ].filter(Boolean) }, origem, null, categoria);
+        }
+
         $("#pfV4").addEventListener("click", event => {
             const doQuadro = event.target.closest("[data-fq-abre]")?.dataset.fqAbre;
-            if (resultadosDoQuadro.has(doQuadro)) return ctx.abrirResultado(resultadosDoQuadro.get(doQuadro), event.target.closest("button"));
+            if (resultadosDoQuadro.has(doQuadro)) return abrirFonte(doQuadro, event.target.closest("button"));
             const botao = event.target.closest("[data-pf-ir], [data-pf-limite], [data-pf-objetivo], [data-pf-atencao], [data-pf-anotar], [data-pf-falar], [data-pf-buscar], #pfNovas, #pfConta");
             if (!botao) return;
             if (botao.dataset.pfFalar) return telas.capa.aoFalar(ctx, botao.dataset.pfFalar, botao);

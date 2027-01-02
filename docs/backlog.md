@@ -5,9 +5,12 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 02/01/2027 | [Linha de uma fonte na ficha abre aquela fonte](produtos/investigacao/README.md#log-de-progresso), não o resumo da consulta inteira.
+- [x] 02/01/2027 | [Nenhuma Destas nos homônimos de Adicionar Alvo](produtos/investigacao/README.md#log-de-progresso).
 - [ ] 02/01/2027 | [Assunto anterior na ficha](produtos/investigacao/README.md#minha-conta), no computador e no celular. Falta publicar.
 - [x] 02/01/2027 | [Atalho por CPF em Adicionar Alvo e selo Recomendada em uma linha no celular](produtos/investigacao/README.md#log-de-progresso).
 - [x] 02/01/2027 | [Crédito e Renda na ficha](produtos/investigacao/credito-renda-ficha.md): score em três cores, teste de aluguel, gavetas e atalhos. No ar.
+- [x] 02/01/2027 | Parecer de locação trata a faixa Ruim da Boa Vista como alto risco. Antes, ela passava como boa.
 - [ ] 01/01/2027 | [Leilões da capital paulista](produtos/leiloes.md) — validar a carga e a API privada da Ficha antes de ativar a agenda.
 - [x] 01/01/2027 | [PDF do Quanto vale](produtos/quanto-vale.md#log) mostra o prédio e a prefeitura certa, sem o CNPJ da conta.
 - [x] 01/01/2027 | [Quanto vale: preço de apartamento pelas vendas do ITBI](produtos/quanto-vale.md) em São Paulo, Belo Horizonte e Porto Alegre, pela API da Ficha.

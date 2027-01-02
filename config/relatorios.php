@@ -99,7 +99,7 @@ return [
         // Faixa do score (§5). O #49 devolve texto às vezes ("REGULAR"); o #88 só o número (0–1000).
         // O texto da origem prevalece; sem ele, o número decide (decisão de 2026-10-07).
         'score' => [
-            'faixas_alto_risco' => ['Baixo'],
+            'faixas_alto_risco' => ['Baixo', 'Ruim'],
             'faixas_intermediarias' => ['Regular', 'Médio'],
             'alto_risco_ate' => 300,
             'intermediario_ate' => 500,
