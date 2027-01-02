@@ -67,7 +67,7 @@ Desenho clicável: https://claude.ai/artifact/LXAChf6T7F8nuCWdHP4zm1
 
 ## Gavetas
 
-- **Contato:** abre com a conclusão e os motivos: **Vale Tentar Primeiro** (visto há menos de um ano, em mais de uma fonte e sem outra pessoa usando), **Vale Tentar** ou **Deixe por Último** (também usado por outra pessoa). Depois, Tentativas, Quem Informou, Também Usado por e as ações, com Criar Tarefa e Limpar Marcação. Anterior e Próximo dentro do tipo. O pé repete a ação principal.
+- **Contato:** abre com a conclusão e os motivos: **Vale Tentar Primeiro** (visto há menos de um ano, em mais de uma fonte e sem outra pessoa usando) ou **Deixe por Último** (valor incompleto). Antes dela vem o aviso de quem mais usa o contato. Depois, Tentativas, De Onde Veio e as ações, com Criar Tarefa e Limpar Marcação. Anterior e Próximo dentro do tipo. O pé repete a ação principal.
 - **Endereço:** o mesmo, com Do Alto e Da Rua no topo, outros da mesma cidade e **Ver se o Imóvel É Próprio**, que leva a Bens.
 - **Ver Todos os Telefones:** filtros por situação, busca acima de 8 e ação em cada linha. Voltar mantém filtro, busca e posição.
 
@@ -79,6 +79,9 @@ Desenho clicável: https://claude.ai/artifact/LXAChf6T7F8nuCWdHP4zm1
 - Fonte sem órgão aparece pelo nome da consulta, como **Contatos e Parentes**. A chave técnica nunca aparece.
 - Endereço com traços e `CEP` por extenso é separado só na leitura (`EnderecoTexto::partesDeLeitura`), sem mudar a identidade dele nem soltar marcações.
 - Cada grupo leva o ícone do tipo no título. No grupo misto, o ícone fica na linha.
+- Contato de mais alguém mostra a faixa **Mesmo Telefone da Empresa** (ou E-mail, Endereço, de Outra Pessoa) com o nome. Um toque abre a outra ficha. Sem ficha na conta, a gaveta oferece **Adicionar Como Alvo**. É só atalho: não cria ficha nem vínculo.
+- O que a fonte não informou não vira aviso. Sem nada útil a dizer, o bloco de conclusão some.
+- Telefone e e-mail que constam na base da Receita mostram **Base de MM/AAAA**. Sem isso, **Consultado em**. Nenhuma das duas conta como "visto" nem muda a ordem.
 - Número inválido ou mascarado aparece sem botão de ligar e nunca é o melhor contato. WhatsApp só em celular.
 - As tentativas guardam situação e data, não o meio. A gaveta mostra Confirmado, Sem Resposta ou Descartado e a data, e não deduz se foi ligação ou WhatsApp.
 - Valores da fonte entram como texto, nunca como HTML.
@@ -101,3 +104,4 @@ Mapa com todos os endereços, juntar grafias diferentes do mesmo endereço além
 - [x] 02/01/2027 | Desenho aprovado e [plano](contatos-ficha-plano.md).
 - [x] 02/01/2027 | Tela, gavetas, barra Como Foi? e teste. No ar pelo PR 1047.
 - [x] 02/01/2027 | Endereço com traços separado, ícones nos grupos e nome das fontes.
+- [x] 02/01/2027 | Aviso de contato de outra empresa ou pessoa com atalho, gaveta sem repetição e mês da base da Receita.
