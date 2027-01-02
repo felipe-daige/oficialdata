@@ -119,9 +119,16 @@ for (const [width, height] of larguras([[1366, 768], [1440, 900], [1024, 768], [
             await irParaFicha(page, "processos");
             const processos = page.locator('.pfSection[data-categoria="processos"]');
             // O quadro junta os 165 tribunais em uma linha só. As consultas ficam recolhidas.
-            assert.match(await processos.locator(".fqQuadro .fqLinha[data-fq-abre]").innerText(), /^Justiça do Trabalho\s+10 Processos$/);
+            assert.match(await processos.locator('.fqQuadro .fqLinha[data-fq-abre^="justica-"]').innerText(), /^Justiça do Trabalho\s+10 no Total\s+\S.* em \d+$/);
             assert.equal(await processos.locator(".pfLinha:visible").count(), 0);
-            await processos.locator('[data-pf-grupo="processos-todas"]:not([open]) > summary').click();
+            // No computador, a lista abre pelo menu. No celular, a categoria não tem menu e ela fica no fim.
+            const todas = processos.locator('[data-pf-grupo="processos-todas"]:not([open]) > summary');
+            assert.equal(await todas.isVisible(), page.viewportSize().width <= 860);
+            if (await todas.isVisible()) await todas.click();
+            else {
+                await page.locator("#pfV4 .odAcoes > summary").first().click();
+                await page.locator("#pfMenuTodas").click();
+            }
             assert.equal(await processos.getByText("Sem Resposta", { exact: true }).filter({ visible: true }).count(), 1);
             await processos.getByText("Trabalho", { exact: true }).first().waitFor();
             const grupo = processos.locator('details[data-pf-grupo="processos-0"]');

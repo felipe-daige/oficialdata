@@ -330,9 +330,18 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
                 if (mobile && !await page.locator(".pfAssuntos").first().isVisible()) await voltar();
                 await abrir("bens");
-                assert.equal(await secao("bens").locator(".fpBem:visible").count(), 4, onde);
-                await secao("bens").getByRole("button", { name: "Ver Mais 14" }).click();
-                assert.equal(await secao("bens").locator(".fpBem:visible").count(), 18, onde);
+                // Cada imóvel é uma linha. As etapas ficam na gaveta.
+                assert.equal(await secao("bens").locator(".fqGrupo .fqLinha:visible").count(), 6, onde);
+                assert.equal(await secao("bens").locator(".fqPassos").count(), 0, onde);
+                await secao("bens").locator(".fqGrupo .fqLinha").first().click();
+                await painel.locator(".fqPassos").waitFor();
+                assert.match(await painel.innerText(), /Abrir Imóvel/, onde);
+                await foto("bem");
+                await fechar();
+                await secao("bens").getByRole("button", { name: "Ver Todos os 18" }).click();
+                await painel.locator(".fqLinha").first().waitFor();
+                assert.match(await painel.innerText(), /12 de 18|18/, onde);
+                await fechar();
                 await voltar();
                 await abrir("historico");
                 assert.equal(await page.locator("#pfTempo li").count(), 6, onde);

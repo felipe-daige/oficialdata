@@ -107,15 +107,6 @@
 .fqLogos > .odLogo + .odLogo { margin-inline-start: -12px; }
 .fqLinha:not([aria-pressed]) > .odMarca, .fqLinha[aria-pressed] > .fqIcone:last-child { display: none; }
 .fqLinha[aria-pressed=true] { background: var(--pale); }
-.fqBarra { display: flex; gap: 3px; height: 14px; border-radius: 7px; overflow: hidden; }
-.fqBarra i, .fqLinha > i { background: var(--icone); }
-.fqBarra i { display: block; height: 100%; }
-.fqLinha > i { flex: 0 0 12px; height: 12px; border-radius: 50%; }
-:is(.fqBarra, .fqLinha) [data-fq-tom="at"] { background: var(--hint); }
-:is(.fqBarra, .fqLinha) [data-fq-tom="ok"] { background: var(--ok); }
-:is(.fqBarra, .fqLinha) :is([data-fq-tom="in"], [data-fq-tom="g0"]) { background: var(--blue); }
-:is(.fqBarra, .fqLinha) [data-fq-tom="g1"] { background: light-dark(#14356b, #9db8e8); }
-:is(.fqBarra, .fqLinha) [data-fq-tom="g2"] { background: light-dark(#8897ab, #6d7c91); }
 .fqGrupo h3 { margin: 0; font: var(--od-dado); }
 .fqGrupo h3 > span { margin-inline-start: 8px; color: var(--sub); font-weight: 500; }
 .fqGrupo + .fqGrupo { margin-top: 14px; }

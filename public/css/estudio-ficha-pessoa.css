@@ -18,7 +18,7 @@
     outline-offset: 2px;
 }
 .fpTela .odSelo { justify-self: center; align-self: center; white-space: nowrap; font-size: 14px; }
-.fpCaixa, .fpBem {
+.fpCaixa {
     min-width: 0;
     background: var(--paper);
     border: 1px solid var(--edge);
@@ -51,22 +51,10 @@
 .fpVariantes > div { min-width: 0; padding: 8px; border: 1px solid var(--edge); border-radius: 8px; }
 .fpVariantes ul { margin-block-start: 4px; color: var(--sub); font-size: 14px; }
 .fpVariantes li { margin-block: 4px; }
-.fpAcoes, .fpMarcas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
-.fpMarcas { margin-block-start: 4px; }
-.fpQuem, .fpAbreBem > svg { display: none; }
+.fpAcoes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.fpQuem { display: none; }
 .fpAcoes :is(.odCampo, .odBotao) { min-width: 44px; padding-inline: 8px; }
-.fpBem {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 10px;
-    padding: 10px;
-}
-.fpMaquete { width: clamp(76px, 15cqw, 135px); }
-.fpMaquete svg { display: block; width: 100%; height: auto; }
-.fpFatosBem { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-block: 6px; font-size: 14px; }
-.fpFatosBem dt { color: var(--sub); }
-.fpFatosBem dd { font-weight: 600; }
+.fqPainel .fpAvisoBem { margin: 0; }
 .fpAvisoBem { display: flex; gap: 8px; align-items: center; background: var(--atencao-fundo); padding: 10px; border-radius: 8px; font-size: 14px; }
 .fpAvisoBem svg { flex-shrink: 0; }
 
@@ -107,7 +95,6 @@
 .fpVariantes .odBotao { min-height: 44px; padding-inline: 8px; white-space: normal; font-size: 14px; }
 .fpVariantes .odBotao:focus-visible, .fpVariantes a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .fpGrupo > .odBotao { margin-top: 8px; width: 100%; }
-.fpBem .fqPassos { margin-top: 10px; }
 #pfV4 .fpContato .fpRedondo { min-width: 44px; min-height: 44px; }
 #pfV4 .pfFalar > a[data-pf-falar] { display: inline-flex; justify-content: center; align-items: center; }
 #pfV4 .pfFalar > a[data-pf-falar]:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
@@ -133,15 +120,6 @@
     .fpCampos .odBotao > :nth-child(3) { grid-area: 1 / 2 / 3; align-self: center; max-width: 150px; text-align: end; }
     .fpConta { display: none; }
     .fpQuem { display: inline; }
-    .fpBem { position: relative; grid-template-columns: auto minmax(0, 1fr); }
-    .fpBem > .fpAcoes { grid-column: 1 / -1; }
-    .fpBem > .fpAcoes:has(> .fpAbreBem:only-child) { display: contents; }
-    .fpTela .fpAbreBem { position: absolute; inset: 0; justify-content: flex-end; align-items: flex-start; padding: 12px; border: 0; background: none; }
-    .fpTela .fpAbreBem:hover { background: none; }
-    #pfV4 .fpAbreBem > span { display: none; }
-    #pfV4 .fpAbreBem > svg { display: block; }
-    .fpBem > .fpAcoes > .odBotao:not(.fpAbreBem) { position: relative; z-index: 1; flex: 1; }
-    .fpBem:has(.fpAbreBem) h3 { padding-inline-end: 28px; }
 }
 @media (prefers-reduced-motion: reduce) {
     .fpTela *, .fpTela *::before, .fpTela *::after { animation: none !important; transition: none !important; }
@@ -156,8 +134,3 @@
 .fpTela > .odBotao { width: 100%; }
 .gaveta .fpVariantes { margin: 0; padding: 8px 14px 16px; }
 .fpVariantes a { justify-content: flex-start; padding-inline: 0; text-align: start; }
-/* No celular estreito o desenho sai para as três etapas caberem sem partir palavra. */
-@container (max-width: 330px) {
-    .fpBem { grid-template-columns: minmax(0, 1fr); }
-    .fpBem > .fpMaquete { display: none; }
-}
