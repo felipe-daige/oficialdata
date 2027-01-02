@@ -493,17 +493,20 @@ it('completa pelo dump oficial o email que a minhareceita omitiu', function () {
 
 it('manda o atalho da outra ficha da conta que usa o mesmo telefone, sem criar vínculo nem ficha', function () {
     $user = usuarioInvestigacao();
-    foreach (['03361252000134' => 'LOJA UM LTDA', '19131243000197' => 'LOJA DOIS LTDA', '27865757000102' => 'LOJA TRES LTDA'] as $doc => $nome) {
-        $empresa = Cliente::create(['user_id' => $user->id, 'tipo_pessoa' => 'PJ', 'documento' => $doc, 'razao_social' => $nome]);
-        resultadoDeConsultaNoCanvas($user, null, $empresa, ['razao_social' => $nome, 'telefone_1' => '1136178400', 'qsa' => []]);
-    }
-    // O cadastro de cliente já cria a ficha. A terceira loja só tem ficha em outra conta.
-    $fichas = DB::table('pessoas')->where('user_id', $user->id);
-    (clone $fichas)->where('documento', '27865757000102')->delete();
-    DB::table('pessoas')->insert(['user_id' => usuarioInvestigacao()->id, 'documento' => '27865757000102']);
-    $primeira = (clone $fichas)->where('documento', '03361252000134')->value('id');
-    $segunda = (clone $fichas)->where('documento', '19131243000197')->value('id');
-    $this->actingAs($user);
+    $ficha = fn (User $dono, string $doc) => DB::table('pessoas')->insertGetId(['user_id' => $dono->id, 'documento' => $doc]);
+    $primeira = $ficha($user, '03361252000134');
+    $segunda = $ficha($user, '19131243000197');
+    // A terceira só tem ficha em outra conta. A quarta tem ficha, mas não usa nenhum contato da primeira.
+    $ficha(usuarioInvestigacao(), '27865757000102');
+    $ficha($user, '11222333000181');
+    $pj = fn (string $doc) => ['id' => 'pj_'.$doc, 'documento' => $doc, 'tipo_pessoa' => 'PJ', 'rotulo' => 'LOJA '.$doc];
+    $fone = fn (string $doc) => ['id' => 'e_'.$doc, 'de' => 'pj_'.$doc, 'para' => 'info_telefone_1', 'vinculo' => 'contato_telefonico', 'fonte' => 'cadastro'];
+    $this->mock(GrafoService::class)->shouldReceive('derivarLocal')->andReturn([
+        'raiz' => 'pj_03361252000134', 'truncado' => false,
+        'nos' => [$pj('03361252000134'), $pj('19131243000197'), $pj('27865757000102'), $pj('11222333000181'),
+            ['id' => 'info_telefone_1', 'tipo_informacao' => 'telefone', 'tipo_pessoa' => null, 'sub' => '(11) 3617-8400']],
+        'arestas' => [$fone('03361252000134'), $fone('19131243000197'), $fone('27865757000102')],
+    ]);
     $this->mock(App\Support\AccountContext::class)->shouldReceive('permits')->andReturnFalse();
     $antes = [DB::table('pessoas')->count(), DB::table('pessoa_origens')->count()];
 
