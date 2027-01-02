@@ -708,10 +708,10 @@ final class LeituraDaFicha
                     $daUniao[] = $valor;
                 }
                 $itens[] = ['id' => $chave.'-'.$linha['resultado_id'].'-'.$i,
-                    'titulo' => $credor ?? $r['receita'] ?? $r['descricao'] ?? $r['orgao_responsavel'] ?? $r['origem'] ?? $linha['titulo'],
+                    'titulo' => $credor ?? $r['receita'] ?? $r['descricao'] ?? DividaEstudio::orgao($r) ?? $r['origem'] ?? $linha['titulo'],
                     'fonte' => $chave, 'origem' => $linha['origem'], 'valor' => $valor,
                     'data' => $data === null ? null : substr($data, 6).'-'.substr($data, 3, 2), 'situacao' => $situacao,
-                    'soma' => $soma, 'fora' => $pago ? 'pago' : ($repetido ? 'repetido' : null), 'url' => $linha['detalhes_url']];
+                    'soma' => $soma, 'fora' => $pago ? 'pago' : ($repetido ? 'repetido' : null), 'url' => $linha['detalhes_url']] + DividaEstudio::pendencias($r);
             }
             if ($chave === 'pgfn_devedores') {
                 $uniao = ! $daUniao ? 0 : (in_array(null, $daUniao, true) ? null : round(array_sum($daUniao), 2));

@@ -48,6 +48,8 @@ async function abrirPagina(browser, { width, tema }, { movimento = "reduce" } = 
         const { pathname, search } = new URL(req.url());
         if (/^\/(css|js|images|binary_files|fonts)\//.test(pathname)) return route.fulfill({ path: caminhoPublico(pathname) });
         if (/\/baixar$/.test(pathname)) return route.fulfill({ body: "%PDF-1.4", headers: { "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="relatorio.pdf"' } });
+        if (pathname === "/app/processos/verificar-cobertura") return route.fulfill({ json: { coberto: true, preco_verificacao: .4, preco_inicial: .4,
+            monitoramento: { preco: .9, unidade: "mês" }, ja_monitorado: false, processo_id: null } });
         if (!pathname.startsWith("/app/relatorios/")) return route.abort();
         const html = req.isNavigationRequest() && !pathname.includes("/comprovante/");
         if (!html && pathname.endsWith("/resultado")) {

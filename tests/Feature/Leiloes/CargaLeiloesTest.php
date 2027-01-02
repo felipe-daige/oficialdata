@@ -165,11 +165,35 @@ it('estima pelo prédio com CEP único e pela rua com cinco vendas comparáveis'
         'valor' => 520000.0, 'minimo' => 390000.0, 'maximo' => 692000.0, 'vendas' => 5, 'dados_ate' => '2026-12-21']);
     $db->table('lista_itbi_sao_paulo')->insert(['cep' => '01234001', 'valor' => 450000] + $venda);
     expect($ref->calcular(['cep' => null] + $ap))->toBeNull()
-        ->and($ref->calcular(['area_total' => null] + $ap))->toBeNull()
+        ->and($ref->calcular(['area_total' => null, 'area_privativa' => null] + $ap))->toBeNull()
         ->and($ref->calcular(['tipo' => 'casa'] + $ap))->toBeNull();
     foreach (['parte_ideal', 'nua_propriedade', 'usufruto', 'direitos'] as $alerta) {
         expect($ref->calcular(['alertas' => [$alerta]] + $ap))->toBeNull();
     }
+});
+
+it('só com a área privativa, estima pelos apartamentos do prédio de tamanho compatível', function () {
+    $db = DB::connection('rfb');
+    $db->statement('create table lista_itbi_sao_paulo (id serial, data date, valor numeric, area numeric, cep text, numero text, logradouro text, bairro text)');
+    $db->table('lista_publica_carga')->insert(['lista' => 'itbi_sao_paulo', 'tabela' => 'vendas', 'iniciada_em' => now(), 'terminada_em' => now(), 'versao' => '2026-12-21']);
+    $venda = ['data' => '2026-12-20', 'cep' => '01234000', 'numero' => '76', 'logradouro' => 'AV CEU AZUL', 'bairro' => 'AZUL'];
+    // Privativa de 50 m²: o esperado é perto de 80. Os de 102 m² cabem no limite, mas são outro tamanho.
+    foreach ([[78, 400000], [80, 420000], [102, 700000], [102, 710000], [102, 720000], [200, 90000]] as [$area, $valor]) {
+        $db->table('lista_itbi_sao_paulo')->insert(compact('area', 'valor') + $venda);
+    }
+    $ref = app(ReferenciaLeilao::class);
+    $ap = ['area_total' => null, 'area_privativa' => 50.0] + anuncioLeilao();
+    expect($ref->calcular($ap))->toBeNull();
+
+    $db->table('lista_itbi_sao_paulo')->insert(['area' => 82, 'valor' => 440000, 'data' => '2025-06-20'] + $venda);
+    $esperado = ['nivel' => 'predio_area_estimada', 'valor' => 420000.0, 'minimo' => 315000.0, 'maximo' => 559000.0, 'vendas' => 3, 'dados_ate' => '2026-12-21'];
+    expect($ref->calcular($ap))->toMatchArray($esperado)
+        ->and($ref->calcular(['cep' => '01234999'] + $ap))->toMatchArray($esperado)
+        ->and($ref->calcular(['area_privativa' => 29.0] + $ap))->toBeNull()
+        ->and($ref->calcular(['area_privativa' => 121.0] + $ap))->toBeNull()
+        ->and($ref->calcular(['tipo' => 'casa'] + $ap))->toBeNull()
+        ->and($ref->calcular(['alertas' => ['direitos']] + $ap))->toBeNull()
+        ->and($ref->calcular(['area_total' => 300.0] + $ap))->toBeNull();
 });
 
 function sincronizarLeiloesTeste(array $registros): array
