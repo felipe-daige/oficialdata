@@ -10,7 +10,7 @@ use Throwable;
 
 class LeiloesSincronizarCommand extends Command
 {
-    protected $signature = 'leiloes:sync {fonte?* : mega, zuk, biasi, frazao, globo, grupolance, web, dlance (padrão: todas)}';
+    protected $signature = 'leiloes:sync {fonte?* : mega, zuk, biasi, frazao, globo, grupolance, web, judiciais, dlance (padrão: todas)}';
 
     protected $description = 'Atualiza os leilões de imóveis da capital paulista no banco rfb';
 

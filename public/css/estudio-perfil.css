@@ -1395,8 +1395,18 @@ body.dark #pfV4 {
 #pfV4 .pfAssunto[aria-current=page] { background: var(--pale); box-shadow: inset 3px 0 var(--blue); }
 #pfV4 #pfMeses { margin-top: 16px; }
 #pfV4 #pfMeses button { margin: 0; }
-#pfV4 .pfSegue { margin-top: 14px; min-height: 62px; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); }
+#pfV4 .pfVizinhos { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 14px; }
+#pfV4 .pfSegue { min-height: 62px; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); }
 #pfV4 .pfSegue em { flex: none; color: var(--blue); font-size: 15px; font-style: normal; font-weight: 600; }
+#pfV4 .pfSegue[data-volta] > svg { order: -2; transform: rotate(180deg); }
+#pfV4 .pfSegue[data-volta] em { order: -1; }
+/* No celular os dois dividem a linha: o rótulo e a seta sobem, e o nome do assunto usa a largura toda. */
+@media (max-width: 860px) {
+    #pfV4 .pfSegue:not(:only-child) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 2px 6px; padding: 10px 12px; text-align: right; }
+    #pfV4 .pfSegue:not(:only-child) .odCategoria { display: none; }
+    #pfV4 .pfSegue:not(:only-child) > span { grid-area: 2 / 1 / auto / -1; }
+    #pfV4 .pfSegue[data-volta]:not(:only-child) { grid-template-columns: auto minmax(0, 1fr); text-align: left; }
+}
 
 /* O assunto aberto. */
 #pfV4 .pfDepois { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 0 16px 14px; }
@@ -1412,7 +1422,7 @@ body.dark #pfV4 {
 .pfFormAnotar textarea { box-sizing: border-box; width: 100%; min-height: 150px; font-size: 16px; resize: vertical; }
 
 @media (min-width: 861px) {
-    #pfMenuSistema.odAcao, #pfV4 .pfSegue, #pfV4 .pfPes :is(small, svg:not(.odCategoriaTraco), .pfLongo) { display: none; }
+    #pfMenuSistema.odAcao, #pfV4 .pfPes :is(small, svg:not(.odCategoriaTraco), .pfLongo) { display: none; }
     #pfV4[data-leitura] .vHero > .vFlex { --anel: 64px; height: 88px; grid-template: "anel nome alerta acoes" 100% / auto minmax(0, 1fr) auto auto; align-items: center; gap: 0 16px; padding: 6px 20px; border-radius: 16px; }
     #pfV4[data-leitura] .pfActions > .odBotao { min-height: 46px; }
     #pfV4 .pfFalar > .odBotao, #pfV4[data-leitura] .pfActions > [data-pf-anotar], #pfV4[data-leitura] .pfActions .odAcoes > summary { border-color: #ffffff40; background: var(--vidro); color: #fff; }
@@ -1426,6 +1436,10 @@ body.dark #pfV4 {
     #pfV4 :is(.pfBuscar, .pfNovas:not([hidden])) { min-height: 38px; }
     #pfV4 .pfAssunto { min-height: 40px; padding-block: 1px; }
     #pfV4 .pfAssunto small { font-size: 14px; line-height: 1.15; }
+    #pfV4 .pfVizinhos { margin: 0 16px 14px; }
+    #pfV4 .pfSegue { min-height: 52px; }
+    /* A lista de assuntos já está ao lado. */
+    #pfV4 .pfSegue[data-pf-ir=resumo] { display: none; }
     #pfV4 .pfAssunto .odCategoria { width: 32px; height: 31px; }
     #pfV4 .pfAssuntos + .pfAssuntos { margin-top: 8px; }
     #pfV4 .pfPes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
