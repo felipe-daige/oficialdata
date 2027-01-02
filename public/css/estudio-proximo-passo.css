@@ -34,6 +34,9 @@
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .mostraProximo dt { color: var(--sub); }
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .mostraProximo dd { margin: 2px 0 0; font-size: 16px; line-height: 1.4; }
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .cotaProximo { justify-self: center; }
+/* À espera do preço, o botão continua azul e só o valor vira uma barra clara. */
+:is(.gaveta, .pfProximo, .rpPagina) .proximoPasso > .odBotao.principal[aria-busy] { opacity: 1; background: var(--acao); color: #fff; }
+:is(.gaveta, .pfProximo, .rpPagina) .proximoPasso > .odBotao [data-conferindo] { background-color: #ffffff59; }
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > .odBotao { width: 100%; min-height: 50px; height: auto; white-space: normal; }
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .proximoPasso > .odBotao:disabled { opacity: .65; cursor: wait; }
 :is(.gaveta, .pfProximo, .rpPagina, [data-credito-passo]) .linksProximo { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; margin-block: -8px; }

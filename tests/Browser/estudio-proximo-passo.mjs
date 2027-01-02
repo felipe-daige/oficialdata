@@ -57,6 +57,10 @@ async function testar(width, sim, roteiro) {
     await p.route("**/*", async r => {
         const req = r.request(), { pathname, searchParams, hostname } = new URL(req.url());
         const json = obj => r.fulfill({ json: obj });
+        sim.lidas?.push(pathname);
+        // Uma resposta presa mostra a tela no meio da espera. A falha simula a cotação fora do ar.
+        await sim.presas?.find(x => pathname.startsWith(x.caminho))?.solta;
+        if (sim.falha && pathname === sim.falha) return r.fulfill({ status: 500, json: { success: false } });
         if (hostname !== "localhost") {
             erros.push("Acesso externo " + hostname);
             return r.abort();
@@ -211,8 +215,10 @@ async function testar(width, sim, roteiro) {
         if (lote) {
             await p.locator(".pilulas .pil").click();
             await g.locator(".resultadoFamilia, .rpPessoa").waitFor();
-            await p.waitForLoadState("networkidle");
-            await abrirCategoria(g);
+            if (!sim.presas) {
+                await p.waitForLoadState("networkidle");
+                await abrirCategoria(g);
+            }
         }
         await roteiro({ p, g, cartao, pedidos, cotacoes, cadastros, capturar, eventos });
         assert.deepEqual(erros, []);
@@ -852,7 +858,128 @@ async function credito(width) {
     console.log("Renda presumida por valor ou faixa, zero, ausências, score e classe", width, "OK");
 }
 
+function prender(caminho) {
+    let soltar;
+    const solta = new Promise(ok => { soltar = ok; });
+    return { caminho, solta, soltar };
+}
+const custo = "/app/consulta/nova/fontes/calcular-custo";
+
+// O cartão não espera o preço, não muda de tamanho e não empurra o que a pessoa já está lendo.
+async function espera(width) {
+    const nova = () => ({ familia: "processos", lote: cobranca(), ficha: fichaComSexo(pf, "F"), lidas: [] });
+    const preso = prender(custo);
+    await testar(width, { ...nova(), presas: [preso] }, async ({ p, g, cartao, capturar }) => {
+        await cartao.waitFor({ state: "attached" });
+        await abrirCategoria(g);
+        await cartao.waitFor();
+        assert.equal(await cartao.locator("b").innerText(), "Bens em Nome Dela");
+        const botao = cartao.locator(".odBotao");
+        assert.ok(await botao.isDisabled(), "Sem preço não há clique");
+        assert.equal(await botao.getAttribute("aria-busy"), "true");
+        assert.equal(await botao.locator("[data-conferindo]").count(), 1, "Só o valor espera");
+        for (const tema of temas(["claro", "escuro"])) await capturar("13-sem-preco", tema);
+        const antes = await cartao.boundingBox();
+        preso.soltar();
+        await cartao.locator(".odBotao:enabled").waitFor();
+        assert.equal(await botao.getAttribute("aria-busy"), null);
+        assert.equal(await botao.locator("[data-conferindo]").count(), 0);
+        assert.equal(await limpo(botao), "Consultaras" + imoveis.length + "," + preco(d.pacotes.bens.custo_total_reais));
+        assert.equal((await cartao.boundingBox()).height, antes.height, "O preço não muda a altura");
+        await p.waitForLoadState("networkidle");
+    });
+    // A cotação fora do ar libera o botão, que abre o Escolher.
+    await testar(width, { ...nova(), falha: custo }, async ({ g, cartao }) => {
+        const botao = cartao.locator(".odBotao:enabled");
+        await botao.waitFor();
+        assert.equal(await botao.innerText(), "Conferir Dados");
+        assert.equal(await cartao.locator("[data-conferindo]").count(), 0);
+        await botao.click();
+        await g.locator("#direct").waitFor();
+    });
+    // A ficha sai junto com o detalhe do resultado.
+    const sim = nova(), detalhe = prender(base + "/consultas/lote/" + sim.lote.final.consulta_lote_id + "/pessoa/");
+    await testar(width, { ...sim, presas: [detalhe] }, async ({ p, cartao }) => {
+        for (let i = 0; i < 40 && !sim.lidas.includes(base + "/ficha/" + pf.id); i++) await p.waitForTimeout(50);
+        assert.ok(sim.lidas.includes(base + "/ficha/" + pf.id), "A ficha não espera o detalhe");
+        detalhe.soltar();
+        await cartao.waitFor({ state: "attached" });
+        await p.waitForLoadState("networkidle");
+        assert.equal(sim.lidas.filter(x => x === base + "/ficha/" + pf.id).length, 1, "A ficha é lida uma vez");
+    });
+    // Tudo fora do ar não tem sugestão. A ficha nem é lida.
+    const fora = nova();
+    for (const a of fora.lote.porPessoa.pessoas[0].assuntos) for (const f of a.fontes) Object.assign(f, { estado: "Fora do Ar", tom: "nt" });
+    await testar(width, fora, async ({ p, cartao }) => {
+        await p.waitForLoadState("networkidle");
+        assert.equal(await cartao.count(), 0);
+        assert.ok(!fora.lidas.includes(base + "/ficha/" + pf.id), "Sem sugestão, a ficha não é lida");
+    });
+    // A primeira sugestão sem fonte disponível passa a vez sem reler o catálogo.
+    const passa = { familia: "dividas", lote: structuredClone(d.lotes.dividasVazio), ficha: structuredClone(d.ficha[pf.id]), lidas: [],
+        catalogo: d.catalogo.PF.filter(f => f.chave !== "protestos") };
+    for (const a of passa.lote.porPessoa.pessoas[0].assuntos) a.fontes = a.fontes.filter(f => f.chave !== "protestos");
+    passa.lote.pessoa.dividas = passa.lote.pessoa.dividas.filter(x => x.fonte !== "protestos");
+    passa.ficha.dados.historico = [];
+    await testar(width, passa, async ({ p, cartao }) => {
+        await cartao.waitFor();
+        await p.waitForLoadState("networkidle");
+        assert.equal(await cartao.locator("b").innerText(), "Provar com as Certidões");
+        assert.equal(passa.lidas.filter(x => x === base + "/catalogo/" + pf.id).length, 1, "O catálogo é lido uma vez");
+    });
+    // Com a categoria já aberta, o cartão atrasado vai para o fim. Fechada, ele espera dentro dela.
+    const pacote = d.lotes.pacote, idPacote = pacote.final.consulta_lote_id;
+    for (const aberta of [true, false]) {
+        const ficha = prender(base + "/ficha/");
+        const sim = { pacote: true, ficha: structuredClone(d.ficha[pf.id]), status: pacote.final, detalhe: pacote.resultado };
+        await testar(width, sim, async ({ p, g, cartao }) => {
+            // A ficha do fundo já abriu. Daqui em diante, a leitura da sugestão fica presa.
+            await p.route("**" + ficha.caminho + "*", async r => { await ficha.solta; await r.fallback(); });
+            await p.evaluate(id => { location.hash = "#consulta/" + id; }, idPacote);
+            const bens = g.locator('.odCat[data-categoria="bens"]');
+            await bens.waitFor();
+            if ((await bens.getAttribute("data-aberta") !== null) !== aberta) await bens.locator(".odCatAbre").click();
+            await p.waitForTimeout(900);
+            const seguinte = g.locator('.odCat[data-categoria="bens"] + .odCat');
+            await seguinte.scrollIntoViewIfNeeded();
+            const { y } = await seguinte.boundingBox();
+            ficha.soltar();
+            await cartao.waitFor({ state: "attached" });
+            await p.waitForLoadState("networkidle");
+            assert.equal((await seguinte.boundingBox()).y, y, "A leitura não se mexe");
+            assert.equal(await g.locator(".rpProximo[data-geral] .proximoPasso").count(), Number(aberta));
+            assert.equal(await bens.locator(".proximoPasso").count(), Number(!aberta));
+        });
+    }
+    console.log("Cartão antes do preço, falha da cotação, leituras juntas e leitura parada", width, "OK");
+}
+
+// O brilho tem a forma do selo que ele cobre.
+async function formaDoSelo(width) {
+    const preso = prender(custo);
+    await testar(width, { familia: "localizar", lote: d.lotes.localizar, presas: [preso] }, async ({ p, g }) => {
+        const formas = await g.evaluate(el => {
+            const caixa = document.createElement("div");
+            caixa.innerHTML = `<span data-conferindo>${window.seloConsumo({ tipo: "gratis", usado: 0, limite: 15 })}</span><span data-conferindo>R$ 7,80</span>`;
+            el.append(caixa);
+            const raios = [...caixa.children].map(x => parseFloat(getComputedStyle(x).borderRadius));
+            const altura = caixa.querySelector(".seloConsumo").getBoundingClientRect().height;
+            caixa.remove();
+            return { raios, altura };
+        });
+        assert.ok(formas.raios[0] >= formas.altura / 2, "O selo espera como pílula");
+        assert.equal(formas.raios[1], 4, "O preço em texto continua em barra");
+        preso.soltar();
+        await p.waitForLoadState("networkidle");
+    });
+    console.log("Brilho do selo em pílula", width, "OK");
+}
+
 try {
+    for (const width of larguras([1440, 390])) {
+        await espera(width);
+        await formaDoSelo(width);
+    }
     for (const width of larguras([1440, 390])) {
         await avisar(width);
         await inteiroTeor(width);

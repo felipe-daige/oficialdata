@@ -160,7 +160,7 @@
         const { repetir, linha, caixa, barra } = esqueletoEstudio;
         espera.replaceChildren(espera.firstElementChild);
         espera.insertAdjacentHTML("beforeend", repetir(4, () => linha(
-          caixa(24, 24) + caixa(48, 48) + '<span class="es-texto">' + barra("85%", 16) + barra("70%", 14) + "</span>" + caixa(68, 28),
+          caixa(24, 24) + caixa(48, 48) + '<span class="es-texto">' + barra("85%", 16) + barra("70%", 14) + "</span>" + caixa(68, 28, 999),
           "es-credito-escolha")));
       }
       if (leitura === "credito" || leitura === "creditoCompleto" || leitura === "dividas") {
