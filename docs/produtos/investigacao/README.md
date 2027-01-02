@@ -9,6 +9,7 @@ tags: [produtos, investigacao, busca-de-bens, advocacia]
 
 ## Minha Conta
 
+- [x] 02/01/2027 | **Gaveta única para cada fonte de dívida da ficha.** Abre com o total, a quantidade e o período. Cada registro cabe em uma linha: sem credor, o protesto aparece pelo dia e pela cidade. Avisa quando os valores são iguais e quando o CADIN Nacional pode repetir a Dívida com a União. Traz o próximo passo. `abrirDivida` em `estudio-ficha-risco.js`.
 - [x] 02/01/2027 | **A gaveta do score explica a base.** Diz o risco, quantos pontos faltam para a próxima faixa, as negativações que aquela base trouxe, as outras bases e o próximo passo. O botão leva ao teste de aluguel. Substitui a **Score por Base**, que só repetia a barra (`abrirScore` em `estudio-ficha-credito.js`).
 - [x] 02/01/2027 | **Boa Vista, Serasa e Quod viram Bureau de Crédito.** Esfera `bureau` em `EsferaFonte`. Continuam fora das páginas e peças públicas, como a esfera `privada`, que fica só com as fontes de localização.
 - [x] 02/01/2027 | **Garantia-Safra em Bens,** junto das fontes rurais, com o nome **Garantia-Safra (Benefício Rural)**. Não mede crédito nem renda: indica trabalho no campo e o município.

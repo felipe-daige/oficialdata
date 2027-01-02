@@ -410,6 +410,17 @@ it('mostra as pendências do CADIN paulistano e onde regularizar', function () {
         ->and($itens[1])->toMatchArray(['titulo' => 'Procuradoria - Departamento Fiscal', 'pendencias' => 6])->not->toHaveKey('regularizar');
 });
 
+it('identifica o protesto sem credor pelo dia e pela cidade', function () {
+    $id = pessoaParaLeitura($this->titular);
+    guardarParaLeitura($this->titular, 'protestos', ['protestos' => ['status' => 'Positiva', 'nada_consta' => false, 'total_registros' => 2, 'registros' => [
+        ['data_protesto' => '2026-06-12', 'cidade' => 'SAO PAULO', 'uf' => 'SP', 'valor_protestado' => 'R$ 870,00'],
+        ['credor' => 'Credor Modelo', 'valor_protestado' => 'R$ 10,00']]]]);
+
+    $itens = leituraDaPessoa($id)['dividas']['itens'];
+    expect($itens[0])->toMatchArray(['sem_nome' => true, 'dia' => '12/06/2026', 'data' => '2026-06', 'lugar' => 'São Paulo, SP', 'valor' => 870.0])
+        ->and($itens[1])->toMatchArray(['titulo' => 'Credor Modelo', 'sem_nome' => false, 'dia' => null, 'lugar' => null]);
+});
+
 it('esconde a falha da fonte fora de venda e conserva a resposta guardada', function () {
     $id = pessoaParaLeitura($this->titular);
     guardarParaLeitura($this->titular, 'pgfn_devedores', ['pgfn_devedores' => ['status' => 'Negativa', 'nada_consta' => true]]);

@@ -130,7 +130,96 @@ function grafico(svg, dividas, marcada, esc) {
     svg.innerHTML = `<path class="frBase" d="M0 ${base}H${largura}"/>${anos}<path class="frArea" d="${linha}H${fim}V${base}Z"/>${faixa}
         <path class="frDegrau" d="${linha}H${fim}"/>${pontos}${rotulo}<text class="frValor" x="${fim}" y="${y(total) - 11}" text-anchor="end">${esc(mil(total))}</text>`;
 }
-const dividas = assunto("dividas", (ctx, { grupo }) => {
+
+// O que cada fonte reúne e como se chama um registro dela.
+const fontesDaDivida = {
+    protestos: ["Protestos em Cartório", "Dívidas levadas a cartório.", "Protesto", "Protestos"],
+    pgfn_devedores: ["Dívida com a União", "Impostos e contribuições cobrados pela Fazenda Nacional.", "Débito", "Débitos"],
+    cadin_nacional: ["Pendências Federais", "Dívidas com a União, o FGTS e a Previdência.", "Pendência", "Pendências"],
+    pge_sp_divida_ativa: ["Dívida com o Estado de SP", "Cobradas pelo Estado de São Paulo.", "Débito", "Débitos"],
+    sefaz_sp_cadin: ["CADIN do Estado de SP", "Pendências com o Estado de São Paulo.", "Pendência", "Pendências"],
+    sefaz_mg_cadin: ["CADIN de Minas Gerais", "Pendências com o Estado de Minas Gerais.", "Pendência", "Pendências"],
+    pref_sp_cadin: ["CADIN da Prefeitura de SP", "Pendências com o município.", "Pendência", "Pendências"],
+};
+const limpar = texto => String(texto ?? "").replace(/^(?:R D Ativa|Receita da Dívida Ativa)\s*-\s*/i, "");
+
+// O total só sai quando todo registro em aberto tem valor. Pago e repetido ficam de fora.
+function resumoDaDivida(ctx, id, itens) {
+    const [, , um, varios] = fontesDaDivida[id] ?? [null, null, "Registro", "Registros"];
+    const abertos = itens.filter(x => !x.fora), pendencias = itens.reduce((n, x) => n + (x.valor == null && x.pendencias || 0), 0);
+    const total = abertos.length && abertos.every(x => x.valor != null) ? abertos.reduce((n, x) => n + Math.round(x.valor * 100), 0) / 100 : null;
+    const meses = itens.map(x => x.data).filter(Boolean).sort();
+    const periodo = meses.length ? meses[0] === meses.at(-1) ? "em " + mesAno(meses[0]) : `de ${mesAno(meses[0])} a ${mesAno(meses.at(-1))}` : "";
+    const quantos = pendencias ? plural(pendencias, "Pendência", "Pendências") : plural(itens.length, um, varios);
+    return { um, total, quantos, principal: total != null ? ctx.pecas.dinheiro(total) : quantos,
+        apoio: total != null ? juntar([quantos, periodo]) : juntar([periodo, "Valor não Informado"]) };
+}
+
+function linhaDaDivida(ctx, x, um, repete) {
+    const { esc } = ctx.pecas, quando = x.dia || (x.data ? mesAno(x.data) : ""), nome = x.sem_nome ? "" : limpar(x.titulo);
+    // Nome igual em todas as linhas não distingue nada: a data vira o título.
+    const pelaData = !nome || repete && quando;
+    const titulo = pelaData ? um + (quando ? " de " + quando : " sem Data") : nome;
+    const situacao = x.fora ? "" : x.situacao;
+    const apoio = juntar([pelaData ? nome : quando && "Desde " + quando, x.lugar, situacao]);
+    const valor = x.valor == null && x.pendencias ? plural(x.pendencias, "Pendência", "Pendências") : x.valor == null ? "Sem Valor" : valorDe(ctx, x.valor);
+    const marca = x.fora === "repetido" ? selo("in", "Pode Ser Repetido") : x.fora ? selo("in", x.situacao || "Pago") : "";
+    return `<div class="fqLinha frDebito"><span class="fqTexto"><b>${esc(titulo)}</b>${apoio ? `<small>${esc(apoio)}</small>` : ""}${
+        x.regularizar ? `<small><strong>Onde Regularizar</strong> ${esc(x.regularizar)}</small>` : ""}${marca}</span><b class="fqValor">${esc(valor)}</b></div>`;
+}
+
+const DIVIDAS_A_VISTA = 6;
+// Uma gaveta para todas as fontes: o total, cada registro em uma linha e o que fazer.
+function abrirDivida(ctx, { id, titulo, itens, temUniao }, origem) {
+    const { esc, icon, dinheiro } = ctx.pecas, [, explica] = fontesDaDivida[id] ?? [], r = resumoDaDivida(ctx, id, itens);
+    const ordem = x => x.dia ? x.dia.split("/").reverse().join("-") : x.data || "";
+    const lista = [...itens].sort((a, b) => ordem(b).localeCompare(ordem(a)));
+    const repete = lista.length > 1 && new Set(lista.map(x => x.titulo)).size === 1;
+    const iguais = lista.length > 2 && lista[0].valor > 0 && lista.every(x => x.valor === lista[0].valor && !x.fora);
+    const avisos = [iguais && `Todos de ${dinheiro(lista[0].valor)}. Podem ser parcelas da mesma dívida.`,
+        id === "cadin_nacional" && (temUniao ? "Pode repetir o que já está em Dívida com a União. Não some os dois."
+            : "Esta fonte não diz qual é o tributo. A Dívida com a União mostra.")].filter(Boolean);
+    const url = itens.find(x => x.url)?.url, reabrir = () => abrirDivida(ctx, { id, titulo, itens, temUniao }, origem);
+    const acoes = [
+        id === "cadin_nacional" && !temUniao && ctx.consultar && ["dividas", "Consultar Dívida com a União", "Mostra o tributo de cada débito",
+            b => ctx.consultar({ familia: "dividas", fonte: "pgfn_devedores", voltar: reabrir }, b)],
+        ["pgfn_devedores", "cadin_nacional"].includes(id) && ctx.irPara && ["certidoes", "Ver Certidões", "A CND Federal mostra se está parcelada",
+            () => { window.EstudioGaveta.fechar(); ctx.irPara("certidoes"); }],
+        ctx.tarefa && ["tarefa", "Criar Tarefa", "Já vem com o total e as datas", b => ctx.tarefa({ titulo: "Conferir " + titulo, descricao: juntar([r.principal, r.apoio]), origem: b, voltar: reabrir })],
+    ].filter(Boolean);
+    const linhas = lista.map(x => linhaDaDivida(ctx, x, r.um, repete));
+    const corpo = document.createElement("div");
+    corpo.className = "fqPainel frDivida";
+    corpo.innerHTML = `<section class="frTotal"><strong>${esc(r.principal)}</strong>${r.apoio ? `<span>${esc(r.apoio)}</span>` : ""}${explica ? `<small>${esc(explica)}</small>` : ""}</section>
+        ${avisos.map(a => `<p class="frNota">${icon("atencao")}<span>${esc(a)}</span></p>`).join("")}
+        <div class="fqCaixa">${linhas.slice(0, DIVIDAS_A_VISTA).join("")}${linhas.length > DIVIDAS_A_VISTA
+            ? `<button type="button" class="fqLink" data-fr-mais>Ver Mais ${linhas.length - DIVIDAS_A_VISTA}<span class="fqIcone" aria-hidden="true">${icon("arrow")}</span></button>` : ""}</div>
+        ${acoes.length ? `<div class="fqCaixa">${acoes.map(([categoria, nome, apoio], i) => `<button type="button" class="fqLinha" data-fr-acao="${i}">
+            ${window.categoriasEstudio.icone(categoria)}<span class="fqTexto"><b>${esc(nome)}</b><small>${esc(apoio)}</small></span><span class="fqIcone" aria-hidden="true">${icon("arrow")}</span></button>`).join("")}</div>` : ""}`;
+    corpo.onclick = evento => {
+        const acao = evento.target.closest("[data-fr-acao]"), mais = evento.target.closest("[data-fr-mais]");
+        if (acao) return acoes[acao.dataset.frAcao][3](acao);
+        if (!mais) return;
+        const antes = mais.previousElementSibling;
+        mais.insertAdjacentHTML("beforebegin", linhas.slice(DIVIDAS_A_VISTA).join(""));
+        mais.remove();
+        antes.nextElementSibling.tabIndex = -1;
+        antes.nextElementSibling.focus();
+    };
+    let pe;
+    if (url && ctx.abrirResultado) {
+        pe = document.createElement("div");
+        pe.className = "fqPe";
+        pe.innerHTML = `<button type="button" class="fqPrincipal">${icon("doc")}Ver Consulta Completa</button>`;
+        pe.firstElementChild.onclick = e => ctx.abrirResultado(url, e.currentTarget, reabrir);
+    }
+    const logo = ctx.logo?.({ id, fonte: id }), marca = document.createElement("div");
+    marca.innerHTML = logo || "";
+    const dia = itens.find(x => x.consultado_em)?.consultado_em;
+    window.EstudioGaveta.abrir({ tamanho: "menor", selo: marca.firstElementChild || "dividas", titulo, apoio: dia ? "Consultado em " + dia : "", corpo, pe, origem });
+}
+
+const dividas = assunto("dividas", (ctx, { abre }) => {
     const dados = ctx.leitura?.dividas;
     if (!dados) return {};
     const { esc, icon, dinheiro } = ctx.pecas;
@@ -138,28 +227,13 @@ const dividas = assunto("dividas", (ctx, { grupo }) => {
     for (const x of dados.itens) {
         const chave = x.fonte || x.origem || "origem-ausente";
         if (!origens.has(chave)) origens.set(chave, []);
-        // O CADIN da Prefeitura de São Paulo publica quantas pendências há e onde regularizar, sem valor nem data.
-        const contadas = x.valor == null && x.pendencias;
-        const situacao = x.situacao || (x.fora === "pago" ? "Pago" : contadas ? "Consta" : "Não Informada");
-        const valor = contadas ? plural(x.pendencias, "Pendência", "Pendências") : valorDe(ctx, x.valor);
-        const data = x.data || !contadas ? mesAno(x.data) : "";
-        origens.get(chave).push({
-            id: x.id, titulo: x.titulo, apoio: juntar([x.origem, data]), valor, pendencias: contadas || 0,
-            selo: x.fora === "repetido" ? ["in", "Pode Ser Repetido"] : [x.fora ? "in" : "at", situacao],
-            dados: [["Origem", x.origem], data && ["Data", data], ["Situação", situacao], [contadas ? "Pendências" : "Valor", contadas ? numero(contadas) : valor],
-                x.regularizar && ["Onde Regularizar", x.regularizar]].filter(Boolean),
-            acoes: [consulta(ctx, x.url), tarefa(ctx, "Conferir " + x.titulo, juntar([x.origem, data, valor]))].filter(Boolean),
-        });
+        origens.get(chave).push(x);
     }
-    const titulos = { pgfn_devedores: "Dívida com a União", pge_sp_divida_ativa: "Dívida com o Estado de SP", protestos: "Protestos" };
     const linhas = linhasDe(ctx, "dividas").filter(x => !origens.has(fonteDe(x)));
     for (const [id, itens] of origens) {
-        const titulo = titulos[id] || linhasDe(ctx, "dividas").find(x => fonteDe(x) === id)?.titulo
-            || itens[0].dados[0][1] || "Origem Não Informada";
-        const tom = itens.some(x => x.selo[0] === "at") ? "at" : "in";
-        linhas.push({ id, fonte: id, titulo, tom, rotulo: itens.every(x => x.pendencias) ? plural(itens.reduce((n, x) => n + x.pendencias, 0), "Pendência", "Pendências")
-            : itens.length === 1 && itens[0].valor !== "Não Informado" ? itens[0].valor : registros(itens.length),
-            abre: grupo({ id, titulo, tom, itens }) });
+        const titulo = fontesDaDivida[id]?.[0] || linhasDe(ctx, "dividas").find(x => fonteDe(x) === id)?.titulo || itens[0].origem || "Origem Não Informada";
+        abre[id] = origem => abrirDivida(ctx, { id, titulo, itens, temUniao: origens.has("pgfn_devedores") }, origem);
+        linhas.push({ id, fonte: id, titulo, tom: itens.some(x => !x.fora) ? "at" : "in", rotulo: resumoDaDivida(ctx, id, itens).principal, abre: id });
     }
     const efeitos = (dados.efeitos || []).map(x => `<li${x.bom ? ' class="bom"' : ""}>${icon(x.bom ? "check" : "atencao")}<span>${esc(x.texto)}</span>${
         x.categoria && ctx.irPara ? `<button type="button" class="odLink" data-fr-ir="${esc(x.categoria)}">${esc(window.categoriasEstudio.titulo(x.categoria))}</button>` : ""}</li>`).join("");
