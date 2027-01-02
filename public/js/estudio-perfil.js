@@ -1591,6 +1591,7 @@ export function createProfile({
             // As tentativas guardadas, da mais nova para a mais antiga.
             get tentativas() { return log; },
             sinal: passo.signal,
+            nomeFonte: chave => src(chave),
             redesenharContatos: () => desenharContatos(),
             imovel: (id, dados) => api("/imovel/" + id, dados, dados ? "PATCH" : undefined),
             previaLocal: (token, fachada) => api(`${path}/localizacao/${token}${fachada ? "?fachada=1" : ""}`),
@@ -1675,6 +1676,7 @@ export function createProfile({
             irPara,
             aoEscolher: pintarPrincipal,
             abrirPerfil,
+            abrirFonte,
             abrirQuadro: () => view(1),
             async guardar(mudanca) {
                 const antes = Object.fromEntries(Object.keys(mudanca).map(k => [k, estado[k]]));
@@ -2130,13 +2132,12 @@ export function createProfile({
         }
 
         // A fonte sem ocorrência ou sem resposta cabe em um painel curto. A que trouxe registro abre nela mesma.
-        function abrirFonte(id, origem) {
+        function abrirFonte(id, origem, antes = null, categoria = origem.closest("[data-categoria]")?.dataset.categoria) {
             const url = resultadosDoQuadro.get(id), h = results.get(id.slice(2));
             const linha = Object.values(ctx.quadros).flat().find(l => l.id === id);
             const falhou = !!h && h.estado !== "Consulta em andamento" && semResposta(h);
-            if (!linha || !falhou && linha.rotulo !== "Nada Consta") return ctx.abrirResultado(url, origem);
-            const categoria = origem.closest("[data-categoria]")?.dataset.categoria;
-            const voltar = () => abrirFonte(id, origem), completa = new URL(url, location.href);
+            if (!linha || !falhou && linha.rotulo !== "Nada Consta") return ctx.abrirResultado(url, origem, antes);
+            const voltar = () => abrirFonte(id, origem, antes, categoria), completa = new URL(url, location.href);
             completa.search = "";
             const comprovante = !falhou && !h.comprovante_estado && h.comprovante_url;
             partes.abrirItem(ctx, { ...linha, chave: h.chave, fonte: h.chave, apoio: linha.orgao, selo: [linha.tom, linha.rotulo],
@@ -2148,7 +2149,7 @@ export function createProfile({
                     { titulo: falhou ? "Tentar de Novo" : "Consultar de Novo", icone: "renovar", principal: falhou, preco: ctx.precoDe([h.chave]),
                         fazer: b => ctx.consultar({ familia: categoria, fonte: h.chave, voltar }, b) },
                     { titulo: "Ver Consulta Completa", icone: "list", apoio: "Todas as fontes pedidas junto", principal: !falhou && !comprovante, fazer: b => ctx.abrirResultado(completa.href, b, voltar) },
-                ].filter(Boolean) }, origem, null, categoria);
+                ].filter(Boolean) }, origem, antes, categoria);
         }
 
         $("#pfV4").addEventListener("click", event => {

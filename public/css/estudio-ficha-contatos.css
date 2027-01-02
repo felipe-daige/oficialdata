@@ -56,7 +56,10 @@
 
 /* O fio entre os itens é o fundo da lista. O último item estica, então a fileira sempre fecha. */
 .ctGrupo, .ctCaixa { min-width: 0; border: 1px solid var(--edge); border-radius: 16px; background: var(--paper); overflow: hidden; }
-.ctGrupo > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 4px 14px; border-bottom: 1px solid var(--edge); }
+.ctGrupo > header { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 14px; border-bottom: 1px solid var(--edge); }
+.ctGrupo > header > h3 { flex: 1; min-width: 0; }
+.ctSinal { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--icone-bloco-fundo); color: var(--icone-bloco); }
+.ctTela .ctSinal svg { width: 18px; height: 18px; }
 .ctGrupo h3 span { color: var(--sub); font-weight: 400; }
 .ctLista { display: flex; flex-wrap: wrap; gap: 1px; background: var(--edge); }
 .ctLista > .ctLinha { flex: 1 1 280px; }
