@@ -58,11 +58,19 @@
 .fpBem > .fpMaquete { width: clamp(96px, 36cqw, 170px); }
 .fpBem > .fpMaquete:not(:has(+ .fpFatosBem)) { grid-column: 1 / -1; justify-self: center; width: 200px; }
 .fpMaquete svg { display: block; width: 100%; height: auto; }
+@container (max-width: 300px) {
+    .fpBem { grid-template-columns: minmax(0, 1fr); }
+    .fpBem > .fpMaquete:has(+ .fpFatosBem) { justify-self: center; width: 150px; }
+}
 .fpFatosBem { display: grid; justify-items: start; gap: 6px; min-width: 0; }
 .fpFatosBem small { font: var(--od-dado); overflow-wrap: anywhere; }
 .fpMarcas { display: flex; flex-wrap: wrap; gap: 6px; }
 .fqPainel:has(> .fpBem) { container-type: inline-size; }
-.fqPainel .fpAvisoBem { margin: 0; }
+.fqPainel :is(.fpAvisoBem, .fpConclusao, .fpMotivo) { margin: 0; }
+.fpConclusao { font-size: 18px; font-weight: 600; line-height: 1.3; }
+.fpConclusao[data-tom=at] { color: var(--atencao); }
+.fpConclusao[data-tom=ok] { color: var(--ok); }
+.fpMotivo { color: var(--sub); }
 .fpAvisoBem { display: flex; gap: 8px; align-items: center; background: var(--atencao-fundo); padding: 10px; border-radius: 8px; font-size: 14px; }
 .fpAvisoBem svg { flex-shrink: 0; }
 

@@ -93,14 +93,23 @@ function abrirItem(ctx, item, origem, voltar) {
     const outras = acoes.filter(a => a !== principal);
     const corpo = bloco((item.topo ?? "") + (!item.topo && item.selo && !campos.some(([, valor]) => valor === item.selo[1]) ? selo(...item.selo) : "") + dados
         + (outras.length ? `<div class="fqCaixa">${outras.map(acao).join("")}</div>` : ""));
-    const pe = principal && bloco(acao(principal), "fqPe");
+    // Item de uma lista: Anterior e Próximo trocam o conteúdo sem fechar a gaveta.
+    const lista = item.lista?.() ?? [], posicao = lista.findIndex(x => x.id === item.id), varios = lista.length > 1 && posicao >= 0;
+    const ir = (passo, rotulo) => `<button type="button" class="fqIr" data-fq-ir="${passo}" aria-label="${rotulo}"${lista[posicao + passo] ? "" : " disabled"}>${icone("arrow", icon)}</button>`;
+    const pe = (principal || varios) && bloco((varios ? ir(-1, "Imóvel Anterior") : "") + (principal ? acao(principal) : "") + (varios ? ir(1, "Próximo Imóvel") : ""), varios ? "fqPe fqPeLista" : "fqPe");
     function executar(e) {
+        const passo = Number(e.target.closest("[data-fq-ir]")?.dataset.fqIr);
+        if (passo) {
+            abrirItem(ctx, lista[posicao + passo], origem, voltar);
+            const botoes = [...document.querySelectorAll(".gaveta[open] [data-fq-ir]:enabled")];
+            return (botoes.find(x => Number(x.dataset.fqIr) === passo) ?? botoes[0])?.focus({ preventScroll: true });
+        }
         const b = e.target.closest("[data-fq-acao]");
         if (b) acoes[b.dataset.fqAcao].fazer(b);
     }
     corpo.onclick = executar;
     if (pe) pe.onclick = executar;
-    window.EstudioGaveta.abrir({ tamanho: "menor", titulo: informado(item.titulo), apoio: item.apoio, corpo, pe, origem, voltar });
+    window.EstudioGaveta.abrir({ tamanho: "menor", titulo: informado(item.titulo), apoio: varios ? `Imóvel ${posicao + 1} de ${lista.length}` : item.apoio, corpo, pe, origem, voltar });
 }
 
 const normalizar = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();

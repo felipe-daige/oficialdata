@@ -615,6 +615,26 @@ function precoAtalho(ctx, chave) {
 
 const IMOVEIS_A_VISTA = 6;
 
+// A frase que abre a gaveta: de quem é e se há algum problema. Só afirma o que a matrícula disse.
+function conclusaoDoBem(ctx, etapa, { penhora, onus = [] } = {}) {
+    const dele = ctx.pj ? "da empresa" : ctx.feminino === true ? "dela" : ctx.feminino === false ? "dele" : "desta pessoa";
+    if (etapa === "vendeu") return ["in", `Já foi ${dele}. Não é mais.`];
+    if (etapa === "lida") return ["in", `A matrícula foi lida e não confirma que é ${dele}.`];
+    if (etapa !== "dona") return ["in", `Pode ser ${dele}. A matrícula confirma.`];
+    if (penhora) return ["at", `É ${dele}, mas está com penhora.`];
+    if (onus.length) return ["at", `É ${dele}, mas tem ${onus.length > 1 ? onus.length + " ônus" : onus[0].toLowerCase()}.`];
+    return penhora === false ? ["ok", `É ${dele} e não tem penhora.`] : ["in", `É ${dele}. A leitura não diz se há penhora.`];
+}
+
+// Leitura de mais de 30 dias pode não valer mais. A recente não precisa de aviso.
+function avisoDaLeitura(data) {
+    const [dia, mes, ano] = String(data ?? "").split("/").map(Number);
+    const dias = ano ? Math.floor((Date.now() - new Date(ano, mes - 1, dia)) / 864e5) : 0;
+    if (dias <= 30) return "";
+    const meses = Math.floor(dias / 30), tempo = meses < 12 ? plural(meses, "mês", "meses") : plural(Math.floor(dias / 365) || 1, "ano", "anos");
+    return `<p class="fpAvisoBem">Matrícula de ${tempo} atrás. Consulte de novo antes de fechar negócio.</p>`;
+}
+
 // Cada bem é uma linha com um selo. As etapas, o valor e as ações ficam na gaveta.
 function itensBens(ctx) {
     const leituras = ctx.leitura?.bens ?? {}, imoveis = ctx.imoveis ?? [];
@@ -630,24 +650,28 @@ function itensBens(ctx) {
         const onus = leitura?.onus ?? [], penhora = leitura?.penhora;
         const estado = !imovel ? undefined : nivel === 3 ? ["in", vendeu] : penhora ? ["at", "Com Penhora"] : onus.length ? ["at", "Com Ônus"]
             : nivel < 1 ? ["falta", "Ler Matrícula"] : penhora === false ? ["ok", "Sem Penhora"] : nivel === 2 ? ["ok", titularidade] : ["in", "Matrícula Lida"];
-        // O endereço já está no topo da gaveta.
-        const dados = [["Detalhe", !imovel && bem.endereco && bem.apoio],
-            ...(bem.linhas ?? []).map(f => [f.rotulo, f.valor])].filter(([, v]) => v != null && v !== false && v !== "");
+        const linhasDoBem = (bem.linhas ?? []).map(f => [f.rotulo, f.valor]);
+        const dados = [["Endereço", imovel && !linhasDoBem.some(([, v]) => v === bem.endereco) && bem.endereco], ["Detalhe", !imovel && bem.endereco && bem.apoio],
+            ["Dívida Garantida", leitura?.divida], ...linhasDoBem].filter(([, v]) => v != null && v !== false && v !== "");
         const valor = [leitura?.valor != null && ctx.pecas.dinheiro(leitura.valor), leitura?.ano].filter(Boolean).join(", ");
-        const marcas = [...onus.map(t => ["at", t]), ...(penhora == null ? [] : [penhora ? ["at", "Com Penhora"] : ["ok", "Sem Penhora"]])];
-        // O cartão do imóvel, com o desenho, mora na gaveta. O nome e o endereço já estão no título dela.
+        // Cada ônus aparece uma vez, a penhora primeiro. Sem ônus, a ausência de penhora também informa.
+        const nomesOnus = [...new Set([...(penhora ? ["Penhora"] : []), ...onus.map(t => tituloEstudio(t))])];
+        const marcas = nomesOnus.length ? nomesOnus.map(t => ["at", t]) : penhora === false ? [["ok", "Sem Penhora"]] : [];
+        const [tomFrase, frase] = imovel ? conclusaoDoBem(ctx, etapas[nivel], leitura) : [];
+        // O cartão do imóvel, com o desenho, mora na gaveta.
         const fatos = [bem.endereco && bem.apoio, valor].filter(Boolean).map(v => `<small>${ctx.pecas.esc(texto(v))}</small>`).join("")
             + (marcas.length ? `<div class="fpMarcas">${marcas.map(([tom, t]) => selo(ctx, tom, t)).join("")}</div>` : "");
-        const cartao = () => `<article class="fpBem">${globalThis.maqueteEstudio ? `<div class="fpMaquete">${globalThis.maqueteEstudio(bem.desenho || "pista")}</div>` : ""}
+        const cartao = () => `<p class="fpConclusao" data-tom="${tomFrase}">${ctx.pecas.esc(frase)}</p><article class="fpBem">${globalThis.maqueteEstudio ? `<div class="fpMaquete">${globalThis.maqueteEstudio(bem.desenho || "pista")}</div>` : ""}
             ${fatos && `<div class="fpFatosBem">${fatos}</div>`}${partes.passos(passos, Math.min(3, nivel + 1))}</article>`;
         const preco = imoveis.includes(bem) && bem.atalho?.chave && precoAtalho(ctx, bem.atalho.chave);
         return {
             id: "bem-" + posicao, titulo: texto(bem.titulo), apoio: texto(bem.endereco || bem.apoio), selo: estado, dados,
             ...(!imovel && { categoria: /veiculo|placa/.test(bem.tipo) ? "carro" : "bens" }),
             topo: imovel ? cartao()
-                + (leitura?.lida_em ? '<p class="fpAvisoBem">A matrícula mostra a situação na data da leitura. Leia de novo antes de fechar negócio.</p>' : "") : "",
+                + avisoDaLeitura(leitura?.lida_em) + (!bem.atalho && bem.motivo ? `<p class="fpMotivo">${ctx.pecas.esc(bem.motivo)}</p>` : "") : "",
+            ...(imovel && { lista: () => itensBens(ctx).filter(x => x.lista) }),
             acoes: [
-                preco && ctx.consultar && { titulo: bem.atalho.titulo, icone: "busca", preco, fazer: b => ctx.consultar({ fontes: [bem.atalho.chave], campos: bem.atalho.campos }, b) },
+                preco && ctx.consultar && { titulo: "Ler Matrícula", icone: "busca", preco, fazer: b => ctx.consultar({ fontes: [bem.atalho.chave], campos: bem.atalho.campos }, b) },
                 imovel && idPositivo(bem.bem_id) && { titulo: "Abrir Imóvel", icone: "casa", fazer() {
                     globalThis.EstudioGaveta.fechar();
                     location.hash = "#imovel/" + bem.bem_id;

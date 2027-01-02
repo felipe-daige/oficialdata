@@ -5,6 +5,7 @@ namespace App\Services\Investigacao;
 use App\Models\BemEncontrado;
 use App\Models\Certidao;
 use App\Services\Arquivos\ArquivoUsuarioService;
+use App\Services\Cartorio\LeituraMatricula;
 use App\Services\Investigacao\Cruzamento\ExtratorAtomos;
 use App\Services\Investigacao\Cruzamento\Normalizador;
 use App\Services\Relatorios\Conhecer\ComposicaoConhecer;
@@ -569,7 +570,8 @@ final class LeituraDaFicha
             $onus = array_values(array_filter((array) ($leitura['onus'] ?? []), 'is_string'));
             $bens[$id] = ['etapa' => $etapa, 'valor' => Dinheiro::lerReais($leitura['valor'] ?? null), 'ano' => null,
                 'penhora' => ($leitura['onus_conhecidos'] ?? false) ? (bool) preg_grep('/^penhora$/iu', $onus) : null,
-                'onus' => $onus, 'lida_em' => TextoComprovante::data($leitura['emitido_em'] ?? null)];
+                'onus' => array_values(array_unique(array_map(fn ($o) => LeituraMatricula::TIPOS_ONUS[mb_strtolower($o)] ?? $o, $onus))),
+                'divida' => is_string($leitura['divida'] ?? null) ? $leitura['divida'] : null, 'lida_em' => TextoComprovante::data($leitura['emitido_em'] ?? null)];
             if ($etapa === 'dona') {
                 $donas[$id] = $cartao['titulo'];
             }

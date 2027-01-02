@@ -143,6 +143,17 @@
 .fqEscolha { display: flex; justify-content: space-between; flex-wrap: wrap; }
 .fqEscolha button { padding-inline: 6px; }
 .fqPe { width: 100%; }
+.fqPeLista { display: grid; grid-template-columns: 50px minmax(0, 1fr) 50px; gap: 8px; }
+@media (max-width: 480px) {
+    .fqPeLista { grid-template-columns: 44px minmax(0, 1fr) 44px; }
+    .fqPeLista .fqPrincipal { flex-wrap: nowrap; gap: 8px; padding-inline: 8px; white-space: nowrap; }
+}
+@media (max-width: 350px) { .fqPeLista .fqPrincipal > .fqIcone { display: none; } }
+.fqIr { display: grid; place-items: center; min-height: 48px; padding: 0; border: 1px solid var(--edge); border-radius: 14px; background: var(--paper); color: var(--ink); }
+.fqIr:first-child .fqIcone { transform: scaleX(-1); }
+.fqIr:last-child { grid-column: 3; }
+.fqIr:disabled { opacity: .35; }
+.fqIr:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .fqPrincipal {
     width: 100%;
     min-height: 48px;

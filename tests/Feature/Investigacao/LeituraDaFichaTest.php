@@ -183,7 +183,7 @@ it('avisa sobre a venda só para o imóvel confirmado e com dívida ativa em abe
         'tipo' => Bem::TIPO_IMOVEL_MATRICULADO, 'identificador' => $situacao, 'descricao' => $titulo,
         'fonte' => 'registradores_matricula', 'confianca' => Bem::CONFIANCA_CONFIRMADO, 'detalhes' => ['matricula_explicada' => [
             'situacao' => $situacao, 'titulo' => $titulo, 'leitura_id' => 1, 'emitido_em' => '2026-12-01',
-            'onus' => ['Penhora'], 'onus_conhecidos' => true,
+            'onus' => ['penhora', 'alienacao_fiduciaria'], 'divida' => 'R$ 90.000,00', 'onus_conhecidos' => true,
         ]],
     ]);
     $dona = $criar('confirmado', 'o apartamento');
@@ -200,6 +200,8 @@ it('avisa sobre a venda só para o imóvel confirmado e com dívida ativa em abe
     $this->getJson($url)->assertOk()
         ->assertJsonPath("dados.leitura.bens.{$dona->id}.etapa", 'dona')
         ->assertJsonPath("dados.leitura.bens.{$dona->id}.penhora", true)
+        ->assertJsonPath("dados.leitura.bens.{$dona->id}.onus", ['Penhora', 'Alienação fiduciária'])
+        ->assertJsonPath("dados.leitura.bens.{$dona->id}.divida", 'R$ 90.000,00')
         ->assertJsonPath("dados.leitura.bens.{$vendeu->id}.etapa", 'vendeu')
         ->assertJsonCount(2, 'dados.leitura.dividas.efeitos')
         ->assertJsonPath('dados.leitura.dividas.efeitos.1.texto', 'Se vender o apartamento agora, a União pode contestar a venda.');
