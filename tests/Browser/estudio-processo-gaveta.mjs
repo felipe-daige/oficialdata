@@ -12,7 +12,7 @@ const cnj = i => String(5000000 + i) + "0020258130024";
 const processos = Array.from({ length: 30 }, (_, i) => {
     const cheio = i < 20;
     return { id: cnj(i), cnj: i === 29 ? null : cnj(i), numero: `${5000000 + i}-00.2025.8.13.0024`, fonte: "tjmg_eproc_primeiro_grau", tribunal: "TJMG", lado: i % 3 ? "re" : "autora",
-        detalhado: cheio, classe: cheio ? (i % 2 ? "Execução de Título Extrajudicial" : "Procedimento Comum Cível") : null, assunto: cheio ? "Rescisão do contrato e devolução do dinheiro" : null,
+        detalhado: cheio, classe: cheio ? (i % 2 ? "Execução de Título Extrajudicial" : "PROCEDIMENTO COMUM CÍVEL") : null, assunto: cheio ? "Rescisão do contrato e devolução do dinheiro" : null,
         vara: cheio ? "3ª Vara Cível de Belo Horizonte" : null, juiz: cheio && i % 2 ? "Helena Modelo" : null, contra: i % 4 ? "Construtora Modelo de Empreendimentos Imobiliários Ltda" : "Ana Lemos",
         partes: null, valor: cheio && i !== 1 ? 900000.55 - i * 1000 : null, distribuido_em: cheio ? dia(800 + i) : null, ato_em: cheio ? dia(i < 5 ? 3 : 400) : null,
         ato: cheio ? "Decorrido o prazo da parte autora para manifestação" : null, ativo: cheio ? i % 5 !== 0 : null,
@@ -79,6 +79,7 @@ for (const [width, height] of larguras([[1440, 900], [390, 844], [320, 700]])) f
         assert.deepEqual([pedidos[0].lado, pedidos[0].inicio, await linhas.count()], ["re", 0, 12], onde);
         assert.equal(await g.locator(".selo svg, .selo img").count() > 0, true, `${onde}: ícone no topo`);
         await apoio("20 Processos");
+        assert.match(await linhas.first().innerText(), /^Procedimento Comum Cível/, `${onde}: sem maiúsculas do tribunal`);
         await cabe("lista");
         await foto("lista");
         const alturas = await linhas.evaluateAll(els => els.map(el => Math.round(el.getBoundingClientRect().height)));

@@ -241,7 +241,9 @@ final readonly class ResultadoFonte
 
     public static function ativo(array $item): bool
     {
-        return in_array(Str::slug($item['situacao'] ?? $item['status'] ?? ''), ['ativo', 'ativa', 'em-andamento', 'em-tramitacao'], true);
+        // O eproc do TJMG escreve "MOVIMENTO" e "MOVIMENTO-AGUARDA DESPACHO" para o processo que corre.
+        return preg_match('/^(ativ[oa]|em-andamento|em-tramitacao(-ultimo-ato.*)?|tramitacao-prioritaria|movimento(-aguarda.*)?)$/',
+            Str::slug($item['situacao'] ?? $item['status'] ?? '')) === 1;
     }
 
     public static function papel(array $item): string
