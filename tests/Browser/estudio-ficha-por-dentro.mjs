@@ -121,8 +121,8 @@ const bensCheios = seq(18, i => ({ bem_id: 200 + i, titulo: i % 2 ? `Apartamento
     uniao: i === 5,
     atalho: i % 3 && ![2, 5, 7].includes(i) ? { titulo: "Consultar Matrícula", chave: "protestos", campos: {} } : null }));
 // O imóvel que veio do IPTU ainda não tem matrícula: o passo é achá-la.
-for (const i of [8, 10]) Object.assign(bensCheios[i], { titulo: "Imóvel no IPTU", tipo: "imovel_iptu", matricula: null, achar: true, atalho: null, desenho: "casa", endereco: "Rua Rio Amazonas, 17, Conjunto Residencial Geniparana, CEP 65058-762, Quadra R",
-    linhas: [{ rotulo: "Cidade", valor: "São Luís/MA" }, { rotulo: "Inscrição", valor: "00000000000001234" }] });
+for (const i of [8, 10]) Object.assign(bensCheios[i], { titulo: "Imóvel no IPTU", tipo: "imovel_iptu", matricula: null, achar: true, atalho: null, desenho: "casa", endereco: "Rua Rio Amazonas, 17",
+    linhas: Object.entries({ "Endereço": "Rua Rio Amazonas, 17", Complemento: "Quadra R", Bairro: "Conjunto Res. Geniparana", Cidade: "São Luís/MA", CEP: "65058-762", "Inscrição do IPTU": "00000000000001234" }).map(([rotulo, valor]) => ({ rotulo, valor })) });
 const satelite = { preview: "/satelite.svg" };
 const previa = { ponto: { precisao: "exata" }, satelite, fachada: null, fachada_ausente: null };
 const comFachada = { ...previa, fachada: { preview: "/satelite.svg", capturada_em_rotulo: "03/2024" } };
@@ -419,6 +419,9 @@ for (const [width, height] of larguras([[1366, 768], [1024, 768], [390, 844], [3
                 assert.match(await painel.locator(".fqPrincipal").innerText(), /Achar Matrícula/, onde);
                 await oferta("Situação Fiscal do Imóvel").waitFor();
                 await foto("bem-iptu");
+                assert.equal(await painel.getByText("Rua Rio Amazonas, 17", { exact: true }).count(), 1, `${onde}: o endereço sai uma vez`);
+                await painel.getByText("00000000000001234").scrollIntoViewIfNeeded();
+                await foto("bem-iptu-endereco");
                 // Busca no cartório já feita: o botão abre o resultado e não cobra outra.
                 for (let n = 0; n < 2; n++) await painel.getByRole("button", { name: "Próximo Imóvel" }).click();
                 await painel.getByRole("button", { name: "Ver Busca no Cartório" }).waitFor();

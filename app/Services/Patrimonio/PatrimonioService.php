@@ -4,6 +4,7 @@ namespace App\Services\Patrimonio;
 
 use App\Models\BemEncontrado;
 use App\Models\ConsultaResultado;
+use App\Services\Consultas\Fontes\Advocacia\ImoveisIptuFonte;
 use App\Support\Bem;
 use App\Support\Documento;
 use App\Support\Telegram\ComandoSkynet;
@@ -820,6 +821,7 @@ class PatrimonioService
             'uf' => $this->uf($i['uf'] ?? null),
             'municipio' => $this->texto($i['municipio'] ?? null),
             'detalhes' => $this->limpar($i + [
+                'endereco_partes' => ImoveisIptuFonte::partes((string) ($i['endereco'] ?? '')),
                 'tipo_imovel' => preg_match('/\b(APTO?|AP|APARTAMENTO)\b/iu', (string) ($i['endereco'] ?? '')) === 1 ? 'apartamento' : null,
             ]),
         ], array_values(array_filter((array) ($bloco['imoveis'] ?? []), fn ($i) => is_array($i) && filled($i['inscricao_imobiliaria'] ?? null))));

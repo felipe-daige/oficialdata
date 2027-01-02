@@ -223,7 +223,8 @@ it('o imóvel do IPTU leva a achar a matrícula e já traz a inscrição para a 
         fn ($chave) => ['chave' => $chave, 'selecionavel' => true, 'preco' => 0.5], $chaves)]]);
     $bem = BemEncontrado::create(['user_id' => $this->admin->id, 'alvo_tipo' => 'participante', 'alvo_documento' => '52998224725',
         'tipo' => App\Support\Bem::TIPO_IMOVEL_IPTU, 'identificador' => 'ma:sao-luis:00000000000000001', 'descricao' => 'Rua Um, 10', 'fonte' => 'imoveis_iptu',
-        'confianca' => App\Support\Bem::CONFIANCA_REGISTRO_OFICIAL, 'municipio' => 'São Luís', 'uf' => 'MA', 'detalhes' => ['inscricao_imobiliaria' => '00000000000000001', 'endereco' => 'Rua Um, 10']]);
+        'confianca' => App\Support\Bem::CONFIANCA_REGISTRO_OFICIAL, 'municipio' => 'São Luís', 'uf' => 'MA', 'detalhes' => ['inscricao_imobiliaria' => '00000000000000001', 'endereco' => 'RUA UM 10 CENTRO, CEP 65000-000, APTO 101', 'tipo_imovel' => 'apartamento',
+            'endereco_partes' => ['logradouro' => 'RUA UM, 10', 'bairro' => 'CENTRO', 'complemento' => 'APTO 101', 'cep' => '65000-000', 'unidade' => '101']]]);
 
     $consultas = collect($this->getJson(ESTUDIO_IMOVEIS_URL."/imovel/{$bem->id}")->assertOk()->json('consultas'))->keyBy('chave');
     expect($consultas->keys()->all())->toBe(['matricula', 'iptu', 'cib'])
@@ -243,7 +244,9 @@ it('o imóvel do IPTU leva a achar a matrícula e já traz a inscrição para a 
     expect($matricula()['estado'])->toBe('consultar');
     $busca('MA');
     expect($matricula())->toMatchArray(['estado' => 'pronta', 'abrir' => "#consulta/{$lote->id}/pesquisa_previa_bens"])
-        ->and(app(App\Services\Investigacao\ImovelEstudio::class)->cartao($bem))->toMatchArray(['titulo' => 'Imóvel no IPTU', 'endereco' => 'Rua Um, 10', 'achar' => true, 'atalho' => null]);
+        ->and(app(App\Services\Investigacao\ImovelEstudio::class)->cartao($bem))->toMatchArray(['titulo' => 'Apartamento 101', 'endereco' => 'Rua Um, 10', 'achar' => true, 'atalho' => null,
+            'linhas' => [['rotulo' => 'Endereço', 'valor' => 'Rua Um, 10'], ['rotulo' => 'Complemento', 'valor' => 'Apto 101'], ['rotulo' => 'Bairro', 'valor' => 'Centro'],
+                ['rotulo' => 'Cidade', 'valor' => 'São Luís/MA'], ['rotulo' => 'CEP', 'valor' => '65000-000'], ['rotulo' => 'Inscrição do IPTU', 'valor' => '00000000000000001']]]);
 });
 
 it('mostra a cidade do imóvel da União pelo começo do RIP', function (string $rip, ?string $cidade) {

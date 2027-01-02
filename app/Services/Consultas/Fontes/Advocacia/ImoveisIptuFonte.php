@@ -126,6 +126,32 @@ class ImoveisIptuFonte implements Fonte, FonteComprovanteFicha, FonteSemComprova
         };
     }
 
+    /**
+     * Separa o endereço já limpo por `endereco()`. O que não couber no formato fica de fora, e quem chama usa o texto inteiro.
+     *
+     * @return array{logradouro?: string, bairro?: string, complemento?: string, cep?: string, unidade?: string}
+     */
+    public static function partes(string $endereco): array
+    {
+        // A prefeitura cola as palavras: "CONS.HILTON", "HOLANDESES/CONS" e "TORRE99".
+        $endereco = (string) preg_replace(['/(?<=\pL)\.(?=[\pL\d])/u', '~(?<=\pL{2})/(?=\pL{2})~u', '/(?<=\pL{3})(?=\d)/u'], ['. ', ' / ', ' '], $endereco);
+        [$local, $resto] = array_pad(preg_split('/\s+-\s+|,\s*/', $endereco, 2) ?: [], 2, '');
+        // O bairro vem logo depois do número da porta. "RUA 7 DE SETEMBRO 100 CENTRO" não para no 7.
+        if (preg_match('~^(\D.*?)\s+(\d+[A-Z]?|S/N)\s+(?!D[AEO]S?\s)(\D.*)$~iu', $local, $m) !== 1) {
+            return [];
+        }
+        $cep = preg_match('/\bCEP (\d{5}-\d{3})\b/', $resto, $c) === 1 ? $c[1] : null;
+        $complemento = trim((string) preg_replace(['/\bCEP \d{5}-\d{3}\b/', '/\bPAVMTO\b/i', '/(\s*,\s*)+/'], ['', 'PAVIMENTO', ', '], $resto), ' ,');
+
+        return array_filter([
+            'logradouro' => $m[1].', '.$m[2],
+            'bairro' => $m[3],
+            'complemento' => strcasecmp($complemento, 'S/N') === 0 ? null : $complemento,
+            'cep' => $cep,
+            'unidade' => preg_match('/\b(?:APTO?|AP|APARTAMENTO)\b[.\s]*(\d+[A-Z]?)\b/iu', $complemento, $u) === 1 ? $u[1] : null,
+        ]);
+    }
+
     /** "RUA X 17 BAIRRO - 65058762 QUADRA:R;" vira "RUA X 17 BAIRRO, CEP 65058-762, QUADRA R". */
     private static function endereco(string $bruto): string
     {

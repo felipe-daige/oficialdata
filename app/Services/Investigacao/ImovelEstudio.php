@@ -17,6 +17,7 @@ use App\Support\Bem;
 use App\Support\Consultas\CidadesImovel;
 use App\Support\Documento;
 use App\Support\MunicipiosIbge;
+use App\Support\TextoOficial;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -188,7 +189,7 @@ final class ImovelEstudio
                 default => $i['tipo'],
             },
             'situacao' => $situacao, 'titulo' => $i['titulo'], 'endereco' => $i['endereco'],
-            'linhas' => array_slice($this->fatos($i), 0, 3),
+            'linhas' => $iptu ? $this->fatos($i) : array_slice($this->fatos($i), 0, 3),
             'uniao' => $uniao, 'achar' => $iptu,
             'atalho' => $apto && $situacao === 'falta' ? ['titulo' => 'Consultar Matrícula', 'chave' => $fonte, 'campos' => $this->camposDaFonte($fonte, $atalho)] : null,
         ];
@@ -486,7 +487,13 @@ final class ImovelEstudio
         ];
         // O endereço já é a segunda linha do cartão: no título ele sairia repetido.
         if (self::semMatricula($bem, $i)) {
-            $i['titulo'] = ($i['tipo'] === 'apartamento' ? 'Apartamento' : 'Imóvel').' no IPTU';
+            $i['partes'] = array_map(TextoOficial::nomeProprio(...), (array) ($detalhes['endereco_partes'] ?? []));
+            $i['endereco'] = $i['partes']['logradouro'] ?? TextoOficial::nomeProprio((string) $i['endereco']);
+            $i['titulo'] = match (true) {
+                $i['tipo'] !== 'apartamento' => 'Imóvel no IPTU',
+                filled($i['partes']['unidade'] ?? null) => 'Apartamento '.$i['partes']['unidade'],
+                default => 'Apartamento no IPTU',
+            };
         }
         $i['municipio'] ??= $municipio;
         $i['uf'] ??= $uf;
@@ -539,7 +546,9 @@ final class ImovelEstudio
 
     private function fatos(array $i): array
     {
-        $local = $i['tipo'] === 'apartamento' && filled($i['endereco']) ? ['Endereço' => $i['endereco']] : ['Cidade' => $i['cidade']];
+        $partes = $i['partes'] ?? null;
+        $local = $partes !== null ? ['Endereço' => $i['endereco'], 'Complemento' => $partes['complemento'] ?? null, 'Bairro' => $partes['bairro'] ?? null,
+            'Cidade' => $i['cidade'], 'CEP' => $partes['cep'] ?? null] : ($i['tipo'] === 'apartamento' && filled($i['endereco']) ? ['Endereço' => $i['endereco']] : ['Cidade' => $i['cidade']]);
         $adicional = $i['tipo'] === 'rural' ? ['CAR' => $i['car']] : ['Inscrição do IPTU' => $i['inscricao_iptu']];
         $valores = $local + ['Área' => $i['area'], 'Matrícula' => $i['matricula']] + $adicional + ['Cartório' => $i['cartorio']];
         $fatos = [];

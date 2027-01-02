@@ -158,6 +158,21 @@ it('cada inscrição vira um bem, com a certidão pronta para pedir', function (
         ->and($bloco['imoveis_iptu']['mensagem'])->toContain('Constam 2 imóveis', 'quem confirma o dono é a matrícula');
 });
 
+it('separa o endereço em rua, bairro, complemento e CEP', function (string $bruto, array $partes) {
+    $bloco = (new ImoveisIptuFonte)->normalizar(['imoveis' => [['inscricao' => '00000000000000001', 'endereco' => $bruto]]]);
+
+    expect(ImoveisIptuFonte::partes($bloco['imoveis_iptu']['imoveis'][0]['endereco']))->toBe($partes);
+})->with([
+    'casa' => ['RUA RIO AMAZONAS 17 CONJUNTO RES. GENIPARANA - 65058762 QUADRA:R;',
+        ['logradouro' => 'RUA RIO AMAZONAS, 17', 'bairro' => 'CONJUNTO RES. GENIPARANA', 'complemento' => 'QUADRA R', 'cep' => '65058-762']],
+    'apartamento' => ['AVENIDA DOS HOLANDESES/CONS.HILTON 12 CALHAU - 65071380 COND:TAROA;APTO:101;PAVMTO:1;',
+        ['logradouro' => 'AVENIDA DOS HOLANDESES / CONS. HILTON, 12', 'bairro' => 'CALHAU', 'complemento' => 'COND TAROA, APTO 101, PAVIMENTO 1', 'cep' => '65071-380', 'unidade' => '101']],
+    'sem CEP' => ['AVENIDA UM 999 CENTRO - COND PARQUE, TORRE2, AP.302',
+        ['logradouro' => 'AVENIDA UM, 999', 'bairro' => 'CENTRO', 'complemento' => 'COND PARQUE, TORRE 2, AP. 302', 'unidade' => '302']],
+    'número no nome da rua' => ['RUA 7 DE SETEMBRO 100 CENTRO - 65000000 S/N', ['logradouro' => 'RUA 7 DE SETEMBRO, 100', 'bairro' => 'CENTRO', 'cep' => '65000-000']],
+    'fora do formato' => ['ESTRADA SEM NUMERO', []],
+]);
+
 it('sem imóvel a consulta conclui e não cria bem', function () {
     $bloco = (new ImoveisIptuFonte)->normalizar([], 'nao_encontrado');
 
