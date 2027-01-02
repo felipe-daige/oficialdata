@@ -35,6 +35,29 @@
 .portfolioRow .who .headlineBtn {
     font-size: 16px;
 }
+.odLink.processoNome {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0;
+    color: var(--ink);
+    text-align: start;
+}
+.odLink.processoNome > * {
+    max-width: 100%;
+}
+.odLink.processoNome:hover {
+    text-decoration: none;
+}
+.odLink.processoNome:hover .headlineBtn {
+    color: var(--blue);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
 /* Sem espaço, o tribunal encurta antes do CNJ; o número só encurta se o tribunal já sumiu. */
 .libraryMain .who small.caseId {
     display: flex;

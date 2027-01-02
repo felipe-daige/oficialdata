@@ -27,6 +27,9 @@
     <link rel="stylesheet" href="/css/estudio-identidade.css?v={{ filemtime(public_path('css/estudio-identidade.css')) }}">
     <link rel="stylesheet" href="/css/estudio-esqueleto.css?v={{ filemtime(public_path('css/estudio-esqueleto.css')) }}">
     <link rel="stylesheet" href="/css/estudio-gaveta.css?v={{ filemtime(public_path('css/estudio-gaveta.css')) }}">
+    <link rel="stylesheet" href="/css/estudio-ficha-partes.css?v={{ filemtime(public_path('css/estudio-ficha-partes.css')) }}">
+    <link rel="stylesheet" href="/css/estudio-processo-gaveta.css?v={{ filemtime(public_path('css/estudio-processo-gaveta.css')) }}">
+    <link rel="stylesheet" href="/css/estudio-proximo-passo.css?v={{ filemtime(public_path('css/estudio-proximo-passo.css')) }}">
     <link rel="stylesheet" href="/css/estudio-modos.css?v={{ filemtime(public_path('css/estudio-modos.css')) }}">
     <script src="/js/estudio-rodape-preco.js?v={{ filemtime(public_path('js/estudio-rodape-preco.js')) }}" defer></script>
     <script src="/js/estudio-pedido.js?v={{ filemtime(public_path('js/estudio-pedido.js')) }}" defer></script>
@@ -38,6 +41,11 @@
     @include('partials.motivo-atalhos')
     <link rel="stylesheet" href="/css/finalidade-contador.css?v={{ filemtime(public_path('css/finalidade-contador.css')) }}">
     <script src="/js/finalidade-contador.js?v={{ filemtime(public_path('js/finalidade-contador.js')) }}" defer></script>
+    <script src="/js/estudio-proximo-passo.js?v={{ filemtime(public_path('js/estudio-proximo-passo.js')) }}" defer></script>
+    <script src="/js/estudio-processo-gaveta.js?v={{ filemtime(public_path('js/estudio-processo-gaveta.js')) }}" defer></script>
+    @if (\App\Http\Controllers\Dashboard\EstudioController::liberado() && ! app(\App\Support\AccountContext::class)->isReadOnly())
+        <script src="/js/estudio-tarefa.js?v={{ filemtime(public_path('js/estudio-tarefa.js')) }}" defer></script>
+    @endif
     <script src="/js/estudio-processos.js?v={{ filemtime(public_path('js/estudio-processos.js')) }}" defer></script>
 </head>
 <body>

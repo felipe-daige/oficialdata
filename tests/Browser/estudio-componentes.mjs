@@ -87,6 +87,9 @@ export function componentes(html, consumo) {
     // Os atalhos de motivo e o último motivo usado, como o partial do Blade os entrega.
     const motivos = { min: 10, ultimo: null, usado: "Cobrança extrajudicial do contrato de locação",
         atalhos: [{ rotulo: "Citação", texto: "Localização da parte para citação no processo nº " }] };
+    // Alertas: a conta do teste tem Processos e pode criar tarefa.
+    html = html.replace(/@if \(.*CarteiraEstudio::permitido\(\)\)\s*data-tribunais="{{.*?}}"\s*@unless.*@endunless\s*@endif/,
+        `data-tribunais='{"TJMG":{"logo":"/images/orgaos/tjmg.png","fundo":"#fff"}}' data-tarefa-processo`);
     return html.replace("{{ json_encode(\\App\\Support\\Estudio\\FamiliaEstudio::mapa()) }}", atributoFamilias)
         .replace("{{ json_encode(\\App\\Support\\Estudio\\FamiliaEstudio::categorias()) }}", atributoCategorias)
         .replace("<x-estudio.sidebar />", sidebar)

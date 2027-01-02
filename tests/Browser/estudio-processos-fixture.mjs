@@ -255,6 +255,14 @@ function resource(url, request, empty, identities) {
         const { rows, ...page } = pageOf(list, { ...f, tamanho: 100 });
         return { ...page, items: rows, ...context(cases.filter((c) => rows.some((e) => e.process === c.key))) };
     }
+    if (action === "gaveta") {
+        const c = cases.find((c) => c.key === +id), cnj = c.cnj.replace(/\D/g, "");
+        return { item: { id: cnj, cnj, numero: c.cnj, fonte: "tjsp", tribunal: c.court, lado: "re", detalhado: true, classe: "EXECUÇÃO FISCAL", assunto: "Dívida Ativa",
+            vara: "2ª Vara Cível", juiz: null, contra: "BANCO MODELO SA", contrapartes: ["BANCO MODELO SA"], partes: null, valor: 12500, distribuido_em: "2024-02-10", ato_em: data.today,
+            ato: "Expedida intimação eletrônica", ativo: true, url: null, carteira: { id: +id, monitorado: true, lido: true } },
+            acompanhamento: { prazo: { titulo: "Responder Intimação", data: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10), hora: "14:30" },
+                responsavel: "Marina Modelo", anotacao: "Cliente pediu acordo até R$ 9.000,00", novidades: 2 } };
+    }
     if (action === "detalhes") {
         const ns = pageOf(data.notes.filter((n) => n.process === +id && (!f.ato || n.ref === f.ato)).reverse(), { pagina: f.notas });
         return { event: f.ato ? { ...items.find((e) => e.ref === f.ato), body: "Inteiro teor do ato sintético" } : null, ...context(cases.filter((c) => c.key === +id)), notes: ns.rows,
