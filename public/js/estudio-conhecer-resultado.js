@@ -515,9 +515,30 @@ const EXPLICA = {
   divida: () => "Peça o comprovante se já foi paga ou parcelada.",
 };
 
+// O processo do tribunal abre na gaveta comum. `lista` guarda os vizinhos da tela e onde a pessoa parou.
+function processo(chave, lista) {
+  lista.atual ??= chave;
+  const abre = (lista.chaves || []).filter(c => porChave.get(c)?.processo);
+  return { ids: abre.includes(chave) ? abre : [chave], id: lista.atual, tipo: pj ? "PJ" : "PF",
+    async ler(id) {
+      const dado = await pedir(`${dados.gaveta_processo}?chave=${encodeURIComponent(id)}`);
+      dado.item.achado = id;
+      return dado;
+    },
+    logo: item => marca(fonteDe(porChave.get(item.achado).fonte)),
+    acoes(item) {
+      const a = porChave.get(item.achado), f = fonteDe(a.fonte);
+      lista.atual = a.chave;
+      return (f ? `<button type="button" class="fqLinha" data-abrir="fonte:${esc(f.chave)}">${svg("doc")}Ver a Fonte</button>` : "")
+        + (f?.comprovante_url ? `<a class="fqLinha" href="${esc(f.comprovante_url)}" target="_blank" rel="noopener">${svg("seta")}Ver Comprovante</a>` : "");
+    } };
+}
+
 const VISTAS = {
-  achado(chave) {
-    const a = porChave.get(chave), f = fonteDe(a.fonte), mapa = Object.fromEntries(a.campos);
+  achado(chave, lista) {
+    const a = porChave.get(chave);
+    if (a.processo && dados.gaveta_processo && window.processoGaveta) return { processo: processo(chave, lista) };
+    const f = fonteDe(a.fonte), mapa = Object.fromEntries(a.campos);
     const partes = partesDoProcesso(mapa.Partes), movimento = mapa["Última Movimentação"];
     const fora = [partes && "Partes", movimento && "Última Movimentação"];
     return { titulo: a.titulo, apoio: f?.nome || "Cadastro", selo: marca(f), html: `${faixa(tomDo(a), a.tipo === "nome" ? "Falta Confirmar" : selo(a), EXPLICA[a.tipo]?.(a))}
@@ -543,9 +564,9 @@ const VISTAS = {
       ${secao("O Que Encontramos", itens(r.achados.filter(a => a.parte === p.chave)))}${secao("Fontes Desta Pergunta", fontesNaGaveta(minhas))}
       ${p.chave === "vinculos" ? `<div class="crBloco">${vinculos().replace("<h2>", "<h3>").replace("</h2>", "</h3>")}</div>` : ""}`, pe: verFontes };
   },
-  passo(i) {
+  passo(i, lista) {
     const t = r.tarefas[i];
-    if (t.achados.length === 1) return VISTAS.achado(t.achados[0]);
+    if (t.achados.length === 1) return VISTAS.achado(t.achados[0], lista);
     if (t.chave === "credito") return VISTAS.credito();
     const faltam = r.fontes.filter(f => !f.respondeu);
     return { titulo: t.titulo, apoio: "Próximos Passos", html: `<p>${esc(t.texto)}.</p>${t.acao ? `<div class="crCinza"><small>O Que Fazer</small><b>${esc(t.acao)}</b></div>` : ""}
@@ -577,13 +598,14 @@ const VISTAS = {
 // Cada detalhe aberto de dentro da gaveta volta para o anterior.
 const pilha = [];
 function mostrar(origem) {
-  const { titulo, apoio, selo, html, pe } = pilha.at(-1)();
+  const { titulo, apoio, selo, html, pe, processo } = pilha.at(-1)();
+  const voltar = pilha.length > 1 ? () => { pilha.pop(); mostrar(); } : null;
+  if (processo) return window.processoGaveta.abrirProcesso({ ...processo, origem, voltar });
   const corpo = Object.assign(document.createElement("div"), { className: "crGaveta", innerHTML: html });
   const rodape = Object.assign(document.createElement("div"), { className: "crPe", innerHTML: pe });
   const molde = document.createElement("template");
   molde.innerHTML = selo || "";
-  window.EstudioGaveta.abrir({ tamanho: "medio", titulo, apoio, selo: molde.content.firstElementChild, corpo, pe: rodape.childElementCount ? rodape : null, origem,
-    voltar: pilha.length > 1 ? () => { pilha.pop(); mostrar(); } : null });
+  window.EstudioGaveta.abrir({ tamanho: "medio", titulo, apoio, selo: molde.content.firstElementChild, corpo, pe: rodape.childElementCount ? rodape : null, origem, voltar });
 }
 function abrir(endereco, origem) {
   const corte = endereco.indexOf(":"), vista = endereco.slice(0, corte), valor = endereco.slice(corte + 1);
@@ -591,7 +613,8 @@ function abrir(endereco, origem) {
     pilha.length = 0;
     restos.clear();
   }
-  pilha.push(() => VISTAS[vista](valor));
+  const lista = { chaves: todos('[data-abrir^="achado:"]', origem.parentElement).map(b => b.dataset.abrir.slice(7)) };
+  pilha.push(() => VISTAS[vista](valor, lista));
   mostrar(pilha.length > 1 ? undefined : origem);
 }
 

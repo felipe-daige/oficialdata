@@ -1620,7 +1620,7 @@ export function createProfile({
             }),
             logo: logoOficial,
             nomeCurto: c => nomeDaLinha(c.titulo, brandFor(c.chave)?.nome || c.orgao || "", c.chave || ""),
-            completarAssunto: (chave, origem) => completarAssunto(chave, origem),
+            completarAssunto,
             faltaNoAssunto: chave => fontesDaCategoria(chave).filter(f => !window.consultaRecenteEstudio(completed.get(f.chave)?.consultado_em)
                 && results.get(f.chave)?.estado !== "Consulta em andamento")
                 .map(f => ({ chave: f.chave, estado: f.estado, nome: nomeDaLinha(
@@ -2274,7 +2274,7 @@ export function createProfile({
                 button.onclick = () => completarAssunto(chave, button.checkVisibility() && button.getClientRects().length ? button : $("#pfCompletar"));
             }
         }
-        function completarAssunto(chave, origem) {
+        function completarAssunto(chave, origem, voltar) {
             const faltam = (faltas.get(chave) || []).filter(([fonte]) => catalogoPorChave?.has(fonte));
             const pedido = window.fontesDoAssunto.pedido(chave, { faltam, fontes: blocos[chave].fontes || [], regiao, semRegiao });
             pedido.atalhos = atalhosDe(chave);
@@ -2282,7 +2282,7 @@ export function createProfile({
                 const { assunto, atalhos, fontes } = pedido;
                 return consultarPessoa({ assunto, atalhos, fontes, origem, familia: "credito", creditoCompleto: true });
             }
-            return consultarPessoa({ ...pedido, origem });
+            return consultarPessoa({ ...pedido, origem, voltar });
         }
         function atalhosDe(chave) {
             const atalhos = (blocos[chave].fontes || []).map(([fonte]) => fonte);

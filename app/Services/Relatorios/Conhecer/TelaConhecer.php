@@ -5,6 +5,8 @@ namespace App\Services\Relatorios\Conhecer;
 use App\Jobs\Relatorios\GerarRelatorioJob;
 use App\Models\RelatorioPedido;
 use App\Services\Consultas\Cartorio\DocumentoSemRequerente;
+use App\Services\Investigacao\ProcessosDaPessoa;
+use App\Services\Monitoramento\Estudio\CarteiraEstudio;
 use App\Services\Relatorios\TrilhaRelatorio;
 use App\Support\NomeFonte;
 use App\Support\Pdf\TextoComprovante;
@@ -44,7 +46,7 @@ class TelaConhecer
         $nome = (string) (($pedido->dados_identificacao ?? [])['nome'] ?? $pedido->nome_informado ?? '');
 
         // Dura mais que o intervalo da tela (4 s): várias abas não multiplicam a leitura.
-        $espera = $estado === 'espera' ? Cache::remember("relatorio-espera:{$pedido->id}", 5, fn () => $this->espera($pedido)) : null;
+        $espera = $estado === 'espera' ? $this->esperaEmCache($pedido) : null;
         $previa = $previa && ($espera['previa'] ?? false);
 
         return [
@@ -69,7 +71,23 @@ class TelaConhecer
             'pdf' => $arquivo ? ['baixar' => route('app.relatorios.baixar', ['id' => $pedido->id], false), 'ver' => route('app.relatorios.visualizar', ['id' => $pedido->id], false)] : null,
             'pdf_expirado' => data_get($pedido->composicao, 'retencao.excluido_em') !== null,
             'devolvido' => $estado === 'pronto' ? PdfConhecer::devolvido($pedido) : null,
-        ];
+        ] + (CarteiraEstudio::permitido() ? ['gaveta_processo' => route('app.relatorios.gaveta-processo', ['id' => $pedido->id], false)] : []);
+    }
+
+    public function itemProcesso(RelatorioPedido $pedido, string $chave, ProcessosDaPessoa $leitor): ?array
+    {
+        if ($pedido->status !== RelatorioPedido::STATUS_PRONTO) {
+            if (! $pedido->aberto()) {
+                return null;
+            }
+            $espera = $this->esperaEmCache($pedido);
+            if (! $espera['previa']) {
+                return null;
+            }
+            $pedido = $this->pedidoDaPrevia($pedido, $espera);
+        }
+
+        return $this->resultado->itemProcesso($pedido, $chave, $leitor);
     }
 
     /** Os bytes do comprovante de uma fonte do pedido, já sem quem pediu; `null` quando não há o que entregar. */
@@ -88,9 +106,7 @@ class TelaConhecer
     /** O resultado só com os tribunais que já responderam. Enquanto falta algum, nada aqui diz "nada consta" sobre processos. */
     private function previa(RelatorioPedido $pedido, array $espera): array
     {
-        $comp = (array) $pedido->composicao;
-        $comp['processos'] = array_map(fn (array $lista) => array_values(array_intersect($lista, $espera['respondidas'])), (array) ($comp['processos'] ?? []));
-        $r = $this->resultado((clone $pedido)->forceFill(['composicao' => ['previa' => true] + $comp]));
+        $r = $this->resultado($this->pedidoDaPrevia($pedido, $espera));
         ['feitas' => $feitas, 'total' => $total] = $espera['tribunais'];
 
         if (in_array($r['resposta']['codigo'], ['nada', 'falta'], true)) {
@@ -104,10 +120,18 @@ class TelaConhecer
         return $r;
     }
 
+    private function pedidoDaPrevia(RelatorioPedido $pedido, array $espera): RelatorioPedido
+    {
+        $comp = (array) $pedido->composicao;
+        $comp['processos'] = array_map(fn (array $lista) => array_values(array_intersect($lista, $espera['respondidas'])), (array) ($comp['processos'] ?? []));
+
+        return (clone $pedido)->forceFill(['composicao' => ['previa' => true] + $comp]);
+    }
+
     private function resultado(RelatorioPedido $pedido): array
     {
         $lotes = GerarRelatorioJob::dadosDosLotes($pedido->todosLotes());
-        $r = $this->resultado->montar($pedido, $lotes);
+        $r = $this->resultado->montar($pedido, $lotes, gavetaProcesso: CarteiraEstudio::permitido());
         $r['fontes'] = array_map(function (array $f) use ($pedido, $lotes) {
             $prova = $this->pdf->anexo($lotes, $f, (int) $pedido->user_id) !== null;
 
@@ -140,6 +164,11 @@ class TelaConhecer
             'cadeia', 'razao' => null,
             default => $inicio,
         };
+    }
+
+    private function esperaEmCache(RelatorioPedido $pedido): array
+    {
+        return Cache::remember("relatorio-espera:{$pedido->id}", 5, fn () => $this->espera($pedido));
     }
 
     /**

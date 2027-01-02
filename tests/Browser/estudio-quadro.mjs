@@ -126,6 +126,11 @@ async function cenario(browser, width, tema) {
         }
         // O básico da ficha tem teste próprio: estudio-ficha-identidade.mjs.
         if (/\/alvos\/\d+\/identidade$/.test(pathname) && req.method() === "GET") return json({ falta: [] });
+        const daCarteira = pathname.match(/^\/app\/processos\/studio\/(\d+)\/gaveta$/);
+        if (daCarteira) return json({ item: { id: daCarteira[1], numero: "0000001-23.2026.8.26.0001", cnj: "00000012320268260001", fonte: null, tribunal: "TJMG",
+            lado: "autora", detalhado: true, classe: "Execução " + daCarteira[1], assunto: "Contrato", contra: "Empresa Imaginária", contrapartes: ["Empresa Imaginária"],
+            valor: 100, ativo: true, carteira: { id: Number(daCarteira[1]), monitorado: true, lido: true } },
+            acompanhamento: { prazo: null, responsavel: "Marina Modelo", anotacao: null, novidades: 0 } });
         if (pathname === "/app/eventos-uso") return route.fulfill({ status: 204 });
         erros.push("Rota inesperada " + req.method() + " " + pathname);
         return route.abort();
@@ -529,6 +534,8 @@ async function cenario(browser, width, tema) {
         const cnj = "0000001-23.2026.8.26.0001";
         caso.rede.nos.push({ id: "processo_42", rotulo: "Execução", sub: cnj, estado: "processo",
             meta: { Assunto: "Contrato", Tribunal: "TJSP", "Valor da causa": "R$ 100,00" } });
+        caso.rede.nos.push({ id: "processo_43", rotulo: "Monitória", sub: "0000002-23.2026.8.26.0001", estado: "processo" });
+        caso.rede.arestas.push({ id: "parte_2", de: "alvo", para: "processo_43", vinculo: "parte", rotulo: "Autora", origem: "Processos" });
         caso.rede.arestas.push({ id: "parte", de: "alvo", para: "processo_42", vinculo: "parte",
             rotulo: "Autora", origem: "Processos", hipotese: true });
         Object.assign(caso.rede.arestas.find(e => e.para === "atlas"), {
@@ -551,11 +558,24 @@ async function cenario(browser, width, tema) {
         assert.deepEqual(sobrepostos, []);
         await shot("sem-sobrepor");
         await page.click('[data-topic="processos"] .qOpen');
-        const processo = drawer.locator(".qRecord");
+        const processo = drawer.locator('[data-item="processo_42"]');
         assert.equal(await processo.locator("[data-copy]").getAttribute("data-copy"), cnj);
         const texto = await processo.innerText();
         for (const parte of [cnj, "Execução", "Autora", "Contrato", "TJSP", "R$ 100,00", "Indício"]) assert.ok(texto.includes(parte), parte);
         assert.equal(await processo.locator("a").getAttribute("href"), "/app/processos/studio#trilha/42");
+        // Ver Processo abre a gaveta comum por cima do painel, sem mexer no Quadro, e a volta cai no mesmo painel.
+        const camera = await page.locator("#world").getAttribute("style");
+        await processo.getByRole("link", { name: "Ver Processo" }).click();
+        await drawer.getByText("Marina Modelo").waitFor();
+        await drawer.getByText(/^Processo [12] de 2$/).waitFor();
+        await shot("processo");
+        const vizinho = drawer.locator("[data-pg-ir]:enabled").first();
+        await vizinho.click();
+        await drawer.getByText("Execução 43").waitFor();
+        await drawer.getByRole("button", { name: "Voltar" }).click();
+        await drawer.locator(".qRecord").first().waitFor();
+        assert.equal(await drawer.locator(".qRecord").count(), 2);
+        assert.equal(await page.locator("#world").getAttribute("style"), camera);
         await close();
         await page.click('[data-topic="familia"] .qOpen');
         assert.match(await drawer.locator(".qRecord").innerText(), /Pai[\s\S]*João Teles/);
