@@ -178,16 +178,16 @@ async function cenario(width, parte = "completar") {
         await conferirLinhas(page, tamanho, inicial);
         await abrirFaltasFicha(page);
         assert.equal(await page.locator(".pfFalta .pfRow[data-completed]:visible").count(), 0);
-        assert.equal(await page.locator("#pfFaltas details[open]").count(), await page.locator("#pfFaltas details").count());
+        assert.equal(await page.locator("#pfFaltas, .pfFalta details").count(), 0);
         assert.equal(await page.getByRole("button", { name: "Completar Tudo", exact: true, includeHidden: true }).count(), 0);
         await capturar("01-categorias");
         // Completar por categoria: a categoria inteira à vista, só o essencial que falta marcado. Cartório e CND sem região desmarcados.
         const catalogo = new Set(d.catalogosPacote.plano.map(f => f.chave));
-        const categorias = page.locator("#pfFaltas .pfCategoria");
-        const titulos = await categorias.evaluateAll(bs => bs.filter(b => !b.disabled).map(b => b.dataset.completar));
+        const titulos = await page.locator("#pfV4 [data-fq-falta]").evaluateAll(bs => bs.map(b => b.dataset.fqFalta));
         assert.ok(titulos.includes("dividas"), titulos.join());
         const abrirCategoria = async (chave, titulo) => {
-            await categorias.and(page.locator(`[data-completar="${chave}"]`)).click();
+            await irParaFicha(page, chave);
+            await page.locator(`.pfSection[data-categoria="${chave}"] [data-fq-falta]`).click();
             await g.locator("#direct").waitFor();
             assert.equal(await g.locator(".gt h2").innerText(), "Completar " + titulo);
             return g.locator(".op[data-fonte]").evaluateAll(bs => bs.map(b => [b.dataset.fonte, b.ariaPressed === "true"]));
@@ -224,6 +224,7 @@ async function cenario(width, parte = "completar") {
         assert.equal(pedidos.length, 0);
         cotacoes.length = 0;
         sim.categoria = false;
+        await abrirFaltasFicha(page);
 
         // Em Falta Consultar o botão azul leva as marcadas: sem nenhuma, espera. Nos assuntos, completa a ficha toda.
         assert.ok(await botao.isDisabled());
@@ -487,16 +488,13 @@ async function conferirFontes(page, sim) {
     assert.deepEqual(await texto("cndt"), ["CNDT", "TST, 15/12/2026"]);
     assert.deepEqual(await texto("certidao_stj"), ["Certidão STJ", "STJ, 12/12/2026"]);
     assert.equal(await secao.locator(".pfTituloCategoria h2").innerText(), "Certidões");
-    await abrirCategoriaFicha(page, "certidoes", "falta");
     await abrirCategoriaFicha(page, "certidoes", "sem");
     assert.match(await linha("cnd_federal").locator(".pfAvailability").innerText(), /^Fonte em Pausa$/);
     await secao.locator('details[data-pf-grupo="certidoes-sem"] summary').click();
     assert.equal(await linha("cnd_federal").locator("button").count(), 0);
     assert.equal(await linha("cndt").locator("button").innerText(), "Atualizar");
-    assert.equal(await linha("mte_certidao_debitos").locator("button").innerText(), "Consultar");
-    assert.equal(await linha("mte_certidao_debitos").locator("a").count(), 0);
-    assert.match(await linha("cnd_estadual").locator(".pfAvailability").innerText(), /^Restrita\s+Pedir Acesso$/);
-    assert.equal(await linha("cnd_estadual").locator("a").getAttribute("href"), "/pedir-acesso");
+    // O que ainda não foi consultado fica só na gaveta de Falta Consultar.
+    assert.equal(await secao.locator("[data-linha=mte_certidao_debitos], [data-linha=cnd_estadual]").count(), 0);
     assert.equal(await linha("cndt").locator(".seloConsumo").innerText().then(t => t.replace(/\s+/g, " ")), "Na Cota 12/175 Hoje");
     assert.ok(await linha("certidao_tjba_falencia").locator(".seloFim").isVisible());
     assert.match(await linha("certidao_stj").locator(".seloPago").innerText(), /R\$\s0,50/);
@@ -535,7 +533,7 @@ async function conferirFontes(page, sim) {
             const erro = width + " " + tema + " " + JSON.stringify(medidas);
             const iguais = valores => valores.every(v => Math.abs(v - valores[0]) <= 1);
             const junto = (a, b) => a && b && a.x < b.r - .5 && b.x < a.r - .5 && a.y < b.b - .5 && b.y < a.b - .5;
-            assert.ok(medidas.length >= 9 && medidas.every(m => m.altura >= 52), erro);
+            assert.ok(medidas.length >= 7 && medidas.every(m => m.altura >= 52), erro);
             if (width !== 768) assert.ok(iguais(medidas.map(m => m.selo.meio)), "selos " + erro);
             assert.ok(iguais(medidas.filter(m => m.botao).map(m => m.botao.meio)), "botões " + erro);
             for (const m of medidas) {
@@ -625,6 +623,25 @@ async function conferirAssunto(page, sim, cotacoes, width, capturar) {
     assert.ok(await g.locator(".op .odSelo[data-estado=pausada] > span").evaluateAll(els => els.length && els.every(el => el.scrollWidth <= el.clientWidth)), "Pausada cortada");
     await capturar("09-identidade");
     await fechar();
+    // Situação do CPF e Óbito abrem esta mesma gaveta, só com a linha tocada marcada. A pausada aparece, sem marca.
+    const feito = sim.historico;
+    sim.historico = [];
+    await page.reload();
+    await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
+    await irParaFicha(page, "identidade");
+    assert.equal(await page.locator('.pfSection[data-categoria="identidade"] .pfGrupo').count(), 0, "o que falta não se repete embaixo");
+    for (const [nome, marcadas] of [["Situação do CPF", []], ["Óbito", ["obito"]]]) {
+        await page.locator('.pfSection[data-categoria="identidade"] .fqLinha', { hasText: nome }).first().click();
+        await g.locator("#options .op[data-fonte]").first().waitFor();
+        assert.equal(await g.locator("h2").innerText(), "Completar Identidade");
+        assert.deepEqual(await linhas(), identidade);
+        assert.deepEqual(await g.locator('.op[aria-pressed="true"]').evaluateAll(bs => bs.map(b => b.dataset.fonte)), marcadas);
+        await capturar("10-" + (marcadas[0] || "cpf"));
+        await fechar();
+    }
+    sim.historico = feito;
+    await page.reload();
+    await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
 
     // Bens da pessoa: o que se acha pelo CPF. O que exige dado do imóvel não entra.
     await abrir("bens");

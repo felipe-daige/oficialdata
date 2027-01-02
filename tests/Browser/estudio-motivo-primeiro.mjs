@@ -2,7 +2,7 @@ import { larguras, temas } from "./cenarios.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { chromium } from "./Admin/playwright.mjs";
-import { conferirTamanhoFixo, abrirNovaConsultaFicha, abrirCategoriaFicha, componentes, justificar } from "./estudio-componentes.mjs";
+import { conferirTamanhoFixo, abrirNovaConsultaFicha, consultarNaCategoria, componentes, justificar } from "./estudio-componentes.mjs";
 import { amostras } from "./estudio-amostras.mjs";
 
 const dados = amostras();
@@ -73,6 +73,9 @@ async function cenario(width, falhaNacional = false) {
             // Usar o JSON integral do controller para esta seleção, inclusive no pedido misto.
             const respostas = [...(sim.perfil ? [dados.pacotes[sim.perfil]] : []),
                 ...Object.values(dados.pacotes), ...Object.values(dados.precos)];
+            // Dívidas abre com as três essenciais marcadas. O teste deixa só Protestos, e esse preço de passagem não é conferido.
+            if (chaves(body.fontes) === chaves(["pgfn_devedores", "cadin_nacional", "protestos"]))
+                return json(respostas.find(c => chaves(Object.keys(c.precos_por_fonte_reais)) === "protestos"));
             const cotacao = respostas.find(c => chaves(Object.keys(c.precos_por_fonte_reais)) === chaves(body.fontes));
             if (cotacao) return json(cotacao);
             erros.push("Sem amostra para " + body.fontes);
@@ -230,20 +233,17 @@ async function cenario(width, falhaNacional = false) {
             await page.reload();
             await page.locator(".pfOffers[data-loaded]").waitFor({ state: "attached" });
         };
-        const divida = page.locator('.pfRow[data-preset="protestos"] .offerPrice');
         await selecionarCaso(7);
         await abrirNovaConsultaFicha(page);
         await marcadas("bens", "dividas", "credito");
         await conferir(0, pacote);
         assert.equal(await g.getByText("Para que é esta investigação?").count(), 0);
         await fechar();
-        await abrirCategoriaFicha(page, "processos", "falta");
-        const linha = page.locator('.pfSection[data-categoria="processos"] [data-consultar="' + nacional + '"]');
         const bloco = g.locator("#motivoCaso");
         for (const tema of temas(["claro", "escuro"])) {
             if (await page.locator("body").evaluate(b => b.classList.contains("dark")) !== (tema === "escuro"))
                 await page.locator("#theme").evaluate(b => b.click());
-            await linha.click();
+            await consultarNaCategoria(page, "processos", [nacional]);
             await g.locator("#sendOrder:enabled").waitFor();
             assert.equal(await bloco.locator("b").innerText(), motivos[0]);
             assert.equal(await bloco.locator(".apoio").innerText(), "Motivo do Caso");
@@ -259,8 +259,7 @@ async function cenario(width, falhaNacional = false) {
             await fechar();
         }
         // A troca só vale no formulário aberto. Outra linha recebe de novo o motivo do caso.
-        await abrirCategoriaFicha(page, "dividas", "falta");
-        await divida.click();
+        await consultarNaCategoria(page, "dividas", ["protestos"]);
         await g.locator("#sendOrder:enabled").waitFor();
         assert.equal(await bloco.locator("b").innerText(), motivos[0]);
         assert.equal(cotacoes.at(-1).finalidade_sensivel, motivos[0]);
@@ -284,8 +283,7 @@ async function cenario(width, falhaNacional = false) {
         assert.deepEqual(cotacoes.at(-1).fontes, [...bens, "investigativa_cpf"]);
         assert.equal(cotacoes.at(-1).finalidade_sensivel, livre);
         await fechar();
-        await abrirCategoriaFicha(page, "dividas", "falta");
-        await divida.click();
+        await consultarNaCategoria(page, "dividas", ["protestos"]);
         await g.locator("#sendOrder:enabled").waitFor();
         assert.equal(await bloco.locator("b").innerText(), livre);
         assert.equal(await bloco.locator("b *").count(), 0);
@@ -295,8 +293,7 @@ async function cenario(width, falhaNacional = false) {
         await selecionarCaso(9);
         await abrir();
         await fechar();
-        await abrirCategoriaFicha(page, "dividas", "falta");
-        await divida.click();
+        await consultarNaCategoria(page, "dividas", ["protestos"]);
         await g.locator("#sendOrder:enabled", { hasText: "Continuar" }).waitFor();
         assert.equal(await bloco.count(), 0);
         assert.equal(await g.locator(".etapas li").count(), 4);

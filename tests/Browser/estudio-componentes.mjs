@@ -214,21 +214,31 @@ export async function abrirCategoriaFicha(page, chave, grupo) {
     }
     await secao.locator(".pfTituloCategoria, .odCatCorpo > div > :nth-child(2)").filter({ visible: true }).first().waitFor();
     // As linhas das consultas ficam guardadas: quem as abre é o menu Mais Ações.
-    const todas = secao.locator(`details[data-pf-grupo="${chave}-todas"]:not([open])`);
-    if (await todas.count()) await todas.evaluate(el => { el.open = true; });
+    for (const todas of await secao.locator(`details:is([data-pf-grupo="${chave}-todas"], [data-pf-grupo="${chave}-justica"]):not([open])`).all())
+        await todas.evaluate(el => { el.open = true; });
     if (grupo) {
         const detalhes = secao.locator(`details[data-pf-grupo="${chave}-${grupo}"]`);
         if (await detalhes.getAttribute("open") === null) await detalhes.locator("summary").click();
     }
     return secao;
 }
+// O que falta na categoria só se escolhe na gaveta. Abre por Falta Consultar e deixa marcadas só estas fontes.
+export async function consultarNaCategoria(page, chave, fontes) {
+    await abrirCategoriaFicha(page, chave);
+    await page.locator(`.pfSection[data-categoria="${chave}"] [data-fq-falta]`).click();
+    await marcarFontes(page, fontes);
+}
+export async function marcarFontes(page, fontes) {
+    const opcoes = page.locator("dialog.gaveta[open] #options .op[data-fonte]");
+    await opcoes.first().waitFor();
+    for (const [fonte, marcada] of await opcoes.evaluateAll(ops => ops.map(o => [o.dataset.fonte, o.ariaPressed === "true"])))
+        if (marcada !== fontes.includes(fonte)) await page.locator(`dialog.gaveta[open] .op[data-fonte="${fonte}"]`).click();
+}
 export async function abrirFaltasFicha(page) {
     const lista = page.locator("#pfFaltaCelular");
     if (await lista.isVisible()) await lista.click();
     else await irParaFicha(page, "falta");
     await page.locator(".pfFalta").waitFor();
-    const abrirTodas = page.locator('#pfFaltas details[data-pf-grupo="falta-todas"]:not([open]) > summary');
-    if (await abrirTodas.count()) await abrirTodas.click();
 }
 // No celular, as ações da ficha com leitura ficam no topo da capa.
 async function abrirCapaFicha(page) {
