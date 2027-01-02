@@ -1,7 +1,7 @@
 import { aviso, blocoBusca, chaveUnica, dataBr, esc, escolherMotivo, icone, oQueFalta, pedir } from "./estudio-alvo-ui.js";
 
-// A ficha criada só com o CPF pede o nome e o nascimento antes de tudo. A busca preenche os campos e a
-// pessoa confere antes de salvar. Na empresa, a Receita traz a razão social de graça. Sem a busca aberta para a conta, digitar vem primeiro.
+// A ficha criada só com o CPF pede o nome e o nascimento antes de tudo. O que a busca acha
+// já entra na ficha, sem pedir confirmação. Na empresa, a Receita traz a razão social de graça. Sem a busca aberta para a conta, digitar vem primeiro.
 const mascaraData = valor => valor.replace(/\D/g, "").slice(0, 8).replace(/^(\d{2})(\d)/, "$1/$2").replace(/^(\d{2}\/\d{2})(\d)/, "$1/$2");
 
 function motivoUsado() {
@@ -47,7 +47,7 @@ export async function completarBasico(raiz, { id, documento, pj = false, falta, 
     const campo = (chave, rotulo, extra) => falta.includes(chave) ? `<label class="${chave}">${rotulo}<input class="inp" autocomplete="off" ${extra}></label>` : "";
     raiz.innerHTML = `<div class="alvoUnica fichaNome"><h3>${falta.includes("nome") ? "Comece por Aqui" : "Falta o Nascimento"}</h3>
       ${oQueFalta([[pj ? "CNPJ" : "CPF", true], ...Object.entries(rotulos).map(([k, r]) => [r, !falta.includes(k)])])}
-      <p class="apoio">${e.achou ? "Confira e salve na ficha." : falta.length > 1 ? "Com nome e nascimento, mais consultas funcionam." : pj ? "Com a razão social, a empresa fica fácil de achar." : "Com este dado, mais consultas funcionam."}</p>
+      <p class="apoio">${e.achou ? "Os dados foram achados, mas não entraram na ficha. Toque em Salvar." : falta.length > 1 ? "Com nome e nascimento, mais consultas funcionam." : pj ? "Com a razão social, a empresa fica fácil de achar." : "Com este dado, mais consultas funcionam."}</p>
       ${aberta ? bloco : ""}
       <form class="fnCpf fnBasico" novalidate><b>${e.achou ? icone("check") + "Encontrado" : aberta ? "Ou Digite" : "Preencha " + falta.map(k => rotulos[k]).join(" e ")}</b>
         <div>${campo("nome", pj ? "Razão Social" : "Nome Completo", `id="fbNome" maxlength="120" autocapitalize="words" placeholder="${pj ? "Nome da empresa" : "Nome e sobrenome"}" value="${esc(e.nome)}"`)}
@@ -75,7 +75,9 @@ export async function completarBasico(raiz, { id, documento, pj = false, falta, 
         documento, finalidade: e.motivo.trim(), idempotency_key: chaveUnica(), preco_confirmado: Number(e.busca.preco) || 0,
       });
       if (Number(r.preco) > 0) window.consumoEstudio?.recarregar?.();
-      Object.assign(e, { nome: r.nome || e.nome, nasc: dataBr(r.nascimento) || e.nasc, achou: true });
+      Object.assign(e, { nome: r.nome || e.nome, nasc: dataBr(r.nascimento) || e.nasc });
+      if (r.nome || r.nascimento) return gravar({ nome: e.nome.trim() || undefined, nascimento: e.nasc.trim() || undefined }, true);
+      e.erro = "A busca não achou nome nem nascimento. Digite, se souber.";
     } catch (erro) {
       e.erro = erro.message;
       // O preço mudou desde a abertura: nada foi cobrado, e o botão volta com o preço novo.
@@ -98,7 +100,7 @@ export async function completarBasico(raiz, { id, documento, pj = false, falta, 
     }
     gravar({ nome: nome || undefined, nascimento: nascimento || undefined });
   };
-  async function gravar(dados) {
+  async function gravar(dados, achou = e.achou) {
     Object.assign(e, { gravando: true, erro: "" });
     pintar();
     try {
@@ -107,7 +109,7 @@ export async function completarBasico(raiz, { id, documento, pj = false, falta, 
       window.avisoEstudio?.("Ficha Atualizada");
       if (raiz.isConnected) aoSalvar(pessoa);
     } catch (erro) {
-      Object.assign(e, { gravando: false, buscando: false, erro: erro.message });
+      Object.assign(e, { gravando: false, buscando: false, achou, erro: erro.message });
       pintar(erro.campos?.nascimento ? "#fbNasc" : "#fbNome");
     }
   }
